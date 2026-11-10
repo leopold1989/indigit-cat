@@ -1,5 +1,6 @@
 #pragma once
 #include "vehicle/component_vehicle.hpp"
+#include "vehicle/prototype_assembly.hpp"
 #include "vehicle/tire.hpp"
 #include <array>
 #include <map>
@@ -81,6 +82,10 @@ struct ContactDefinition {
     std::string lowSpeedContract, kinematicsContract, radiusWrenchContract;
     component::Parameter<double> vEpsilonMps;
     std::optional<component::SourceRecord> kinematicsSource, radiusClosureSource;
+    std::optional<prototype::PrototypeAssembly> assembly;
+    const std::string& geometryIdentity() const;
+    double loadedRadiusM(std::size_t wheel) const;
+    double effectiveRadiusM(std::size_t wheel) const;
 };
 struct ReferenceMotion {
     std::string pointId;

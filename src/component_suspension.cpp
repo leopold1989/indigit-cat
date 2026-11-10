@@ -1,4 +1,5 @@
 #include "vehicle/component_suspension.hpp"
+#include "vehicle/prototype_dynamics.hpp"
 #include "vehicle/common/sha256.hpp"
 #include <algorithm>
 #include <bit>
@@ -331,6 +332,69 @@ double tangent(double) {
 double tangent(Dual x) {
     return x.tangent;
 }
+struct WideDual {
+    double value{};
+    std::array<double, 8> gradient{};
+    WideDual() = default;
+    WideDual(double v) : value(v) {}
+    WideDual& operator+=(const WideDual& x) {
+        value += x.value;
+        for (std::size_t i = 0; i < 8; ++i)
+            gradient[i] += x.gradient[i];
+        return *this;
+    }
+};
+WideDual operator+(const WideDual& a, const WideDual& b) {
+    WideDual r(a.value + b.value);
+    for (std::size_t i = 0; i < 8; ++i)
+        r.gradient[i] = a.gradient[i] + b.gradient[i];
+    return r;
+}
+WideDual operator-(const WideDual& a, const WideDual& b) {
+    WideDual r(a.value - b.value);
+    for (std::size_t i = 0; i < 8; ++i)
+        r.gradient[i] = a.gradient[i] - b.gradient[i];
+    return r;
+}
+WideDual operator-(const WideDual& a) {
+    return WideDual(0) - a;
+}
+WideDual operator*(const WideDual& a, const WideDual& b) {
+    WideDual r(a.value * b.value);
+    for (std::size_t i = 0; i < 8; ++i)
+        r.gradient[i] = a.gradient[i] * b.value + a.value * b.gradient[i];
+    return r;
+}
+WideDual operator/(const WideDual& a, const WideDual& b) {
+    WideDual r(a.value / b.value);
+    for (std::size_t i = 0; i < 8; ++i)
+        r.gradient[i] = (a.gradient[i] * b.value - a.value * b.gradient[i]) / (b.value * b.value);
+    return r;
+}
+double val(const WideDual& x) {
+    return x.value;
+}
+double tangent(const WideDual& x) {
+    double result = 0;
+    for (double v : x.gradient) {
+        if (!std::isfinite(v))
+            return v;
+        result = std::max(result, std::abs(v));
+    }
+    return result;
+}
+double partial(Dual x, std::size_t) {
+    return x.tangent;
+}
+double partial(const WideDual& x, std::size_t direction) {
+    return x.gradient[direction];
+}
+WideDual chain(WideDual x, double value, double slope) {
+    x.value = value;
+    for (double& v : x.gradient)
+        v *= slope;
+    return x;
+}
 template <class T>
 bool zero(T x) {
     return val(x) == 0 && tangent(x) == 0;
@@ -375,6 +439,21 @@ Dual ex(Dual x) {
     double r = ex(x.value);
     return {r, r * x.tangent};
 }
+WideDual sn(const WideDual& x) {
+    return chain(x, sn(x.value), cs(x.value));
+}
+WideDual cs(const WideDual& x) {
+    return chain(x, cs(x.value), -sn(x.value));
+}
+WideDual sq(const WideDual& x) {
+    return chain(x, sq(x.value), 1 / (2 * sq(x.value)));
+}
+WideDual at(const WideDual& x) {
+    return chain(x, at(x.value), 1 / (1 + x.value * x.value));
+}
+WideDual ex(const WideDual& x) {
+    return chain(x, ex(x.value), ex(x.value));
+}
 template <class T>
 T absolute(T x) {
     return val(x) < 0 ? -x : x;
@@ -391,7 +470,13 @@ T atanTwo(T y, T x) {
         double den = x.value * x.value + y.value * y.value;
         if (!(den > 0))
             fail(ErrorCode::DerivativeFailure, "atan2", "zero denominator");
-        return {std::atan2(y.value, x.value), (x.value * y.tangent - y.value * x.tangent) / den};
+        if constexpr (std::is_same_v<T, WideDual>) {
+            WideDual r(std::atan2(y.value, x.value));
+            for (std::size_t i = 0; i < 8; ++i)
+                r.gradient[i] = (x.value * y.gradient[i] - y.value * x.gradient[i]) / den;
+            return r;
+        } else
+            return {std::atan2(y.value, x.value), (x.value * y.tangent - y.value * x.tangent) / den};
     }
 }
 template <class T>
@@ -647,6 +732,8 @@ V3<T> biases(const V3<Jet2<T>>& a, const std::array<T, N>& u) {
 template <class T>
 struct Geometry {
     using J = Jet2<T>;
+    std::array<J, N> coordinates;
+    std::array<V3<J>, 4> deltaArm, deltaOffset;
     M3<J> R, increment;
     std::array<M3<J>, 4> Ri;
     V3<J> S, O, G, Q;
@@ -660,10 +747,10 @@ std::unique_ptr<Geometry<T>> geometry(const FullDefinition& d, const std::array<
     using J = Jet2<T>;
     auto owned = std::make_unique<Geometry<T>>();
     auto& k = *owned;
-    const auto& cv = *d.contact->component;
-    const auto& g = cv.geometry();
-    const auto& m = cv.massProperties();
-    std::array<J, N> y;
+    const auto reference = prototype::mechanicalReference(*d.contact);
+    const auto& g = reference.geometry;
+    const auto& m = reference.mass;
+    auto& y = k.coordinates;
     for (std::size_t i = 0; i < N; ++i)
         y[i] = J::seed(x[i], i);
     k.increment = composeIncrement(composeIncrement(rotationIncrement(y[2], 2), rotationIncrement(y[5], 1)), rotationIncrement(y[4], 0));
@@ -671,23 +758,25 @@ std::unique_ptr<Geometry<T>> geometry(const FullDefinition& d, const std::array<
     for (std::size_t j = 0; j < 3; ++j)
         k.R[4 * j] = k.R[4 * j] + J(1);
     V3<J> b3{k.R[2], k.R[5], k.R[8]};
-    k.S = {J(g.sprungCgM.value[0]) + y[0], J(g.sprungCgM.value[1]) + y[1], y[3]};
-    std::array<V3<J>, 4> da, dd;
+    k.S = {J(g.sprungCgM[0]) + y[0] - J(g.totalCgM[0]), J(g.sprungCgM[1]) + y[1] - J(g.totalCgM[1]), y[3]};
+    auto& da = k.deltaArm;
+    auto& dd = k.deltaOffset;
     for (std::size_t i = 0; i < 4; ++i) {
         auto riInc = composeIncrement(k.increment, rotationIncrement(y[14 + i], 2));
         k.Ri[i] = riInc;
         for (std::size_t j = 0; j < 3; ++j)
             k.Ri[i][4 * j] = k.Ri[i][4 * j] + J(1);
-        auto a = sub(g.wheelCenterM[i], g.sprungCgM.value), off = sub(g.unsprungCgM[i], g.wheelCenterM[i]);
+        k.Ri[i] = mm(k.Ri[i], castM<J>(g.carrierToBody[i]));
+        auto a = sub(g.wheelCenterM[i], g.sprungCgM), off = sub(g.unsprungCgM[i], g.wheelCenterM[i]);
         da[i] = mv(k.increment, castV<J>(a));
         dd[i] = mv(riInc, castV<J>(off));
-        k.l[i] = (y[6 + i] - J(g.unsprungCgM[i][2]) - (y[3] - J(g.sprungCgM.value[2])) - da[i][2] - dd[i][2]) / b3[2];
+        k.l[i] = (y[6 + i] - J(g.unsprungCgM[i][2]) - (y[3] - J(g.sprungCgM[2])) - da[i][2] - dd[i][2]) / b3[2];
         auto deltaD = add(add(da[i], mul(b3, k.l[i])), dd[i]);
         for (std::size_t j = 0; j < 2; ++j)
-            k.S[j] = k.S[j] - J(m.unsprungKg[i] / m.totalMassKg.value) * deltaD[j];
+            k.S[j] = k.S[j] - J(m.unsprungKg[i] / m.totalMassKg) * deltaD[j];
     }
-    auto ds = sub(k.S, castV<J>(g.sprungCgM.value));
-    k.O = sub(ds, mv(k.increment, castV<J>(g.sprungCgM.value)));
+    auto ds = sub(k.S, castV<J>(g.sprungCgM));
+    k.O = sub(ds, mv(k.increment, castV<J>(g.sprungCgM)));
     k.G = {y[0], y[1], J(m.sprungKg) * y[3]};
     for (std::size_t i = 0; i < 4; ++i) {
         k.W[i] = add(castV<J>(g.wheelCenterM[i]), add(ds, add(da[i], mul(b3, k.l[i]))));
@@ -698,7 +787,7 @@ std::unique_ptr<Geometry<T>> geometry(const FullDefinition& d, const std::array<
         k.axle[i] = {k.Ri[i][1], k.Ri[i][4], k.Ri[i][7]};
         k.G[2] = k.G[2] + J(m.unsprungKg[i]) * y[6 + i];
     }
-    k.G[2] = k.G[2] / J(m.totalMassKg.value);
+    k.G[2] = k.G[2] / J(m.totalMassKg);
     if (*d.program->aero.mode == AeroMode::PrescribedBodyFixedWrench)
         k.Q = add(k.O, mv(k.R, castV<J>(*d.program->aero.pointB.value)));
     k.bodyB[2][2] = First<T>(1);
@@ -731,6 +820,8 @@ struct Mechanics {
     std::array<T, N> C{}, Q{};
     First<T> potential;
     T K{}, gravity{}, spring{}, radial{};
+    M3<First<T>> rotationScratch, sprungInertiaScratch, unsprungInertiaScratch;
+    std::array<V3<First<T>>, N> sprungJacobian, sprungInertiaJacobian, unsprungJacobian, unsprungInertiaJacobian;
 };
 template <class T>
 std::unique_ptr<Mechanics<T>> mechanics(const FullDefinition& d, const Preload& pre,
@@ -739,25 +830,27 @@ std::unique_ptr<Mechanics<T>> mechanics(const FullDefinition& d, const Preload& 
     auto owned = std::make_unique<Mechanics<T>>();
     auto& z = *owned;
     z.k = std::move(*geometry(d, x, in));
-    const auto& cv = *d.contact->component;
-    const auto& g = cv.geometry();
-    const auto& m = cv.massProperties();
+    const auto reference = prototype::mechanicalReference(*d.contact);
+    const auto& g = reference.geometry;
+    const auto& m = reference.mass;
     auto& k = z.k;
-    M3<F> r;
+    auto& r = z.rotationScratch;
     for (std::size_t j = 0; j < 9; ++j)
         r[j] = first(k.R[j]);
-    auto is = mm(mm(r, castM<F>(m.sprungInertiaAtCgKgM2)), transpose(r));
-    std::array<V3<F>, N> js{}, isB{};
+    auto& is = z.sprungInertiaScratch;
+    is = mm(mm(r, castM<F>(m.sprungInertiaAtCgKgM2)), transpose(r));
+    auto& js = z.sprungJacobian;
+    auto& isB = z.sprungInertiaJacobian;
     for (std::size_t a = 0; a < N; ++a) {
         for (std::size_t j = 0; j < 3; ++j)
             js[a][j] = derivative(k.S[j], a);
         isB[a] = mv(is, k.bodyB[a]);
     }
-    auto product = [](const V3<F>& a, const V3<F>& b) {if constexpr(std::is_same_v<T,Dual>){F r;for(std::size_t j=0;j<3;++j)r.value=r.value+a[j].value*b[j].value;return r;}else return dot(a,b); };
+    auto product = [](const V3<F>& a, const V3<F>& b) {if constexpr(!std::is_same_v<T,double>){F r;for(std::size_t j=0;j<3;++j)r.value=r.value+a[j].value*b[j].value;return r;}else return dot(a,b); };
     for (std::size_t a = 0; a < N; ++a)
         for (std::size_t b = a; b < N; ++b) {
             F v;
-            if constexpr (std::is_same_v<T, Dual>)
+            if constexpr (!std::is_same_v<T, double>)
                 v.value = T(m.sprungKg) * product(js[a], js[b]).value + product(k.bodyB[a], isB[b]).value;
             else
                 v = F(m.sprungKg) * product(js[a], js[b]) + product(k.bodyB[a], isB[b]);
@@ -766,8 +859,10 @@ std::unique_ptr<Mechanics<T>> mechanics(const FullDefinition& d, const Preload& 
     for (std::size_t i = 0; i < 4; ++i) {
         for (std::size_t j = 0; j < 9; ++j)
             r[j] = first(k.Ri[i][j]);
-        auto iu = mm(mm(r, castM<F>(m.lockedInertiaAtUnsprungCgKgM2[i])), transpose(r));
-        std::array<V3<F>, N> ju{}, iuB{};
+        auto& iu = z.unsprungInertiaScratch;
+        iu = mm(mm(r, castM<F>(m.lockedInertiaAtUnsprungCgKgM2[i])), transpose(r));
+        auto& ju = z.unsprungJacobian;
+        auto& iuB = z.unsprungInertiaJacobian;
         V3<F> axle;
         for (std::size_t j = 0; j < 3; ++j)
             axle[j] = first(k.axle[i][j]);
@@ -779,7 +874,7 @@ std::unique_ptr<Mechanics<T>> mechanics(const FullDefinition& d, const Preload& 
         for (std::size_t a = 0; a < N; ++a)
             for (std::size_t b = a; b < N; ++b) {
                 F v;
-                if constexpr (std::is_same_v<T, Dual>)
+                if constexpr (!std::is_same_v<T, double>)
                     v.value = T(m.unsprungKg[i]) * product(ju[a], ju[b]).value + product(k.carrierB[i][a], iuB[b]).value;
                 else
                     v = F(m.unsprungKg[i]) * product(ju[a], ju[b]) + product(k.carrierB[i][a], iuB[b]);
@@ -830,7 +925,7 @@ std::unique_ptr<Mechanics<T>> mechanics(const FullDefinition& d, const Preload& 
                 contracted[a] = contracted[a] + T(m.unsprungKg[i]) * k.U[i][j].g[a] * linearBias[j] + k.carrierB[i][a][j].value * gyro[j];
         contracted[10 + i] = contracted[10 + i] + T(m.spinInertiaKgM2[i]) * dot(axis, biasOmega);
     }
-    if constexpr (std::is_same_v<T, Dual>)
+    if constexpr (!std::is_same_v<T, double>)
         z.C = contracted;
     else
         for (std::size_t a = 0; a < N; ++a)
@@ -845,7 +940,7 @@ std::unique_ptr<Mechanics<T>> mechanics(const FullDefinition& d, const Preload& 
         for (std::size_t a = 0; a < N; ++a) {
             double ref = 0;
             if (a == 3)
-                ref = g.sprungCgM.value[2];
+                ref = g.sprungCgM[2];
             if (a >= 6 && a < 10)
                 ref = g.unsprungCgM[a - 6][2];
             T rr = x[a] - T(ref);
@@ -1027,8 +1122,11 @@ bool lengthCoordinate(std::size_t i) {
 }
 std::array<double, N> referenceCoordinates(const FullDefinition& d) {
     std::array<double, N> x{};
-    const auto& g = d.contact->component->geometry();
-    x[3] = g.sprungCgM.value[2];
+    const auto reference = prototype::mechanicalReference(*d.contact);
+    const auto& g = reference.geometry;
+    x[0] = g.totalCgM[0];
+    x[1] = g.totalCgM[1];
+    x[3] = g.sprungCgM[2];
     for (std::size_t i = 0; i < 4; ++i)
         x[6 + i] = g.unsprungCgM[i][2];
     return x;
@@ -1163,12 +1261,15 @@ struct Factor {
     }
 };
 wheel_contact::ContactDefinition contactDefinition(const FullDefinition& d) {
-    if (d.schema != configSchema)
+    if (d.schema != configSchema && d.schema != prototype::dynamicsSchema)
         fail(ErrorCode::UnknownContract, "schema", "unsupported");
     const auto& o = d.ownership;
     if (o.normal != "state_radial" || o.contact != "wheel_center_carrier_spin_projection" || o.guide != "eliminated_audit_only" || o.planarLocks != "absent" || o.oldTransfer != "disabled")
         fail(ErrorCode::OwnershipViolation, "ownership", "duplicate/missing producer");
-    return given(d.contact, "contact");
+    const auto& contact = given(d.contact, "contact");
+    if ((d.schema == prototype::dynamicsSchema) != contact.assembly.has_value())
+        fail(ErrorCode::ConfigurationMismatch, "schema", "general geometry requires prototype mechanical contract");
+    return contact;
 }
 void referenceCompatibility(const FullDefinition&, const wheel_contact::FourWheelContact&, const Preload&);
 } // namespace
@@ -1176,10 +1277,11 @@ void referenceCompatibility(const FullDefinition&, const wheel_contact::FourWhee
 SevenVerticalVehicle::SevenVerticalVehicle(FullDefinition d) try
     : definition_(std::move(d)), contact_(contactDefinition(definition_)) {
     auto& def = definition_;
-    const auto& cv = *def.contact->component;
-    const auto& id = cv.definition().identity;
+    const auto reference = prototype::mechanicalReference(*def.contact);
+    const auto& id = def.contact->geometryIdentity();
     need(def.configurationId, "configurationId");
-    if (def.kinematicsContract != kinematicsContract || def.massContract != massContract || def.suspensionContract != suspensionContract || def.rotorContract != rotorContract || def.otherMechanicalLosses != "explicitly-disabled-1")
+    const bool general = def.contact->assembly.has_value();
+    if (def.kinematicsContract != (general ? prototype::dynamicsKinematics : kinematicsContract) || def.massContract != (general ? prototype::dynamicsMass : massContract) || def.suspensionContract != suspensionContract || def.rotorContract != rotorContract || def.otherMechanicalLosses != "explicitly-disabled-1")
         fail(ErrorCode::UnknownContract, "contracts", "unsupported mechanics");
     const auto& dom = given(def.domain, "domain", ErrorCode::MissingDomain);
     need(dom.version, "domain.version");
@@ -1255,7 +1357,7 @@ SevenVerticalVehicle::SevenVerticalVehicle(FullDefinition d) try
         subrange(*dom.lM[i], {-.08, .08}, "domain.lM");
         subrange(*dom.ldotMps[i], {-2, 2}, "domain.ldotMps");
         subrange(*dom.springCompressionM[i], {0, .2}, "domain.springCompressionM");
-        subrange(*dom.radialCompressionM[i], {0, .12 * cv.geometry().loadedRadiusM[i]}, "domain.radialCompressionM");
+        subrange(*dom.radialCompressionM[i], {0, .12 * reference.geometry.loadedRadiusM[i]}, "domain.radialCompressionM");
     }
     for (const auto& [r, cap, p] : std::initializer_list<std::tuple<Range, Range, const char*>>{{*dom.steerRad, {-.15, .15}, "steerRad"}, {*dom.steerRateRadS, {-.5, .5}, "steerRate"}, {*dom.steerAccelerationRadS2, {-2, 2}, "steerAcceleration"}, {*dom.roadHeightM, {-.03, .03}, "roadHeight"}, {*dom.roadRateMps, {-.5, .5}, "roadRate"}, {*dom.roadTangentVelocityMps, {-5, 5}, "roadVelocity"}})
         subrange(r, cap, p);
@@ -1268,7 +1370,7 @@ SevenVerticalVehicle::SevenVerticalVehicle(FullDefinition d) try
     solverFields(settings, [&](const std::string& p, const auto& x) {auto v=given(x,"solver."+p);if(!(v>0)||!std::isfinite(static_cast<double>(v)))fail(ErrorCode::InvalidParameter,"solver."+p,"positive finite required");e.number("solver."+p,static_cast<double>(v)); });
     if (*settings.relativeTolerance > 1e-7 || *settings.positionAbsoluteToleranceM > 1e-9 || *settings.angleAbsoluteToleranceRad > 1e-10 || *settings.linearVelocityAbsoluteToleranceMps > 1e-8 || *settings.angularVelocityAbsoluteToleranceRadS > 1e-8 || *settings.workAbsoluteToleranceJ > 1e-7 || *settings.initialInternalStepS > *settings.maxInternalStepS || *settings.safetyFactor != .9 || *settings.minimumFactor != .1 || *settings.maximumFactor != 2 || *settings.maxTrials > 4096 || *settings.maxConsecutiveRejected > 20 || *settings.rateTimeScaleS != 1 || *settings.rateCoordinateScaleM != 1 || *settings.rateCoordinateScaleRad != 1 || *settings.rateLinearVelocityScaleMps != 100 || *settings.rateAngularVelocityScaleRadS != 100 || *settings.eventSpinToleranceRadS > 1e-8 || *settings.eventTimeToleranceS > 1e-10 || *settings.eventMaxIterations > 64 || *settings.scratchLimitBytes > 8388608 || *settings.trialLimitBytes > 2097152)
         fail(ErrorCode::InvalidParameter, "solver", "frozen control violated");
-    if (sizeof(Mechanics<Dual>) * 2 + sizeof(Mechanics<double>) + sizeof(FullStage) > *settings.scratchLimitBytes || sizeof(FullTrial) > *settings.trialLimitBytes)
+    if (sizeof(Mechanics<WideDual>) + sizeof(Mechanics<Dual>) * 2 + sizeof(Mechanics<double>) + sizeof(FullStage) + *settings.maxTrials * sizeof(FullAdvance::Step) > *settings.scratchLimitBytes || sizeof(FullTrial) > *settings.trialLimitBytes)
         fail(ErrorCode::ResourceFailure, "solver.scratchLimitBytes", "bounded workspace too small");
     const auto& p = given(def.program, "program");
     if (p.version != programContract)
@@ -1392,13 +1494,24 @@ SevenVerticalVehicle::SevenVerticalVehicle(FullDefinition d) try
     });
     if (used.size() != p.quantitySources.size())
         fail(ErrorCode::InvalidSource, "program.quantitySources", "unknown/orphan source path");
-    const auto& mass = cv.massProperties();
-    const auto& geo = cv.geometry();
+    const auto& mass = reference.mass;
+    const auto& geo = reference.geometry;
+    if (general) {
+        def.contact->assembly->validateRotorPartitions();
+        const auto& assembly = std::get<prototype::AssemblyDefinition>(def.contact->assembly->input());
+        for (std::size_t i = 0; i < 4; ++i) {
+            if (geo.contactPointM[i][2] != 0)
+                fail(ErrorCode::UnsupportedRoad, "assembly.wheels.contactM", "reference road must be horizontal z=0");
+            const auto& rotor = *assembly.wheels[i].rotor;
+            if (*def.wheels[i].rotorMassKg.value != *rotor.massKg.value || *def.wheels[i].rotorTransverseInertiaKgM2.value != *rotor.transverseInertiaKgM2.value)
+                fail(ErrorCode::UnsupportedRotor, "wheels.rotor", "assembly rotor partition mismatch", {}, static_cast<WheelId>(i));
+        }
+    }
     for (std::size_t i = 0; i < 4; ++i) {
         double mr = *def.wheels[i].rotorMassKg.value, jp = *def.wheels[i].rotorTransverseInertiaKgM2.value, j = mass.spinInertiaKgM2[i], mu = mass.unsprungKg[i];
         if (!(mr < mu) || 2 * jp < j)
             fail(ErrorCode::UnsupportedRotor, "wheels.rotor", "partition mass/polar", {}, static_cast<WheelId>(i));
-        auto off = sub(geo.unsprungCgM[i], geo.wheelCenterM[i]);
+        auto off = mv(transpose(geo.carrierToBody[i]), sub(geo.unsprungCgM[i], geo.wheelCenterM[i]));
         Tensor3 stat = mass.lockedInertiaAtUnsprungCgKgM2[i];
         double dd = dot(off, off), f = mr * mu / (mu - mr);
         for (std::size_t a = 0; a < 3; ++a)
@@ -1420,9 +1533,12 @@ SevenVerticalVehicle::SevenVerticalVehicle(FullDefinition d) try
                 fail(ErrorCode::UnsupportedRotor, "wheels.rotor", "nonphysical stator inertia", {}, static_cast<WheelId>(i));
         }
     }
-    double length = std::max({1., geo.aM + geo.bM, geo.frontTrackM, geo.rearTrackM});
+    double length = 1;
+    for (const auto& p : geo.contactPointM)
+        for (const auto& q : geo.contactPointM)
+            length = std::max({length, std::abs(p[0] - q[0]), std::abs(p[1] - q[1])});
     std::array<double, 16> A{};
-    std::array<double, 4> b{mass.sprungKg * gravity, mass.sprungKg * gravity * geo.sprungCgM.value[0] / length, mass.sprungKg * gravity * geo.sprungCgM.value[1] / length, *def.crossPreloadN.value};
+    std::array<double, 4> b{mass.sprungKg * gravity, mass.sprungKg * gravity * geo.sprungCgM[0] / length, mass.sprungKg * gravity * geo.sprungCgM[1] / length, *def.crossPreloadN.value};
     constexpr std::array<double, 4> cr{1, -1, -1, 1};
     for (std::size_t i = 0; i < 4; ++i) {
         auto off = sub(geo.unsprungCgM[i], geo.wheelCenterM[i]);
@@ -1478,7 +1594,7 @@ SevenVerticalVehicle::SevenVerticalVehicle(FullDefinition d) try
         if (std::abs(residual) > 1e-10)
             fail(ErrorCode::StaticEquilibriumUnavailable, "preload.residual", "unscaled force/moment residual");
     }
-    preload_.EstaticJ = cv.referenceGravityPotentialJ(gravity);
+    preload_.EstaticJ = general ? mass.totalMassKg * gravity * geo.totalCgM[2] : def.contact->component->referenceGravityPotentialJ(gravity);
     for (std::size_t i = 0; i < 4; ++i) {
         double f = preload_.springForceN[i], normal = f + mass.unsprungKg[i] * gravity;
         if (!(f > 0 && normal > 0))
@@ -1494,15 +1610,18 @@ SevenVerticalVehicle::SevenVerticalVehicle(FullDefinition d) try
     for (std::size_t i = 0; i < 4; ++i) {
         preload_.referenceLGradient[i] = kg->l[i].g;
         preload_.referenceCGradient[i] = kg->c[i].g;
-        preload_.parentPaths.push_back("contact.component.wheels[" + std::to_string(i) + "]");
+        preload_.parentPaths.push_back(std::string(general ? "contact.assembly.wheels[" : "contact.component.wheels[") + std::to_string(i) + "]");
     }
-    bytes_ = e.bytes(configSchema);
+    bytes_ = e.bytes(def.schema);
     hash_ = common::sha256(bytes_);
     referenceCompatibility(def, contact_, preload_);
 } catch (const wheel_contact::WheelContactError& x) {
     throw FullError(ErrorCode::ContactFailure, x.fieldPath(), x.reason(), {}, x.wheelId(), x.code());
 } catch (const component::ComponentError& x) {
     throw FullError(ErrorCode::InvalidParameter, x.fieldPath(), x.what(), {}, {}, {}, x.code());
+} catch (const prototype::AssemblyError& x) {
+    throw FullError(x.code() == prototype::AssemblyErrorCode::MissingRotorPartition ? ErrorCode::MissingRotorPartition : ErrorCode::UnsupportedRotor,
+                    x.paths().empty() ? "assembly.rotor" : x.paths().front(), x.what());
 } catch (const std::bad_alloc&) {
     throw FullError(ErrorCode::ResourceFailure, "scratch", "allocation failed");
 }
@@ -1576,7 +1695,6 @@ ForceData<T> forces(const FullDefinition& d, const Preload& pre, const Geometry<
                     const wheel_contact::ContactEvaluation* actual = nullptr,
                     unsigned branch = 0, const std::array<int, 4>* brakeSide = nullptr, std::optional<std::size_t> branchWheel = {}) {
     ForceData<T> f;
-    const auto& mass = d.contact->component->massProperties();
     auto R = matrixValues(k.R);
     for (std::size_t i = 0; i < 4; ++i) {
         const auto& w = d.wheels[i];
@@ -1607,7 +1725,7 @@ ForceData<T> forces(const FullDefinition& d, const Preload& pre, const Geometry<
         T den = absolute(vx);
         if (val(den) < .5 || (val(den) == .5 && (active & 1)))
             den = T(.5);
-        T reff = T(d.contact->component->geometry().effectiveRadiusM[i]);
+        T reff = T(d.contact->effectiveRadiusM(i));
         T kappa = (reff * omega - vx) / den, alpha = atanTwo(-vy, den);
         auto mf = mfDerivative(d.contact->wheels[i]->model->parameters, f.normal[i], kappa, alpha, gamma, (active & 2) != 0);
         for (std::size_t j = 0; j < 2; ++j) {
@@ -1662,7 +1780,6 @@ ForceData<T> forces(const FullDefinition& d, const Preload& pre, const Geometry<
         f.power[1] = dot(force, velocities(k.Q, u)) + dot(moment, angular(k.bodyB, u));
         f.power[9] = f.power[9] + absolute(f.power[1]);
     }
-    static_cast<void>(mass);
     return f;
 }
 wheel_contact::ContactStage contactInput(const FullDefinition& d, const Preload& pre, const Geometry<double>& k,
@@ -1675,7 +1792,8 @@ wheel_contact::ContactStage contactInput(const FullDefinition& d, const Preload&
     auto R = matrixValues(k.R), rt = transpose(R);
     auto omega = angular(k.bodyB, u);
     s.referenceMotion = wheel_contact::ReferenceMotion{"O", Vector3{0, 0, 0}, mv(rt, velocities(k.O, u)), Vector3{0, 0, 0}, mv(rt, omega)};
-    const auto& g = d.contact->component->geometry();
+    const auto reference = prototype::mechanicalReference(*d.contact);
+    const auto& g = reference.geometry;
     const auto& dom = *d.domain;
     for (std::size_t i = 0; i < 4; ++i) {
         auto wid = static_cast<WheelId>(i);
@@ -1740,10 +1858,10 @@ void referenceCompatibility(const FullDefinition& d, const wheel_contact::FourWh
             fail(ErrorCode::StaticEquilibriumUnavailable, "preload.gradient", "reference potential gradient");
 }
 template <class T>
-std::unique_ptr<Geometry<Dual>> liftGeometry(const Geometry<T>& a) {
+std::unique_ptr<Geometry<Dual>> liftGeometry(const Geometry<T>& a, std::optional<std::size_t> direction = {}) {
     auto owned = std::make_unique<Geometry<Dual>>();
     auto& r = *owned;
-    auto jet = [](const Jet2<T>& x) {Jet2<Dual> y;y.value=val(x.value);y.mask=x.mask;for(std::size_t i=0;i<N;++i)y.g[i]=val(x.g[i]);for(std::size_t i=0;i<x.h.size();++i)y.h[i]=val(x.h[i]);return y; };
+    auto jet = [&](const Jet2<T>& x) {Jet2<Dual> y;y.value={val(x.value),direction?val(x.g[*direction]):0};y.mask=x.mask;for(std::size_t i=0;i<N;++i)y.g[i]={val(x.g[i]),direction?val(x.hessian(i,*direction)):0};for(std::size_t i=0;i<x.h.size();++i)y.h[i]=val(x.h[i]);return y; };
     auto vec = [&](const auto& x, auto& y) {for(std::size_t j=0;j<x.size();++j)y[j]=jet(x[j]); };
     vec(a.R, r.R);
     vec(a.increment, r.increment);
@@ -1762,11 +1880,11 @@ std::unique_ptr<Geometry<Dual>> liftGeometry(const Geometry<T>& a) {
     }
     for (std::size_t a0 = 0; a0 < N; ++a0)
         for (std::size_t j = 0; j < 3; ++j) {
-            r.bodyB[a0][j].value = val(a.bodyB[a0][j].value);
+            r.bodyB[a0][j].value = {val(a.bodyB[a0][j].value), direction ? val(a.bodyB[a0][j].g[*direction]) : 0};
             for (std::size_t b = 0; b < N; ++b)
                 r.bodyB[a0][j].g[b] = val(a.bodyB[a0][j].g[b]);
             for (std::size_t i = 0; i < 4; ++i) {
-                r.carrierB[i][a0][j].value = val(a.carrierB[i][a0][j].value);
+                r.carrierB[i][a0][j].value = {val(a.carrierB[i][a0][j].value), direction ? val(a.carrierB[i][a0][j].g[*direction]) : 0};
                 for (std::size_t b = 0; b < N; ++b)
                     r.carrierB[i][a0][j].g[b] = val(a.carrierB[i][a0][j].g[b]);
             }
@@ -1921,7 +2039,7 @@ FullState SevenVerticalVehicle::initialize(const FullInitial& initial) const try
     auto mode = given(initial.mode, "initial.mode");
     if (mode != InitialMode::ReferenceEquilibrium && mode != InitialMode::CheckedDynamic)
         fail(ErrorCode::InvalidParameter, "initial.mode", "unknown");
-    const auto& id = definition_.contact->component->definition().identity;
+    const auto& id = definition_.contact->geometryIdentity();
     const auto& dom = *definition_.domain;
     Encoding e;
     auto read = [&](const Parameter<double>& p, const std::string& path, const std::string& unit) {double x=given(p.value,path);finite(x,path);const auto& s=given(p.source,path+".source",ErrorCode::MissingSource);sourceCheck(s,path,id,unit,dom.version,"W","initial_state");inside(x,s.valueRangeSI[0],path);encodeParameter(e,path,p);return x; };
@@ -2065,8 +2183,9 @@ FullStage SevenVerticalVehicle::evaluateAt(const FullState& s, ErrorContext ctx,
         out.ledgerPowerW[j] = f.power[j];
         out.rhs[28 + j] = f.power[j];
     }
-    const auto& mass = d.contact->component->massProperties();
-    const auto& g = d.contact->component->geometry();
+    const auto reference = prototype::mechanicalReference(*d.contact);
+    const auto& mass = reference.mass;
+    const auto& g = reference.geometry;
     auto R = matrixValues(k.R);
     auto omega = angular(k.bodyB, u);
     auto is = mm(mm(R, mass.sprungInertiaAtCgKgM2), transpose(R));
@@ -2181,7 +2300,7 @@ FullStage SevenVerticalVehicle::evaluateAt(const FullState& s, ErrorContext ctx,
     }
     if (rate) {
         std::array<double, 784> envelope{};
-        auto storeColumn = [&](std::size_t column, const std::array<double, 14>& ap, const Geometry<Dual>& geometryD, const std::array<Dual, N>& velocityD, const ForceData<Dual>& baseForce) {
+        auto storeColumn = [&](std::size_t column, const std::array<double, 14>& ap, const auto& geometryD, const auto& velocityD, const auto& baseForce, std::size_t direction = 0) {
             for (std::size_t a = 0; a < 14; ++a) {
                 out.mechanicalJacobian[(14 + a) * 28 + column] = ap[a];
                 envelope[(14 + a) * 28 + column] = std::abs(ap[a]);
@@ -2194,35 +2313,63 @@ FullStage SevenVerticalVehicle::evaluateAt(const FullState& s, ErrorContext ctx,
                         auto alternative = forces(d, preload_, geometryD, velocityD, in, &out.contact, branch, brakeSide, i);
                         std::array<double, 14> change{};
                         for (std::size_t a = 0; a < 14; ++a)
-                            change[a] = alternative.Q[a].tangent - baseForce.Q[a].tangent;
+                            change[a] = partial(alternative.Q[a], direction) - partial(baseForce.Q[a], direction);
                         auto delta = factor.solve(change, ctx);
                         for (std::size_t a = 0; a < 14; ++a)
                             envelope[(14 + a) * 28 + column] += std::abs(delta[a]);
                     }
             }
         };
-        for (std::size_t p = 0; p < 14; ++p) {
+        for (std::size_t p = 0; p < 14; ++p)
             out.mechanicalJacobian[p * 28 + 14 + p] = 1;
-            if (p == 0 || p == 1 || p >= 10)
-                continue;
-            std::array<Dual, N> xd{}, ud{};
+        const bool translating = u[2] == 0 && u[4] == 0 && u[5] == 0 && u[14] == 0 && u[15] == 0 && u[16] == 0 && u[17] == 0;
+        if (translating) {
+            // At zero body/steer rates the point maps are affine in all moving coordinates.
+            // Their acceleration biases, C(q,v), and dC/dq vanish identically.
+            std::array<Dual, N> velocityD;
+            for (std::size_t a = 0; a < N; ++a)
+                velocityD[a] = u[a];
+            for (std::size_t p = 2; p < 10; ++p) {
+                auto geometryD = liftGeometry(k, p);
+                auto forceD = forces(d, preload_, *geometryD, velocityD, in, &out.contact, 0, brakeSide);
+                std::array<double, 14> bp{};
+                for (std::size_t a = 0; a < 14; ++a) {
+                    double up = 0;
+                    for (std::size_t i = 0; i < 4; ++i) {
+                        const double ks = *d.wheels[i].springRateNpm.value, kt = *d.wheels[i].radialRateNpm.value;
+                        up += ks * k.l[i].g[a] * k.l[i].g[p] + (preload_.springForceN[i] + ks * k.l[i].value) * k.l[i].hessian(a, p) + kt * k.c[i].g[a] * k.c[i].g[p] + (preload_.normalLoadN[i] + kt * k.c[i].value) * k.c[i].hessian(a, p);
+                    }
+                    bp[a] = forceD.Q[a].tangent - up;
+                    for (std::size_t j = 0; j < 14; ++j)
+                        bp[a] -= m->M[a * N + j].g[p] * acc[j];
+                    for (std::size_t i = 0; i < 4; ++i)
+                        bp[a] -= m->M[a * N + 14 + i].g[p] * in.steer[i].second;
+                }
+                storeColumn(p, factor.solve(bp, ctx), *geometryD, velocityD, forceD);
+            }
+        } else {
+            std::array<WideDual, N> xd{}, ud{};
             for (std::size_t a = 0; a < N; ++a) {
-                xd[a] = {x[a], a == p ? 1. : 0.};
+                xd[a] = x[a];
                 ud[a] = u[a];
+                if (a >= 2 && a < 10)
+                    xd[a].gradient[a - 2] = 1;
             }
             auto md = mechanics(d, preload_, xd, ud, in);
             auto fd = forces(d, preload_, md->k, ud, in, &out.contact, 0, brakeSide);
-            std::array<double, 14> bp{};
-            for (std::size_t a = 0; a < 14; ++a) {
-                Dual v = fd.Q[a] - md->C[a] - md->potential.g[a];
-                for (std::size_t i = 0; i < 4; ++i)
-                    v = v - md->M[a * N + 14 + i].value * Dual(in.steer[i].second);
-                bp[a] = v.tangent;
-                for (std::size_t j = 0; j < 14; ++j)
-                    bp[a] -= md->M[a * N + j].value.tangent * acc[j];
+            for (std::size_t p = 2; p < 10; ++p) {
+                std::array<double, 14> bp{};
+                for (std::size_t a = 0; a < 14; ++a) {
+                    WideDual v = fd.Q[a] - md->C[a] - md->potential.g[a];
+                    for (std::size_t i = 0; i < 4; ++i)
+                        v = v - md->M[a * N + 14 + i].value * WideDual(in.steer[i].second);
+                    bp[a] = partial(v, p - 2);
+                    for (std::size_t j = 0; j < 14; ++j)
+                        bp[a] -= partial(md->M[a * N + j].value, p - 2) * acc[j];
+                }
+                auto ap = factor.solve(bp, ctx);
+                storeColumn(p, ap, md->k, ud, fd, p - 2);
             }
-            auto ap = factor.solve(bp, ctx);
-            storeColumn(p, ap, md->k, ud, fd);
         }
         auto kd = liftGeometry(k);
         for (std::size_t p = 0; p < 14; ++p) {
@@ -2316,7 +2463,7 @@ void energyCheck(const FullState& s, const FullStage& stage, const ErrorContext&
 } // namespace
 std::unique_ptr<FullTrial> SevenVerticalVehicle::trialAt(const FullState& s, double h, const std::string& trialId,
                                                          const std::string& requestId, const std::array<int, 4>* forcedSide,
-                                                         StepProgress progress) const try {
+                                                         StepProgress progress, const FullStage* leftStage) const try {
     const auto& settings = *definition_.solver;
     ErrorContext ctx{hash_, requestId, trialId, {}, s.timeS};
     progress.stepS = h;
@@ -2364,7 +2511,12 @@ std::unique_ptr<FullTrial> SevenVerticalVehicle::trialAt(const FullState& s, dou
             if (input.brake[i].value > 0 && side[i] * candidate.y[24 + i] < 0 && !result.event)
                 result.event = EventBracket{static_cast<WheelId>(i), s.timeS, candidate.timeS, candidate.y[24 + i]};
         }
-        result.stages[stage] = evaluateAt(candidate, ctx, true, &side);
+        if (stage == 0 && leftStage) {
+            result.stages[stage] = *leftStage;
+            result.stages[stage].stageId = ctx.stageId;
+            result.stages[stage].contact.stageId = ctx.stageId;
+        } else
+            result.stages[stage] = evaluateAt(candidate, ctx, true, &side);
         double upper = .2 / (*settings.resolutionDivisor * result.stages[stage].RfastPerS);
         if (h > upper) {
             ctx.suggestedUpperStepS = upper;
@@ -2408,6 +2560,7 @@ FullAdvance SevenVerticalVehicle::advance(const FullState& initial, FullAdvanceR
         fail(ErrorCode::InvalidTargetTime, "targetTimeS", "must advance inside program/domain", ctx);
     const auto& settings = *definition_.solver;
     FullAdvance result;
+    result.acceptedSteps.reserve(*settings.maxTrials);
     result.finalState = initial;
     result.minInternalStepS = std::numeric_limits<double>::infinity();
     double h = *settings.initialInternalStepS;
@@ -2428,13 +2581,13 @@ FullAdvance SevenVerticalVehicle::advance(const FullState& initial, FullAdvanceR
                 fail(ErrorCode::StepExhausted, "solver.maxTrials", "public request trial budget", ctx);
             auto left = evaluateAt(result.finalState, {hash_, request.requestId, {}, "private-left", result.finalState.timeS}, true);
             double boundary = nextBoundary(*definition_.program, result.finalState.timeS, target);
-            h = std::min({h, *settings.maxInternalStepS, boundary - result.finalState.timeS, .2 / (*settings.resolutionDivisor * left.RfastPerS)});
+            h = std::min({h, *settings.maxInternalStepS, boundary - result.finalState.timeS, *settings.safetyFactor * .2 / (*settings.resolutionDivisor * left.RfastPerS)});
             if (!(h > 0) || !(result.finalState.timeS + h > result.finalState.timeS))
                 fail(ErrorCode::StepExhausted, "timeS", "no representable progress", ctx);
             std::unique_ptr<FullTrial> candidate;
             try {
                 ++result.totalTrials;
-                candidate = trialAt(result.finalState, h, request.requestId + "/trial" + std::to_string(result.totalTrials), request.requestId, nullptr, StepProgress{result.acceptedInternalSteps, result.rejectedTrials, result.totalTrials});
+                candidate = trialAt(result.finalState, h, request.requestId + "/trial" + std::to_string(result.totalTrials), request.requestId, nullptr, StepProgress{result.acceptedInternalSteps, result.rejectedTrials, result.totalTrials}, &left);
             } catch (const FullError& e) {
                 if (e.code() != ErrorCode::NumericalStepLimit)
                     throw;
@@ -2496,6 +2649,7 @@ FullAdvance SevenVerticalVehicle::advance(const FullState& initial, FullAdvanceR
                 if (!resolved || !insideTrial)
                     fail(ErrorCode::EventUnresolved, "event.bracket", "single-sided time/spin tolerance unresolved", ctx);
                 result.finalState = insideTrial->state5;
+                result.acceptedSteps.push_back({result.finalState.timeS, insideTrial->hS, insideTrial->errorNorm});
                 ++result.acceptedInternalSteps;
                 result.minInternalStepS = std::min(result.minInternalStepS, insideTrial->hS);
                 result.maxInternalStepS = std::max(result.maxInternalStepS, insideTrial->hS);
@@ -2505,6 +2659,7 @@ FullAdvance SevenVerticalVehicle::advance(const FullState& initial, FullAdvanceR
                 break;
             }
             result.finalState = trial.state5;
+            result.acceptedSteps.push_back({result.finalState.timeS, h, trial.errorNorm});
             ++result.acceptedInternalSteps;
             consecutive = 0;
             result.maxErrorNorm = std::max(result.maxErrorNorm, trial.errorNorm);

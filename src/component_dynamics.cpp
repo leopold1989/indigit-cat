@@ -249,7 +249,10 @@ struct Encoding {
 constexpr std::array<const char*, 4> names{"FL", "FR", "RL", "RR"};
 wheel_contact::FourWheelContact makeContact(const PlanarDefinition& d) {
     try {
-        return wheel_contact::FourWheelContact(given(d.contact, "contact"));
+        const auto& contact = given(d.contact, "contact");
+        if (contact.assembly)
+            throw PlanarError(ErrorCode::UnsupportedPlanarReduction, "contact.assembly", "planar mode requires v1 geometry");
+        return wheel_contact::FourWheelContact(contact);
     } catch (const wheel_contact::WheelContactError& e) {
         throw PlanarError(ErrorCode::ContactFailure, "contact." + e.fieldPath(), e.reason(), {}, e.wheelId(), e.code());
     }

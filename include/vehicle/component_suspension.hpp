@@ -319,6 +319,9 @@ struct FullAdvanceRequest {
     std::optional<double> targetTimeS;
 };
 struct FullAdvance {
+    struct Step {
+        double timeS{}, stepS{}, errorNorm{};
+    };
     FullState finalState;
     FullStage endpointStage;
     std::array<double, 10> intervalIntegralsJ{};
@@ -326,6 +329,7 @@ struct FullAdvance {
     double maxErrorNorm{}, minInternalStepS{}, maxInternalStepS{};
     Outcome outcome = Outcome::TargetReached;
     std::optional<EventBracket> stop;
+    std::vector<Step> acceptedSteps;
 };
 class SevenVerticalVehicle final {
   public:
@@ -350,6 +354,6 @@ class SevenVerticalVehicle final {
                          const std::array<int, 4>* brakeSide = nullptr) const;
     std::unique_ptr<FullTrial> trialAt(const FullState&, double, const std::string&, const std::string&,
                                        const std::array<int, 4>* brakeSide = nullptr,
-                                       StepProgress progress = {}) const;
+                                       StepProgress progress = {}, const FullStage* leftStage = nullptr) const;
 };
 } // namespace vehicle::component_suspension

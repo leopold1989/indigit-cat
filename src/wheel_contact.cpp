@@ -228,8 +228,13 @@ struct Encoding {
 std::string encode(const ContactDefinition& d) {
     Encoding e;
     e.text("configurationId", d.configurationId);
-    e.text("component.configurationSha256", d.component->configurationSha256());
-    e.text("component.presence", "present");
+    if (d.component) {
+        e.text("component.configurationSha256", d.component->configurationSha256());
+        e.text("component.presence", "present");
+    } else {
+        e.text("assembly.configurationSha256", d.assembly->configurationSha256());
+        e.text("assembly.presence", "prototype-assembly-geometry-1");
+    }
     e.text("lowSpeedContract", d.lowSpeedContract);
     e.text("kinematicsContract", d.kinematicsContract);
     e.text("radiusWrenchContract", d.radiusWrenchContract);
@@ -296,6 +301,25 @@ void wheelInputs(const WheelContactInput& w, const std::string& p, Id id, F f) {
     f(input(w.tirePressurePa, p + ".tirePressurePa", id), p + ".tirePressurePa");
 }
 } // namespace
+const std::string& ContactDefinition::geometryIdentity() const {
+    if (component.has_value() == assembly.has_value())
+        fail(ErrorCode::InvalidReference, "geometryProvider", std::nullopt, "exactly one v1 or general assembly required");
+    if (component)
+        return component->definition().identity;
+    return std::visit([](const auto& input) -> const std::string& {
+        if constexpr (std::is_same_v<std::decay_t<decltype(input)>, prototype::AssemblyDefinition>)
+            return input.identity;
+        else
+            return input.vehicle.definition().identity;
+    },
+                      assembly->input());
+}
+double ContactDefinition::loadedRadiusM(std::size_t wheel) const {
+    return component ? component->geometry().loadedRadiusM.at(wheel) : assembly.value().wheels().at(wheel).loadedRadiusM;
+}
+double ContactDefinition::effectiveRadiusM(std::size_t wheel) const {
+    return component ? component->geometry().effectiveRadiusM.at(wheel) : assembly.value().wheels().at(wheel).effectiveRadiusM;
+}
 void bindCoefficient(TireDefinition& d, std::string_view name, double value) {
     auto it = std::find_if(fields.begin(), fields.end(), [&](const auto& f) { return f.name == name; });
     if (it == fields.end())
@@ -316,7 +340,9 @@ FourWheelContact::FourWheelContact(ContactDefinition definition) : definition_(s
         if (v != expected)
             fail(ErrorCode::UnknownSchema, std::string(p), std::nullopt, "unsupported contract");
     }
-    if (!d.component)
+    if (d.component && d.assembly)
+        fail(ErrorCode::InvalidReference, "geometryProvider", std::nullopt, "exactly one v1 or general assembly required");
+    if (!d.component && !d.assembly)
         fail(ErrorCode::InvalidReference, "component", std::nullopt, "缺失");
     if (!d.vEpsilonMps.value || !d.vEpsilonMps.source)
         fail(ErrorCode::MissingClosure, "vEpsilonMps", std::nullopt, "缺失");
@@ -326,7 +352,7 @@ FourWheelContact::FourWheelContact(ContactDefinition definition) : definition_(s
         fail(ErrorCode::MissingClosure, "kinematicsSource", std::nullopt, "缺失");
     if (!d.radiusClosureSource)
         fail(ErrorCode::MissingClosure, "radiusClosureSource", std::nullopt, "缺失");
-    const auto& identity = d.component->definition().identity;
+    const auto& identity = d.geometryIdentity();
     for (const auto& [p, s, u, f, r] : std::array<std::tuple<std::string, const component::SourceRecord*, std::string, std::string, std::string>, 3>{{{"vEpsilonMps.source", &*d.vEpsilonMps.source, "m/s", "C", "contact_reference_line"}, {"kinematicsSource", &*d.kinematicsSource, "1", "B", "quantity_definition"}, {"radiusClosureSource", &*d.radiusClosureSource, "1", "B", "quantity_definition"}}}) {
         sourceCheck(*s, p, std::nullopt, identity, u, f, r, "contact-contract/1", 1);
         if (s->source != component::Source::Assumed)
@@ -413,8 +439,8 @@ FourWheelContact::FourWheelContact(ContactDefinition definition) : definition_(s
         domainFields(domain, [&](const std::string& name, const auto& r) {if(!r)fail(ErrorCode::MissingDomain,p+"."+name,id,"缺失");if(!std::isfinite(r->lo)||!std::isfinite(r->hi)||r->lo>r->hi)fail(ErrorCode::OutOfDomain,p+"."+name,id,"invalid finite interval"); });
         if (domain.normalLoadN->lo <= 0 || domain.temperatureK->lo <= 0 || domain.pressurePa->lo <= 0 || domain.currentLoadedRadiusM->lo <= 0 || domain.effectiveRadiusM->lo <= 0 || domain.vxMps->lo < 0)
             fail(ErrorCode::OutOfDomain, p, id, "positive load/temperature/pressure/radii and forward domain required");
-        inside(d.component->geometry().effectiveRadiusM[i], *domain.effectiveRadiusM, wheelPath(i) + ".effectiveRadiusM", id);
-        inside(d.component->geometry().loadedRadiusM[i], *domain.currentLoadedRadiusM, wheelPath(i) + ".currentLoadedRadiusM", id);
+        inside(d.effectiveRadiusM(i), *domain.effectiveRadiusM, wheelPath(i) + ".effectiveRadiusM", id);
+        inside(d.loadedRadiusM(i), *domain.currentLoadedRadiusM, wheelPath(i) + ".currentLoadedRadiusM", id);
     }
     bytes_ = encode(d);
     hash_ = common::sha256(bytes_);
@@ -492,7 +518,7 @@ ContactEvaluation FourWheelContact::evaluate(const ContactStage& s) const {
         }
         e.gammaRad = geom(std::atan2(dot(axle, n), left), "gammaRad");
         e.currentLoadedRadiusM = ell;
-        e.effectiveRadiusM = definition_.component->geometry().effectiveRadiusM[i];
+        e.effectiveRadiusM = definition_.effectiveRadiusM(i);
         e.wheelCenterVelocityB = geom(add(add(va, geom(cross(ob, geom(sub(*w.wheelCenterB, a), "wheelCenterB")), "wheelCenterVelocityB")), geom(sub(*w.wheelCenterRateInB, da), "wheelCenterVelocityB")), "wheelCenterVelocityB");
         e.qRadS = geom(dot(axle, *w.carrierAngularVelocityB), "qRadS");
         e.spinRelativeRadS = *w.spinRelativeRadS;

@@ -157,6 +157,78 @@ ContactDefinition definition(double loaded = .3, double effective = .32) {
     }
     return d;
 }
+vehicle::prototype::PrototypeAssembly generalAssembly(double shift = .25) {
+    namespace p = vehicle::prototype;
+    const auto v = vehicle();
+    const auto& g = v.geometry();
+    const auto& m = v.massProperties();
+    const auto parameter = [&]<class T>(T value, std::string unit, std::string identity, std::string frame, std::string point) {
+        const std::size_t count = [&] { if constexpr (std::is_same_v<T, double>) return std::size_t(1); else return value.size(); }();
+        return c::Parameter<T>{value, source(identity, unit, "general/1", frame, point, count)};
+    };
+    p::ComponentCatalog catalog;
+    p::AssemblyDefinition a{v.definition().identity, "translated-asymmetric-radius", "fixed", {}, {}, {}};
+    a.mounts.push_back({"carrier", "", parameter(p::identityRotation, "1", a.identity, "B", "O"), parameter(Vector3{}, "m", a.identity, "B", "O")});
+    for (std::size_t i = 0; i < 5; ++i) {
+        const auto id = "mass" + std::to_string(i);
+        p::ComponentModel model;
+        model.key = {id, "1"};
+        model.kind = p::ComponentKind::Body;
+        model.domain = {"general", "1", "mathematical fixture", "assumed"};
+        model.parameters[p::ParameterId::MassKg] = {"kg", parameter(i == 0 ? m.sprungKg : m.unsprungKg[i - 1], "kg", id, "F", "quantity_definition")};
+        catalog.importModels({model});
+        catalog.importInstances({{id, model.key}});
+        auto cg = i == 0 ? g.sprungCgM.value : g.unsprungCgM[i - 1];
+        cg = add(cg, {shift, .15, 0});
+        a.elements.push_back({id, id, "carrier", static_cast<p::MassGroup>(i), p::MassShape::Rigid,
+                              parameter(cg, "m", id, "F", "O_F"), parameter(i == 0 ? m.sprungInertiaAtCgKgM2 : m.lockedInertiaAtUnsprungCgKgM2[i - 1], "kg*m^2", id, "F", "CG_F"), std::nullopt});
+    }
+    for (std::size_t i = 0; i < 4; ++i)
+        a.wheels[i] = {"carrier", parameter(add(g.wheelCenterM[i], {shift, .15, 0}), "m", a.identity, "carrier", "O_carrier"),
+                       parameter(add(g.contactPointM[i], {shift, .15, 0}), "m", a.identity, "carrier", "O_carrier"),
+                       parameter(.3, "m", a.identity, "carrier", "O_carrier"), parameter(.31 + .01 * i, "m", a.identity, "carrier", "O_carrier"),
+                       parameter(2., "kg*m^2", a.identity, "carrier", "O_carrier"), std::nullopt};
+    return p::PrototypeAssembly(catalog, a);
+}
+void generalProvider() {
+    auto d = definition();
+    d.component.reset();
+    d.assembly = generalAssembly();
+    const FourWheelContact contact(d);
+    ContactStage s;
+    s.configurationSha256 = contact.configurationSha256();
+    s.stageId = "general-radius";
+    s.timeS = 0;
+    s.referenceMotion = ReferenceMotion{"O", Vector3{}, Vector3{3.6, 0, 0}, Vector3{}, Vector3{}};
+    for (std::size_t i = 0; i < 4; ++i) {
+        const auto& w = d.assembly->wheels()[i];
+        s.wheels[i] = WheelContactInput{static_cast<WheelId>(i), w.centerM, Vector3{}, w.contactM, Vector3{0, 0, 1}, Vector3{1, 0, 0}, Vector3{0, 1, 0}, Vector3{}, 12.5, Vector3{}, 1000., 300., 240000.};
+    }
+    const auto result = contact.evaluate(s);
+    for (std::size_t i = 0; i < 4; ++i) {
+        const double radius = .31 + .01 * i, slip = (12.5 * radius - 3.6) / 3.6;
+        near(result.wheels[i].effectiveRadiusM, radius, "general per-wheel radius");
+        near(result.wheels[i].forceC.FxN, 1000 * slip / std::sqrt(1 + slip * slip), "general MF analytic Z force");
+    }
+    const auto hash = contact.configurationSha256();
+    d.assembly = generalAssembly(.4);
+    require(FourWheelContact(d).configurationSha256() != hash, "assembly geometry absent from contact identity");
+    require(contact.configurationSha256() == hash && contact.evaluate(s).wheels[0].wheelCenterB == s.wheels[0].wheelCenterB, "contact did not own frozen assembly");
+    auto invalid = d;
+    invalid.vEpsilonMps.source->applicableIdentity = "other-assembly";
+    rejects([&] { (void)FourWheelContact(invalid); }, ErrorCode::SourceIdentityMismatch, "vEpsilonMps.source.applicableIdentity", std::nullopt);
+    invalid = d;
+    invalid.wheels[2]->domain->effectiveRadiusM = c::Range{.1, .325};
+    rejects([&] { (void)FourWheelContact(invalid); }, ErrorCode::OutOfDomain, "wheels[2].effectiveRadiusM", WheelId::RL);
+    invalid = d;
+    invalid.wheels[0]->domain->currentLoadedRadiusM = c::Range{.31, .6};
+    rejects([&] { (void)FourWheelContact(invalid); }, ErrorCode::OutOfDomain, "wheels[0].currentLoadedRadiusM", WheelId::FL);
+    d.component = vehicle();
+    rejects([&] { (void)FourWheelContact(d); }, ErrorCode::InvalidReference, "geometryProvider", std::nullopt);
+    d.component.reset();
+    d.assembly.reset();
+    rejects([&] { (void)FourWheelContact(d); }, ErrorCode::InvalidReference, "component", std::nullopt);
+}
 ContactStage stage(const FourWheelContact& contact, double vx = 3.6, double vy = 0, double spin = 12.5) {
     ContactStage s;
     s.configurationSha256 = contact.configurationSha256();
@@ -629,6 +701,8 @@ int main(int argc, char** argv) {
         const std::string n = argv[1];
         if (n == "four_wheel_frame")
             fourWheelFrame();
+        else if (n == "general_provider")
+            generalProvider();
         else if (n == "combined_slip")
             combinedSlip();
         else if (n == "standstill")
