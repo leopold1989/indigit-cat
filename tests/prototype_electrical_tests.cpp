@@ -214,6 +214,15 @@ void rejectInfeasible() {
               << "disabled_recovery_J=0 rollback_exact=true retry_independent=true "
               << "assumed_engineering_only=true science=unvalidated\n";
 }
+
+void rejectUnmappedNegativeDc() {
+    auto battery = model();
+    const auto start = at(.5);
+    requireRejection(battery, start, {{temperatureK, 1, -1210, std::nullopt}},
+                     p::ElectricalErrorCode::UnsupportedRegeneration, "unmapped negative dc", false);
+    std::cout << "reject_unmapped_negative_dc plain_negative_dc_rejected=true dc_return_J=0 soc_unchanged=true "
+              << "assumed_engineering_only=true science=unvalidated\n";
+}
 } // namespace
 int main(int argc, char** argv) {
     if (argc != 2)
@@ -225,6 +234,8 @@ int main(int argc, char** argv) {
             energyCycle();
         else if (name == "reject_infeasible")
             rejectInfeasible();
+        else if (name == "reject_unmapped_negative_dc")
+            rejectUnmappedNegativeDc();
         else
             return 2;
         std::cout << "prototype_electrical." << name << " PASS assumed_engineering_only=true science=unvalidated\n";

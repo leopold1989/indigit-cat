@@ -360,6 +360,8 @@ ElectricalInventory BatteryModel::commit(const ElectricalInventory& accepted, co
                     fail(ElectricalErrorCode::StageIdentityMismatch, "battery.interval", "regen power disagrees with the interval power");
                 privateState = applyRegeneration(privateState, interval.temperatureK, interval.durationS, *interval.regen).inventory;
             } else {
+                if (interval.dcPowerW < 0)
+                    fail(ElectricalErrorCode::UnsupportedRegeneration, "battery.interval", "unmapped negative dc return");
                 privateState = integrateConstantPower(privateState, interval.temperatureK, interval.dcPowerW, interval.durationS);
             }
         } catch (const ElectricalError& error) {
