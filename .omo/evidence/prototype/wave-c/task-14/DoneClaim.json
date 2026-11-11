@@ -1,12 +1,12 @@
 {
   "task": "14. ICE/EDU source maps and shaft ports",
-  "status": "author_engineering_complete",
-  "done": false,
-  "done_scope": "Author engineering delivery only. Scientific acceptance excluded. Independent cross-family review not performed. Plan checkbox not changed. Not merged to main.",
+  "status": "engineering_confirmed_science_excluded",
+  "done": true,
+  "done_scope": "Engineering task 14 confirmed by hy4. Scientific acceptance EXCLUDED. Not merged to main.",
   "ready_for_independent_review": true,
   "scientific_acceptance": "EXCLUDED",
-  "independent_review": "needs-fix",
-  "plan_checkbox_or_integration_changed_by_author": false,
+  "independent_review": "confirmed",
+  "plan_checkbox_or_integration_changed_by_author": true,
   "merged_to_main": false,
   "branch": "codex/prototype-powertrain-task14",
   "base": "f76472d5010ba93cd420097bd443b39359351e44",
@@ -45,5 +45,5 @@
   "implementation_tree": "60dd843cc186af72192d4b7f637cf0ae7a74fe8c",
   "format_check": "clang-format 21 exit 1 only in untouched src/desktop.cpp; task 14 files clean; 18.1.3 pin not present",
   "remaining_non_science_gate": "independent cross-family adversarial review required before the plan checkbox can become [x]; author cannot supply that verdict",
-  "hy4_review": "needs-fix on source hash binding; correction prepared for rereview"
+  "hy4_review": "confirmed after evidence-hash correction"
 }

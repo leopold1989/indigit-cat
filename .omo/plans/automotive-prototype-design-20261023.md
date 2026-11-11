@@ -326,7 +326,7 @@ Implementation + directly relevant verification is one todo. Planned outputs and
   - QA failure: TC '^prototype_drive\.rejected_stage$'：离地/轮载边界/迟发拒绝不会重复施力、留负载或提交积分能量。 Evidence: E/task-13/failure；附独立verdict与cleanup。
   - Commit: Y; feat(dynamics): couple suspension and prototype body
 
-- [ ] 14. ICE/EDU源图与轴端口
+- [x] 14. ICE/EDU源图与轴端口
   - Recommended task executor category: deep-high
   - Owner: cpp-implementer；按AGENTS写入边界，同一时刻仅一个代码实现者。
   - Closes: GAP-1, GAP-4, GAP-6
@@ -338,6 +338,7 @@ Implementation + directly relevant verification is one todo. Planned outputs and
   - QA happy: TC '^prototype_powertrain\.shaft_balance$'：单齿比/已知效率传递解析功，ICE/EV两种可运行。 Evidence: E/task-14/happy。
   - QA failure: TC '^prototype_powertrain\.outside_map$'：图域外、未知电压及负扭矩图缺失拒绝，不隐式外推或伪再生。 Evidence: E/task-14/failure；附独立verdict与cleanup。
   - Commit: Y; feat(powertrain): compose prototype shaft ports
+  - Verified delivery: E/task-14/adversarial-review.json，hy4 confirmed。六个短测试重跑退出码0；10秒细化与两个长回归按原日志审计，未做干净重编译。科学验收 EXCLUDED，未合入 main。
 
 - [ ] 15. 电池DC、SOC与受限再生
   - Recommended task executor category: deep-high
