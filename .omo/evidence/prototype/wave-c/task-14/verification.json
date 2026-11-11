@@ -1,0 +1,91 @@
+{
+  "schema": "prototype-task-verification-1",
+  "task": 14,
+  "branch": "codex/prototype-powertrain-task14",
+  "base": "f76472d5010ba93cd420097bd443b39359351e44",
+  "worktree": "/Users/wuray/Downloads/digit-cat/task14-mac",
+  "merged_to_main": false,
+  "plan_checkbox_changed": false,
+  "scientific_acceptance": "EXCLUDED",
+  "independent_review": "pending",
+  "verdict": "AUTHOR-ENGINEERING-PASS",
+  "scope": "Assumed ICE/EDU stage ports and shaft allocation. Not a real map, battery inventory, chemical closure, or vehicle-level scientific claim.",
+  "configuration": "Release x86_64 Apple clang 21.0.0 darwin25.6.0",
+  "commands": [
+    {
+      "name": "prototype_powertrain.shaft_balance",
+      "argv": [
+        "./build-mac-release/vehicle_prototype_powertrain_tests",
+        "shaft_balance"
+      ],
+      "exit_code": 0,
+      "artifact": "happy/shaft_balance.stdout.txt"
+    },
+    {
+      "name": "prototype_powertrain.outside_map",
+      "argv": [
+        "./build-mac-release/vehicle_prototype_powertrain_tests",
+        "outside_map"
+      ],
+      "exit_code": 0,
+      "artifact": "failure/outside_map.stdout.txt"
+    },
+    {
+      "name": "prototype_powertrain.map_oracles stage_derivatives ownership_atomicity prescribed_retention",
+      "argv": [
+        "ctest",
+        "-R",
+        "prototype_powertrain.(map_oracles|stage_derivatives|ownership_atomicity|prescribed_retention)"
+      ],
+      "exit_code": 0,
+      "artifact": "runs/"
+    },
+    {
+      "name": "prototype_powertrain.integration_refinement",
+      "argv": [
+        "./build-mac-release/vehicle_prototype_powertrain_tests",
+        "integration_refinement"
+      ],
+      "start_local": "2026-11-10T20:40:08-0800",
+      "end_local": "2026-11-10T20:57:10-0800",
+      "wall_s": 1022,
+      "exit_code": 0,
+      "artifact": "integration-refinement-stdout.txt",
+      "note": "10 s EDU assumed fixture. Accepted steps refined. Last-two-level difference is a roundoff plateau; order not claimed. Mechanical budget far below 0.001. Not closed chemical or battery conservation."
+    },
+    {
+      "name": "prototype_drive.coupled_pitch",
+      "argv": [
+        "./build-mac-release/vehicle_prototype_drive_tests",
+        "coupled_pitch"
+      ],
+      "exit_code": 0,
+      "artifact": "regressions/coupled-pitch.log",
+      "note": "Sequential main-thread rerun after macOS std::async SIGBUS. closed-mode and drive-unload last-two-level differences are roundoff; order not claimed. Drive case excited pitch and load."
+    },
+    {
+      "name": "suspension.refinement",
+      "argv": [
+        "./build-mac-release/vehicle_component_suspension_tests",
+        "refinement"
+      ],
+      "exit_code": 0,
+      "artifact": "regressions/suspension-refinement.log",
+      "note": "Sequential main-thread rerun. Both undriven and driven 10 s levels refined in accepted steps. Order not claimed."
+    }
+  ],
+  "acceptance": {
+    "torque_speed_matches_wheel_and_loss": "shaft_balance: shaft 1000 W, wheel 900 W, gear loss 100 W, rotor+housing 900 W, ICE and EDU",
+    "wheel_work_is_not_dc_power": "prescribed_retention and shaft_balance keep wheel 900 W distinct from EDU DC 1190 W; outside_map does not treat a DC bench return as battery regen",
+    "out_of_domain_rejected": "outside_map rejects map exterior, unknown voltage, missing negative-torque map, and unsupported regeneration",
+    "chemical_closure_independent": "requireChemicalClosure rejects; fuel rate is reported separately from mechanical work"
+  },
+  "sha256": {
+    "vehicle_prototype_powertrain_tests": "02aef76a5444246c3e0d726037b16570b6950d1279584c059f264d9fa805e2a5",
+    "vehicle_prototype_drive_tests": "442b318f15ebabe0cc37bf1845fc899d839093d3ad38c24550bd55cd31d08509",
+    "vehicle_component_suspension_tests": "a58a3d378732b18fb0f54fc89eb97acf3ad977d6bbceb015d3fefd4ba700b642",
+    "tests/prototype_powertrain_tests.cpp": "0b424cfb171268e414e702632e8da358e15711c64fc7693dc7e999c302f168f3",
+    "src/prototype_powertrain.cpp": "02491dd1c6bab1f5a0a22d61d781f6c4a28d0358071e2147963fb60349aa7af2",
+    "src/prototype_stage_ports.cpp": "433480cee94183012bc01a3e7f8d716828edf439a67dd168045dfdec04ac5ddb"
+  }
+}

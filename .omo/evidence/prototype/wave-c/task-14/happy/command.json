@@ -1,0 +1,15 @@
+{
+  "scenario": "prototype_powertrain.shaft_balance",
+  "command": "./build-mac-release/vehicle_prototype_powertrain_tests shaft_balance",
+  "cwd": "/Users/wuray/Downloads/digit-cat/task14-mac",
+  "exit_code": 0,
+  "stdout": "happy/shaft_balance.stdout.txt",
+  "stderr_bytes": 0,
+  "domain": "assumed ICE and EDU fixtures; engineering only; not scientific acceptance",
+  "observed": [
+    "ICE and EDU both run",
+    "shaft power 1000 W, wheel power 900 W, gear loss 100 W",
+    "rotor 909 W plus housing reaction -9 W equals wheel power",
+    "same-stage pitch response present"
+  ]
+}

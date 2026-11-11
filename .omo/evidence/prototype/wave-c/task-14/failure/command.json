@@ -1,0 +1,17 @@
+{
+  "scenario": "prototype_powertrain.outside_map",
+  "command": "./build-mac-release/vehicle_prototype_powertrain_tests outside_map",
+  "cwd": "/Users/wuray/Downloads/digit-cat/task14-mac",
+  "exit_code": 0,
+  "stdout": "failure/outside_map.stdout.txt",
+  "stderr_bytes": 0,
+  "domain": "assumed fixture rejection contract; not a real map or battery",
+  "observed": [
+    "speed and torque just outside the closed map reject as OutOfMap",
+    "missing and mismatched voltage reject as UnknownVoltage or ConditionMismatch",
+    "negative torque without a negative map rejects as MissingNegativeTorqueMap",
+    "negative torque with DC return disabled rejects as UnsupportedRegeneration and does not invent battery regen",
+    "late voltage mismatch rolls the public state back; three repeats leave the accepted state unchanged"
+  ],
+  "independent_verdict": "pending; author cannot confirm an independent cross-family review"
+}

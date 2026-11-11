@@ -1,0 +1,12 @@
+typed_port=UnsupportedMode path=map.mode
+typed_port=MissingIdleMap path=map.idle
+typed_port=MissingCell path=map.cell
+typed_port=NonPassiveMap path=map.node
+typed_port=InvalidUnits path=map.source
+typed_port=SourceIdentityMismatch path=map.sourceBytes
+typed_port=InvalidAxes path=map.axis
+typed_port=Shape path=map.values
+typed_port=UnsupportedNormalization path=map.efficiencyNormalization
+typed_port=DuplicateLoss path=transmission.includedGear
+ICE_I_mid_kg_s=.0004 negative_kg_s=.000225 E0_DC_W=-900 E1_DC_W=2036.25 E1_loss_W=161.25
+prototype_powertrain.map_oracles PASS assumed_engineering_only=true

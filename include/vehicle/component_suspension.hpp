@@ -1,5 +1,6 @@
 #pragma once
 #include "vehicle/wheel_contact.hpp"
+#include "vehicle/prototype_stage_ports.hpp"
 #include <array>
 #include <cstddef>
 #include <map>
@@ -62,7 +63,8 @@ enum class ErrorCode {
     NumericalStepLimit,
     StepExhausted,
     EventUnresolved,
-    ResourceFailure
+    ResourceFailure,
+    StagePortFailure
 };
 std::string_view errorCodeName(ErrorCode);
 // Stage-A (2026-10-29) first-failure diagnostics for the fixed-world-origin momentum audit.
@@ -120,7 +122,7 @@ class FullError final : public std::invalid_argument {
   public:
     FullError(ErrorCode, std::string path, std::string reason, ErrorContext = {},
               std::optional<WheelId> = {}, std::optional<wheel_contact::ErrorCode> = {},
-              std::optional<component::ErrorCode> = {});
+              std::optional<component::ErrorCode> = {}, std::optional<prototype::StagePortErrorCode> = {});
     ErrorCode code() const noexcept { return code_; }
     const std::string& fieldPath() const noexcept { return path_; }
     const std::string& reason() const noexcept { return reason_; }
@@ -128,6 +130,7 @@ class FullError final : public std::invalid_argument {
     std::optional<WheelId> wheelId() const noexcept { return wheel_; }
     std::optional<wheel_contact::ErrorCode> upstreamCode() const noexcept { return upstream_; }
     std::optional<component::ErrorCode> componentCode() const noexcept { return component_; }
+    std::optional<prototype::StagePortErrorCode> stagePortCode() const noexcept { return stagePort_; }
 
   private:
     ErrorCode code_;
@@ -136,6 +139,7 @@ class FullError final : public std::invalid_argument {
     std::optional<WheelId> wheel_;
     std::optional<wheel_contact::ErrorCode> upstream_;
     std::optional<component::ErrorCode> component_;
+    std::optional<prototype::StagePortErrorCode> stagePort_;
 };
 // Stage-A diagnostics boundary: set the harness labels once before running cases, then read the
 // bounded first-failure records (at most one per failing worker thread, 16 per process).
@@ -221,6 +225,7 @@ struct FullDefinition {
     std::optional<FullDomain> domain;
     std::optional<FullDP54Settings> solver;
     Ownership ownership;
+    std::shared_ptr<const prototype::StagePortSet> stagePorts;
 };
 struct Preload {
     std::array<double, 4> springForceN{}, normalLoadN{}, springCompressionM{}, radialCompressionM{};
@@ -265,6 +270,7 @@ struct FullInputs {
     std::array<TimeJet, 4> steer, drive, brake, road;
     std::array<Vector3, 4> roadTangentVelocityWorldMps{};
     Vector3 aeroForceB{}, aeroMomentBNm{};
+    std::optional<prototype::StagePortEvaluation> stagePorts;
 };
 struct FullKinematics {
     Tensor3 bodyToWorld{};
@@ -294,6 +300,7 @@ struct FullStage {
     std::array<double, 4> steerTorqueNm{}, springForceN{}, normalLoadN{}, spinRelativeRadS{}, omegaAbsoluteRadS{};
     std::array<GuideAudit, 4> guides;
     std::array<double, 784> mechanicalJacobian{}; // 28 x 28, physical SI derivatives
+    std::array<double, 28> stagePortTimeDerivative{};
     double kineticEnergyJ{}, gravityEnergyJ{}, springEnergyJ{}, radialEnergyJ{}, potentialEnergyJ{}, energyJ{},
         powerResidualW{}, energyResidualJ{}, scaledConditionNumber{}, solveResidual{}, RfastPerS{},
         massReconstructionResidualJ{}, forceResidualN{}, angularMomentumResidualNm{};

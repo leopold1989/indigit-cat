@@ -1,0 +1,5 @@
+typed_port=OwnershipViolation path=stagePorts.owner
+typed_port=UnsupportedChemicalClosure path=powertrain.chemical
+typed_stage=StageIdentityMismatch path=stagePorts.result stage=initialize
+source_copy_immutable=true duplicate_owners_rejected=true stale_stage_rejected=true prefix_work_J=0.00090000025368066889 rollback_all_state_equal=true
+prototype_powertrain.ownership_atomicity PASS assumed_engineering_only=true

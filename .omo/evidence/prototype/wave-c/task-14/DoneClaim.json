@@ -1,0 +1,44 @@
+{
+  "task": "14. ICE/EDU source maps and shaft ports",
+  "status": "author_engineering_complete",
+  "done": false,
+  "done_scope": "Author engineering delivery only. Scientific acceptance excluded. Independent cross-family review not performed. Plan checkbox not changed. Not merged to main.",
+  "ready_for_independent_review": true,
+  "scientific_acceptance": "EXCLUDED",
+  "independent_review": "pending",
+  "plan_checkbox_or_integration_changed_by_author": false,
+  "merged_to_main": false,
+  "branch": "codex/prototype-powertrain-task14",
+  "base": "f76472d5010ba93cd420097bd443b39359351e44",
+  "worktree": "/Users/wuray/Downloads/digit-cat/task14-mac",
+  "completed_at_local": "2026-11-10T23:26:50-0800",
+  "changed_files": [
+    "CMakeLists.txt",
+    "include/vehicle/component_suspension.hpp",
+    "include/vehicle/prototype_powertrain.hpp",
+    "include/vehicle/prototype_stage_ports.hpp",
+    "src/component_suspension.cpp",
+    "src/prototype_powertrain.cpp",
+    "src/prototype_stage_ports.cpp",
+    "tests/component_suspension_tests.cpp",
+    "tests/prototype_drive_tests.cpp",
+    "tests/prototype_powertrain_tests.cpp"
+  ],
+  "tests": [
+    "prototype_powertrain.shaft_balance exit 0",
+    "prototype_powertrain.outside_map exit 0",
+    "prototype_powertrain.map_oracles exit 0",
+    "prototype_powertrain.stage_derivatives exit 0",
+    "prototype_powertrain.ownership_atomicity exit 0",
+    "prototype_powertrain.prescribed_retention exit 0",
+    "prototype_powertrain.integration_refinement exit 0 wall_s=1022",
+    "prototype_drive.coupled_pitch exit 0 sequential rerun",
+    "suspension.refinement exit 0 sequential rerun"
+  ],
+  "risks": [
+    "Roundoff plateau: 10 s last-two-level differences do not establish truncation order.",
+    "Apple clang-format 21 passed the owned files; historical pin is 18.1.3. Whole-tree format-check with 18.1.3 was not available.",
+    "macOS std::async worker threads previously died with SIGBUS; affected refinement cases now run on the main thread. Physics assertions were not weakened.",
+    "No real EPA or manufacturer map was used."
+  ]
+}

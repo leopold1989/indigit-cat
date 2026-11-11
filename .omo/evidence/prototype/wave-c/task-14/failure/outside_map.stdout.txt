@@ -1,0 +1,14 @@
+typed_port=OutOfMap path=map.axis
+typed_port=OutOfMap path=map.axis
+typed_port=UnknownVoltage path=map.condition
+typed_port=ConditionMismatch path=map.condition
+typed_port=MissingNegativeTorqueMap path=map.negativeLimit
+typed_port=UnknownVoltage path=powertrain.voltage
+typed_stage=UnsupportedRegeneration path=powertrain.dcReturn stage=initialize
+typed_stage=ConditionMismatch path=powertrain.voltageDerivative stage=late-voltage/trial4/5
+late_source_repeat=0 accepted_private=3 private_t=6.9999999999999999e-06 prefix_work_J=0.00090000025368066889 all_state_equal=true
+typed_stage=ConditionMismatch path=powertrain.voltageDerivative stage=late-voltage/trial4/5
+late_source_repeat=1 accepted_private=3 private_t=6.9999999999999999e-06 prefix_work_J=0.00090000025368066889 all_state_equal=true
+typed_stage=ConditionMismatch path=powertrain.voltageDerivative stage=late-voltage/trial4/5
+late_source_repeat=2 accepted_private=3 private_t=6.9999999999999999e-06 prefix_work_J=0.00090000025368066889 all_state_equal=true
+prototype_powertrain.outside_map PASS assumed_engineering_only=true

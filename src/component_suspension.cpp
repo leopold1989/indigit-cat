@@ -56,16 +56,17 @@ std::string_view errorCodeName(ErrorCode code) {
         FE(StepExhausted);
         FE(EventUnresolved);
         FE(ResourceFailure);
+        FE(StagePortFailure);
 #undef FE
     }
     throw std::invalid_argument("full: unknown error enum");
 }
 FullError::FullError(ErrorCode c, std::string p, std::string r, ErrorContext x,
                      std::optional<WheelId> w, std::optional<wheel_contact::ErrorCode> u,
-                     std::optional<component::ErrorCode> cc)
+                     std::optional<component::ErrorCode> cc, std::optional<prototype::StagePortErrorCode> pc)
     : std::invalid_argument("full:" + std::string(errorCodeName(c)) + ":" + p + ":" + r),
       code_(c), path_(std::move(p)), reason_(std::move(r)), context_(std::move(x)),
-      wheel_(w), upstream_(u), component_(cc) {}
+      wheel_(w), upstream_(u), component_(cc), stagePort_(pc) {}
 namespace {
 // Neumaier compensation preserves low bits when world-origin moment terms cancel.
 // Each component stays binary64; all physical terms keep their original frame and point.
@@ -1260,13 +1261,15 @@ struct Factor {
         return r;
     }
 };
-wheel_contact::ContactDefinition contactDefinition(const FullDefinition& d) {
+const wheel_contact::ContactDefinition& contactDefinition(const FullDefinition& d) {
     if (d.schema != configSchema && d.schema != prototype::dynamicsSchema)
         fail(ErrorCode::UnknownContract, "schema", "unsupported");
     const auto& o = d.ownership;
     if (o.normal != "state_radial" || o.contact != "wheel_center_carrier_spin_projection" || o.guide != "eliminated_audit_only" || o.planarLocks != "absent" || o.oldTransfer != "disabled")
         fail(ErrorCode::OwnershipViolation, "ownership", "duplicate/missing producer");
-    const auto& contact = given(d.contact, "contact");
+    if (!d.contact)
+        fail(ErrorCode::MissingParameter, "contact", "missing");
+    const auto& contact = *d.contact;
     if ((d.schema == prototype::dynamicsSchema) != contact.assembly.has_value())
         fail(ErrorCode::ConfigurationMismatch, "schema", "general geometry requires prototype mechanical contract");
     return contact;
@@ -1494,6 +1497,28 @@ SevenVerticalVehicle::SevenVerticalVehicle(FullDefinition d) try
     });
     if (used.size() != p.quantitySources.size())
         fail(ErrorCode::InvalidSource, "program.quantitySources", "unknown/orphan source path");
+    if (def.stagePorts) {
+        e.text("stagePorts", def.stagePorts->canonicalBytes());
+        const auto zeroFunction = [](const TimeFunction& f) { return f.kind == FunctionKind::Constant && f.constant == 0.; };
+        for (const auto& port : def.stagePorts->descriptors()) {
+            if (port.source.applicableIdentity != id || port.timeS.lo > dom.timeS->lo || port.timeS.hi < dom.timeS->hi)
+                fail(ErrorCode::InvalidProgram, "stagePorts.domain", "identity/time coverage mismatch");
+            switch (port.role) {
+            case prototype::StagePortRole::WheelDrive:
+                for (std::size_t i = 0; i < 4; ++i)
+                    if (port.drivenWheels[i] && !zeroFunction(p.wheels[i].driveTorqueNm))
+                        fail(ErrorCode::OwnershipViolation, "stagePorts.drive", "prescribed drive must be explicitly zero on provider-owned wheels");
+                break;
+            case prototype::StagePortRole::BodyWrench:
+                if (mode != AeroMode::PrescribedBodyFixedWrench || p.aero.referencePointId != port.referencePointId || p.aero.pointB.value != port.pointB)
+                    fail(ErrorCode::OwnershipViolation, "stagePorts.wrench", "body-fixed point must match declared mechanical port");
+                for (std::size_t j = 0; j < 3; ++j)
+                    if (!zeroFunction(p.aero.forceB[j]) || !zeroFunction(p.aero.momentAtPointBNm[j]))
+                        fail(ErrorCode::OwnershipViolation, "stagePorts.wrench", "prescribed wrench must be explicitly zero");
+                break;
+            }
+        }
+    }
     const auto& mass = reference.mass;
     const auto& geo = reference.geometry;
     if (general) {
@@ -1689,6 +1714,26 @@ struct ForceData {
     std::array<V3<T>, 4> force{}, couple{}, moment{}, axis{}, carrier{};
     std::array<T, 10> power{};
 };
+double driveValue(const FullInputs& in, std::size_t i) {
+    return in.stagePorts && in.stagePorts->drivenWheels[i] ? in.stagePorts->driveNm[i].value : in.drive[i].value;
+}
+Vector3 wrenchValue(const FullInputs& in, bool moment) {
+    if (!in.stagePorts || !in.stagePorts->bodyWrench)
+        return moment ? in.aeroMomentBNm : in.aeroForceB;
+    Vector3 r;
+    for (std::size_t j = 0; j < 3; ++j)
+        r[j] = (moment ? in.stagePorts->momentBNm[j] : in.stagePorts->forceB[j]).value;
+    return r;
+}
+template <class T>
+T portScalar(const prototype::PortScalar& s, const Geometry<T>& k, const std::array<T, N>& u, const FullInputs& in) {
+    T r(s.value);
+    for (std::size_t j = 0; j < 14; ++j) {
+        r = r + T(s.stateGradient[j]) * (k.coordinates[j].value - T(in.stagePorts->inputMechanical[j]));
+        r = r + T(s.stateGradient[14 + j]) * (u[j] - T(in.stagePorts->inputMechanical[14 + j]));
+    }
+    return r;
+}
 template <class T>
 ForceData<T> forces(const FullDefinition& d, const Preload& pre, const Geometry<T>& k,
                     const std::array<T, N>& u, const FullInputs& in,
@@ -1758,8 +1803,9 @@ ForceData<T> forces(const FullDefinition& d, const Preload& pre, const Geometry<
         T spin = u[10 + i];
         T brake = brakeSide ? T(in.brake[i].value * (*brakeSide)[i]) : val(spin) == 0 ? T(0)
                                                                                       : T(in.brake[i].value) * sign(spin);
-        f.Q[10 + i] = f.Q[10 + i] + tau + T(in.drive[i].value) - brake;
-        f.power[0] = f.power[0] + T(in.drive[i].value) * spin;
+        T drive = in.stagePorts && in.stagePorts->drivenWheels[i] ? portScalar(in.stagePorts->driveNm[i], k, u, in) : T(in.drive[i].value);
+        f.Q[10 + i] = f.Q[10 + i] + tau + drive - brake;
+        f.power[0] = f.power[0] + drive * spin;
         f.power[2] = f.power[2] + dot(ft, road);
         T diss = mf[0] * (reff * omega - vx) - mf[1] * vy;
         if constexpr (std::is_same_v<T, double>)
@@ -1770,10 +1816,16 @@ ForceData<T> forces(const FullDefinition& d, const Preload& pre, const Geometry<
         f.power[6] = f.power[6] + f.normal[i] * T(in.road[i].first);
         f.power[7] = f.power[7] + T(*w.damperNspm.value) * ld * ld;
         f.power[8] = f.power[8] + T(*w.radialDamperNspm.value) * cd * cd;
-        f.power[9] = f.power[9] + absolute(T(in.drive[i].value) * spin) + absolute(f.normal[i] * T(in.road[i].first)) + absolute(dot(ft, road));
+        f.power[9] = f.power[9] + absolute(drive * spin) + absolute(f.normal[i] * T(in.road[i].first)) + absolute(dot(ft, road));
     }
     if (*d.program->aero.mode == AeroMode::PrescribedBodyFixedWrench) {
-        auto force = mv(R, castV<T>(in.aeroForceB)), moment = mv(R, castV<T>(in.aeroMomentBNm));
+        auto fb = castV<T>(in.aeroForceB), mb = castV<T>(in.aeroMomentBNm);
+        if (in.stagePorts && in.stagePorts->bodyWrench)
+            for (std::size_t j = 0; j < 3; ++j) {
+                fb[j] = portScalar(in.stagePorts->forceB[j], k, u, in);
+                mb[j] = portScalar(in.stagePorts->momentBNm[j], k, u, in);
+            }
+        auto force = mv(R, fb), moment = mv(R, mb);
         for (std::size_t a = 0; a < N; ++a)
             for (std::size_t j = 0; j < 3; ++j)
                 f.Q[a] = f.Q[a] + k.Q[j].g[a] * force[j] + k.bodyB[a][j].value * moment[j];
@@ -1863,6 +1915,7 @@ std::unique_ptr<Geometry<Dual>> liftGeometry(const Geometry<T>& a, std::optional
     auto& r = *owned;
     auto jet = [&](const Jet2<T>& x) {Jet2<Dual> y;y.value={val(x.value),direction?val(x.g[*direction]):0};y.mask=x.mask;for(std::size_t i=0;i<N;++i)y.g[i]={val(x.g[i]),direction?val(x.hessian(i,*direction)):0};for(std::size_t i=0;i<x.h.size();++i)y.h[i]=val(x.h[i]);return y; };
     auto vec = [&](const auto& x, auto& y) {for(std::size_t j=0;j<x.size();++j)y[j]=jet(x[j]); };
+    vec(a.coordinates, r.coordinates);
     vec(a.R, r.R);
     vec(a.increment, r.increment);
     vec(a.S, r.S);
@@ -2126,6 +2179,22 @@ FullStage SevenVerticalVehicle::evaluateAt(const FullState& s, ErrorContext ctx,
     }
     auto m = mechanics(d, preload_, x, u, in);
     auto& k = m->k;
+    if (d.stagePorts) {
+        out.kinematics = publicKinematics(d, k, u, in);
+        std::array<double, 28> mechanical;
+        std::copy_n(s.y.begin(), 28, mechanical.begin());
+        out.inputs.stagePorts = d.stagePorts->evaluate({hash_, ctx.stageId, s.timeS, mechanical, out.kinematics, out.inputs});
+        for (std::size_t i = 0; i < 4; ++i) {
+            inside(driveValue(in, i), *dom.driveTorqueNm, "stagePorts.driveTorqueNm", ErrorCode::InvalidParameter, ctx);
+            if (in.stagePorts->drivenWheels[i] && driveValue(in, i) < 0 && in.brake[i].value != 0)
+                fail(ErrorCode::OwnershipViolation, "stagePorts.brake", "source absorption and friction brake require explicit separate allocation", ctx);
+        }
+        const auto force = wrenchValue(in, false), moment = wrenchValue(in, true);
+        for (std::size_t j = 0; j < 3; ++j) {
+            inside(force[j], *dom.aeroForceComponentN, "stagePorts.forceB", ErrorCode::InvalidParameter, ctx);
+            inside(moment[j], *dom.aeroMomentComponentNm, "stagePorts.momentBNm", ErrorCode::InvalidParameter, ctx);
+        }
+    }
     auto csInput = contactInput(d, preload_, k, u, in, contact_.configurationSha256(), ctx);
     try {
         out.contact = contact_.evaluate(csInput);
@@ -2271,7 +2340,7 @@ FullStage SevenVerticalVehicle::evaluateAt(const FullState& s, ErrorContext ctx,
             fail(ErrorCode::PowerResidual, "guide.audit", "ideal guide residual", ctx, static_cast<WheelId>(i));
     }
     if (*d.program->aero.mode == AeroMode::PrescribedBodyFixedWrench) {
-        auto af = mv(R, in.aeroForceB), am = mv(R, in.aeroMomentBNm);
+        auto af = mv(R, wrenchValue(in, false)), am = mv(R, wrenchValue(in, true));
         externalForceSum.addTerm(af);
         externalMomentSum.addCross(values(k.Q), af);
         externalMomentSum.addTerm(am);
@@ -2387,9 +2456,56 @@ FullStage SevenVerticalVehicle::evaluateAt(const FullState& s, ErrorContext ctx,
             auto ap = factor.solve(bp, ctx);
             storeColumn(14 + p, ap, *kd, ud, fd);
         }
+        if (in.stagePorts) {
+            const auto& ports = *in.stagePorts;
+            auto portColumn = [&](int column) {
+                std::array<double, 14> result{};
+                auto value = [&](const prototype::PortScalar& v) { return column < 0 ? v.value : column == 28 ? v.timeDerivative
+                                                                                                              : v.stateGradient[static_cast<std::size_t>(column)]; };
+                for (std::size_t i = 0; i < 4; ++i)
+                    if (ports.drivenWheels[i])
+                        result[10 + i] += value(ports.driveNm[i]);
+                if (ports.bodyWrench) {
+                    Vector3 fb{}, mb{}, actualF{}, actualM{};
+                    for (std::size_t j = 0; j < 3; ++j) {
+                        fb[j] = value(ports.forceB[j]);
+                        mb[j] = value(ports.momentBNm[j]);
+                        actualF[j] = ports.forceB[j].value;
+                        actualM[j] = ports.momentBNm[j].value;
+                    }
+                    auto force = mv(R, fb), moment = mv(R, mb);
+                    actualF = mv(R, actualF);
+                    actualM = mv(R, actualM);
+                    for (std::size_t a = 0; a < 14; ++a)
+                        for (std::size_t j = 0; j < 3; ++j) {
+                            result[a] += k.Q[j].g[a] * force[j] + k.bodyB[a][j].value * moment[j];
+                            if (column == 28)
+                                for (std::size_t i = 0; i < 4; ++i)
+                                    result[a] += in.steer[i].first * (k.Q[j].hessian(a, 14 + i) * actualF[j] + k.bodyB[a][j].g[14 + i] * actualM[j]);
+                        }
+                }
+                return result;
+            };
+            for (auto column : {0, 1, 10, 11, 12, 13}) {
+                auto ap = factor.solve(portColumn(column), ctx);
+                for (std::size_t a = 0; a < 14; ++a) {
+                    out.mechanicalJacobian[(14 + a) * 28 + column] = ap[a];
+                    envelope[(14 + a) * 28 + column] = std::abs(ap[a]);
+                }
+            }
+            auto sourceAcceleration = factor.solve(portColumn(-1), ctx);
+            auto qt = portColumn(28);
+            for (std::size_t a = 0; a < 14; ++a)
+                for (std::size_t b0 = 0; b0 < 14; ++b0)
+                    for (std::size_t i = 0; i < 4; ++i)
+                        qt[a] -= m->M[a * N + b0].g[14 + i] * in.steer[i].first * sourceAcceleration[b0];
+            auto at = factor.solve(qt, ctx);
+            for (std::size_t a = 0; a < 14; ++a)
+                out.stagePortTimeDerivative[14 + a] = at[a];
+        }
         out.RfastPerS = std::max(1., inputRate(*d.program));
         for (std::size_t a = 0; a < 28; ++a) {
-            double row = 0;
+            double row = std::abs(out.stagePortTimeDerivative[a]) / (a < 14 ? 1. : 100.);
             for (std::size_t b0 = 0; b0 < 28; ++b0) {
                 double v = a < 14 ? std::abs(out.mechanicalJacobian[a * 28 + b0]) : envelope[a * 28 + b0];
                 if (!std::isfinite(v))
@@ -2408,7 +2524,9 @@ FullStage SevenVerticalVehicle::evaluateAt(const FullState& s, ErrorContext ctx,
     auto c = e.context();
     if (c.configurationSha256.empty())
         c = ctx;
-    throw FullError(e.code(), e.fieldPath(), e.reason(), c, e.wheelId(), e.upstreamCode(), e.componentCode());
+    throw FullError(e.code(), e.fieldPath(), e.reason(), c, e.wheelId(), e.upstreamCode(), e.componentCode(), e.stagePortCode());
+} catch (const prototype::StagePortError& e) {
+    throw FullError(ErrorCode::StagePortFailure, e.path(), e.reason(), ctx, {}, {}, {}, e.code());
 } catch (const std::bad_alloc&) {
     throw FullError(ErrorCode::ResourceFailure, "evaluate", "allocation failed", ctx);
 }
@@ -2474,7 +2592,10 @@ std::unique_ptr<FullTrial> SevenVerticalVehicle::trialAt(const FullState& s, dou
         fail(ErrorCode::InvalidParameter, "hS", "nonpositive/unrepresentable/exceeds max", ctx);
     if (s.timeS + h > definition_.program->timeS->hi || s.timeS + h > definition_.domain->timeS->hi)
         fail(ErrorCode::InvalidTargetTime, "trial.timeS", "outside program", ctx);
-    if (s.timeS + h > nextBoundary(*definition_.program, s.timeS, s.timeS + h))
+    double knownBoundary = nextBoundary(*definition_.program, s.timeS, s.timeS + h);
+    if (definition_.stagePorts)
+        knownBoundary = definition_.stagePorts->nextTimeBoundary(s.timeS, knownBoundary);
+    if (s.timeS + h > knownBoundary)
         fail(ErrorCode::InvalidProgram, "trial.hS", "crosses input join", ctx);
     auto owned = std::make_unique<FullTrial>();
     auto& result = *owned;
@@ -2581,6 +2702,8 @@ FullAdvance SevenVerticalVehicle::advance(const FullState& initial, FullAdvanceR
                 fail(ErrorCode::StepExhausted, "solver.maxTrials", "public request trial budget", ctx);
             auto left = evaluateAt(result.finalState, {hash_, request.requestId, {}, "private-left", result.finalState.timeS}, true);
             double boundary = nextBoundary(*definition_.program, result.finalState.timeS, target);
+            if (definition_.stagePorts)
+                boundary = definition_.stagePorts->nextTimeBoundary(result.finalState.timeS, boundary);
             h = std::min({h, *settings.maxInternalStepS, boundary - result.finalState.timeS, *settings.safetyFactor * .2 / (*settings.resolutionDivisor * left.RfastPerS)});
             if (!(h > 0) || !(result.finalState.timeS + h > result.finalState.timeS))
                 fail(ErrorCode::StepExhausted, "timeS", "no representable progress", ctx);
@@ -2678,7 +2801,7 @@ FullAdvance SevenVerticalVehicle::advance(const FullState& initial, FullAdvanceR
         c.requestId = request.requestId;
         c.uncommittedAcceptedInternalSteps = result.acceptedInternalSteps;
         c.uncommittedCandidateTimeS = result.finalState.timeS;
-        throw FullError(e.code(), e.fieldPath(), e.reason(), c, e.wheelId(), e.upstreamCode(), e.componentCode());
+        throw FullError(e.code(), e.fieldPath(), e.reason(), c, e.wheelId(), e.upstreamCode(), e.componentCode(), e.stagePortCode());
     } catch (const std::bad_alloc&) {
         auto c = ctx;
         c.uncommittedAcceptedInternalSteps = result.acceptedInternalSteps;

@@ -1,0 +1,23 @@
+integration_refinement duration_s=10 kind=EDU assumed_engineering_only=true
+verified_rerun=2026-11-10T20:40:08-0800..2026-11-10T20:57:10-0800 wall_s=1022 exit_code=0
+command=./build-mac-release/vehicle_prototype_powertrain_tests integration_refinement
+stdout=.omo/evidence/prototype/wave-c/task-14/integration-refinement-stdout.txt
+verification=.omo/evidence/prototype/wave-c/task-14/integration-refinement-verification.json
+accepted=13500,27000,54000
+max_h=0.00074503292139763925,0.00037251646069881962,0.00018625823034940981
+nominal_max_h=0.004,0.002,0.001
+binding_limit=rate_limit_below_nominal
+budget=7.1609275644580503e-13,9.4608150891557458e-13,7.4655801738665304e-13
+coarse_difference=5.4614646138873013e-13
+fine_difference=2.3008977300574737e-13
+replay_equal=true
+replay_scope=one_0.02s_public_step
+threshold_budget=.001
+threshold_refinement=.01
+order_claim=not_claimed_roundoff_plateau
+binary=build-mac-release/vehicle_prototype_powertrain_tests
+binary_sha256=02aef76a5444246c3e0d726037b16570b6950d1279584c059f264d9fa805e2a5
+configuration=Release x86_64 Apple clang 21.0.0
+not_merged_to_main=true
+scientific_acceptance=EXCLUDED
+independent_review=not_done

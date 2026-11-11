@@ -1,0 +1,76 @@
+{
+  "schema": "prototype-task14-integration-refinement-1",
+  "task": 14,
+  "branch": "codex/prototype-powertrain-task14",
+  "base": "f76472d5010ba93cd420097bd443b39359351e44",
+  "worktree": "/Users/wuray/Downloads/digit-cat/task14-mac",
+  "merged_to_main": false,
+  "scientific_acceptance": "EXCLUDED",
+  "independent_review": "not_done",
+  "verdict": "ENGINEERING-NUMERIC-GATE-PASS",
+  "order_claim": "not_claimed_roundoff_plateau",
+  "scope": "Assumed EDU fixture only. Not a real map, not battery/chemical closure, not a scientific or vehicle-level claim.",
+  "command": {
+    "argv": [
+      "./build-mac-release/vehicle_prototype_powertrain_tests",
+      "integration_refinement"
+    ],
+    "cwd": "/Users/wuray/Downloads/digit-cat/task14-mac",
+    "start_local": "2026-11-10T20:40:08-0800",
+    "end_local": "2026-11-10T20:57:10-0800",
+    "wall_s": 1022,
+    "exit_code": 0,
+    "configuration": "Release x86_64 Apple clang 21.0.0 darwin25.6.0",
+    "stdout": ".omo/evidence/prototype/wave-c/task-14/integration-refinement-stdout.txt",
+    "stdout_sha256": "12076085dcd5aee38683401e209cbf0b3ddcaf5d074e2fb31b8038cc79a350b9"
+  },
+  "result": {
+    "duration_s": 10,
+    "kind": "EDU",
+    "accepted_steps": [
+      13500,
+      27000,
+      54000
+    ],
+    "max_internal_step_s": [
+      0.0007450329213976392,
+      0.0003725164606988196,
+      0.0001862582303494098
+    ],
+    "nominal_max_step_s": [
+      0.004,
+      0.002,
+      0.001
+    ],
+    "binding_limit": "rate limit 0.9*0.2/(resolutionDivisor*Rfast), below the nominal max step",
+    "budget_normalized_max": [
+      7.16092756445805e-13,
+      9.460815089155746e-13,
+      7.46558017386653e-13
+    ],
+    "budget_threshold": 0.001,
+    "coarse_difference": 5.461464613887301e-13,
+    "fine_difference": 2.3008977300574737e-13,
+    "refinement_threshold": 0.01,
+    "replay_equal": true,
+    "replay_scope": "one repeated 0.02 s public step from the same initial state, not a second full 10 s trajectory"
+  },
+  "interpretation": [
+    "Actual accepted counts and max steps refined by the preregistered divisor; steps were not identical.",
+    "Last-two-level difference is at roundoff. EVD-038 forbids treating that plateau as established truncation order. Order is not claimed.",
+    "Mechanical budget at public samples is far below the 0.1 percent open-system threshold. This does not prove closed chemical or battery conservation; wheel work is not DC power.",
+    "The 19:57 full ctest log did not execute prototype_powertrain.integration_refinement. This dedicated run is the verification record."
+  ],
+  "sha256": {
+    "include/vehicle/prototype_powertrain.hpp": "89cc237a5f3ea3f5d1dcbafd395a36e3cadb29fbef57fe08f0ba8156588f77e3",
+    "include/vehicle/prototype_stage_ports.hpp": "4443025a930d4e06a94d7cf9a2668d3f82e522f30ac7ebbafc64b7602ffdf17b",
+    "src/prototype_powertrain.cpp": "02491dd1c6bab1f5a0a22d61d781f6c4a28d0358071e2147963fb60349aa7af2",
+    "src/prototype_stage_ports.cpp": "433480cee94183012bc01a3e7f8d716828edf439a67dd168045dfdec04ac5ddb",
+    "src/prototype_dynamics.cpp": "3b92df5ca0354d23832b1c97705039785a59a89d03b2bc98f353119cc1b4e694",
+    "src/component_suspension.cpp": "36afe1935efe64cdd0974958765b51c4e619e2c640b13b47eb38c11a2cf2f201",
+    "include/vehicle/component_suspension.hpp": "4c61eb93bb098242c374ad56618c637676ca40d95befc225d9a4fa1ca6dcf716",
+    "tests/prototype_powertrain_tests.cpp": "0b424cfb171268e414e702632e8da358e15711c64fc7693dc7e999c302f168f3",
+    "CMakeLists.txt": "9a1b7824eb1f755e30c0ec46a8ba17efbd01f6284309231965c8b6a6dafad4f0",
+    "build-mac-release/vehicle_prototype_powertrain_tests": "02aef76a5444246c3e0d726037b16570b6950d1279584c059f264d9fa805e2a5"
+  }
+}

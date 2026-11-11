@@ -1,0 +1,49 @@
+{
+  "task": 14,
+  "resources": [
+    {
+      "kind": "process",
+      "name": "vehicle_prototype_powertrain_tests integration_refinement",
+      "status": "exited 0",
+      "pid_retained": false
+    },
+    {
+      "kind": "process",
+      "name": "vehicle_prototype_drive_tests coupled_pitch",
+      "status": "exited 0",
+      "pid_retained": false
+    },
+    {
+      "kind": "process",
+      "name": "vehicle_component_suspension_tests refinement",
+      "status": "exited 0",
+      "pid_retained": false
+    },
+    {
+      "kind": "temp_log",
+      "path": "/tmp/task14-integration-refinement.log",
+      "copied_to": "regressions/integration-refinement-raw.log"
+    },
+    {
+      "kind": "temp_log",
+      "path": "/tmp/task14-coupled-pitch.log",
+      "copied_to": "regressions/coupled-pitch.log"
+    },
+    {
+      "kind": "temp_log",
+      "path": "/tmp/task14-suspension-refinement.log",
+      "copied_to": "regressions/suspension-refinement.log"
+    },
+    {
+      "kind": "local_trajectory",
+      "path": ".omo/evidence/prototype/wave-c/task-13/runtime/direct",
+      "status": "retained locally, gitignored, not a leaked process"
+    }
+  ],
+  "ports": [],
+  "background_jobs_left": false,
+  "build_directories_not_committed": [
+    "build-mac",
+    "build-mac-release"
+  ]
+}

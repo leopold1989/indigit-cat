@@ -6,12 +6,10 @@
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
-#include <future>
 #include <iomanip>
 #include <iostream>
 #include <limits>
 #include <sstream>
-#include <syncstream>
 #include <type_traits>
 
 namespace {
@@ -472,31 +470,26 @@ Run run(f::FullDefinition d, bool mode, unsigned divisor, std::string label) {
     require(maxResidual <= .001 && analyticError <= .001, "energy or analytic gate");
     if (!mode)
         require(maxPitch > 1e-5 && maxLoadChange > 1., "source failed to excite real pitch/load");
-    std::osyncstream(std::cout) << std::setprecision(17) << "run=" << label << " configuration=" << model.configurationSha256() << " initial=" << rows.front().state.initialStateSha256 << " accepted=" << accepted << " rejected=" << rejected << " min_h=" << minH << " max_h=" << maxH << " energy_normalized_max=" << maxResidual << " analytic_max=" << analyticError << " pitch_max=" << maxPitch << " load_change_max=" << maxLoadChange << '\n';
+    std::cout << std::setprecision(17) << "run=" << label << " configuration=" << model.configurationSha256() << " initial=" << rows.front().state.initialStateSha256 << " accepted=" << accepted << " rejected=" << rejected << " min_h=" << minH << " max_h=" << maxH << " energy_normalized_max=" << maxResidual << " analytic_max=" << analyticError << " pitch_max=" << maxPitch << " load_change_max=" << maxLoadChange << '\n';
     require(bool(csv) && bool(steps), "trajectory evidence write failed");
     return {std::move(rows), accepted, maxH};
 }
 void coupledPitch() {
-    std::array<std::future<Run>, 6> pending;
-    unsigned index = 0;
-    for (bool mode : {true, false}) {
-        for (unsigned divisor : {1, 2, 4}) {
-            pending[index++] = std::async(std::launch::async, [mode, divisor] {
-                auto d = definition(false, mode ? 0 : 2000);
-                if (!mode) {
-                    for (auto& wheel : d.program->wheels)
-                        wheel.driveTorqueNm = pulse(80, 2);
-                    bindProgram(d);
-                }
-                return run(std::move(d), mode, divisor, std::string(mode ? "mode-" : "drive-") + std::to_string(divisor));
-            });
+    // Same six frozen cases. Main-thread only: macOS std::async workers die with SIGBUS
+    // before any physics assertion, which is not a dynamics result.
+    auto one = [](bool mode, unsigned divisor) {
+        auto d = definition(false, mode ? 0 : 2000);
+        if (!mode) {
+            for (auto& wheel : d.program->wheels)
+                wheel.driveTorqueNm = pulse(80, 2);
+            bindProgram(d);
         }
-    }
-    index = 0;
+        return run(std::move(d), mode, divisor, std::string(mode ? "mode-" : "drive-") + std::to_string(divisor));
+    };
     for (bool mode : {true, false}) {
         std::vector<Run> levels;
-        for (unsigned i = 0; i < 3; ++i)
-            levels.push_back(pending[index++].get());
+        for (unsigned divisor : {1u, 2u, 4u})
+            levels.push_back(one(mode, divisor));
         double coarseDifference = 0, fineDifference = 0;
         require(levels[0].accepted < levels[1].accepted && levels[1].accepted < levels[2].accepted && levels[0].maxH > levels[1].maxH && levels[1].maxH > levels[2].maxH, "actual internal steps did not refine");
         for (std::size_t i = 0; i < levels[0].samples.size(); ++i) {

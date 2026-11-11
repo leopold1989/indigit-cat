@@ -1,0 +1,15 @@
+command=./build-mac-release/vehicle_prototype_powertrain_tests integration_refinement
+cwd=/Users/wuray/Downloads/digit-cat/task14-mac
+branch=codex/prototype-powertrain-task14
+base=f76472d5010ba93cd420097bd443b39359351e44
+start_local=2026-11-10T20:40:08-0800
+end_local=2026-11-10T20:57:10-0800
+wall_s=1022
+exit_code=0
+configuration=Release x86_64 Apple clang 21.0.0 darwin25.6.0
+not_merged_to_main=true
+scientific_acceptance=EXCLUDED
+order_claim=not_claimed_roundoff_plateau
+integration_refinement duration_s=10 kind=EDU assumed_engineering_only=true accepted=13500,27000,54000 max_h=0.00074503292139763925,0.00037251646069881962,0.00018625823034940981 budget=7.1609275644580503e-13,9.4608150891557458e-13,7.4655801738665304e-13 coarse_difference=5.4614646138873013e-13 fine_difference=2.3008977300574737e-13 replay_equal=true threshold_budget=.001 threshold_refinement=.01
+prototype_powertrain.integration_refinement PASS assumed_engineering_only=true
+EXIT:0

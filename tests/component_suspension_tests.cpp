@@ -16,8 +16,6 @@
 #include <limits>
 #include <sstream>
 #include <type_traits>
-#include <future>
-#include <syncstream>
 
 // Stage-A diagnostics: the build supplies the source HEAD (short, as VERSION.txt records it).
 #ifndef VEHICLE_SOURCE_HEAD
@@ -712,13 +710,13 @@ Run integrate(const f::SevenVerticalVehicle& m, f::FullState state, double durat
         state = out.finalState;
         save(state, out.endpointStage);
         if (i % 50 == 0 || i == n)
-            std::osyncstream(std::cout) << std::setprecision(17) << "run_progress=" << label << " config=" << m.configurationSha256()
-                                        << " sample=" << i << "/" << n << " time_s=" << state.timeS
-                                        << " accepted=" << run.accepted << " rejected=" << run.rejected << " trials=" << run.trials
-                                        << " wall_s=" << std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count() << std::endl;
+            std::cout << std::setprecision(17) << "run_progress=" << label << " config=" << m.configurationSha256()
+                      << " sample=" << i << "/" << n << " time_s=" << state.timeS
+                      << " accepted=" << run.accepted << " rejected=" << run.rejected << " trials=" << run.trials
+                      << " wall_s=" << std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count() << std::endl;
     }
     run.wall = std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
-    std::osyncstream(std::cout) << "run=" << label << " config=" << m.configurationSha256() << " initial=" << state.initialStateSha256 << " samples=" << run.samples.size() << " accepted=" << run.accepted << " rejected=" << run.rejected << " trials=" << run.trials << " min_h=" << run.minH << " max_h=" << run.maxH << " mean_h=" << duration / run.accepted << " wall_s=" << run.wall << " budget_normalized_max=" << run.maxResidual << std::endl;
+    std::cout << "run=" << label << " config=" << m.configurationSha256() << " initial=" << state.initialStateSha256 << " samples=" << run.samples.size() << " accepted=" << run.accepted << " rejected=" << run.rejected << " trials=" << run.trials << " min_h=" << run.minH << " max_h=" << run.maxH << " mean_h=" << duration / run.accepted << " wall_s=" << run.wall << " budget_normalized_max=" << run.maxResidual << std::endl;
     return run;
 }
 template <class F>
@@ -1007,12 +1005,10 @@ void coupledEnergy() {
 void refinement() {
     auto level = [](unsigned divisor, bool driven) {if(driven)return driveRun(1,10,divisor,true);auto d=definition(0);tight(d);d.solver->initialInternalStepS=d.solver->maxInternalStepS=.004/divisor;d.solver->resolutionDivisor=divisor;f::SevenVerticalVehicle m(d);auto r=integrate(m,m.initialize(initial(m,false,.005)),10,.02,"refine-mode-r"+std::to_string(divisor));modeCheck(r);return r; };
     for (bool driven : {false, true}) {
-        std::array<std::future<Run>, 3> jobs;
-        for (unsigned i = 0; i < 3; ++i)
-            jobs[i] = std::async(std::launch::async, level, 1u << i, driven);
+        // Main-thread only: macOS std::async workers die with SIGBUS before any sample.
         std::array<Run, 3> r;
-        for (std::size_t i = 0; i < 3; ++i)
-            r[i] = jobs[i].get();
+        for (unsigned i = 0; i < 3; ++i)
+            r[i] = level(1u << i, driven);
         require(r[0].accepted < r[1].accepted && r[1].accepted < r[2].accepted, "three actual resolutions must differ");
         require(r[0].maxH > r[1].maxH && r[1].maxH > r[2].maxH, "actual h refinement must be demonstrated");
         double maxDiff = 0;
