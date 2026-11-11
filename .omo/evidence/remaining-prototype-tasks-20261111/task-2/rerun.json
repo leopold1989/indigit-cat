@@ -1,0 +1,200 @@
+{
+  "schema": "remaining-prototype-tasks-20261111/task-2-rerun/1",
+  "work_id": "remaining-prototype-tasks-20261111",
+  "task": 2,
+  "working": "layout, constraints, and space suite rerun",
+  "executor_role": "read-only QA executor / build-runner",
+  "recorded_at": "2026-11-11T08:44:58Z",
+  "scope": {
+    "worktree": "/Users/wuray/Downloads/digit-cat/task14-mac",
+    "build_dir": "/Users/wuray/Downloads/digit-cat/task14-mac/build-mac-release",
+    "source_plan": ".omo/plans/automotive-prototype-design-20261023.md",
+    "source_plan_tasks": [
+      9,
+      10,
+      11
+    ]
+  },
+  "identity": {
+    "branch": "codex/prototype-powertrain-task14",
+    "head": "84d324961fe4edc4470185fe31a37a9d7c960b16",
+    "ctest": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/ctest"
+  },
+  "product_source_edited": false,
+  "commit_performed": false,
+  "merge_performed": false,
+  "checkbox_closed": false,
+  "acceptance_claimed": false,
+  "scientific_acceptance": "EXCLUDED",
+  "harness_status": "ok",
+  "summary": "Fresh ctest listing and execution from build-mac-release. All three selectors exited 0 during listing and execution, and all 16 registered cases passed.",
+  "suites": [
+    {
+      "suite": "prototype_layout",
+      "regex": "^prototype_layout\\.",
+      "list_exit_code": 0,
+      "run_exit_code": 0,
+      "registered_count": 10,
+      "passed_count": 10,
+      "failed_count": 0,
+      "not_run_count": 0,
+      "registered_names": [
+        "prototype_layout.placement",
+        "prototype_layout.invalid_frame",
+        "prototype_layout.boundaries",
+        "prototype_layout.distances",
+        "prototype_layout.sloped_ground",
+        "prototype_layout.unknown",
+        "prototype_layout.overlap",
+        "prototype_layout.conservative",
+        "prototype_layout.overflow",
+        "prototype_layout.identity"
+      ]
+    },
+    {
+      "suite": "prototype_constraints",
+      "regex": "^prototype_constraints\\.",
+      "list_exit_code": 0,
+      "run_exit_code": 0,
+      "registered_count": 4,
+      "passed_count": 4,
+      "failed_count": 0,
+      "not_run_count": 0,
+      "registered_names": [
+        "prototype_constraints.analytic_bounds",
+        "prototype_constraints.unknown_required",
+        "prototype_constraints.target_states",
+        "prototype_constraints.invalid_inputs"
+      ]
+    },
+    {
+      "suite": "prototype_space",
+      "regex": "^prototype_space\\.",
+      "list_exit_code": 0,
+      "run_exit_code": 0,
+      "registered_count": 2,
+      "passed_count": 2,
+      "failed_count": 0,
+      "not_run_count": 0,
+      "registered_names": [
+        "prototype_space.deterministic",
+        "prototype_space.reject_derived"
+      ]
+    }
+  ],
+  "commands": [
+    {
+      "id": "layout_list",
+      "cwd": "/Users/wuray/Downloads/digit-cat/task14-mac/build-mac-release",
+      "command": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/ctest -N -R '^prototype_layout\\.'",
+      "exit_code": 0
+    },
+    {
+      "id": "layout_run",
+      "cwd": "/Users/wuray/Downloads/digit-cat/task14-mac/build-mac-release",
+      "command": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/ctest --output-on-failure -R '^prototype_layout\\.'",
+      "exit_code": 0
+    },
+    {
+      "id": "constraints_list",
+      "cwd": "/Users/wuray/Downloads/digit-cat/task14-mac/build-mac-release",
+      "command": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/ctest -N -R '^prototype_constraints\\.'",
+      "exit_code": 0
+    },
+    {
+      "id": "constraints_run",
+      "cwd": "/Users/wuray/Downloads/digit-cat/task14-mac/build-mac-release",
+      "command": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/ctest --output-on-failure -R '^prototype_constraints\\.'",
+      "exit_code": 0
+    },
+    {
+      "id": "space_list",
+      "cwd": "/Users/wuray/Downloads/digit-cat/task14-mac/build-mac-release",
+      "command": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/ctest -N -R '^prototype_space\\.'",
+      "exit_code": 0
+    },
+    {
+      "id": "space_run",
+      "cwd": "/Users/wuray/Downloads/digit-cat/task14-mac/build-mac-release",
+      "command": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/ctest --output-on-failure -R '^prototype_space\\.'",
+      "exit_code": 0
+    }
+  ],
+  "exit_codes": {
+    "layout_list": 0,
+    "layout_run": 0,
+    "constraints_list": 0,
+    "constraints_run": 0,
+    "space_list": 0,
+    "space_run": 0
+  },
+  "registered_names": {
+    "prototype_layout": [
+      "prototype_layout.placement",
+      "prototype_layout.invalid_frame",
+      "prototype_layout.boundaries",
+      "prototype_layout.distances",
+      "prototype_layout.sloped_ground",
+      "prototype_layout.unknown",
+      "prototype_layout.overlap",
+      "prototype_layout.conservative",
+      "prototype_layout.overflow",
+      "prototype_layout.identity"
+    ],
+    "prototype_constraints": [
+      "prototype_constraints.analytic_bounds",
+      "prototype_constraints.unknown_required",
+      "prototype_constraints.target_states",
+      "prototype_constraints.invalid_inputs"
+    ],
+    "prototype_space": [
+      "prototype_space.deterministic",
+      "prototype_space.reject_derived"
+    ]
+  },
+  "qa_name_comparison": [
+    {
+      "source_plan_task": 9,
+      "role": "happy",
+      "name": "prototype_layout.placement",
+      "registered": true,
+      "execution_exit_code": 0
+    },
+    {
+      "source_plan_task": 9,
+      "role": "failure",
+      "name": "prototype_layout.invalid_frame",
+      "registered": true,
+      "execution_exit_code": 0
+    },
+    {
+      "source_plan_task": 10,
+      "role": "happy",
+      "name": "prototype_constraints.analytic_bounds",
+      "registered": true,
+      "execution_exit_code": 0
+    },
+    {
+      "source_plan_task": 10,
+      "role": "failure",
+      "name": "prototype_constraints.unknown_required",
+      "registered": true,
+      "execution_exit_code": 0
+    },
+    {
+      "source_plan_task": 11,
+      "role": "happy",
+      "name": "prototype_space.deterministic",
+      "registered": true,
+      "execution_exit_code": 0
+    },
+    {
+      "source_plan_task": 11,
+      "role": "failure",
+      "name": "prototype_space.reject_derived",
+      "registered": true,
+      "execution_exit_code": 0
+    }
+  ],
+  "missing_qa_names": []
+}

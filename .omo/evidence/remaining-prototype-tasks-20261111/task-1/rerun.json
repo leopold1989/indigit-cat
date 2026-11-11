@@ -1,0 +1,151 @@
+{
+  "schema": "remaining-prototype-tasks-20261111/task-1-rerun/1",
+  "work_id": "remaining-prototype-tasks-20261111",
+  "task": 1,
+  "working": "catalog and assembly suite rerun",
+  "executor_role": "read-only QA executor / build-runner",
+  "recorded_at": "2026-11-11T08:44:58Z",
+  "scope": {
+    "worktree": "/Users/wuray/Downloads/digit-cat/task14-mac",
+    "build_dir": "/Users/wuray/Downloads/digit-cat/task14-mac/build-mac-release",
+    "source_plan": ".omo/plans/automotive-prototype-design-20261023.md",
+    "source_plan_tasks": [
+      7,
+      8
+    ]
+  },
+  "identity": {
+    "branch": "codex/prototype-powertrain-task14",
+    "head": "84d324961fe4edc4470185fe31a37a9d7c960b16",
+    "ctest": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/ctest"
+  },
+  "product_source_edited": false,
+  "commit_performed": false,
+  "merge_performed": false,
+  "checkbox_closed": false,
+  "acceptance_claimed": false,
+  "scientific_acceptance": "EXCLUDED",
+  "harness_status": "ok",
+  "summary": "Fresh ctest listing and execution from build-mac-release. Both selectors exited 0 during listing and execution, and all 13 registered cases passed.",
+  "suites": [
+    {
+      "suite": "prototype_catalog",
+      "regex": "^prototype_catalog\\.",
+      "list_exit_code": 0,
+      "run_exit_code": 0,
+      "registered_count": 2,
+      "passed_count": 2,
+      "failed_count": 0,
+      "not_run_count": 0,
+      "registered_names": [
+        "prototype_catalog.roundtrip",
+        "prototype_catalog.reject_invalid"
+      ]
+    },
+    {
+      "suite": "prototype_assembly",
+      "regex": "^prototype_assembly\\.",
+      "list_exit_code": 0,
+      "run_exit_code": 0,
+      "registered_count": 11,
+      "passed_count": 11,
+      "failed_count": 0,
+      "not_run_count": 0,
+      "registered_names": [
+        "prototype_assembly.worked_values",
+        "prototype_assembly.offset_rotated",
+        "prototype_assembly.reject_duplicate",
+        "prototype_assembly.reject_inputs",
+        "prototype_assembly.legacy_roundtrip",
+        "prototype_assembly.legacy_rejections",
+        "prototype_assembly.rotor_partition",
+        "prototype_assembly.nested_ownership",
+        "prototype_assembly.mount_transform_nested",
+        "prototype_assembly.mount_transform_moved_battery",
+        "prototype_assembly.mount_transform_unavailable"
+      ]
+    }
+  ],
+  "commands": [
+    {
+      "id": "catalog_list",
+      "cwd": "/Users/wuray/Downloads/digit-cat/task14-mac/build-mac-release",
+      "command": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/ctest -N -R '^prototype_catalog\\.'",
+      "exit_code": 0
+    },
+    {
+      "id": "catalog_run",
+      "cwd": "/Users/wuray/Downloads/digit-cat/task14-mac/build-mac-release",
+      "command": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/ctest --output-on-failure -R '^prototype_catalog\\.'",
+      "exit_code": 0
+    },
+    {
+      "id": "assembly_list",
+      "cwd": "/Users/wuray/Downloads/digit-cat/task14-mac/build-mac-release",
+      "command": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/ctest -N -R '^prototype_assembly\\.'",
+      "exit_code": 0
+    },
+    {
+      "id": "assembly_run",
+      "cwd": "/Users/wuray/Downloads/digit-cat/task14-mac/build-mac-release",
+      "command": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/ctest --output-on-failure -R '^prototype_assembly\\.'",
+      "exit_code": 0
+    }
+  ],
+  "exit_codes": {
+    "catalog_list": 0,
+    "catalog_run": 0,
+    "assembly_list": 0,
+    "assembly_run": 0
+  },
+  "registered_names": {
+    "prototype_catalog": [
+      "prototype_catalog.roundtrip",
+      "prototype_catalog.reject_invalid"
+    ],
+    "prototype_assembly": [
+      "prototype_assembly.worked_values",
+      "prototype_assembly.offset_rotated",
+      "prototype_assembly.reject_duplicate",
+      "prototype_assembly.reject_inputs",
+      "prototype_assembly.legacy_roundtrip",
+      "prototype_assembly.legacy_rejections",
+      "prototype_assembly.rotor_partition",
+      "prototype_assembly.nested_ownership",
+      "prototype_assembly.mount_transform_nested",
+      "prototype_assembly.mount_transform_moved_battery",
+      "prototype_assembly.mount_transform_unavailable"
+    ]
+  },
+  "qa_name_comparison": [
+    {
+      "source_plan_task": 7,
+      "role": "happy",
+      "name": "prototype_catalog.roundtrip",
+      "registered": true,
+      "execution_exit_code": 0
+    },
+    {
+      "source_plan_task": 7,
+      "role": "failure",
+      "name": "prototype_catalog.reject_invalid",
+      "registered": true,
+      "execution_exit_code": 0
+    },
+    {
+      "source_plan_task": 8,
+      "role": "happy",
+      "name": "prototype_assembly.offset_rotated",
+      "registered": true,
+      "execution_exit_code": 0
+    },
+    {
+      "source_plan_task": 8,
+      "role": "failure",
+      "name": "prototype_assembly.reject_duplicate",
+      "registered": true,
+      "execution_exit_code": 0
+    }
+  ],
+  "missing_qa_names": []
+}

@@ -1,0 +1,406 @@
+{
+  "schema": "remaining-prototype-tasks-20261111/task-1-rebuild/1",
+  "todo": 1,
+  "working": "harness - rebuild missing prototype test binaries",
+  "role": "configure and build only",
+  "recorded_at": "2026-11-11T08:39:50Z",
+  "scope": "configure and build only. No edits to src, include, tests, or CMakeLists.txt. No commit. No merge.",
+  "blocked": false,
+  "blocked_reason": null,
+  "product_source_edited": false,
+  "commit_performed": false,
+  "merge_performed": false,
+  "assertion_failure_patched": false,
+  "identity": {
+    "branch": "codex/prototype-powertrain-task14",
+    "head": "84d324961fe4edc4470185fe31a37a9d7c960b16",
+    "build_dir": "/Users/wuray/Downloads/digit-cat/task14-mac/build-mac-release",
+    "cmake": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/cmake",
+    "ninja": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/bin/ninja",
+    "ctest": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/ctest",
+    "generator": "Ninja",
+    "build_type": "Release"
+  },
+  "summary": "CMake configured the existing Release Ninja tree (exit 0). The first ninja invocation failed with exit 1 because zsh did not split the target list; the retry with five separate targets built all five binaries (exit 0). Each binary exists and is an executable Mach-O x86_64. ctest passed prototype_catalog (2), prototype_assembly (11), prototype_layout (10), prototype_constraints (4), and prototype_space (2), all exit 0. No assertion failure occurred, so nothing was patched. Product source was not edited, committed, or merged.",
+  "binaries": [
+    {
+      "name": "vehicle_prototype_catalog_tests",
+      "path": "/Users/wuray/Downloads/digit-cat/task14-mac/build-mac-release/vehicle_prototype_catalog_tests",
+      "exists": true,
+      "executable": true,
+      "size_bytes": 415000,
+      "mtime_unix": 1794386271,
+      "mode": "-rwxr-xr-x",
+      "file_type": "Mach-O 64-bit executable x86_64"
+    },
+    {
+      "name": "vehicle_prototype_assembly_tests",
+      "path": "/Users/wuray/Downloads/digit-cat/task14-mac/build-mac-release/vehicle_prototype_assembly_tests",
+      "exists": true,
+      "executable": true,
+      "size_bytes": 589608,
+      "mtime_unix": 1794386273,
+      "mode": "-rwxr-xr-x",
+      "file_type": "Mach-O 64-bit executable x86_64"
+    },
+    {
+      "name": "vehicle_prototype_layout_tests",
+      "path": "/Users/wuray/Downloads/digit-cat/task14-mac/build-mac-release/vehicle_prototype_layout_tests",
+      "exists": true,
+      "executable": true,
+      "size_bytes": 806800,
+      "mtime_unix": 1794386275,
+      "mode": "-rwxr-xr-x",
+      "file_type": "Mach-O 64-bit executable x86_64"
+    },
+    {
+      "name": "vehicle_prototype_constraints_tests",
+      "path": "/Users/wuray/Downloads/digit-cat/task14-mac/build-mac-release/vehicle_prototype_constraints_tests",
+      "exists": true,
+      "executable": true,
+      "size_bytes": 137056,
+      "mtime_unix": 1794386270,
+      "mode": "-rwxr-xr-x",
+      "file_type": "Mach-O 64-bit executable x86_64"
+    },
+    {
+      "name": "vehicle_prototype_space_tests",
+      "path": "/Users/wuray/Downloads/digit-cat/task14-mac/build-mac-release/vehicle_prototype_space_tests",
+      "exists": true,
+      "executable": true,
+      "size_bytes": 744584,
+      "mtime_unix": 1794386274,
+      "mode": "-rwxr-xr-x",
+      "file_type": "Mach-O 64-bit executable x86_64"
+    }
+  ],
+  "ctest_suites": [
+    {
+      "name": "prototype_catalog",
+      "regex": "^prototype_catalog\\.",
+      "listed": 2,
+      "passed": 2,
+      "failed": 0,
+      "list_exit_code": 0,
+      "run_exit_code": 0
+    },
+    {
+      "name": "prototype_assembly",
+      "regex": "^prototype_assembly\\.",
+      "listed": 11,
+      "passed": 11,
+      "failed": 0,
+      "list_exit_code": 0,
+      "run_exit_code": 0
+    },
+    {
+      "name": "prototype_layout",
+      "regex": "^prototype_layout\\.",
+      "listed": 10,
+      "passed": 10,
+      "failed": 0,
+      "list_exit_code": 0,
+      "run_exit_code": 0
+    },
+    {
+      "name": "prototype_constraints",
+      "regex": "^prototype_constraints\\.",
+      "listed": 4,
+      "passed": 4,
+      "failed": 0,
+      "list_exit_code": 0,
+      "run_exit_code": 0
+    },
+    {
+      "name": "prototype_space",
+      "regex": "^prototype_space\\.",
+      "listed": 2,
+      "passed": 2,
+      "failed": 0,
+      "list_exit_code": 0,
+      "run_exit_code": 0
+    }
+  ],
+  "commands": [
+    {
+      "id": "pre_build_listing",
+      "cwd": "/Users/wuray/Downloads/digit-cat",
+      "command": "ls -la /Users/wuray/Downloads/digit-cat/task14-mac/build-mac-release && ls -la /Users/wuray/Downloads/digit-cat/project/tools/.venv/bin/ninja && ls -la /Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/cmake && ls -la /Users/wuray/Downloads/digit-cat/task14-mac/.omo/evidence/remaining-prototype-tasks-20261111/task-1",
+      "exit_code": 0,
+      "result": "recorded",
+      "note": "Confirmed existing Release Ninja tree, tool paths, and evidence directory. The five requested test binaries were absent before the rebuild."
+    },
+    {
+      "id": "inspect_ninja_targets",
+      "cwd": "/Users/wuray/Downloads/digit-cat/task14-mac/build-mac-release",
+      "command": "rg -n \"vehicle_prototype_(catalog|assembly|layout|constraints|space)_tests\" build.ninja CTestTestfile.cmake",
+      "exit_code": 0,
+      "result": "recorded",
+      "note": "Targets and CTest registrations already existed. No source or CMakeLists.txt edit was required."
+    },
+    {
+      "id": "inspect_ctest_names",
+      "cwd": "/Users/wuray/Downloads/digit-cat/task14-mac/build-mac-release",
+      "command": "rg -n \"prototype_(catalog|assembly|layout|constraints|space)\" CTestTestfile.cmake",
+      "exit_code": 0,
+      "result": "recorded"
+    },
+    {
+      "id": "inspect_cmake_cache",
+      "cwd": "/Users/wuray/Downloads/digit-cat/task14-mac/build-mac-release",
+      "command": "head -80 CMakeCache.txt && rg -n \"CMAKE_COMMAND|CMAKE_GENERATOR|CMAKE_MAKE_PROGRAM|CMAKE_BUILD_TYPE|CMAKE_SOURCE_DIR|CMAKE_BINARY_DIR\" CMakeCache.txt",
+      "exit_code": 0,
+      "result": "recorded",
+      "note": "Existing cache: Ninja, Release, CMAKE_MAKE_PROGRAM is the specified ninja, CMAKE_COMMAND is the specified cmake."
+    },
+    {
+      "id": "locate_ctest",
+      "cwd": "/Users/wuray/Downloads/digit-cat/task14-mac/build-mac-release",
+      "command": "ls -la /Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/",
+      "exit_code": 0,
+      "result": "recorded",
+      "note": "ctest is beside cmake and is not on PATH."
+    },
+    {
+      "id": "cmake_configure",
+      "cwd": "/Users/wuray/Downloads/digit-cat/task14-mac/build-mac-release",
+      "command": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/cmake -S /Users/wuray/Downloads/digit-cat/task14-mac -B /Users/wuray/Downloads/digit-cat/task14-mac/build-mac-release -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_MAKE_PROGRAM=/Users/wuray/Downloads/digit-cat/project/tools/.venv/bin/ninja",
+      "exit_code": 0,
+      "result": "configured",
+      "stdout": "-- Configuring done (0.2s)\n-- Generating done (0.1s)\n-- Build files have been written to: /Users/wuray/Downloads/digit-cat/task14-mac/build-mac-release",
+      "stderr": ""
+    },
+    {
+      "id": "ninja_build_targets_unsplit",
+      "cwd": "/Users/wuray/Downloads/digit-cat/task14-mac/build-mac-release",
+      "command": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/bin/ninja -C /Users/wuray/Downloads/digit-cat/task14-mac/build-mac-release \"$TARGETS\"",
+      "argv_note": "zsh does not split unquoted parameter expansions. TARGETS was one argument, so ninja looked up a single unknown target name containing spaces. This was a harness invocation error, not a missing CMake target or a compile failure.",
+      "exit_code": 1,
+      "result": "invocation_error",
+      "stdout": "",
+      "stderr": "ninja: Entering directory `/Users/wuray/Downloads/digit-cat/task14-mac/build-mac-release'\n[0/2] Re-checking globbed directories...\nninja: error: unknown target 'vehicle_prototype_catalog_tests vehicle_prototype_assembly_tests vehicle_prototype_layout_tests vehicle_prototype_constraints_tests vehicle_prototype_space_tests'"
+    },
+    {
+      "id": "ninja_build_targets",
+      "cwd": "/Users/wuray/Downloads/digit-cat/task14-mac/build-mac-release",
+      "command": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/bin/ninja -C /Users/wuray/Downloads/digit-cat/task14-mac/build-mac-release vehicle_prototype_catalog_tests vehicle_prototype_assembly_tests vehicle_prototype_layout_tests vehicle_prototype_constraints_tests vehicle_prototype_space_tests",
+      "exit_code": 0,
+      "result": "built",
+      "stdout": "ninja: Entering directory `/Users/wuray/Downloads/digit-cat/task14-mac/build-mac-release'\n[0/2] Re-checking globbed directories...\n[1/10] Building CXX object CMakeFiles/vehicle_prototype_constraints_tests.dir/tests/prototype_constraints_tests.cpp.o\n[2/10] Linking CXX executable vehicle_prototype_constraints_tests\n[3/10] Building CXX object CMakeFiles/vehicle_prototype_catalog_tests.dir/tests/prototype_catalog_tests.cpp.o\n[4/10] Linking CXX executable vehicle_prototype_catalog_tests\n[5/10] Building CXX object CMakeFiles/vehicle_prototype_assembly_tests.dir/tests/prototype_assembly_tests.cpp.o\n[6/10] Linking CXX executable vehicle_prototype_assembly_tests\n[7/10] Building CXX object CMakeFiles/vehicle_prototype_space_tests.dir/tests/prototype_space_tests.cpp.o\n[8/10] Linking CXX executable vehicle_prototype_space_tests\n[9/10] Building CXX object CMakeFiles/vehicle_prototype_layout_tests.dir/tests/prototype_layout_tests.cpp.o\n[10/10] Linking CXX executable vehicle_prototype_layout_tests",
+      "stderr": ""
+    },
+    {
+      "id": "verify_and_ctest_shell",
+      "cwd": "/Users/wuray/Downloads/digit-cat/task14-mac/build-mac-release",
+      "command": "ls -la and test -x the five binaries, then ctest -N and ctest --output-on-failure for prototype_catalog, prototype_assembly, prototype_layout, prototype_constraints, and prototype_space",
+      "exit_code": 0,
+      "result": "passed",
+      "note": "Wrapper shell exit. Individual commands and exits follow."
+    },
+    {
+      "id": "verify_binaries_ls",
+      "cwd": "/Users/wuray/Downloads/digit-cat/task14-mac/build-mac-release",
+      "command": "ls -la /Users/wuray/Downloads/digit-cat/task14-mac/build-mac-release/vehicle_prototype_catalog_tests /Users/wuray/Downloads/digit-cat/task14-mac/build-mac-release/vehicle_prototype_assembly_tests /Users/wuray/Downloads/digit-cat/task14-mac/build-mac-release/vehicle_prototype_layout_tests /Users/wuray/Downloads/digit-cat/task14-mac/build-mac-release/vehicle_prototype_constraints_tests /Users/wuray/Downloads/digit-cat/task14-mac/build-mac-release/vehicle_prototype_space_tests",
+      "exit_code": 0,
+      "result": "present",
+      "stdout": "-rwxr-xr-x@ 1 wuray  staff  589608 Nov 11 00:37 /Users/wuray/Downloads/digit-cat/task14-mac/build-mac-release/vehicle_prototype_assembly_tests\n-rwxr-xr-x@ 1 wuray  staff  415000 Nov 11 00:37 /Users/wuray/Downloads/digit-cat/task14-mac/build-mac-release/vehicle_prototype_catalog_tests\n-rwxr-xr-x@ 1 wuray  staff  137056 Nov 11 00:37 /Users/wuray/Downloads/digit-cat/task14-mac/build-mac-release/vehicle_prototype_constraints_tests\n-rwxr-xr-x@ 1 wuray  staff  806800 Nov 11 00:37 /Users/wuray/Downloads/digit-cat/task14-mac/build-mac-release/vehicle_prototype_layout_tests\n-rwxr-xr-x@ 1 wuray  staff  744584 Nov 11 00:37 /Users/wuray/Downloads/digit-cat/task14-mac/build-mac-release/vehicle_prototype_space_tests"
+    },
+    {
+      "id": "verify_executable_vehicle_prototype_catalog_tests",
+      "cwd": "/Users/wuray/Downloads/digit-cat/task14-mac/build-mac-release",
+      "command": "test -x /Users/wuray/Downloads/digit-cat/task14-mac/build-mac-release/vehicle_prototype_catalog_tests",
+      "exit_code": 0,
+      "result": "executable",
+      "stdout": "EXECUTABLE:vehicle_prototype_catalog_tests:yes"
+    },
+    {
+      "id": "verify_executable_vehicle_prototype_assembly_tests",
+      "cwd": "/Users/wuray/Downloads/digit-cat/task14-mac/build-mac-release",
+      "command": "test -x /Users/wuray/Downloads/digit-cat/task14-mac/build-mac-release/vehicle_prototype_assembly_tests",
+      "exit_code": 0,
+      "result": "executable",
+      "stdout": "EXECUTABLE:vehicle_prototype_assembly_tests:yes"
+    },
+    {
+      "id": "verify_executable_vehicle_prototype_layout_tests",
+      "cwd": "/Users/wuray/Downloads/digit-cat/task14-mac/build-mac-release",
+      "command": "test -x /Users/wuray/Downloads/digit-cat/task14-mac/build-mac-release/vehicle_prototype_layout_tests",
+      "exit_code": 0,
+      "result": "executable",
+      "stdout": "EXECUTABLE:vehicle_prototype_layout_tests:yes"
+    },
+    {
+      "id": "verify_executable_vehicle_prototype_constraints_tests",
+      "cwd": "/Users/wuray/Downloads/digit-cat/task14-mac/build-mac-release",
+      "command": "test -x /Users/wuray/Downloads/digit-cat/task14-mac/build-mac-release/vehicle_prototype_constraints_tests",
+      "exit_code": 0,
+      "result": "executable",
+      "stdout": "EXECUTABLE:vehicle_prototype_constraints_tests:yes"
+    },
+    {
+      "id": "verify_executable_vehicle_prototype_space_tests",
+      "cwd": "/Users/wuray/Downloads/digit-cat/task14-mac/build-mac-release",
+      "command": "test -x /Users/wuray/Downloads/digit-cat/task14-mac/build-mac-release/vehicle_prototype_space_tests",
+      "exit_code": 0,
+      "result": "executable",
+      "stdout": "EXECUTABLE:vehicle_prototype_space_tests:yes"
+    },
+    {
+      "id": "ctest_list_prototype_catalog",
+      "cwd": "/Users/wuray/Downloads/digit-cat/task14-mac/build-mac-release",
+      "command": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/ctest -N -R ^prototype_catalog\\.",
+      "exit_code": 0,
+      "result": "listed",
+      "tests_listed": 2,
+      "stdout": "Test project /Users/wuray/Downloads/digit-cat/task14-mac/build-mac-release\n  Test #65: prototype_catalog.roundtrip\n  Test #66: prototype_catalog.reject_invalid\n\nTotal Tests: 2",
+      "stderr": ""
+    },
+    {
+      "id": "ctest_run_prototype_catalog",
+      "cwd": "/Users/wuray/Downloads/digit-cat/task14-mac/build-mac-release",
+      "command": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/ctest --output-on-failure -R ^prototype_catalog\\.",
+      "exit_code": 0,
+      "result": "passed",
+      "tests_passed": 2,
+      "tests_failed": 0,
+      "assertion_failure": false,
+      "stdout": "Test project /Users/wuray/Downloads/digit-cat/task14-mac/build-mac-release\n    Start 65: prototype_catalog.roundtrip\n1/2 Test #65: prototype_catalog.roundtrip ........   Passed    1.38 sec\n    Start 66: prototype_catalog.reject_invalid\n2/2 Test #66: prototype_catalog.reject_invalid ...   Passed    0.01 sec\n\n100% tests passed, 0 tests failed out of 2\n\nTotal Test time (real) =   1.41 sec",
+      "stderr": ""
+    },
+    {
+      "id": "ctest_list_prototype_assembly",
+      "cwd": "/Users/wuray/Downloads/digit-cat/task14-mac/build-mac-release",
+      "command": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/ctest -N -R ^prototype_assembly\\.",
+      "exit_code": 0,
+      "result": "listed",
+      "tests_listed": 11,
+      "stdout": "Test project /Users/wuray/Downloads/digit-cat/task14-mac/build-mac-release\n  Test #83: prototype_assembly.worked_values\n  Test #84: prototype_assembly.offset_rotated\n  Test #85: prototype_assembly.reject_duplicate\n  Test #86: prototype_assembly.reject_inputs\n  Test #87: prototype_assembly.legacy_roundtrip\n  Test #88: prototype_assembly.legacy_rejections\n  Test #89: prototype_assembly.rotor_partition\n  Test #90: prototype_assembly.nested_ownership\n  Test #91: prototype_assembly.mount_transform_nested\n  Test #92: prototype_assembly.mount_transform_moved_battery\n  Test #93: prototype_assembly.mount_transform_unavailable\n\nTotal Tests: 11",
+      "stderr": ""
+    },
+    {
+      "id": "ctest_run_prototype_assembly",
+      "cwd": "/Users/wuray/Downloads/digit-cat/task14-mac/build-mac-release",
+      "command": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/ctest --output-on-failure -R ^prototype_assembly\\.",
+      "exit_code": 0,
+      "result": "passed",
+      "tests_passed": 11,
+      "tests_failed": 0,
+      "assertion_failure": false,
+      "stdout": "Test project /Users/wuray/Downloads/digit-cat/task14-mac/build-mac-release\n      Start 83: prototype_assembly.worked_values\n 1/11 Test #83: prototype_assembly.worked_values ...................   Passed    0.60 sec\n      Start 84: prototype_assembly.offset_rotated\n 2/11 Test #84: prototype_assembly.offset_rotated ..................   Passed    0.01 sec\n      Start 85: prototype_assembly.reject_duplicate\n 3/11 Test #85: prototype_assembly.reject_duplicate ................   Passed    0.01 sec\n      Start 86: prototype_assembly.reject_inputs\n 4/11 Test #86: prototype_assembly.reject_inputs ...................   Passed    0.01 sec\n      Start 87: prototype_assembly.legacy_roundtrip\n 5/11 Test #87: prototype_assembly.legacy_roundtrip ................   Passed    0.01 sec\n      Start 88: prototype_assembly.legacy_rejections\n 6/11 Test #88: prototype_assembly.legacy_rejections ...............   Passed    0.01 sec\n      Start 89: prototype_assembly.rotor_partition\n 7/11 Test #89: prototype_assembly.rotor_partition .................   Passed    0.01 sec\n      Start 90: prototype_assembly.nested_ownership\n 8/11 Test #90: prototype_assembly.nested_ownership ................   Passed    0.01 sec\n      Start 91: prototype_assembly.mount_transform_nested\n 9/11 Test #91: prototype_assembly.mount_transform_nested ..........   Passed    0.01 sec\n      Start 92: prototype_assembly.mount_transform_moved_battery\n10/11 Test #92: prototype_assembly.mount_transform_moved_battery ...   Passed    0.01 sec\n      Start 93: prototype_assembly.mount_transform_unavailable\n11/11 Test #93: prototype_assembly.mount_transform_unavailable .....   Passed    0.01 sec\n\n100% tests passed, 0 tests failed out of 11\n\nTotal Test time (real) =   0.73 sec",
+      "stderr": ""
+    },
+    {
+      "id": "ctest_list_prototype_layout",
+      "cwd": "/Users/wuray/Downloads/digit-cat/task14-mac/build-mac-release",
+      "command": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/ctest -N -R ^prototype_layout\\.",
+      "exit_code": 0,
+      "result": "listed",
+      "tests_listed": 10,
+      "stdout": "Test project /Users/wuray/Downloads/digit-cat/task14-mac/build-mac-release\n  Test #73: prototype_layout.placement\n  Test #74: prototype_layout.invalid_frame\n  Test #75: prototype_layout.boundaries\n  Test #76: prototype_layout.distances\n  Test #77: prototype_layout.sloped_ground\n  Test #78: prototype_layout.unknown\n  Test #79: prototype_layout.overlap\n  Test #80: prototype_layout.conservative\n  Test #81: prototype_layout.overflow\n  Test #82: prototype_layout.identity\n\nTotal Tests: 10",
+      "stderr": ""
+    },
+    {
+      "id": "ctest_run_prototype_layout",
+      "cwd": "/Users/wuray/Downloads/digit-cat/task14-mac/build-mac-release",
+      "command": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/ctest --output-on-failure -R ^prototype_layout\\.",
+      "exit_code": 0,
+      "result": "passed",
+      "tests_passed": 10,
+      "tests_failed": 0,
+      "assertion_failure": false,
+      "stdout": "Test project /Users/wuray/Downloads/digit-cat/task14-mac/build-mac-release\n      Start 73: prototype_layout.placement\n 1/10 Test #73: prototype_layout.placement .......   Passed    0.62 sec\n      Start 74: prototype_layout.invalid_frame\n 2/10 Test #74: prototype_layout.invalid_frame ...   Passed    0.01 sec\n      Start 75: prototype_layout.boundaries\n 3/10 Test #75: prototype_layout.boundaries ......   Passed    0.02 sec\n      Start 76: prototype_layout.distances\n 4/10 Test #76: prototype_layout.distances .......   Passed    0.01 sec\n      Start 77: prototype_layout.sloped_ground\n 5/10 Test #77: prototype_layout.sloped_ground ...   Passed    0.01 sec\n      Start 78: prototype_layout.unknown\n 6/10 Test #78: prototype_layout.unknown .........   Passed    0.01 sec\n      Start 79: prototype_layout.overlap\n 7/10 Test #79: prototype_layout.overlap .........   Passed    0.01 sec\n      Start 80: prototype_layout.conservative\n 8/10 Test #80: prototype_layout.conservative ....   Passed    0.01 sec\n      Start 81: prototype_layout.overflow\n 9/10 Test #81: prototype_layout.overflow ........   Passed    0.01 sec\n      Start 82: prototype_layout.identity\n10/10 Test #82: prototype_layout.identity ........   Passed    0.01 sec\n\n100% tests passed, 0 tests failed out of 10\n\nTotal Test time (real) =   0.75 sec",
+      "stderr": ""
+    },
+    {
+      "id": "ctest_list_prototype_constraints",
+      "cwd": "/Users/wuray/Downloads/digit-cat/task14-mac/build-mac-release",
+      "command": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/ctest -N -R ^prototype_constraints\\.",
+      "exit_code": 0,
+      "result": "listed",
+      "tests_listed": 4,
+      "stdout": "Test project /Users/wuray/Downloads/digit-cat/task14-mac/build-mac-release\n  Test #69: prototype_constraints.analytic_bounds\n  Test #70: prototype_constraints.unknown_required\n  Test #71: prototype_constraints.target_states\n  Test #72: prototype_constraints.invalid_inputs\n\nTotal Tests: 4",
+      "stderr": ""
+    },
+    {
+      "id": "ctest_run_prototype_constraints",
+      "cwd": "/Users/wuray/Downloads/digit-cat/task14-mac/build-mac-release",
+      "command": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/ctest --output-on-failure -R ^prototype_constraints\\.",
+      "exit_code": 0,
+      "result": "passed",
+      "tests_passed": 4,
+      "tests_failed": 0,
+      "assertion_failure": false,
+      "stdout": "Test project /Users/wuray/Downloads/digit-cat/task14-mac/build-mac-release\n    Start 69: prototype_constraints.analytic_bounds\n1/4 Test #69: prototype_constraints.analytic_bounds ....   Passed    0.61 sec\n    Start 70: prototype_constraints.unknown_required\n2/4 Test #70: prototype_constraints.unknown_required ...   Passed    0.00 sec\n    Start 71: prototype_constraints.target_states\n3/4 Test #71: prototype_constraints.target_states ......   Passed    0.00 sec\n    Start 72: prototype_constraints.invalid_inputs\n4/4 Test #72: prototype_constraints.invalid_inputs .....   Passed    0.01 sec\n\n100% tests passed, 0 tests failed out of 4\n\nTotal Test time (real) =   0.65 sec",
+      "stderr": ""
+    },
+    {
+      "id": "ctest_list_prototype_space",
+      "cwd": "/Users/wuray/Downloads/digit-cat/task14-mac/build-mac-release",
+      "command": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/ctest -N -R ^prototype_space\\.",
+      "exit_code": 0,
+      "result": "listed",
+      "tests_listed": 2,
+      "stdout": "Test project /Users/wuray/Downloads/digit-cat/task14-mac/build-mac-release\n  Test #67: prototype_space.deterministic\n  Test #68: prototype_space.reject_derived\n\nTotal Tests: 2",
+      "stderr": ""
+    },
+    {
+      "id": "ctest_run_prototype_space",
+      "cwd": "/Users/wuray/Downloads/digit-cat/task14-mac/build-mac-release",
+      "command": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/ctest --output-on-failure -R ^prototype_space\\.",
+      "exit_code": 0,
+      "result": "passed",
+      "tests_passed": 2,
+      "tests_failed": 0,
+      "assertion_failure": false,
+      "stdout": "Test project /Users/wuray/Downloads/digit-cat/task14-mac/build-mac-release\n    Start 67: prototype_space.deterministic\n1/2 Test #67: prototype_space.deterministic ....   Passed    0.66 sec\n    Start 68: prototype_space.reject_derived\n2/2 Test #68: prototype_space.reject_derived ...   Passed    0.04 sec\n\n100% tests passed, 0 tests failed out of 2\n\nTotal Test time (real) =   0.72 sec",
+      "stderr": ""
+    },
+    {
+      "id": "git_status",
+      "cwd": "/Users/wuray/Downloads/digit-cat/task14-mac",
+      "command": "git status --short --untracked-files=all",
+      "exit_code": 0,
+      "result": "recorded",
+      "note": "Untracked output is pre-existing build trees (build-mac and build-mac-release), including the five newly linked test binaries. No src, include, tests, or CMakeLists.txt path was modified. No commit was created."
+    },
+    {
+      "id": "git_diff_product_source",
+      "cwd": "/Users/wuray/Downloads/digit-cat/task14-mac",
+      "command": "git diff --name-only -- src include tests CMakeLists.txt",
+      "exit_code": 0,
+      "result": "clean",
+      "stdout": "",
+      "note": "Empty diff. Product source was not edited."
+    },
+    {
+      "id": "file_binaries",
+      "cwd": "/Users/wuray/Downloads/digit-cat/task14-mac",
+      "command": "file build-mac-release/vehicle_prototype_catalog_tests build-mac-release/vehicle_prototype_assembly_tests build-mac-release/vehicle_prototype_layout_tests build-mac-release/vehicle_prototype_constraints_tests build-mac-release/vehicle_prototype_space_tests",
+      "exit_code": 0,
+      "result": "mach-o",
+      "stdout": "build-mac-release/vehicle_prototype_catalog_tests:     Mach-O 64-bit executable x86_64\nbuild-mac-release/vehicle_prototype_assembly_tests:    Mach-O 64-bit executable x86_64\nbuild-mac-release/vehicle_prototype_layout_tests:      Mach-O 64-bit executable x86_64\nbuild-mac-release/vehicle_prototype_constraints_tests: Mach-O 64-bit executable x86_64\nbuild-mac-release/vehicle_prototype_space_tests:       Mach-O 64-bit executable x86_64"
+    },
+    {
+      "id": "stat_binaries",
+      "cwd": "/Users/wuray/Downloads/digit-cat/task14-mac",
+      "command": "stat -f '%N %z %m %Sp' build-mac-release/vehicle_prototype_catalog_tests build-mac-release/vehicle_prototype_assembly_tests build-mac-release/vehicle_prototype_layout_tests build-mac-release/vehicle_prototype_constraints_tests build-mac-release/vehicle_prototype_space_tests",
+      "exit_code": 0,
+      "result": "recorded",
+      "stdout": "build-mac-release/vehicle_prototype_catalog_tests 415000 1794386271 -rwxr-xr-x\nbuild-mac-release/vehicle_prototype_assembly_tests 589608 1794386273 -rwxr-xr-x\nbuild-mac-release/vehicle_prototype_layout_tests 806800 1794386275 -rwxr-xr-x\nbuild-mac-release/vehicle_prototype_constraints_tests 137056 1794386270 -rwxr-xr-x\nbuild-mac-release/vehicle_prototype_space_tests 744584 1794386274 -rwxr-xr-x"
+    },
+    {
+      "id": "git_rev_parse",
+      "cwd": "/Users/wuray/Downloads/digit-cat/task14-mac",
+      "command": "git rev-parse --abbrev-ref HEAD && git rev-parse HEAD",
+      "exit_code": 0,
+      "result": "recorded",
+      "stdout": "codex/prototype-powertrain-task14\n84d324961fe4edc4470185fe31a37a9d7c960b16"
+    }
+  ],
+  "not_claimed": [
+    "scientific acceptance",
+    "checkbox closure",
+    "a product source change",
+    "a commit or merge"
+  ]
+}

@@ -1,0 +1,111 @@
+{
+  "schema": "remaining-prototype-tasks-20261111/simulation-review/1",
+  "role": "simulation-reviewer",
+  "work_id": "remaining-prototype-tasks-20261111",
+  "reviewed_on": "2026-11-11",
+  "scientific_acceptance": "EXCLUDED",
+  "list_only_not_treated_as_run": true,
+  "product_code_edited_by_review": false,
+  "plan_edited": false,
+  "commit_performed": false,
+  "merge_performed": false,
+  "judged_only_from": [
+    ".omo/plans/remaining-prototype-tasks-20261111.md todos 1 and 2",
+    ".omo/evidence/remaining-prototype-tasks-20261111/task-1/audit.json",
+    ".omo/evidence/remaining-prototype-tasks-20261111/task-1/rebuild.json",
+    ".omo/evidence/remaining-prototype-tasks-20261111/task-1/rerun.json",
+    ".omo/evidence/remaining-prototype-tasks-20261111/task-2/audit.json",
+    ".omo/evidence/remaining-prototype-tasks-20261111/task-2/rerun.json"
+  ],
+  "method": "First audits recorded ctest exit 8 with status Not Run because test binaries were absent. Those exits, and every ctest -N list exit 0, are not runs and are not relied on as success. Close authorization uses only later execution commands whose run_exit_code is 0, with failed_count 0 and not_run_count 0.",
+  "todos": [
+    {
+      "todo": 1,
+      "title": "Close landed catalog and assembly evidence",
+      "may_close": true,
+      "acceptance_met": true,
+      "product_diff": false,
+      "missing_qa_names": [],
+      "qa_names_present": [
+        "prototype_catalog.roundtrip",
+        "prototype_catalog.reject_invalid",
+        "prototype_assembly.offset_rotated",
+        "prototype_assembly.reject_duplicate"
+      ],
+      "exit_codes_relied_on": {
+        "source": "task-1/rerun.json execution commands, corroborated by task-1/rebuild.json ctest_run records",
+        "catalog_run": 0,
+        "assembly_run": 0,
+        "rebuild_ctest_run_prototype_catalog": 0,
+        "rebuild_ctest_run_prototype_assembly": 0
+      },
+      "run_counts_relied_on": {
+        "prototype_catalog": {"registered": 2, "passed": 2, "failed": 0, "not_run": 0},
+        "prototype_assembly": {"registered": 11, "passed": 11, "failed": 0, "not_run": 0}
+      },
+      "not_relied_on_as_success": {
+        "audit_ctest_debug_run": 8,
+        "audit_ctest_release_run": 8,
+        "audit_ctest_status": "Not Run",
+        "audit_list_exit_codes": 0,
+        "rerun_catalog_list": 0,
+        "rerun_assembly_list": 0,
+        "reason": "Exit 8 was Unable to find executable / Not Run. List exit 0 is not a run."
+      },
+      "notes": "The plan happy selector is the union '^prototype_catalog\\.|^prototype_assembly\\.'. That exact argv was only observed at exit 8 before binaries existed (13 listed, 0 passed, Not Run). After rebuild, the same 13 registered cases were executed as the two component selectors and both runs exited 0 with not_run 0. Task 8 failure name prototype_assembly.reject_duplicate is present; sibling clause tests are inside the 11-case assembly run that passed. This is software-test evidence only."
+    },
+    {
+      "todo": 2,
+      "title": "Close landed layout, constraints, and design-space evidence",
+      "may_close": true,
+      "acceptance_met": true,
+      "product_diff": false,
+      "missing_qa_names": [],
+      "qa_names_present": [
+        "prototype_layout.placement",
+        "prototype_layout.invalid_frame",
+        "prototype_constraints.analytic_bounds",
+        "prototype_constraints.unknown_required",
+        "prototype_space.deterministic",
+        "prototype_space.reject_derived"
+      ],
+      "exit_codes_relied_on": {
+        "source": "task-2/rerun.json execution commands, corroborated by task-1/rebuild.json ctest_run records",
+        "layout_run": 0,
+        "constraints_run": 0,
+        "space_run": 0,
+        "rebuild_ctest_run_prototype_layout": 0,
+        "rebuild_ctest_run_prototype_constraints": 0,
+        "rebuild_ctest_run_prototype_space": 0
+      },
+      "run_counts_relied_on": {
+        "prototype_layout": {"registered": 10, "passed": 10, "failed": 0, "not_run": 0},
+        "prototype_constraints": {"registered": 4, "passed": 4, "failed": 0, "not_run": 0},
+        "prototype_space": {"registered": 2, "passed": 2, "failed": 0, "not_run": 0}
+      },
+      "not_relied_on_as_success": {
+        "audit_run_exit_codes": {
+          "prototype_layout": 8,
+          "prototype_constraints": 8,
+          "prototype_space": 8
+        },
+        "audit_result": "Not Run",
+        "audit_and_rerun_list_exit_codes": 0,
+        "reason": "Exit 8 was binary absent / Not Run on both Debug and Release. List exit 0 is not a run."
+      },
+      "notes": "The three required regexes were executed, not merely listed, and each run exited 0. Audit missing_qa_names was already empty; rerun missing_qa_names is empty. This is software-test evidence only."
+    }
+  ],
+  "may_close": {
+    "todo_1": true,
+    "todo_2": true
+  },
+  "blocking_reason": null,
+  "not_claimed": [
+    "scientific acceptance",
+    "numeric or physical validation beyond recorded ctest exit codes",
+    "a list-only success",
+    "that the first audit exit 8 was a passing run",
+    "a product diff, commit, merge, or plan checkbox edit by this review"
+  ]
+}

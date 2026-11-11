@@ -1,0 +1,375 @@
+{
+  "schema": "remaining-prototype-tasks-20261111/task-1-audit/1",
+  "todo": 1,
+  "working": "todo1 - catalog assembly audit",
+  "role": "read-only QA auditor",
+  "audited_at": "2026-11-11T00:33:09-0800",
+  "scope": {
+    "worktree": "/Users/wuray/Downloads/digit-cat/task14-mac",
+    "source_plan": ".omo/plans/automotive-prototype-design-20261023.md",
+    "source_plan_tasks": [
+      7,
+      8
+    ],
+    "remaining_plan": ".omo/plans/remaining-prototype-tasks-20261111.md"
+  },
+  "blocked": false,
+  "blocked_reason": null,
+  "worktree_present": true,
+  "verdict": "unmet",
+  "checkbox_close_authorized": false,
+  "scientific_acceptance": "EXCLUDED",
+  "product_diff": false,
+  "commit_performed": false,
+  "merge_performed": false,
+  "summary": "Named catalog and assembly QA tests are present in source and CTest registration, and those six source files match main f76472d. No vehicle_prototype_catalog_tests or vehicle_prototype_assembly_tests binary exists in this worktree, so the required ctest run is Not Run with exit 8. Do not close tasks 7 or 8.",
+  "identity": {
+    "branch": "codex/prototype-powertrain-task14",
+    "head": "84d324961fe4edc4470185fe31a37a9d7c960b16",
+    "plan_requested_main": "f76472d5010ba93cd420097bd443b39359351e44",
+    "head_is_requested_main": false,
+    "task7_task8_sources_match_f76472d": true,
+    "source_diff_command": "git diff --exit-code f76472d -- include/vehicle/prototype_catalog.hpp src/prototype_catalog.cpp tests/prototype_catalog_tests.cpp include/vehicle/prototype_assembly.hpp src/prototype_assembly.cpp tests/prototype_assembly_tests.cpp",
+    "source_diff_exit": 0,
+    "cmake_note": "CMakeLists.txt differs from f76472d only by prototype_powertrain registration. prototype_catalog and prototype_assembly add_test names are unchanged.",
+    "sha256": {
+      "include/vehicle/prototype_catalog.hpp": "15feb5a468b9ecd5907441dcf8d6b71bfbe0a8f661d7f7200d24ca0e3238f399",
+      "src/prototype_catalog.cpp": "091d57ab0f18e7fdb895a36f85734356c7202b96490bb9a8b5c8a90df5ae1b74",
+      "tests/prototype_catalog_tests.cpp": "b73de39c07f88d796c8f8a6add0090063ee52880a3e5c4fc1569b8c725fbea85",
+      "include/vehicle/prototype_assembly.hpp": "52ed00b9bfa62ca09ff34446c19c18794a7deeeaf12e2779973da2894cc5dfa3",
+      "src/prototype_assembly.cpp": "0306ac3771025b20c92d1cccc9951e1c8e3c5215d9e8902a3e35325c16d658ac",
+      "tests/prototype_assembly_tests.cpp": "d3398953790f5a3e6fbca9dab38df06ca9d7af92c0a9eeaa71d6055da4aad418"
+    }
+  },
+  "binaries": {
+    "status": "unmet",
+    "reason": "Registered CTest paths do not exist. Library objects exist; they are not test binaries and were not executed.",
+    "paths": [
+      {
+        "path": "build-mac/vehicle_prototype_catalog_tests",
+        "exists": false,
+        "test_x_exit": 1
+      },
+      {
+        "path": "build-mac/vehicle_prototype_assembly_tests",
+        "exists": false,
+        "test_x_exit": 1
+      },
+      {
+        "path": "build-mac-release/vehicle_prototype_catalog_tests",
+        "exists": false,
+        "test_x_exit": 1
+      },
+      {
+        "path": "build-mac-release/vehicle_prototype_assembly_tests",
+        "exists": false,
+        "test_x_exit": 1
+      }
+    ],
+    "objects_not_executed": [
+      "build-mac/CMakeFiles/vehicle_core.dir/src/prototype_catalog.cpp.o",
+      "build-mac/CMakeFiles/vehicle_core.dir/src/prototype_assembly.cpp.o",
+      "build-mac-release/CMakeFiles/vehicle_core.dir/src/prototype_catalog.cpp.o",
+      "build-mac-release/CMakeFiles/vehicle_core.dir/src/prototype_assembly.cpp.o"
+    ],
+    "test_object_dirs_empty": true,
+    "borrowed_binary": false,
+    "built_during_audit": false
+  },
+  "commands": [
+    {
+      "id": "path_ctest",
+      "cwd": "/Users/wuray/Downloads/digit-cat/task14-mac",
+      "command": "command -v ctest",
+      "exit_code": 1,
+      "result": "unmet",
+      "note": "ctest is not on PATH. The worktree CMakeCache CMAKE_CTEST_COMMAND was used instead."
+    },
+    {
+      "id": "ctest_debug_run",
+      "cwd": "/Users/wuray/Downloads/digit-cat/task14-mac",
+      "command": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/ctest --test-dir /Users/wuray/Downloads/digit-cat/task14-mac/build-mac --output-on-failure --no-tests=error -R '^prototype_catalog\\.|^prototype_assembly\\.'",
+      "ctest_version": "3.31.6",
+      "exit_code": 8,
+      "tests_listed": 13,
+      "tests_passed": 0,
+      "tests_failed": 13,
+      "ctest_status": "Not Run",
+      "result": "unmet",
+      "reason": "Unable to find executable build-mac/vehicle_prototype_catalog_tests and build-mac/vehicle_prototype_assembly_tests",
+      "failed_tests": [
+        "64 prototype_catalog.roundtrip",
+        "65 prototype_catalog.reject_invalid",
+        "82 prototype_assembly.worked_values",
+        "83 prototype_assembly.offset_rotated",
+        "84 prototype_assembly.reject_duplicate",
+        "85 prototype_assembly.reject_inputs",
+        "86 prototype_assembly.legacy_roundtrip",
+        "87 prototype_assembly.legacy_rejections",
+        "88 prototype_assembly.rotor_partition",
+        "89 prototype_assembly.nested_ownership",
+        "90 prototype_assembly.mount_transform_nested",
+        "91 prototype_assembly.mount_transform_moved_battery",
+        "92 prototype_assembly.mount_transform_unavailable"
+      ]
+    },
+    {
+      "id": "ctest_release_run",
+      "cwd": "/Users/wuray/Downloads/digit-cat/task14-mac",
+      "command": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/ctest --test-dir /Users/wuray/Downloads/digit-cat/task14-mac/build-mac-release --output-on-failure --no-tests=error -R '^prototype_catalog\\.|^prototype_assembly\\.'",
+      "ctest_version": "3.31.6",
+      "exit_code": 8,
+      "tests_listed": 13,
+      "tests_passed": 0,
+      "tests_failed": 13,
+      "ctest_status": "Not Run",
+      "result": "unmet",
+      "reason": "Unable to find executable build-mac-release/vehicle_prototype_catalog_tests and build-mac-release/vehicle_prototype_assembly_tests",
+      "failed_tests": [
+        "65 prototype_catalog.roundtrip",
+        "66 prototype_catalog.reject_invalid",
+        "83 prototype_assembly.worked_values",
+        "84 prototype_assembly.offset_rotated",
+        "85 prototype_assembly.reject_duplicate",
+        "86 prototype_assembly.reject_inputs",
+        "87 prototype_assembly.legacy_roundtrip",
+        "88 prototype_assembly.legacy_rejections",
+        "89 prototype_assembly.rotor_partition",
+        "90 prototype_assembly.nested_ownership",
+        "91 prototype_assembly.mount_transform_nested",
+        "92 prototype_assembly.mount_transform_moved_battery",
+        "93 prototype_assembly.mount_transform_unavailable"
+      ]
+    },
+    {
+      "id": "ctest_debug_list",
+      "command": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/ctest --test-dir /Users/wuray/Downloads/digit-cat/task14-mac/build-mac -N -R '^prototype_catalog\\.|^prototype_assembly\\.'",
+      "exit_code": 0,
+      "tests_listed": 13,
+      "result": "list_only_not_a_pass",
+      "note": "Exit 0 only means the regex matched registered tests. ctest still reported the executables missing. This is not the happy-path run."
+    },
+    {
+      "id": "ctest_release_list",
+      "command": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/ctest --test-dir /Users/wuray/Downloads/digit-cat/task14-mac/build-mac-release -N -R '^prototype_catalog\\.|^prototype_assembly\\.'",
+      "exit_code": 0,
+      "tests_listed": 13,
+      "result": "list_only_not_a_pass"
+    },
+    {
+      "id": "binary_catalog_roundtrip_debug",
+      "command": "build-mac/vehicle_prototype_catalog_tests roundtrip",
+      "exit_code": 127,
+      "result": "unmet",
+      "stderr": "no such file or directory"
+    },
+    {
+      "id": "binary_catalog_reject_invalid_debug",
+      "command": "build-mac/vehicle_prototype_catalog_tests reject_invalid",
+      "exit_code": 127,
+      "result": "unmet",
+      "stderr": "no such file or directory"
+    },
+    {
+      "id": "binary_assembly_offset_rotated_debug",
+      "command": "build-mac/vehicle_prototype_assembly_tests offset_rotated",
+      "exit_code": 127,
+      "result": "unmet",
+      "stderr": "no such file or directory"
+    },
+    {
+      "id": "binary_assembly_reject_duplicate_debug",
+      "command": "build-mac/vehicle_prototype_assembly_tests reject_duplicate",
+      "exit_code": 127,
+      "result": "unmet",
+      "stderr": "no such file or directory"
+    },
+    {
+      "id": "binary_catalog_roundtrip_release",
+      "command": "build-mac-release/vehicle_prototype_catalog_tests roundtrip",
+      "exit_code": 127,
+      "result": "unmet",
+      "stderr": "no such file or directory"
+    },
+    {
+      "id": "binary_assembly_offset_rotated_release",
+      "command": "build-mac-release/vehicle_prototype_assembly_tests offset_rotated",
+      "exit_code": 127,
+      "result": "unmet",
+      "stderr": "no such file or directory"
+    }
+  ],
+  "registered_tests": {
+    "prototype_catalog": [
+      "roundtrip",
+      "reject_invalid"
+    ],
+    "prototype_assembly": [
+      "worked_values",
+      "offset_rotated",
+      "reject_duplicate",
+      "reject_inputs",
+      "legacy_roundtrip",
+      "legacy_rejections",
+      "rotor_partition",
+      "nested_ownership",
+      "mount_transform_nested",
+      "mount_transform_moved_battery",
+      "mount_transform_unavailable"
+    ],
+    "missing_registered_names": [],
+    "invented_names": []
+  },
+  "tasks": {
+    "7": {
+      "title": "组件目录与有类型参数",
+      "source_files_present": true,
+      "execution": "unmet",
+      "acceptance": [
+        {
+          "item": "CTest names matching ^prototype_catalog\\.",
+          "source": "present",
+          "names": [
+            "prototype_catalog.roundtrip",
+            "prototype_catalog.reject_invalid"
+          ],
+          "execution": "unmet"
+        },
+        {
+          "item": "duplicate ID, NaN, and unit mismatch rejected",
+          "source": "present",
+          "where": "tests/prototype_catalog_tests.cpp rejectInvalid",
+          "execution": "unmet"
+        },
+        {
+          "item": "missing optional price can be imported but cannot be cost-sorted",
+          "source": "present",
+          "where": "roundtrip EV missing price plus rejectInvalid partial import",
+          "execution": "unmet"
+        },
+        {
+          "item": "no Qt or storage dependency enters the catalog domain API",
+          "source": "supports",
+          "execution": "unmet",
+          "note": "prototype_catalog.hpp/.cpp have no Qt, sqlite, or fstream include. vehicle_prototype_catalog_tests links only vehicle_core, which links vehicle_common, not Qt. No built test binary was available for a link map."
+        }
+      ],
+      "qa": {
+        "happy": {
+          "name": "prototype_catalog.roundtrip",
+          "name_present": true,
+          "missing_name": false,
+          "source_covers_contract": true,
+          "source_notes": "ICE and EV assumed models are imported and queried through findModels, instance, model, sha256, canonicalBytes, and fromCanonical. Missing EV price and PeakPowerW stay absent. Hash is preserved.",
+          "execution": "unmet",
+          "exit_code": null,
+          "ctest_status": "Not Run"
+        },
+        "failure": {
+          "name": "prototype_catalog.reject_invalid",
+          "name_present": true,
+          "missing_name": false,
+          "source_covers_contract": true,
+          "clauses": [
+            {
+              "clause": "duplicate instance rejected and catalog unchanged",
+              "inside_named_test": true
+            },
+            {
+              "clause": "unknown source rejected",
+              "inside_named_test": true
+            },
+            {
+              "clause": "infinite and negative mass rejected",
+              "inside_named_test": true
+            },
+            {
+              "clause": "catalog bytes and sha256 unchanged after rejection",
+              "inside_named_test": true
+            }
+          ],
+          "execution": "unmet",
+          "exit_code": null,
+          "ctest_status": "Not Run"
+        }
+      }
+    },
+    "8": {
+      "title": "任意装配质量、CG与完整惯量",
+      "source_files_present": true,
+      "execution": "unmet",
+      "acceptance": [
+        {
+          "item": "CTest names matching ^prototype_assembly\\.",
+          "source": "present",
+          "count": 11,
+          "execution": "unmet"
+        },
+        {
+          "item": "known analytic mass, CG, and inertia normalized error <= 1e-10",
+          "source": "present",
+          "where": "near() in tests/prototype_assembly_tests.cpp, used by offset_rotated",
+          "execution": "unmet"
+        },
+        {
+          "item": "old v1 identity and results unchanged",
+          "source": "present",
+          "where": "prototype_assembly.legacy_roundtrip",
+          "execution": "unmet"
+        }
+      ],
+      "qa": {
+        "happy": {
+          "name": "prototype_assembly.offset_rotated",
+          "name_present": true,
+          "missing_name": false,
+          "source_covers_contract": true,
+          "source_notes": "Moves lateral sprung masses, applies rotated mount frames and product-of-inertia tensors, changes front wheel x from 1.2 to 2.0 and 1.8, and compares full group and total CG and inertia with fractional oracles under the 1e-10 normalized gate. Also rejects toLegacy for the edited geometry.",
+          "execution": "unmet",
+          "exit_code": null,
+          "ctest_status": "Not Run"
+        },
+        "failure": {
+          "name": "prototype_assembly.reject_duplicate",
+          "name_present": true,
+          "missing_name": false,
+          "source_covers_contract": false,
+          "source_covers_contract_reason": "The named test exists, but it does not itself contain every clause in the source-plan failure sentence. Sibling registered tests contain the missing clauses. Those siblings were not executed either.",
+          "clauses": [
+            {
+              "clause": "duplicate mass rejected and accepted object unchanged",
+              "inside_named_test": true,
+              "elsewhere": null
+            },
+            {
+              "clause": "non-positive-definite inertia rejected",
+              "inside_named_test": false,
+              "elsewhere": "prototype_assembly.reject_inputs"
+            },
+            {
+              "clause": "inexpressible v1 geometry rejected",
+              "inside_named_test": false,
+              "elsewhere": "prototype_assembly.offset_rotated and prototype_assembly.legacy_rejections"
+            },
+            {
+              "clause": "wheel axle inertia is not accumulated twice",
+              "inside_named_test": false,
+              "elsewhere": "prototype_assembly.rotor_partition"
+            }
+          ],
+          "execution": "unmet",
+          "exit_code": null,
+          "ctest_status": "Not Run"
+        }
+      }
+    }
+  },
+  "not_claimed": [
+    "ctest exit 0",
+    "numeric 1e-10 gate demonstrated",
+    "v1 regression demonstrated",
+    "scientific acceptance",
+    "checkbox closure for source-plan tasks 7 or 8",
+    "a missing test name; the required names are registered"
+  ]
+}

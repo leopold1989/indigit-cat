@@ -1,0 +1,638 @@
+{
+  "schema_version": 1,
+  "todo": 2,
+  "working": "todo2 - layout constraints space audit",
+  "work_id": "remaining-prototype-tasks-20261111",
+  "auditor": "read-only",
+  "audited_at": "2026-11-11T00:31:33-0800",
+  "worktree": "/Users/wuray/Downloads/digit-cat/task14-mac",
+  "worktree_present": true,
+  "blocked": false,
+  "blocked_reason": null,
+  "branch": "codex/prototype-powertrain-task14",
+  "head": "84d324961fe4edc4470185fe31a37a9d7c960b16",
+  "scope": [
+    "prototype_layout",
+    "prototype_constraints",
+    "prototype_space"
+  ],
+  "source_plan_tasks": [
+    9,
+    10,
+    11
+  ],
+  "scientific_acceptance": "EXCLUDED",
+  "product_code_edited": false,
+  "committed": false,
+  "merged": false,
+  "product_diff": false,
+  "verdict": "unmet",
+  "happy_exit_0": false,
+  "summary": "Source-plan QA names for tasks 9-11 are present and CTest selectors are registered, but neither existing Mac build has vehicle_prototype_layout_tests, vehicle_prototype_constraints_tests, or vehicle_prototype_space_tests. Each ctest -R run exited 8 with every case Not Run. This is unmet, not a pass and not a product-failure claim.",
+  "binaries": {
+    "status": "absent",
+    "checked": {
+      "build-mac": {
+        "build_type": "Debug",
+        "vehicle_prototype_layout_tests": 1,
+        "vehicle_prototype_constraints_tests": 1,
+        "vehicle_prototype_space_tests": 1
+      },
+      "build-mac-release": {
+        "build_type": "Release",
+        "vehicle_prototype_layout_tests": 1,
+        "vehicle_prototype_constraints_tests": 1,
+        "vehicle_prototype_space_tests": 1
+      }
+    },
+    "test_x_exit_code": 1
+  },
+  "selectors": [
+    {
+      "build_dir": "/Users/wuray/Downloads/digit-cat/task14-mac/build-mac",
+      "build_type": "Debug",
+      "regex": "^prototype_layout\\.",
+      "list_exit_code": 0,
+      "run_exit_code": 8,
+      "passed": 0,
+      "failed": 10,
+      "result": "Not Run",
+      "verdict": "unmet",
+      "reason": "selector registered, binary absent",
+      "tests": [
+        "prototype_layout.placement",
+        "prototype_layout.invalid_frame",
+        "prototype_layout.boundaries",
+        "prototype_layout.distances",
+        "prototype_layout.sloped_ground",
+        "prototype_layout.unknown",
+        "prototype_layout.overlap",
+        "prototype_layout.conservative",
+        "prototype_layout.overflow",
+        "prototype_layout.identity"
+      ],
+      "observed_test_numbers": {
+        "prototype_layout.placement": 72,
+        "prototype_layout.invalid_frame": 73,
+        "prototype_layout.identity": 81
+      }
+    },
+    {
+      "build_dir": "/Users/wuray/Downloads/digit-cat/task14-mac/build-mac",
+      "build_type": "Debug",
+      "regex": "^prototype_constraints\\.",
+      "list_exit_code": 0,
+      "run_exit_code": 8,
+      "passed": 0,
+      "failed": 4,
+      "result": "Not Run",
+      "verdict": "unmet",
+      "reason": "selector registered, binary absent",
+      "tests": [
+        "prototype_constraints.analytic_bounds",
+        "prototype_constraints.unknown_required",
+        "prototype_constraints.target_states",
+        "prototype_constraints.invalid_inputs"
+      ],
+      "observed_test_numbers": {
+        "prototype_constraints.analytic_bounds": 68,
+        "prototype_constraints.unknown_required": 69,
+        "prototype_constraints.target_states": 70,
+        "prototype_constraints.invalid_inputs": 71
+      }
+    },
+    {
+      "build_dir": "/Users/wuray/Downloads/digit-cat/task14-mac/build-mac",
+      "build_type": "Debug",
+      "regex": "^prototype_space\\.",
+      "list_exit_code": 0,
+      "run_exit_code": 8,
+      "passed": 0,
+      "failed": 2,
+      "result": "Not Run",
+      "verdict": "unmet",
+      "reason": "selector registered, binary absent",
+      "tests": [
+        "prototype_space.deterministic",
+        "prototype_space.reject_derived"
+      ],
+      "observed_test_numbers": {
+        "prototype_space.deterministic": 66,
+        "prototype_space.reject_derived": 67
+      }
+    },
+    {
+      "build_dir": "/Users/wuray/Downloads/digit-cat/task14-mac/build-mac-release",
+      "build_type": "Release",
+      "regex": "^prototype_layout\\.",
+      "list_exit_code": 0,
+      "run_exit_code": 8,
+      "passed": 0,
+      "failed": 10,
+      "result": "Not Run",
+      "verdict": "unmet",
+      "reason": "selector registered, binary absent",
+      "tests": [
+        "prototype_layout.placement",
+        "prototype_layout.invalid_frame",
+        "prototype_layout.boundaries",
+        "prototype_layout.distances",
+        "prototype_layout.sloped_ground",
+        "prototype_layout.unknown",
+        "prototype_layout.overlap",
+        "prototype_layout.conservative",
+        "prototype_layout.overflow",
+        "prototype_layout.identity"
+      ],
+      "observed_test_numbers": {
+        "prototype_layout.placement": 73,
+        "prototype_layout.invalid_frame": 74,
+        "prototype_layout.identity": 82
+      }
+    },
+    {
+      "build_dir": "/Users/wuray/Downloads/digit-cat/task14-mac/build-mac-release",
+      "build_type": "Release",
+      "regex": "^prototype_constraints\\.",
+      "list_exit_code": 0,
+      "run_exit_code": 8,
+      "passed": 0,
+      "failed": 4,
+      "result": "Not Run",
+      "verdict": "unmet",
+      "reason": "selector registered, binary absent",
+      "tests": [
+        "prototype_constraints.analytic_bounds",
+        "prototype_constraints.unknown_required",
+        "prototype_constraints.target_states",
+        "prototype_constraints.invalid_inputs"
+      ],
+      "observed_test_numbers": {
+        "prototype_constraints.analytic_bounds": 69,
+        "prototype_constraints.unknown_required": 70,
+        "prototype_constraints.target_states": 71,
+        "prototype_constraints.invalid_inputs": 72
+      }
+    },
+    {
+      "build_dir": "/Users/wuray/Downloads/digit-cat/task14-mac/build-mac-release",
+      "build_type": "Release",
+      "regex": "^prototype_space\\.",
+      "list_exit_code": 0,
+      "run_exit_code": 8,
+      "passed": 0,
+      "failed": 2,
+      "result": "Not Run",
+      "verdict": "unmet",
+      "reason": "selector registered, binary absent",
+      "tests": [
+        "prototype_space.deterministic",
+        "prototype_space.reject_derived"
+      ],
+      "observed_test_numbers": {
+        "prototype_space.deterministic": 67,
+        "prototype_space.reject_derived": 68
+      }
+    }
+  ],
+  "qa_names": [
+    {
+      "source_plan_task": 9,
+      "role": "happy",
+      "name": "prototype_layout.placement",
+      "selector": "^prototype_layout\\.",
+      "source_status": "present",
+      "registration_status": "present",
+      "execution_status": "unmet",
+      "where_present": [
+        "tests/prototype_layout_tests.cpp",
+        "CMakeLists.txt",
+        "build-mac/CTestTestfile.cmake",
+        "build-mac-release/CTestTestfile.cmake"
+      ]
+    },
+    {
+      "source_plan_task": 9,
+      "role": "failure",
+      "name": "prototype_layout.invalid_frame",
+      "selector": "^prototype_layout\\.",
+      "source_status": "present",
+      "registration_status": "present",
+      "execution_status": "unmet",
+      "where_present": [
+        "tests/prototype_layout_tests.cpp",
+        "CMakeLists.txt",
+        "build-mac/CTestTestfile.cmake",
+        "build-mac-release/CTestTestfile.cmake"
+      ]
+    },
+    {
+      "source_plan_task": 10,
+      "role": "happy",
+      "name": "prototype_constraints.analytic_bounds",
+      "selector": "^prototype_constraints\\.",
+      "source_status": "present",
+      "registration_status": "present",
+      "execution_status": "unmet",
+      "where_present": [
+        "tests/prototype_constraints_tests.cpp",
+        "CMakeLists.txt",
+        "build-mac/CTestTestfile.cmake",
+        "build-mac-release/CTestTestfile.cmake"
+      ]
+    },
+    {
+      "source_plan_task": 10,
+      "role": "failure",
+      "name": "prototype_constraints.unknown_required",
+      "selector": "^prototype_constraints\\.",
+      "source_status": "present",
+      "registration_status": "present",
+      "execution_status": "unmet",
+      "where_present": [
+        "tests/prototype_constraints_tests.cpp",
+        "CMakeLists.txt",
+        "build-mac/CTestTestfile.cmake",
+        "build-mac-release/CTestTestfile.cmake"
+      ]
+    },
+    {
+      "source_plan_task": 11,
+      "role": "happy",
+      "name": "prototype_space.deterministic",
+      "selector": "^prototype_space\\.",
+      "source_status": "present",
+      "registration_status": "present",
+      "execution_status": "unmet",
+      "where_present": [
+        "tests/prototype_space_tests.cpp",
+        "CMakeLists.txt",
+        "build-mac/CTestTestfile.cmake",
+        "build-mac-release/CTestTestfile.cmake"
+      ]
+    },
+    {
+      "source_plan_task": 11,
+      "role": "failure",
+      "name": "prototype_space.reject_derived",
+      "selector": "^prototype_space\\.",
+      "source_status": "present",
+      "registration_status": "present",
+      "execution_status": "unmet",
+      "where_present": [
+        "tests/prototype_space_tests.cpp",
+        "CMakeLists.txt",
+        "build-mac/CTestTestfile.cmake",
+        "build-mac-release/CTestTestfile.cmake"
+      ]
+    }
+  ],
+  "missing_qa_names": [],
+  "extra_registered_names": {
+    "prototype_layout": [
+      "boundaries",
+      "distances",
+      "sloped_ground",
+      "unknown",
+      "overlap",
+      "conservative",
+      "overflow",
+      "identity"
+    ],
+    "prototype_constraints": [
+      "target_states",
+      "invalid_inputs"
+    ],
+    "prototype_space": []
+  },
+  "sources_present": [
+    "include/vehicle/prototype_layout.hpp",
+    "include/vehicle/prototype_constraints.hpp",
+    "include/vehicle/prototype_design_space.hpp",
+    "src/prototype_layout.cpp",
+    "src/prototype_constraints.cpp",
+    "src/prototype_design_space.cpp",
+    "tests/prototype_layout_tests.cpp",
+    "tests/prototype_constraints_tests.cpp",
+    "tests/prototype_space_tests.cpp"
+  ],
+  "commands": [
+    {
+      "command": [
+        "command",
+        "-v",
+        "ctest"
+      ],
+      "cwd": "/Users/wuray/Downloads/digit-cat/task14-mac",
+      "exit_code": 1,
+      "note": "ctest is not on PATH; no stdout"
+    },
+    {
+      "command": [
+        "command",
+        "-v",
+        "cmake"
+      ],
+      "cwd": "/Users/wuray/Downloads/digit-cat/task14-mac",
+      "exit_code": 1,
+      "note": "cmake is not on PATH; no stdout"
+    },
+    {
+      "command": [
+        "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/ctest",
+        "--version"
+      ],
+      "cwd": "/Users/wuray/Downloads/digit-cat/task14-mac",
+      "exit_code": 0,
+      "note": "ctest version 3.31.6; this is CMAKE_CTEST_COMMAND from both CMakeCache.txt files"
+    },
+    {
+      "command": [
+        "test",
+        "-x",
+        "/Users/wuray/Downloads/digit-cat/task14-mac/build-mac/vehicle_prototype_layout_tests"
+      ],
+      "cwd": "/Users/wuray/Downloads/digit-cat/task14-mac",
+      "exit_code": 1,
+      "note": "binary absent or not executable"
+    },
+    {
+      "command": [
+        "test",
+        "-x",
+        "/Users/wuray/Downloads/digit-cat/task14-mac/build-mac/vehicle_prototype_constraints_tests"
+      ],
+      "cwd": "/Users/wuray/Downloads/digit-cat/task14-mac",
+      "exit_code": 1,
+      "note": "binary absent or not executable"
+    },
+    {
+      "command": [
+        "test",
+        "-x",
+        "/Users/wuray/Downloads/digit-cat/task14-mac/build-mac/vehicle_prototype_space_tests"
+      ],
+      "cwd": "/Users/wuray/Downloads/digit-cat/task14-mac",
+      "exit_code": 1,
+      "note": "binary absent or not executable"
+    },
+    {
+      "command": [
+        "test",
+        "-x",
+        "/Users/wuray/Downloads/digit-cat/task14-mac/build-mac-release/vehicle_prototype_layout_tests"
+      ],
+      "cwd": "/Users/wuray/Downloads/digit-cat/task14-mac",
+      "exit_code": 1,
+      "note": "binary absent or not executable"
+    },
+    {
+      "command": [
+        "test",
+        "-x",
+        "/Users/wuray/Downloads/digit-cat/task14-mac/build-mac-release/vehicle_prototype_constraints_tests"
+      ],
+      "cwd": "/Users/wuray/Downloads/digit-cat/task14-mac",
+      "exit_code": 1,
+      "note": "binary absent or not executable"
+    },
+    {
+      "command": [
+        "test",
+        "-x",
+        "/Users/wuray/Downloads/digit-cat/task14-mac/build-mac-release/vehicle_prototype_space_tests"
+      ],
+      "cwd": "/Users/wuray/Downloads/digit-cat/task14-mac",
+      "exit_code": 1,
+      "note": "binary absent or not executable"
+    },
+    {
+      "command": [
+        "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/ctest",
+        "--test-dir",
+        "/Users/wuray/Downloads/digit-cat/task14-mac/build-mac",
+        "-N",
+        "-R",
+        "^prototype_layout\\."
+      ],
+      "cwd": "/Users/wuray/Downloads/digit-cat/task14-mac",
+      "exit_code": 0,
+      "note": "registered 10 tests; ctest also printed Could not find executable /Users/wuray/Downloads/digit-cat/task14-mac/build-mac/vehicle_prototype_layout_tests"
+    },
+    {
+      "command": [
+        "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/ctest",
+        "--test-dir",
+        "/Users/wuray/Downloads/digit-cat/task14-mac/build-mac",
+        "--output-on-failure",
+        "-R",
+        "^prototype_layout\\."
+      ],
+      "cwd": "/Users/wuray/Downloads/digit-cat/task14-mac",
+      "exit_code": 8,
+      "note": "0% tests passed; every matched test Not Run; Errors while running CTest; Unable to find executable"
+    },
+    {
+      "command": [
+        "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/ctest",
+        "--test-dir",
+        "/Users/wuray/Downloads/digit-cat/task14-mac/build-mac",
+        "-N",
+        "-R",
+        "^prototype_constraints\\."
+      ],
+      "cwd": "/Users/wuray/Downloads/digit-cat/task14-mac",
+      "exit_code": 0,
+      "note": "registered 4 tests; ctest also printed Could not find executable /Users/wuray/Downloads/digit-cat/task14-mac/build-mac/vehicle_prototype_constraints_tests"
+    },
+    {
+      "command": [
+        "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/ctest",
+        "--test-dir",
+        "/Users/wuray/Downloads/digit-cat/task14-mac/build-mac",
+        "--output-on-failure",
+        "-R",
+        "^prototype_constraints\\."
+      ],
+      "cwd": "/Users/wuray/Downloads/digit-cat/task14-mac",
+      "exit_code": 8,
+      "note": "0% tests passed; every matched test Not Run; Errors while running CTest; Unable to find executable"
+    },
+    {
+      "command": [
+        "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/ctest",
+        "--test-dir",
+        "/Users/wuray/Downloads/digit-cat/task14-mac/build-mac",
+        "-N",
+        "-R",
+        "^prototype_space\\."
+      ],
+      "cwd": "/Users/wuray/Downloads/digit-cat/task14-mac",
+      "exit_code": 0,
+      "note": "registered 2 tests; ctest also printed Could not find executable /Users/wuray/Downloads/digit-cat/task14-mac/build-mac/vehicle_prototype_space_tests"
+    },
+    {
+      "command": [
+        "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/ctest",
+        "--test-dir",
+        "/Users/wuray/Downloads/digit-cat/task14-mac/build-mac",
+        "--output-on-failure",
+        "-R",
+        "^prototype_space\\."
+      ],
+      "cwd": "/Users/wuray/Downloads/digit-cat/task14-mac",
+      "exit_code": 8,
+      "note": "0% tests passed; every matched test Not Run; Errors while running CTest; Unable to find executable"
+    },
+    {
+      "command": [
+        "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/ctest",
+        "--test-dir",
+        "/Users/wuray/Downloads/digit-cat/task14-mac/build-mac-release",
+        "-N",
+        "-R",
+        "^prototype_layout\\."
+      ],
+      "cwd": "/Users/wuray/Downloads/digit-cat/task14-mac",
+      "exit_code": 0,
+      "note": "registered 10 tests; ctest also printed Could not find executable /Users/wuray/Downloads/digit-cat/task14-mac/build-mac-release/vehicle_prototype_layout_tests"
+    },
+    {
+      "command": [
+        "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/ctest",
+        "--test-dir",
+        "/Users/wuray/Downloads/digit-cat/task14-mac/build-mac-release",
+        "--output-on-failure",
+        "-R",
+        "^prototype_layout\\."
+      ],
+      "cwd": "/Users/wuray/Downloads/digit-cat/task14-mac",
+      "exit_code": 8,
+      "note": "0% tests passed; every matched test Not Run; Errors while running CTest; Unable to find executable"
+    },
+    {
+      "command": [
+        "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/ctest",
+        "--test-dir",
+        "/Users/wuray/Downloads/digit-cat/task14-mac/build-mac-release",
+        "-N",
+        "-R",
+        "^prototype_constraints\\."
+      ],
+      "cwd": "/Users/wuray/Downloads/digit-cat/task14-mac",
+      "exit_code": 0,
+      "note": "registered 4 tests; ctest also printed Could not find executable /Users/wuray/Downloads/digit-cat/task14-mac/build-mac-release/vehicle_prototype_constraints_tests"
+    },
+    {
+      "command": [
+        "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/ctest",
+        "--test-dir",
+        "/Users/wuray/Downloads/digit-cat/task14-mac/build-mac-release",
+        "--output-on-failure",
+        "-R",
+        "^prototype_constraints\\."
+      ],
+      "cwd": "/Users/wuray/Downloads/digit-cat/task14-mac",
+      "exit_code": 8,
+      "note": "0% tests passed; every matched test Not Run; Errors while running CTest; Unable to find executable"
+    },
+    {
+      "command": [
+        "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/ctest",
+        "--test-dir",
+        "/Users/wuray/Downloads/digit-cat/task14-mac/build-mac-release",
+        "-N",
+        "-R",
+        "^prototype_space\\."
+      ],
+      "cwd": "/Users/wuray/Downloads/digit-cat/task14-mac",
+      "exit_code": 0,
+      "note": "registered 2 tests; ctest also printed Could not find executable /Users/wuray/Downloads/digit-cat/task14-mac/build-mac-release/vehicle_prototype_space_tests"
+    },
+    {
+      "command": [
+        "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/ctest",
+        "--test-dir",
+        "/Users/wuray/Downloads/digit-cat/task14-mac/build-mac-release",
+        "--output-on-failure",
+        "-R",
+        "^prototype_space\\."
+      ],
+      "cwd": "/Users/wuray/Downloads/digit-cat/task14-mac",
+      "exit_code": 8,
+      "note": "0% tests passed; every matched test Not Run; Errors while running CTest; Unable to find executable"
+    },
+    {
+      "command": [
+        "git",
+        "-C",
+        "/Users/wuray/Downloads/digit-cat/task14-mac",
+        "rev-parse",
+        "--abbrev-ref",
+        "HEAD"
+      ],
+      "cwd": "/Users/wuray/Downloads/digit-cat/task14-mac",
+      "exit_code": 0,
+      "note": "codex/prototype-powertrain-task14"
+    },
+    {
+      "command": [
+        "git",
+        "-C",
+        "/Users/wuray/Downloads/digit-cat/task14-mac",
+        "rev-parse",
+        "HEAD"
+      ],
+      "cwd": "/Users/wuray/Downloads/digit-cat/task14-mac",
+      "exit_code": 0,
+      "note": "84d324961fe4edc4470185fe31a37a9d7c960b16"
+    },
+    {
+      "command": [
+        "git",
+        "-C",
+        "/Users/wuray/Downloads/digit-cat/task14-mac",
+        "status",
+        "--short",
+        "--",
+        "include",
+        "src",
+        "tests",
+        "CMakeLists.txt"
+      ],
+      "cwd": "/Users/wuray/Downloads/digit-cat/task14-mac",
+      "exit_code": 0,
+      "note": "no output; product paths clean"
+    },
+    {
+      "command": [
+        "git",
+        "-C",
+        "/Users/wuray/Downloads/digit-cat/task14-mac",
+        "diff",
+        "--exit-code",
+        "--",
+        "include/vehicle/prototype_layout.hpp",
+        "include/vehicle/prototype_constraints.hpp",
+        "include/vehicle/prototype_design_space.hpp",
+        "src/prototype_layout.cpp",
+        "src/prototype_constraints.cpp",
+        "src/prototype_design_space.cpp",
+        "tests/prototype_layout_tests.cpp",
+        "tests/prototype_constraints_tests.cpp",
+        "tests/prototype_space_tests.cpp",
+        "CMakeLists.txt"
+      ],
+      "cwd": "/Users/wuray/Downloads/digit-cat/task14-mac",
+      "exit_code": 0,
+      "note": "no product diff"
+    }
+  ],
+  "limits": [
+    "Did not rebuild missing binaries; the audit instruction records unmet when no binary exists.",
+    "Did not treat CTest Not Run as a functional product failure.",
+    "Did not claim scientific acceptance.",
+    "ctest on PATH is absent; runs used the CMakeCache CMAKE_CTEST_COMMAND.",
+    "Both build-mac and build-mac-release were checked. build directories were already untracked before this audit."
+  ]
+}
