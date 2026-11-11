@@ -1,0 +1,122 @@
+{
+  "schema": "remaining-prototype-tasks-20261111/prototype-document-adversarial-review/1",
+  "role": "twin-validation-pm / lazycodex-gate-reviewer",
+  "review_type": "independent adversarial document review",
+  "reviewed_on": "2026-11-11",
+  "worktree": "/Users/wuray/Downloads/digit-cat/task14-mac",
+  "branch": "codex/prototype-powertrain-task14",
+  "source_plan_task": 3,
+  "source_plan_path": ".omo/plans/automotive-prototype-design-20261023.md",
+  "source_plan_sha256": "a03f1aec3a3ca6bb21ae6245e95e4da1a4b40ff0d2764e5a6b28ae2ea48e0cea",
+  "source_plan_task_checkbox": "[ ] 3.",
+  "audit_path": ".omo/evidence/remaining-prototype-tasks-20261111/task-4/audit.json",
+  "audit_sha256": "00043cbce601ba8dcf7f6e737d2c3abdeee797ed31e60a9b1adefabcf7c8c021",
+  "source_path": "docs/evidence/EVD-030.md",
+  "absolute_source_path": "/Users/wuray/Downloads/digit-cat/task14-mac/docs/evidence/EVD-030.md",
+  "sha256": "8b9b77632d6a5fed41d34d3dcc756d97d0426d63777a367860917318612d27e0",
+  "reviewed_bytes": 35583,
+  "verdict": "rejected",
+  "verdict_reason": "EVD-030 states that it is scientifically unverified and not independently reviewed, while the source-plan task 3 QA contract requires an independent verdict and cleanup. The task-3 happy.md and failure.md paths cited inside the document are absent from this worktree, and the expected adversarial-review.json was absent at audit time. The document also records a deleted EVD-033 hash that cannot be recomputed. A same-family, stale-byte acceptance record in an external local archive was not treated as confirmation of these current bytes.",
+  "scientific_acceptance": "EXCLUDED",
+  "not_a_scientific_acceptance": true,
+  "scientific_acceptance_marked_pass": false,
+  "acceptance_claimed": false,
+  "document_against_own_acceptance_criteria": "unmet",
+  "audit_recorded_review_exists": false,
+  "cited_historical_review_hash_present": false,
+  "historical_review_hash_present": false,
+  "current_worktree_historical_review_hash_present": false,
+  "cited_historical_review_hash": {
+    "review_file_hash_cited": false,
+    "review_file_sha256": null,
+    "cited_historical_deleted_card_sha256": "20afb92cb23fc3493f00fa7acebcd19bcbfe78230e5004cf223e6c57a51109e3",
+    "hash_kind": "deleted_evidence_card_bytes_not_review_file_digest",
+    "literal_citation_present": true,
+    "file_present_at_cited_path_before_this_review": false,
+    "byte_digest_present_in_current_worktree_omo": false,
+    "byte_digest_present_in_checked_local_archive_json_or_md": false,
+    "note": "EVD-030 does not cite a task-3 review-file SHA-256. It cites a deleted EVD-033 document hash and task-3 happy.md/failure.md paths; neither is a review hash. No checked file has the 20afb92c... byte digest."
+  },
+  "own_acceptance_criteria_audit": [
+    {
+      "criterion": "Each upstream item has a source URL/hash and reuse/no-go decision; no new required dependency; OCD generic parameters are not written as real-vehicle validation.",
+      "status": "unmet",
+      "evidence": "EVD-030 sections 2.1, 2.2, 2.3, 4, 4.1 and Appendix A contain the textual source matrix and no-go decisions, but this review did not refetch the network sources and no current-worktree independent verdict confirms the current bytes."
+    },
+    {
+      "criterion": "Task-3 QA happy and failure evidence plus independent verdict and cleanup.",
+      "status": "unmet",
+      "evidence": "EVD-030:11,41 references .omo/evidence/prototype/wave-a/task-3/happy.md and failure.md. Before this review, those files, the task-3 directory, and adversarial-review.json were absent from this worktree; the audit status is unmet-no-review."
+    },
+    {
+      "criterion": "Cross-family independent review where required; engineering, science and commercial status separate.",
+      "status": "unmet",
+      "evidence": "EVD-030:7 says the author and gate 1 are the same family and marks the conclusion not independently reviewed. EVD-030:150,155,241 say science is unverified and cross-family final review is not run."
+    },
+    {
+      "criterion": "Current-byte binding for any historical acceptance record.",
+      "status": "unmet",
+      "evidence": "The external project/.omo/evidence/prototype/wave-a/task-3/acceptance-20261110.json binds EVD-030 SHA-256 91433c19..., while the reviewed bytes are 8b9b7763.... It also records a SAME_FAMILY limitation."
+    }
+  ],
+  "blocking_defects": [
+    {
+      "id": "B1",
+      "requirement": "A document that says it is unreviewed must be recorded as unmet or rejected, not confirmed.",
+      "observation": "The reviewed EVD-030 says scientific status is unverified, cross-family independent review is not run, and the conclusion is not independently reviewed.",
+      "evidence": [
+        "docs/evidence/EVD-030.md:7",
+        "docs/evidence/EVD-030.md:8",
+        "docs/evidence/EVD-030.md:150",
+        "docs/evidence/EVD-030.md:155",
+        "docs/evidence/EVD-030.md:241"
+      ]
+    },
+    {
+      "id": "B2",
+      "requirement": "Source-plan task 3 QA evidence and independent verdict must be present in the reviewed worktree.",
+      "observation": "At audit time, the cited task-3 happy.md, failure.md, and adversarial-review.json were absent; this review adds only its own JSON. The deleted-card hash is only a literal record, not a recomputable artifact.",
+      "evidence": [
+        "docs/evidence/EVD-030.md:11",
+        "docs/evidence/EVD-030.md:22",
+        "docs/evidence/EVD-030.md:41",
+        ".omo/evidence/remaining-prototype-tasks-20261111/task-4/audit.json tasks[1]"
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "command": "shasum -a 256 docs/evidence/EVD-030.md .omo/evidence/remaining-prototype-tasks-20261111/task-4/audit.json",
+      "observation": "EVD-030 8b9b7763..., audit 00043cbc.... The EVD hash matches the audit."
+    },
+    {
+      "command": "find .omo/evidence/prototype/wave-a -maxdepth 2 -type f -print | sort",
+      "observation": "Only task-1 and task-4 evidence files are present; no task-3 happy.md, failure.md, or adversarial-review.json exists in this worktree."
+    },
+    {
+      "command": "find .omo -type f -exec shasum -a 256 {} + | rg -F -e '20afb92cb23fc3493f00fa7acebcd19bcbfe78230e5004cf223e6c57a51109e3' -e '218baf6b550fd6c1eab90963b0ea2a708b911cbfa03b2861076fbfc63a5ed434' -e '37b365a33b76d74bd3cf008196125a215b1229c9136b976674e34b18e4c46377'",
+      "observation": "No current-worktree .omo file has any of the three checked historical byte digests."
+    }
+  ],
+  "limitations": [
+    "This is a document and local-evidence audit only. No upstream HTTP refetch, upstream solver, MATLAB, Simulink, Rust build, Chrono process, or vehicle comparison was run.",
+    "The deleted EVD-033 card cannot be recomputed; only its recorded hash and merged facts remain.",
+    "An external same-family acceptance record is bound to older EVD-030 bytes and was not used as confirmation.",
+    "No cross-family final review, authorized independent measured holdout, or scientific acceptance exists.",
+    "The source plan, remaining plan, audit, and source document were not edited by this review."
+  ],
+  "not_claimed": [
+    "scientific acceptance",
+    "upstream runtime or license legal clearance",
+    "completion of source-plan task 3",
+    "closure of remaining-plan todo 4",
+    "a commit, merge, or product-document edit"
+  ],
+  "state_guards": {
+    "source_documents_edited": false,
+    "plan_edited": false,
+    "audit_edited": false,
+    "commit_performed": false,
+    "merge_performed": false
+  }
+}

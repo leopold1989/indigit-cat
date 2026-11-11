@@ -1,0 +1,190 @@
+{
+  "schema": "remaining-prototype-tasks-20261111-task-4-audit-1",
+  "audit_date": "2026-11-11",
+  "timezone": "America/Los_Angeles",
+  "role": "read-only document auditor",
+  "working": "todo4 - document task audit",
+  "source_plan": ".omo/plans/automotive-prototype-design-20261023.md",
+  "source_plan_sha256": "a03f1aec3a3ca6bb21ae6245e95e4da1a4b40ff0d2764e5a6b28ae2ea48e0cea",
+  "source_plan_exists": true,
+  "blocked": false,
+  "acceptance_claimed": false,
+  "checkbox_closed": false,
+  "merged": false,
+  "committed": false,
+  "docs_edited": false,
+  "scientific_acceptance": "EXCLUDED",
+  "verdict_rule": "Existing planned-output files are listed with sha256 and file_check pass-file-exists. An absent adversarial-review.json is unmet-no-review and is not a pass. Missing review dominates task status. This audit does not close source-plan checkboxes and does not claim acceptance.",
+  "allocation": {
+    "path": ".omo/evidence/prototype/wave-a/allocation.json",
+    "sha256": "9a244def50cbe6cd3a59d46d987bc895f59cd4098a367b966ed5e28b2bee1fb1",
+    "generated_at_utc": "2026-10-23T08:27:19Z",
+    "status_at_generation": "reserved_proposal",
+    "note": "Allocation still maps DES.PD to DES-038 and EVD.method to EVD-032. REQ-038, DES-062, and EVD-038 state the later correction DES.PD=DES-062 and EVD.method=EVD-038. Allocation.json was not updated. Equal numbers in different prefixes are not the same document."
+  },
+  "worktree_adversarial_review_files": [
+    ".omo/evidence/prototype/wave-a/task-1/adversarial-review.json",
+    ".omo/evidence/prototype/wave-a/task-4/adversarial-review.json",
+    ".omo/evidence/prototype/wave-c/task-14/adversarial-review.json"
+  ],
+  "examined_not_planned_outputs": [
+    {
+      "path": "docs/design/DES-035.md",
+      "exists": true,
+      "bytes": 37949,
+      "sha256": "78443fb70bf28f5fd0aff679327fe74cfabb1ea44719bdf78f79492083f2f9eb",
+      "identity": "DES-035 is the task-14 ICE/EDU transcription design under REQ-037. It is a source-plan task 5 reference, not the planned output of tasks 2, 3, 5, or 6.",
+      "maps_to_source_tasks_2_3_5_6_as_planned_output": false
+    },
+    {
+      "path": "docs/design/DES-037.md",
+      "exists": true,
+      "bytes": 61801,
+      "sha256": "ef80f71f84ba970cfa03b55d9833ff9a0205350c54706e382ef9bb514c82a754",
+      "identity": "DES-037 is the component-dynamics task-12 14q/38-component stage interface. It is a source-plan task 5 reference, not the planned output of tasks 2, 3, 5, or 6.",
+      "maps_to_source_tasks_2_3_5_6_as_planned_output": false
+    },
+    {
+      "path": "docs/design/DES-038.md",
+      "exists": true,
+      "bytes": 13277,
+      "sha256": "b347131e031e84913674f2564a489593170732732de33fc6e179a6f8a6087898",
+      "identity": "DES-038 is an unrelated suspension-arithmetic proposal for component-dynamics task 12. Stale allocation names it DES.PD. It is not the prototype task 5 design.",
+      "maps_to_source_tasks_2_3_5_6_as_planned_output": false
+    },
+    {
+      "path": "docs/evidence/EVD-032.md",
+      "exists": true,
+      "bytes": 8260,
+      "sha256": "1cc6d89998aabccd7841faec0c27f309efa31be9133e1eab8f5aa54d27c16adc",
+      "identity": "EVD-032 is the Loughborough DrivAer evidence card. Stale allocation names it EVD.method. It is not the prototype task 6 method protocol. Its current sha256 differs from the historical DrivAer hash cited by EVD-038.",
+      "maps_to_source_tasks_2_3_5_6_as_planned_output": false
+    }
+  ],
+  "tasks": [
+    {
+      "source_plan_task": 2,
+      "title": "编号原型设计需求",
+      "plan_checkbox": "open",
+      "symbol": "REQ.PD",
+      "allocation_id": "REQ-038",
+      "allocation_path": "docs/requirements/REQ-038.md",
+      "allocation_path_is_task_document": true,
+      "planned_output": {
+        "path": "docs/requirements/REQ-038.md",
+        "exists": true,
+        "bytes": 41220,
+        "sha256": "31e4d7e9f63a38c4a9b2a655884d5a041943c5df01d4bdfd67cc2cd3fb9b32d3",
+        "file_check": "pass-file-exists",
+        "identity": "Self-identifies as automotive prototype plan task 2 and REQ.PD, covering IS-1 through IS-10."
+      },
+      "adversarial_review": {
+        "expected_path": ".omo/evidence/prototype/wave-a/task-2/adversarial-review.json",
+        "exists": false,
+        "cited_in_document": true,
+        "citation_note": "REQ-038 cites this path as confirming historical draft SHA256 218baf6b550fd6c1eab90963b0ea2a708b911cbfa03b2861076fbfc63a5ed434, and states that the cited review file is missing in this worktree and does not approve the current text. Current REQ-038 sha256 is 31e4d7e9f63a38c4a9b2a655884d5a041943c5df01d4bdfd67cc2cd3fb9b32d3."
+      },
+      "status": "unmet-no-review",
+      "acceptance_claimed": false
+    },
+    {
+      "source_plan_task": 3,
+      "title": "上游复用与依赖矩阵",
+      "plan_checkbox": "open",
+      "symbol": "EVD.upstream",
+      "allocation_id": "EVD-030",
+      "allocation_path": "docs/evidence/EVD-030.md",
+      "allocation_path_is_task_document": true,
+      "planned_output": {
+        "path": "docs/evidence/EVD-030.md",
+        "exists": true,
+        "bytes": 35583,
+        "sha256": "8b9b77632d6a5fed41d34d3dcc756d97d0426d63777a367860917318612d27e0",
+        "file_check": "pass-file-exists",
+        "identity": "Self-identifies as EVD.upstream / prototype plan task 3. Document states scientific status unverified and not independently reviewed."
+      },
+      "adversarial_review": {
+        "expected_path": ".omo/evidence/prototype/wave-a/task-3/adversarial-review.json",
+        "exists": false,
+        "cited_in_document": false,
+        "citation_note": "No adversarial-review.json for task 3 is present. EVD-030 mentions task-3 happy.md and failure.md paths; those evidence files are also absent from this worktree. Absence of the review file is the unmet condition."
+      },
+      "status": "unmet-no-review",
+      "acceptance_claimed": false
+    },
+    {
+      "source_plan_task": 5,
+      "title": "一般布置与联合求解设计",
+      "plan_checkbox": "open",
+      "symbol": "DES.PD",
+      "allocation_id": "DES-038",
+      "allocation_path": "docs/design/DES-038.md",
+      "allocation_path_is_task_document": false,
+      "planned_output": {
+        "path": "docs/design/DES-062.md",
+        "exists": true,
+        "bytes": 37430,
+        "sha256": "c48ba8ea1838e9783061e4eb20d3280c86e4986ee6e24d66586a444013393add",
+        "file_check": "pass-file-exists",
+        "identity": "DES-062 self-identifies as prototype plan task 5 and DES.PD. REQ-038 and EVD-038 use the same corrected mapping. Current bytes match the SHA256 recorded in EVD-038. DES-038 is not this deliverable."
+      },
+      "stale_allocation_file": {
+        "path": "docs/design/DES-038.md",
+        "exists": true,
+        "sha256": "b347131e031e84913674f2564a489593170732732de33fc6e179a6f8a6087898",
+        "is_planned_output": false
+      },
+      "adversarial_review": {
+        "expected_path": ".omo/evidence/prototype/wave-a/task-5/adversarial-review.json",
+        "exists": false,
+        "cited_in_document": true,
+        "citation_note": "EVD-038 cites this path with SHA256 37b365a33b76d74bd3cf008196125a215b1229c9136b976674e34b18e4c46377 and a confirmed/APPROVE verdict. That file is not in this worktree, and that hash was not found under .omo. A citation is not the review file. DES-062 itself says it is a design handoff without independent review."
+      },
+      "status": "unmet-no-review",
+      "acceptance_claimed": false
+    },
+    {
+      "source_plan_task": 6,
+      "title": "分级验证、误差预算和证据协议",
+      "plan_checkbox": "open",
+      "symbol": "EVD.method",
+      "allocation_id": "EVD-032",
+      "allocation_path": "docs/evidence/EVD-032.md",
+      "allocation_path_is_task_document": false,
+      "planned_output": {
+        "path": "docs/evidence/EVD-038.md",
+        "exists": true,
+        "bytes": 25413,
+        "sha256": "fbf895c87449779376f0942a6064dbe35b5df77b3428afd4c3f1f5669d2ba88f",
+        "file_check": "pass-file-exists",
+        "identity": "EVD-038 self-identifies as EVD.method / prototype plan task 6. It states engineering method-document delivery only, science unverified, and no independent review. EVD-032 is not this deliverable."
+      },
+      "stale_allocation_file": {
+        "path": "docs/evidence/EVD-032.md",
+        "exists": true,
+        "sha256": "1cc6d89998aabccd7841faec0c27f309efa31be9133e1eab8f5aa54d27c16adc",
+        "is_planned_output": false
+      },
+      "adversarial_review": {
+        "expected_path": ".omo/evidence/prototype/wave-a/task-6/adversarial-review.json",
+        "exists": false,
+        "cited_in_document": false,
+        "citation_note": "EVD-038 says its author evidence would live under .omo/evidence/prototype/wave-a/task-6/. That directory and adversarial-review.json are absent. The document does not claim an independent review of itself."
+      },
+      "status": "unmet-no-review",
+      "acceptance_claimed": false
+    }
+  ],
+  "summary": {
+    "tasks_audited": [
+      2,
+      3,
+      5,
+      6
+    ],
+    "planned_output_file_check": "pass-file-exists",
+    "task_status": "unmet-no-review",
+    "adversarial_review_exists_for_any_audited_task": false,
+    "acceptance_claimed": false
+  }
+}

@@ -1,0 +1,137 @@
+{
+  "schema": "remaining-prototype-tasks-20261111/prototype-document-adversarial-review/1",
+  "role": "twin-validation-pm / lazycodex-gate-reviewer",
+  "review_type": "independent adversarial document review",
+  "reviewed_on": "2026-11-11",
+  "worktree": "/Users/wuray/Downloads/digit-cat/task14-mac",
+  "branch": "codex/prototype-powertrain-task14",
+  "source_plan_task": 6,
+  "source_plan_path": ".omo/plans/automotive-prototype-design-20261023.md",
+  "source_plan_sha256": "a03f1aec3a3ca6bb21ae6245e95e4da1a4b40ff0d2764e5a6b28ae2ea48e0cea",
+  "source_plan_task_checkbox": "[ ] 6.",
+  "audit_path": ".omo/evidence/remaining-prototype-tasks-20261111/task-4/audit.json",
+  "audit_sha256": "00043cbce601ba8dcf7f6e737d2c3abdeee797ed31e60a9b1adefabcf7c8c021",
+  "source_path": "docs/evidence/EVD-038.md",
+  "absolute_source_path": "/Users/wuray/Downloads/digit-cat/task14-mac/docs/evidence/EVD-038.md",
+  "sha256": "fbf895c87449779376f0942a6064dbe35b5df77b3428afd4c3f1f5669d2ba88f",
+  "reviewed_bytes": 25413,
+  "verdict": "rejected",
+  "verdict_reason": "EVD-038 says it is a method-document delivery with science unverified, independent review pending and no self-signed twin-validation-pm approval. Its own section 7 describes task-6 QA artifacts that are absent from this worktree, while the source-plan task 6 requires an independent verdict and cleanup. The cited task-5 acceptance hash exists only in an external local archive, and an archived task-6 confirmed/APPROVE review is also outside the cited worktree path and binds stale REQ-038/EVD-030 input hashes. The current document cannot be confirmed against its own acceptance criteria.",
+  "scientific_acceptance": "EXCLUDED",
+  "not_a_scientific_acceptance": true,
+  "scientific_acceptance_marked_pass": false,
+  "acceptance_claimed": false,
+  "document_against_own_acceptance_criteria": "unmet",
+  "audit_recorded_review_exists": false,
+  "cited_historical_review_hash_present": true,
+  "historical_review_hash_present": true,
+  "current_worktree_historical_review_hash_present": false,
+  "cited_historical_review_hash": {
+    "review_file_hash_cited": true,
+    "review_file_sha256": "37b365a33b76d74bd3cf008196125a215b1229c9136b976674e34b18e4c46377",
+    "hash_kind": "cited_task-5_acceptance_review_json_digest",
+    "applies_to_this_task": false,
+    "cited_review_path": ".omo/evidence/prototype/wave-a/task-5/adversarial-review.json",
+    "cited_in": [
+      "docs/evidence/EVD-038.md:11"
+    ],
+    "present_as_exact_byte_digest_in_external_local_archive": true,
+    "external_local_archive_match": "/Users/wuray/Downloads/digit-cat/additional-materials/01-01-automotive-prototype-wave-a/.omo/evidence/prototype/wave-a/task-5/adversarial-review.json",
+    "file_present_at_cited_worktree_path_before_this_review": false,
+    "byte_digest_present_in_current_worktree_omo": false,
+    "note": "The cited SHA-256 is a task-5 design-review digest, not a task-6 review digest. It resolves in the external archive but not at the cited current-worktree path."
+  },
+  "other_archived_review": {
+    "path": "/Users/wuray/Downloads/digit-cat/additional-materials/01-01-automotive-prototype-wave-a/.omo/evidence/prototype/wave-a/task-6/adversarial-review.json",
+    "sha256": "46abf2160cb4826248f6172565b670c597caea8b1cf429378be8060e11dd025f",
+    "verdict": "confirmed / APPROVE",
+    "scientific_acceptance": null,
+    "present_at_expected_worktree_path": false,
+    "stale_bindings": [
+      "REQ-038 d18f028d95391f19f6750a594bc6def0dee3ad12a63e95f73d4c4f740ef78ec2; current REQ-038 31e4d7e9f63a38c4a9b2a655884d5a041943c5df01d4bdfd67cc2cd3fb9b32d3",
+      "EVD-030 91433c19ec1a8ea8cad35da43e4a62cc9e7a36fc5ed87a27e51ebbb026bb3878; current EVD-030 8b9b77632d6a5fed41d34d3dcc756d97d0426d63777a367860917318612d27e0"
+    ],
+    "note": "Read as context only. It is not at .omo/evidence/prototype/wave-a/task-6/adversarial-review.json in this worktree, does not mark scientific_acceptance=EXCLUDED, and binds stale upstream inputs."
+  },
+  "own_acceptance_criteria_audit": [
+    {
+      "criterion": "Every verification-ladder entry has a measurement method, input identity, threshold source and NOT-RUN state.",
+      "status": "unmet",
+      "evidence": "EVD-038 sections 3 and 4 contain a detailed ladder and mark raw artifacts and product gates NOT_RUN, but section 7 says the current durable artifacts are only author QA-by-read. The task-6 evidence bundle was absent from this worktree before this review."
+    },
+    {
+      "criterion": "Strategy approval, automatic QA and independent review are separate; no measurement cannot upgrade scientific status.",
+      "status": "unmet",
+      "evidence": "EVD-038:14,82,89-91 correctly separate these states and say independent gate PENDING, science unverified, and two formal gates same-family. The required independent verdict is therefore not satisfied."
+    },
+    {
+      "criterion": "Task-6 QA happy, failure, independent verdict and cleanup.",
+      "status": "unmet",
+      "evidence": "EVD-038:13,110 references .omo/evidence/prototype/wave-a/task-6/; no such directory, happy.md, failure.md, DoneClaim.json, or adversarial-review.json exists in this worktree. The audit status is unmet-no-review."
+    },
+    {
+      "criterion": "Cooling 0.1 percent and any new scientific gate remain unresolved without a user-approved revision.",
+      "status": "text_present_but_not_confirmed",
+      "evidence": "EVD-038:68-72 records applicability=UNRESOLVED, thresholdApproval=missing and pass=null. This is a limitation, not an executed acceptance criterion."
+    }
+  ],
+  "blocking_defects": [
+    {
+      "id": "B1",
+      "requirement": "Source-plan task 6 requires independent QA evidence and an AdversarialVerify verdict before task acceptance.",
+      "observation": "The reviewed document says independent review is pending; at audit time the current worktree had no task-6 evidence or review path, and this review adds only its own JSON.",
+      "evidence": [
+        "docs/evidence/EVD-038.md:14",
+        "docs/evidence/EVD-038.md:82",
+        "docs/evidence/EVD-038.md:110",
+        ".omo/evidence/remaining-prototype-tasks-20261111/task-4/audit.json tasks[3]"
+      ]
+    },
+    {
+      "id": "B2",
+      "requirement": "A stale citation or unreviewed statement must be recorded as unmet or rejected.",
+      "observation": "The cited task-5 confirmed/APPROVE hash is not at the current worktree path; the external archived task-6 review is cross-worktree, binds stale REQ-038/EVD-030 hashes, and was not used to approve current EVD-038.",
+      "evidence": [
+        "docs/evidence/EVD-038.md:11",
+        "docs/evidence/EVD-038.md:91",
+        "docs/evidence/EVD-038.md:112"
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "command": "shasum -a 256 docs/evidence/EVD-038.md docs/design/DES-062.md .omo/evidence/remaining-prototype-tasks-20261111/task-4/audit.json",
+      "observation": "EVD-038 fbf895c8..., DES-062 c48ba8ea..., audit 00043cbc.... All match the audit."
+    },
+    {
+      "command": "shasum -a 256 /Users/wuray/Downloads/digit-cat/additional-materials/01-01-automotive-prototype-wave-a/.omo/evidence/prototype/wave-a/task-5/adversarial-review.json /Users/wuray/Downloads/digit-cat/additional-materials/01-01-automotive-prototype-wave-a/.omo/evidence/prototype/wave-a/task-6/adversarial-review.json",
+      "observation": "External archive digests are 37b365a3... for task 5 and 46abf216... for task 6. Neither is present at the corresponding path in this worktree."
+    },
+    {
+      "command": "find .omo/evidence/prototype/wave-a -maxdepth 2 -type f -print | sort",
+      "observation": "Only task-1 and task-4 evidence files are present before this review; no task-6 evidence bundle exists."
+    }
+  ],
+  "limitations": [
+    "This is a document and evidence-presence review, not a build, CTest, Qt, CLI replay, joint solver, CFD, measured holdout, or scientific validation.",
+    "The external archived task-6 review was not re-executed and is bound to stale REQ-038 and EVD-030 inputs; it cannot establish a current-worktree independent verdict.",
+    "The cooling 0.1 percent applicability, per-case open-system energy criteria, real calibration/holdout, instrument synchronization and uncertainty remain unresolved.",
+    "No third-family final gate or exact model/effort attestation was performed.",
+    "The source plan, remaining plan, audit, and source document were not edited by this review."
+  ],
+  "not_claimed": [
+    "scientific acceptance",
+    "independent PM approval of EVD-038",
+    "runtime or numeric gate execution",
+    "completion of source-plan task 6",
+    "closure of remaining-plan todo 4",
+    "a commit, merge, or product-document edit"
+  ],
+  "state_guards": {
+    "source_documents_edited": false,
+    "plan_edited": false,
+    "audit_edited": false,
+    "commit_performed": false,
+    "merge_performed": false
+  }
+}

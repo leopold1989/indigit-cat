@@ -113,7 +113,7 @@ Your next move: execution is already authorized by ulw-execute. Full execution d
   - QA scenarios: happy = registered prototype_import and prototype_drive tests exit 0; failure = unregistered name recorded as unmet. Evidence .omo/evidence/remaining-prototype-tasks-20261111/task-3/
   - Commit: Y | docs(evidence): audit landed definition and dynamics
 
-- [ ] 4. Audit open document tasks 2, 3, 5, and 6
+- [x] 4. Audit open document tasks 2, 3, 5, and 6
   - Recommended task executor category: writing
   - What to do / Must NOT do: Read REQ-038, DES-035, DES-037, DES-038, and EVD-038. Map each to source-plan tasks 2, 3, 5, and 6. Do not edit those docs and do not claim they are accepted.
   - Closes: GAP-1

@@ -1,0 +1,111 @@
+{
+  "schema": "remaining-prototype-tasks-20261111/hy4-review/1",
+  "role": "twin-validation-pm / lazycodex-gate-reviewer",
+  "review_type": "independent adversarial review summary",
+  "reviewed_on": "2026-11-11",
+  "worktree": "/Users/wuray/Downloads/digit-cat/task14-mac",
+  "branch": "codex/prototype-powertrain-task14",
+  "scientific_acceptance": "EXCLUDED",
+  "not_a_scientific_acceptance": true,
+  "todo": 4,
+  "remaining_plan_path": ".omo/plans/remaining-prototype-tasks-20261111.md",
+  "remaining_plan_sha256": "ed0f4797e70aaded595a1e4ef390101ea930bff9b30f6b971b45f0c5cec52dce",
+  "remaining_plan_checkbox": "[ ] 4.",
+  "audit": {
+    "path": ".omo/evidence/remaining-prototype-tasks-20261111/task-4/audit.json",
+    "sha256": "00043cbce601ba8dcf7f6e737d2c3abdeee797ed31e60a9b1adefabcf7c8c021",
+    "edited_by_reviewer": false,
+    "recorded_task_status": [
+      {
+        "source_plan_task": 2,
+        "adversarial_review_exists": false,
+        "status": "unmet-no-review"
+      },
+      {
+        "source_plan_task": 3,
+        "adversarial_review_exists": false,
+        "status": "unmet-no-review"
+      },
+      {
+        "source_plan_task": 5,
+        "adversarial_review_exists": false,
+        "status": "unmet-no-review"
+      },
+      {
+        "source_plan_task": 6,
+        "adversarial_review_exists": false,
+        "status": "unmet-no-review"
+      }
+    ],
+    "recorded_absent_review_gap": true
+  },
+  "reviews": [
+    {
+      "source_plan_task": 2,
+      "source_path": "docs/requirements/REQ-038.md",
+      "review_path": ".omo/evidence/prototype/wave-a/task-2/adversarial-review.json",
+      "exists": true,
+      "verdict": "rejected",
+      "scientific_acceptance": "EXCLUDED"
+    },
+    {
+      "source_plan_task": 3,
+      "source_path": "docs/evidence/EVD-030.md",
+      "review_path": ".omo/evidence/prototype/wave-a/task-3/adversarial-review.json",
+      "exists": true,
+      "verdict": "rejected",
+      "scientific_acceptance": "EXCLUDED"
+    },
+    {
+      "source_plan_task": 5,
+      "source_path": "docs/design/DES-062.md",
+      "review_path": ".omo/evidence/prototype/wave-a/task-5/adversarial-review.json",
+      "exists": true,
+      "verdict": "rejected",
+      "scientific_acceptance": "EXCLUDED"
+    },
+    {
+      "source_plan_task": 6,
+      "source_path": "docs/evidence/EVD-038.md",
+      "review_path": ".omo/evidence/prototype/wave-a/task-6/adversarial-review.json",
+      "exists": true,
+      "verdict": "rejected",
+      "scientific_acceptance": "EXCLUDED"
+    }
+  ],
+  "all_four_review_files_exist": true,
+  "rejected_reviews": [2, 3, 5, 6],
+  "rejections_hidden": false,
+  "fresh_filesystem_absent_review_gap": false,
+  "audit_recorded_absent_review_gap": true,
+  "audit_no_longer_has_absent_review_gap": false,
+  "closure_conditions": {
+    "each_review_file_exists": true,
+    "audit_no_longer_has_absent_review_gap": false,
+    "both_conditions_met": false
+  },
+  "todo_4_may_close": false,
+  "may_close": false,
+  "blocking_reason": "All four review files now exist, but the immutable audit artifact still records adversarial_review.exists=false and status=unmet-no-review for tasks 2, 3, 5 and 6. This review was instructed not to edit the audit or the plan, so the audit still has an absent-review gap. Each of the four reviews is also rejected, and no rejection is hidden or converted into a pass.",
+  "limitations": [
+    "This summary authorizes neither scientific acceptance nor completion of source-plan tasks 2, 3, 5 or 6.",
+    "No product document, source plan, remaining plan, or audit file was edited.",
+    "No commit, merge, product build, CTest, solver run, or cross-family final scientific gate was performed.",
+    "A rejected review counts as an existing review file, but it does not satisfy document acceptance."
+  ],
+  "not_claimed": [
+    "scientific acceptance",
+    "confirmed review verdict for any of the four documents",
+    "closure of remaining-plan todo 4",
+    "a plan checkbox edit",
+    "an audit amendment",
+    "a commit or merge"
+  ],
+  "state_guards": {
+    "source_documents_edited": false,
+    "plan_edited": false,
+    "audit_edited": false,
+    "commit_performed": false,
+    "merge_performed": false
+  }
+}

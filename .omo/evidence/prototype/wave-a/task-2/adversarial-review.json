@@ -1,0 +1,119 @@
+{
+  "schema": "remaining-prototype-tasks-20261111/prototype-document-adversarial-review/1",
+  "role": "twin-validation-pm / lazycodex-gate-reviewer",
+  "review_type": "independent adversarial document review",
+  "reviewed_on": "2026-11-11",
+  "worktree": "/Users/wuray/Downloads/digit-cat/task14-mac",
+  "branch": "codex/prototype-powertrain-task14",
+  "source_plan_task": 2,
+  "source_plan_path": ".omo/plans/automotive-prototype-design-20261023.md",
+  "source_plan_sha256": "a03f1aec3a3ca6bb21ae6245e95e4da1a4b40ff0d2764e5a6b28ae2ea48e0cea",
+  "source_plan_task_checkbox": "[ ] 2.",
+  "audit_path": ".omo/evidence/remaining-prototype-tasks-20261111/task-4/audit.json",
+  "audit_sha256": "00043cbce601ba8dcf7f6e737d2c3abdeee797ed31e60a9b1adefabcf7c8c021",
+  "source_path": "docs/requirements/REQ-038.md",
+  "absolute_source_path": "/Users/wuray/Downloads/digit-cat/task14-mac/docs/requirements/REQ-038.md",
+  "sha256": "31e4d7e9f63a38c4a9b2a655884d5a041943c5df01d4bdfd67cc2cd3fb9b32d3",
+  "reviewed_bytes": 41220,
+  "verdict": "rejected",
+  "verdict_reason": "The current REQ-038 bytes cannot be confirmed against source-plan task 2. The document says the cited historical approval applies only to an older draft, that its review artifact is missing, and that it does not approve the current revision. Its dependency statements still call DES-062 and EVD-038 missing although both files exist in this worktree. The task-2 independent verdict and cleanup artifacts required by the source plan are absent at the expected path. Rejection is required; the historical draft hash is not a current proof.",
+  "scientific_acceptance": "EXCLUDED",
+  "not_a_scientific_acceptance": true,
+  "scientific_acceptance_marked_pass": false,
+  "acceptance_claimed": false,
+  "document_against_own_acceptance_criteria": "unmet",
+  "audit_recorded_review_exists": false,
+  "cited_historical_review_hash_present": false,
+  "historical_review_hash_present": false,
+  "current_worktree_historical_review_hash_present": false,
+  "cited_historical_review_hash": {
+    "review_file_hash_cited": false,
+    "cited_historical_draft_sha256": "218baf6b550fd6c1eab90963b0ea2a708b911cbfa03b2861076fbfc63a5ed434",
+    "hash_kind": "historical_draft_bytes_not_review_file_digest",
+    "cited_review_path": ".omo/evidence/prototype/wave-a/task-2/adversarial-review.json",
+    "literal_citation_present": true,
+    "file_present_at_cited_path_before_this_review": false,
+    "byte_digest_present_in_current_worktree_omo": false,
+    "byte_digest_present_in_checked_local_archive_json_or_md": false,
+    "note": "REQ-038:8 cites this SHA-256 as the historical draft identity and a missing task-2 review file, not as the digest of an available review file. A literal citation was found in documents and archived diffs, but no checked file has those bytes."
+  },
+  "own_acceptance_criteria_audit": [
+    {
+      "criterion": "Cover IS-1 through IS-10, map tasks 7-36, preserve frozen gates, and keep missing data, calculation failure, physical infeasibility, engineering, scientific and commercial states separate.",
+      "status": "unmet",
+      "evidence": "REQ-038 sections 1.1, 1.2, 2.1, 2.2 and 2.3 contain the textual contracts, but the current bytes are not covered by a verifiable independent task-2 verdict or cleanup record. Text presence is not acceptance proof."
+    },
+    {
+      "criterion": "Task-2 QA happy, failure, independent verdict and cleanup.",
+      "status": "unmet",
+      "evidence": "Before this review, no .omo/evidence/prototype/wave-a/task-2 directory, coverage.json, failure evidence, independent verdict, or cleanup receipt existed in this worktree. The audit records adversarial_review.exists=false and status=unmet-no-review."
+    },
+    {
+      "criterion": "A current approval basis must be verifiable.",
+      "status": "unmet",
+      "evidence": "REQ-038:8 says the historical review file is missing, cannot be reverified, and does not approve the current revision. The current byte hash is 31e4d7e9..., not the historical draft hash 218baf6b...."
+    },
+    {
+      "criterion": "Requirement dependency bindings must resolve to the current planned outputs.",
+      "status": "unmet",
+      "evidence": "REQ-038:18,167,169 still describe DES-062 and EVD-038 as reserved and missing; both exist with the audit's current SHA-256 values. This is a stale citation in the reviewed bytes."
+    }
+  ],
+  "blocking_defects": [
+    {
+      "id": "B1",
+      "requirement": "Source-plan task 2 requires an independently verified DoneClaim and task-2 QA evidence before acceptance.",
+      "observation": "The cited .omo/evidence/prototype/wave-a/task-2/adversarial-review.json was absent at audit time, and no other current-worktree task-2 verdict/cleanup evidence was found.",
+      "evidence": [
+        "docs/requirements/REQ-038.md:8",
+        ".omo/evidence/remaining-prototype-tasks-20261111/task-4/audit.json tasks[0]"
+      ]
+    },
+    {
+      "id": "B2",
+      "requirement": "A missing proof, stale citation, or unreviewed statement must be recorded as unmet or rejected.",
+      "observation": "REQ-038 says the historical review does not approve the current text and also carries stale DES-062/EVD-038 availability statements.",
+      "evidence": [
+        "docs/requirements/REQ-038.md:8",
+        "docs/requirements/REQ-038.md:18",
+        "docs/requirements/REQ-038.md:167",
+        "docs/requirements/REQ-038.md:169"
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "command": "shasum -a 256 docs/requirements/REQ-038.md .omo/plans/automotive-prototype-design-20261023.md .omo/evidence/remaining-prototype-tasks-20261111/task-4/audit.json",
+      "observation": "REQ-038 31e4d7e9..., source plan a03f1aec..., audit 00043cbc.... The REQ hash matches the audit."
+    },
+    {
+      "command": "test -e .omo/evidence/prototype/wave-a/task-2/adversarial-review.json; find .omo -type f -exec shasum -a 256 {} + | rg -F '218baf6b550fd6c1eab90963b0ea2a708b911cbfa03b2861076fbfc63a5ed434'",
+      "observation": "The expected review path was absent before this review; no current-worktree .omo file has the cited historical draft digest."
+    },
+    {
+      "command": "rg -n '^- \\[.\\] (2|3|5|6)\\.' .omo/plans/automotive-prototype-design-20261023.md",
+      "observation": "Source-plan tasks 2, 3, 5 and 6 remain unchecked."
+    }
+  ],
+  "limitations": [
+    "This is a read-only document and evidence audit, not a product build, CTest, solver, Qt, replay, or scientific validation.",
+    "The historical task-2 review artifact and draft bytes were not available in the current worktree; the older draft approval was not independently reproduced.",
+    "An external local archive contains a task-2 dependency-correction record bound to different REQ-038 bytes; it was read as context only and is not a current-byte approval.",
+    "No cross-family final scientific gate was performed, and no runtime model or effort receipt is claimed.",
+    "The source plan, remaining plan, audit, and source document were not edited by this review."
+  ],
+  "not_claimed": [
+    "scientific acceptance",
+    "current-revision approval",
+    "completion of source-plan task 2",
+    "closure of remaining-plan todo 4",
+    "a commit, merge, or product-document edit"
+  ],
+  "state_guards": {
+    "source_documents_edited": false,
+    "plan_edited": false,
+    "audit_edited": false,
+    "commit_performed": false,
+    "merge_performed": false
+  }
+}

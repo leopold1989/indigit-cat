@@ -1,0 +1,125 @@
+{
+  "schema": "remaining-prototype-tasks-20261111/prototype-document-adversarial-review/1",
+  "role": "twin-validation-pm / lazycodex-gate-reviewer",
+  "review_type": "independent adversarial document review",
+  "reviewed_on": "2026-11-11",
+  "worktree": "/Users/wuray/Downloads/digit-cat/task14-mac",
+  "branch": "codex/prototype-powertrain-task14",
+  "source_plan_task": 5,
+  "source_plan_path": ".omo/plans/automotive-prototype-design-20261023.md",
+  "source_plan_sha256": "a03f1aec3a3ca6bb21ae6245e95e4da1a4b40ff0d2764e5a6b28ae2ea48e0cea",
+  "source_plan_task_checkbox": "[ ] 5.",
+  "audit_path": ".omo/evidence/remaining-prototype-tasks-20261111/task-4/audit.json",
+  "audit_sha256": "00043cbce601ba8dcf7f6e737d2c3abdeee797ed31e60a9b1adefabcf7c8c021",
+  "source_path": "docs/design/DES-062.md",
+  "absolute_source_path": "/Users/wuray/Downloads/digit-cat/task14-mac/docs/design/DES-062.md",
+  "sha256": "c48ba8ea1838e9783061e4eb20d3280c86e4986ee6e24d66586a444013393add",
+  "reviewed_bytes": 37430,
+  "verdict": "rejected",
+  "verdict_reason": "DES-062 self-identifies as a design handoff without independent review and says product implementation, runtime QA and scientific acceptance are not complete. The source-plan task 5 independent QA and verdict evidence are absent from this worktree. EVD-038 and the audit cite a task-5 review SHA-256 with confirmed/APPROVE; that byte digest exists in an external local archive but not at the cited path or in this worktree, and the archived review does not carry scientific_acceptance=EXCLUDED. A stale cross-worktree citation cannot confirm the current document against its own acceptance criteria.",
+  "scientific_acceptance": "EXCLUDED",
+  "not_a_scientific_acceptance": true,
+  "scientific_acceptance_marked_pass": false,
+  "acceptance_claimed": false,
+  "document_against_own_acceptance_criteria": "unmet",
+  "audit_recorded_review_exists": false,
+  "cited_historical_review_hash_present": true,
+  "historical_review_hash_present": true,
+  "current_worktree_historical_review_hash_present": false,
+  "cited_historical_review_hash": {
+    "review_file_hash_cited": true,
+    "review_file_sha256": "37b365a33b76d74bd3cf008196125a215b1229c9136b976674e34b18e4c46377",
+    "hash_kind": "task-5_adversarial_review_json_digest",
+    "cited_review_path": ".omo/evidence/prototype/wave-a/task-5/adversarial-review.json",
+    "cited_in": [
+      "docs/evidence/EVD-038.md:11",
+      ".omo/evidence/remaining-prototype-tasks-20261111/task-4/audit.json tasks[2].adversarial_review.citation_note"
+    ],
+    "present_as_exact_byte_digest_in_external_local_archive": true,
+    "external_local_archive_match": "/Users/wuray/Downloads/digit-cat/additional-materials/01-01-automotive-prototype-wave-a/.omo/evidence/prototype/wave-a/task-5/adversarial-review.json",
+    "file_present_at_cited_worktree_path_before_this_review": false,
+    "byte_digest_present_in_current_worktree_omo": false,
+    "archived_review_verdict": "confirmed / APPROVE",
+    "archived_review_scientific_acceptance": null,
+    "note": "The exact bytes are present in the external archive and bind the same DES-062 SHA-256, but they are from an older Windows worktree and are not at the path cited by the current worktree documents. The archive record cannot cure DES-062's own unreviewed status or the absent-worktree gap."
+  },
+  "own_acceptance_criteria_audit": [
+    {
+      "criterion": "Dimensional, sign, coordinate and work identities close; forces have unique ownership; no nested independent advance.",
+      "status": "unmet",
+      "evidence": "DES-062 sections 2 through 7 contain the design equations and ownership contracts, but section 9 marks the document happy check as author arithmetic only and all runtime scenarios NOT-RUN. No independent task-5 oracle or verdict artifact exists in this worktree."
+    },
+    {
+      "criterion": "Rejected-step and late-failure rollback covers all state, energy and records; fuel chemical closure and mass change are not default supported.",
+      "status": "unmet",
+      "evidence": "DES-062:241-247,288-298 and 304-311 specify rollback and failure contracts, but F3 is explicitly a future integration fixture and the joint rollback is NOT-RUN."
+    },
+    {
+      "criterion": "Task-5 independent QA happy, failure, verdict and cleanup.",
+      "status": "unmet",
+      "evidence": "Before this review, no .omo/evidence/prototype/wave-a/task-5 directory or QA artifacts existed in this worktree; the only added file is this review JSON. The audit records adversarial_review.exists=false and status=unmet-no-review."
+    },
+    {
+      "criterion": "The reviewed document must not say it is unreviewed.",
+      "status": "unmet",
+      "evidence": "DES-062:12 says design handoff without independent review; DES-062:325 says independent cross-family review is still needed; DES-062:327 says no product solver, CTest, Qt, CFD or science experiment was run."
+    }
+  ],
+  "blocking_defects": [
+    {
+      "id": "B1",
+      "requirement": "Source-plan task 5 requires independent QA and an AdversarialVerify verdict before a DoneClaim may be confirmed.",
+      "observation": "At audit time, the current worktree had no task-5 QA evidence directory and no review file at the cited path; this review adds only its own JSON. The external archive copy is outside the reviewed worktree.",
+      "evidence": [
+        ".omo/evidence/remaining-prototype-tasks-20261111/task-4/audit.json tasks[2]",
+        "docs/evidence/EVD-038.md:11"
+      ]
+    },
+    {
+      "id": "B2",
+      "requirement": "A stale citation or unreviewed document must be recorded as unmet or rejected.",
+      "observation": "The cited confirmed/APPROVE hash resolves only to an external archive; DES-062 itself says it is unreviewed and the source-plan checkbox remains open.",
+      "evidence": [
+        "docs/design/DES-062.md:12",
+        "docs/design/DES-062.md:325",
+        ".omo/plans/automotive-prototype-design-20261023.md:212"
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "command": "shasum -a 256 docs/design/DES-062.md docs/evidence/EVD-038.md .omo/evidence/remaining-prototype-tasks-20261111/task-4/audit.json",
+      "observation": "DES-062 c48ba8ea..., EVD-038 fbf895c8..., audit 00043cbc.... All match the audit."
+    },
+    {
+      "command": "shasum -a 256 /Users/wuray/Downloads/digit-cat/additional-materials/01-01-automotive-prototype-wave-a/.omo/evidence/prototype/wave-a/task-5/adversarial-review.json",
+      "observation": "The external archive file is exactly 37b365a3.... It is not present at the cited current-worktree path."
+    },
+    {
+      "command": "find .omo -type f -exec shasum -a 256 {} + | rg -F '37b365a33b76d74bd3cf008196125a215b1229c9136b976674e34b18e4c46377'",
+      "observation": "No current-worktree .omo file had that byte digest before this review."
+    }
+  ],
+  "limitations": [
+    "This is a document and evidence-presence review, not an independent reconstruction of every DES-062 formula, joint-solver run, CTest, or rollback test.",
+    "The archived task-5 review binds the same DES-062 bytes but was produced in a different worktree and does not record scientific_acceptance=EXCLUDED; it was not used as current-worktree confirmation.",
+    "All product runtime, CFD, Qt, CTest, independent holdout and scientific states remain NOT-RUN or blocked as stated in DES-062.",
+    "No cross-family final gate was performed by this review.",
+    "The source plan, remaining plan, audit, and source document were not edited by this review."
+  ],
+  "not_claimed": [
+    "scientific acceptance",
+    "independent cross-family design approval",
+    "runtime implementation or rollback verification",
+    "completion of source-plan task 5",
+    "closure of remaining-plan todo 4",
+    "a commit, merge, or product-document edit"
+  ],
+  "state_guards": {
+    "source_documents_edited": false,
+    "plan_edited": false,
+    "audit_edited": false,
+    "commit_performed": false,
+    "merge_performed": false
+  }
+}
