@@ -105,7 +105,7 @@ add_library(vehicle_baseline_params adapters/params/baseline_params.cpp)
 target_include_directories(vehicle_baseline_params PUBLIC adapters/params)
 target_link_libraries(vehicle_baseline_params PUBLIC vehicle_common)
 add_executable(vehicle_cli src/headless.cpp)
-target_link_libraries(vehicle_cli PRIVATE vehicle_application vehicle_cycle_import)
+target_link_libraries(vehicle_cli PRIVATE vehicle_application vehicle_prototype_import vehicle_cycle_import)
 add_executable(vehicle_workbench_worker src/workbench_worker.cpp)
 target_link_libraries(vehicle_workbench_worker PRIVATE vehicle_application vehicle_json)
 if(MSVC)
@@ -511,6 +511,12 @@ if(BUILD_TESTING)
             "-DBASELINE=${CMAKE_CURRENT_SOURCE_DIR}/data/baseline/bmw-330i-sedan-rwd-2024-us.params"
             "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/dynamic-cli-${name}" "-DSELECTOR=${name}"
             -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/dynamic_cli_test.cmake")
+    endforeach()
+    foreach(name happy unknown_field existing_output old_manifest)
+        add_test(NAME prototype_cli.${name} COMMAND "${CMAKE_COMMAND}"
+            "-DCLI=$<TARGET_FILE:vehicle_cli>" "-DDATA=${CMAKE_CURRENT_SOURCE_DIR}/tests/data"
+            "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/prototype-cli-${name}" "-DSELECTOR=${name}"
+            -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/prototype_cli_test.cmake")
     endforeach()
     add_executable(vehicle_dynamic_fuel_tests tests/dynamic_fuel_tests.cpp)
     target_link_libraries(vehicle_dynamic_fuel_tests PRIVATE vehicle_application)
