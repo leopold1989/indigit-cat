@@ -1,0 +1,42 @@
+{
+  "schema": "remaining-prototype-tasks-20261111/task-7-implement/1",
+  "work_id": "remaining-prototype-tasks-20261111",
+  "task": 16,
+  "remaining_todo": 7,
+  "role": "cpp-implementer",
+  "recorded_at": "2026-11-11T09:09:00Z",
+  "worktree": "/Users/wuray/Downloads/digit-cat/wt-task16",
+  "branch": "codex/prototype-thermal-task16",
+  "base_head": "12df7475724e83deef768930758112773084cdb5",
+  "commit_hash": "70de22e61ff5a97ea7e438384c4ccedca4d7ac51",
+  "commit_message": "feat(thermal): constrain continuous prototype power",
+  "merge_performed": false,
+  "push_performed": false,
+  "build": {
+    "cmake": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/cmake",
+    "ninja": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/bin/ninja",
+    "build_dir": "/Users/wuray/Downloads/digit-cat/wt-task16/build-thermal",
+    "configure_exit_code": 0,
+    "target_build_exit_code": 0
+  },
+  "tests": {
+    "command": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/ctest --output-on-failure -R '^prototype_thermal\\.'",
+    "cwd": "/Users/wuray/Downloads/digit-cat/wt-task16/build-thermal",
+    "ctest_exit_code": 0,
+    "registered_count": 2,
+    "passed_count": 2,
+    "failed_count": 0,
+    "registered_names": [
+      "prototype_thermal.continuous_limit",
+      "prototype_thermal.rollback"
+    ]
+  },
+  "temperature_0_1_percent": "unresolved",
+  "temperature_0_1_percent_gate": {
+    "applicability": "UNRESOLVED",
+    "thresholdApproval": "missing",
+    "pass": null
+  },
+  "scientific_acceptance": "EXCLUDED",
+  "acceptance_claimed": false
+}

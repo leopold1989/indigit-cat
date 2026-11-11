@@ -143,7 +143,7 @@ Your next move: execution is already authorized by ulw-execute. Full execution d
   - QA scenarios: happy = prototype_aero.wrench_transform exit 0; failure = prototype_aero.reject_unconverged exit 0. Evidence .omo/evidence/remaining-prototype-tasks-20261111/task-6/
   - Commit: Y | feat(aero): gate prototype aerodynamic wrenches
 
-- [ ] 7. Constrain continuous prototype power
+- [x] 7. Constrain continuous prototype power
   - Recommended task executor category: deep-high
   - What to do / Must NOT do: Implement source-plan task 16 only after todo 5 has landed on the integration branch. Do not invent a 0.1 percent temperature gate.
   - Closes: GAP-3

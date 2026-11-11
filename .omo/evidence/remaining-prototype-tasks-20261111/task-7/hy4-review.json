@@ -1,0 +1,179 @@
+{
+  "schema": "remaining-prototype-tasks-20261111/task-7-hy4-review/1",
+  "role": "twin-validation-pm / lazycodex-gate-reviewer",
+  "review_type": "independent cross-family read-only gate review",
+  "reviewed_at": "2026-11-11T09:36:49Z",
+  "reviewed_on": "2026-11-11",
+  "verdict": "confirmed",
+  "checkbox_7_may_close": true,
+  "may_close": true,
+  "may_close_scope": "remaining-prototype-tasks-20261111 todo 7 only; no plan checkbox was edited, source-plan task 16 is not closed, and no merge is authorized",
+  "scientific_acceptance": "EXCLUDED",
+  "not_a_scientific_acceptance": true,
+  "scientific_acceptance_marked_pass": false,
+  "temperature_0_1_percent": "unresolved",
+  "temperature_0_1_percent_gate": {
+    "applicability": "UNRESOLVED",
+    "thresholdApproval": "missing",
+    "pass": null,
+    "pass_claim_found": false
+  },
+  "acceptance_claimed": false,
+  "blocking_defect": null,
+  "blocking_defects": [],
+  "verdict_reason": "The commit diff and current source satisfy all five requested engineering checks, and an independent fresh build ran the exact required CTest selector with both required names and exit code 0. Every thermal success path labels the 0.1 percent temperature gate unresolved; scientific acceptance stays EXCLUDED.",
+  "scope": {
+    "worktree": "/Users/wuray/Downloads/digit-cat/wt-task16",
+    "branch": "codex/prototype-thermal-task16",
+    "head": "70de22e61ff5a97ea7e438384c4ccedca4d7ac51",
+    "head_tree": "b7615a3dd8963c08bbf3937b01cff2f67b6fb0e2",
+    "parent": "12df7475724e83deef768930758112773084cdb5",
+    "source_plan_task": 16,
+    "remaining_todo": 7,
+    "source_plan_path": "/Users/wuray/Downloads/digit-cat/wt-task16/.omo/plans/automotive-prototype-design-20261023.md",
+    "source_plan_task_16_lines": "356-367",
+    "remaining_plan_path": "/Users/wuray/Downloads/digit-cat/task14-mac/.omo/plans/remaining-prototype-tasks-20261111.md",
+    "remaining_plan_todo_7_lines": "146-154",
+    "remaining_plan_sha256": "3fc06a4257864188762afefbe853bc40a970d25a77af06df33362640e2d23de0",
+    "source_plan_sha256": "a03f1aec3a3ca6bb21ae6245e95e4da1a4b40ff0d2764e5a6b28ae2ea48e0cea",
+    "remaining_plan_checkbox": "[ ] 7."
+  },
+  "cross_family": {
+    "requested": true,
+    "role_mapping_reference": "/Users/wuray/Downloads/digit-cat/project/docs/OMO_ROUTING.md:16-19",
+    "expected_final_gate_family": "Hy4",
+    "runtime_model_family_independently_attested": false
+  },
+  "method": {
+    "author_receipt": "/Users/wuray/Downloads/digit-cat/task14-mac/.omo/evidence/remaining-prototype-tasks-20261111/task-7/implement.json",
+    "author_receipt_sha256": "ce561706f0da3137f1713eb883491bc51a41877d9622ffd39e743e4eebce40dd",
+    "author_receipt_treated_as_confirmation": false,
+    "existing_build_receipt_was_sufficient": false,
+    "existing_build_receipt_reason": "The author receipt is self-reported, and the existing build-thermal directory retains a stale LastTestsFailed.log dated Nov 11 01:27:06 2026 that lists both thermal names while LastTest.log dated Nov 11 01:29:32 2026 records both as passed. A new directory was therefore configured and built from the current commit.",
+    "commit_diff_read": true,
+    "current_product_sources_read": true,
+    "fresh_configure_and_build": true,
+    "fresh_build_not_author_build": true,
+    "product_code_edited_by_review": false,
+    "commit_performed": false,
+    "merge_performed": false,
+    "plan_edited": false,
+    "only_review_artifact_written": "/Users/wuray/Downloads/digit-cat/task14-mac/.omo/evidence/remaining-prototype-tasks-20261111/task-7/hy4-review.json"
+  },
+  "diff_audit": {
+    "command": "git -C /Users/wuray/Downloads/digit-cat/wt-task16 show --format=fuller --stat --summary 70de22e61ff5a97ea7e438384c4ccedca4d7ac51 && git -C /Users/wuray/Downloads/digit-cat/wt-task16 diff 70de22e61ff5a97ea7e438384c4ccedca4d7ac51^ 70de22e61ff5a97ea7e438384c4ccedca4d7ac51 -- .",
+    "changed_files": [
+      "CMakeLists.txt",
+      "include/vehicle/prototype_thermal.hpp",
+      "src/prototype_thermal.cpp",
+      "tests/prototype_thermal_tests.cpp"
+    ],
+    "summary": "4 files changed, 528 insertions; no documentation, evidence, or plan file changed in this commit",
+    "tracked_diff_vs_head_exit_code": 0
+  },
+  "criteria": [
+    {
+      "criterion": "one owner for each loss-heat port",
+      "status": "confirmed",
+      "evidence": "include/vehicle/prototype_thermal.hpp:44-46 defines a named ownerId per heat port; src/prototype_thermal.cpp:36-42 validates owner and heat values in accepted state; src/prototype_thermal.cpp:44-59 rejects empty owners, duplicate owners within an interval, negative heat power, non-finite values, and missing ports; src/prototype_thermal.cpp:183-189 credits each port in both the stage ledger and state by its ownerId. tests/prototype_thermal_tests.cpp:141-155 exercises no-port, duplicate, negative, and empty-owner rejection."
+    },
+    {
+      "criterion": "failed stage rolls back state and work",
+      "status": "confirmed",
+      "evidence": "src/prototype_thermal.cpp:179-182 constructs a separate result state from the accepted state; src/prototype_thermal.cpp:205-217 copies accepted into privateState, returns it only after every interval succeeds, and on failure rethrows with the original accepted state plus an explicitly private prefix. tests/prototype_thermal_tests.cpp:108-125 checks accepted and caller states are unchanged; tests/prototype_thermal_tests.cpp:135-137 forces a late failure after a successful private prefix; tests/prototype_thermal_tests.cpp:172-178 proves a retry starts from the original state and matches a fresh integration, including accumulated portHeatJ."
+    },
+    {
+      "criterion": "negative heat capacity and out-of-domain input rejected without endpoint fill-in",
+      "status": "confirmed",
+      "evidence": "src/prototype_thermal.cpp:94-115 rejects non-positive heat capacity and declared temperature/domain violations in construction; src/prototype_thermal.cpp:149-178 checks duration, accepted state, ports, peak/continuous power, time-domain exit, and temperature-domain exit before src/prototype_thermal.cpp:179-189 writes any result state or ledger. Both domain-exit failures say 'refusing to clamp'. tests/prototype_thermal_tests.cpp:135-170 covers out-of-domain time, temperature, peak power, continuous power, malformed ports, and negative heat capacity; the fresh rollback log prints no_endpoint_fill_in=true."
+    },
+    {
+      "criterion": "continuous_limit uses two cooling conditions for the same peak and closes the energy account",
+      "status": "confirmed",
+      "evidence": "tests/prototype_thermal_tests.cpp:78-99 creates H=10 and H=12 models with the same peakW=2000, uses the same interval for both, asserts equal peak power but different configuration hashes, continuous capabilities, and final temperatures, then checks port heat, capacity change, and closureJ near zero. src/prototype_thermal.cpp:134-144 computes cooling-dependent continuous capability; src/prototype_thermal.cpp:192-199 computes environment heat independently from capacity change and forms the closure residual. The fresh continuous_limit log reports closure_cold_J=1.4551915228366852e-11 and closure_warm_J=5.0931703299283981e-11."
+    },
+    {
+      "criterion": "no path claims the 0.1 percent analytic cooling error passed",
+      "status": "confirmed",
+      "evidence": "include/vehicle/prototype_thermal.hpp:9-10 and :60 call the model assumed and the derating threshold not a validated accuracy gate. tests/prototype_thermal_tests.cpp:105-106, :181-182, and :197-198 print temperature_0_1_percent=unresolved, thresholdApproval=missing, scientific_acceptance=EXCLUDED, assumed_engineering_only=true, and science=unvalidated on every success path. A git grep of the commit for temperature_0_1_percent found only those unresolved labels. The author receipt has pass=null. docs/evidence/EVD-038.md:66-72 requires applicability=UNRESOLVED, thresholdApproval=missing, pass=null and records the Cooling raw artifacts as NOT_RUN. The 1e-10 temperature oracles in the unit test are engineering math checks for a forced-heating fixture, not the approved zero-source cooling gate or a temperature-gate pass claim."
+    },
+    {
+      "criterion": "required CTest registrations and exit code",
+      "status": "confirmed",
+      "evidence": "CMakeLists.txt:341-345 registers vehicle_prototype_thermal_tests for exactly continuous_limit and rollback. The fresh CTestTestfile.cmake:67-70 contains both names, ctest -N listed two tests, and the exact required command exited 0 with 100% tests passed, 0 tests failed out of 2."
+    }
+  ],
+  "toolchain": {
+    "cmake": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/cmake",
+    "ninja": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/bin/ninja",
+    "ctest": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/ctest",
+    "cmake_version": "3.31.6",
+    "ctest_version": "3.31.6",
+    "ninja_version": "1.11.1.git.kitware.jobserver-1"
+  },
+  "fresh_build": {
+    "path": "/Users/wuray/Downloads/digit-cat/wt-task16/hy4-review-70de22e",
+    "configure_command": "cmake -S /Users/wuray/Downloads/digit-cat/wt-task16 -B /Users/wuray/Downloads/digit-cat/wt-task16/hy4-review-70de22e -G Ninja -DCMAKE_MAKE_PROGRAM=/Users/wuray/Downloads/digit-cat/project/tools/.venv/bin/ninja -DCMAKE_CXX_COMPILER=/Library/Developer/CommandLineTools/usr/bin/c++ -DVEHICLE_DESKTOP=OFF -DBUILD_TESTING=ON",
+    "configure_exit_code": 0,
+    "build_command": "cmake --build /Users/wuray/Downloads/digit-cat/wt-task16/hy4-review-70de22e --target vehicle_prototype_thermal_tests",
+    "build_exit_code": 0,
+    "binary": "/Users/wuray/Downloads/digit-cat/wt-task16/hy4-review-70de22e/vehicle_prototype_thermal_tests",
+    "binary_sha256": "6354c18325516e86fb82fdf779ef495bd40955541168345e1982e5c008c69e1b",
+    "ctest_testfile": "/Users/wuray/Downloads/digit-cat/wt-task16/hy4-review-70de22e/CTestTestfile.cmake",
+    "last_test_log": "/Users/wuray/Downloads/digit-cat/wt-task16/hy4-review-70de22e/Testing/Temporary/LastTest.log",
+    "last_tests_failed_log_absent": true
+  },
+  "ctest": {
+    "required_command": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/ctest --output-on-failure -R '^prototype_thermal\\.'",
+    "required_command_cwd": "/Users/wuray/Downloads/digit-cat/wt-task16/hy4-review-70de22e",
+    "required_command_exit_code": 0,
+    "listing_command": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/ctest -N -R '^prototype_thermal\\.'",
+    "listing_exit_code": 0,
+    "no_tests_found": false,
+    "registered_count": 2,
+    "passed_count": 2,
+    "failed_count": 0,
+    "registered_names": [
+      "prototype_thermal.continuous_limit",
+      "prototype_thermal.rollback"
+    ],
+    "required_names": [
+      "prototype_thermal.continuous_limit",
+      "prototype_thermal.rollback"
+    ],
+    "registered_names_match_required": true,
+    "summary": "100% tests passed, 0 tests failed out of 2",
+    "fresh_log_evidence": [
+      "continuous_limit peak_W=2000 continuous_cold_W=100 continuous_warm_W=120 closure_cold_J=1.4551915228366852e-11 closure_warm_J=5.0931703299283981e-11 temperature_0_1_percent=unresolved thresholdApproval=missing scientific_acceptance=EXCLUDED assumed_engineering_only=true science=unvalidated",
+      "rollback negative_capacity_rejected=true no_endpoint_fill_in=true failed_stage_prefix_isolated=true accepted_state_unchanged=true retry_independent=true temperature_0_1_percent=unresolved thresholdApproval=missing scientific_acceptance=EXCLUDED assumed_engineering_only=true science=unvalidated"
+    ]
+  },
+  "worktree_state_after_review": {
+    "head": "70de22e61ff5a97ea7e438384c4ccedca4d7ac51",
+    "branch": "codex/prototype-thermal-task16",
+    "tracked_diff_vs_head_exit_code": 0,
+    "untracked_entries": [
+      "build-thermal/",
+      "hy4-review-70de22e/"
+    ],
+    "plan_files_unchanged": true,
+    "commit_performed": false,
+    "merge_performed": false,
+    "push_performed": false
+  },
+  "limitations": [
+    "This is an engineering gate verdict for remaining-plan todo 7, not scientific acceptance, cooling-method approval, or source-plan task 16 closure.",
+    "The 0.1 percent temperature gate remains unresolved with thresholdApproval=missing and pass=null; no Cooling raw contract, method approval, or threshold revision was reviewed or created.",
+    "Only the prototype_thermal CTest family was rebuilt and executed in the fresh build; the full product suite, Qt desktop, joint solver, and real thermal data were not exercised.",
+    "The expected final-gate family is Hy4 under the project routing, but this session cannot independently attest its runtime model identity; no scientific acceptance is based on that identity.",
+    "The fresh build directory was left as an untracked generated artifact inside wt-task16."
+  ],
+  "not_claimed": [
+    "scientific acceptance",
+    "a pass for the 0.1 percent analytic cooling temperature gate",
+    "closure of source-plan task 16",
+    "a plan checkbox edit",
+    "commit, merge, or push",
+    "full-suite or Qt coverage"
+  ]
+}
