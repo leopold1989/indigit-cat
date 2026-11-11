@@ -153,7 +153,7 @@ Your next move: execution is already authorized by ulw-execute. Full execution d
   - QA scenarios: happy = prototype_thermal.continuous_limit exit 0; failure = prototype_thermal.rollback exit 0. Evidence .omo/evidence/remaining-prototype-tasks-20261111/task-7/
   - Commit: Y | feat(thermal): constrain continuous prototype power
 
-- [ ] 8. Manage immutable prototype sessions
+- [x] 8. Manage immutable prototype sessions
   - Recommended task executor category: deep-high
   - What to do / Must NOT do: Implement source-plan task 18 only after todos 5, 6, and 7 have landed. One joint solver. Do not merge.
   - Closes: GAP-3

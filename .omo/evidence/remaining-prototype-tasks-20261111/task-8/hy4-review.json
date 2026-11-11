@@ -1,0 +1,236 @@
+{
+  "schema": "remaining-prototype-tasks-20261111/task-8-hy4-review/1",
+  "role": "twin-validation-pm / lazycodex-gate-reviewer",
+  "review_type": "independent cross-family read-only gate review",
+  "reviewed_at": "2026-11-11T10:41:59Z",
+  "reviewed_on": "2026-11-11",
+  "verdict": "confirmed",
+  "checkbox_8_may_close": true,
+  "may_close": true,
+  "may_close_scope": "remaining-prototype-tasks-20261111 todo 8 only; no plan checkbox was edited, source-plan task 18 is not independently closed here, and no merge is authorized",
+  "scientific_acceptance": "EXCLUDED",
+  "not_a_scientific_acceptance": true,
+  "scientific_acceptance_marked_pass": false,
+  "acceptance_claimed": false,
+  "blocking_defect": null,
+  "blocking_defects": [],
+  "verdict_reason": "The exact requested commit was read directly from Git and its tracked worktree source was unchanged. The committed code satisfies the six requested engineering criteria and the source-plan legacy regression criterion. A fresh configure and target build using the specified tools ran the exact required CTest selector with all three required names and exit code 0; each name also returned 0 individually. No scientific acceptance is claimed.",
+  "scope": {
+    "worktree": "/Users/wuray/Downloads/digit-cat/wt-task18",
+    "branch": "codex/prototype-session-task18",
+    "head": "e34289246af1e88f38040084305f67277931c64f",
+    "head_tree": "8bf778033d616a5187cf44742044c40051fe5c00",
+    "parent": "148b34022c00d4ba3c0f1402f7c1d363d80bd74f",
+    "commit_message": "feat(application): manage immutable prototype sessions",
+    "source_plan_task": 18,
+    "remaining_todo": 8,
+    "source_plan_path": "/Users/wuray/Downloads/digit-cat/wt-task18/.omo/plans/automotive-prototype-design-20261023.md",
+    "source_plan_task_18_lines": "382-393",
+    "remaining_plan_path": "/Users/wuray/Downloads/digit-cat/wt-task18/.omo/plans/remaining-prototype-tasks-20261111.md",
+    "remaining_plan_todo_8_lines": "156-164",
+    "remaining_plan_sha256": "5a1442b34a096122d0dd3609309dd3ffbb4a18f860e79d226f5f2afd5b2f6b12",
+    "source_plan_sha256": "a03f1aec3a3ca6bb21ae6245e95e4da1a4b40ff0d2764e5a6b28ae2ea48e0cea",
+    "remaining_plan_checkbox": "[ ] 8."
+  },
+  "cross_family": {
+    "requested": true,
+    "role_mapping_reference": "/Users/wuray/Downloads/digit-cat/project/docs/OMO_ROUTING.md:17-19",
+    "expected_final_gate_family": "Hy4",
+    "runtime_model_family_independently_attested": false,
+    "review_lane": "inline one-reviewer gate checklist; no separate reviewer lane was spawned"
+  },
+  "method": {
+    "author_receipt": "/Users/wuray/Downloads/digit-cat/task14-mac/.omo/evidence/remaining-prototype-tasks-20261111/task-8/implement.json",
+    "author_receipt_sha256": "d120fff7fac7fc822314b2c778039878b4ac3e9a200c3147898b7dcef1fb6cee",
+    "author_receipt_treated_as_confirmation": false,
+    "author_receipt_claim": "post_commit_rerun=true and ctest_exit_code=0 for three registered names",
+    "existing_build_receipt_was_sufficient": false,
+    "existing_build_receipt_reason": "build-session retained LastTestsFailed.log modified 2026-11-11T02:18:55 listing prototype_session.run_replay and prototype_recording.write_failure, while its LastTest.log modified 2026-11-11T02:32:53 recorded a later all-pass run. Both were treated as historical context, not confirmation.",
+    "stale_failed_names": [
+      "prototype_session.run_replay",
+      "prototype_recording.write_failure"
+    ],
+    "commit_diff_read": true,
+    "committed_product_sources_read": true,
+    "fresh_configure_and_build": true,
+    "fresh_build_not_author_build": true,
+    "fresh_build_not_task14_mac_build_mac_release": true,
+    "product_code_edited_by_review": false,
+    "commit_performed": false,
+    "merge_performed": false,
+    "push_performed": false,
+    "plan_edited": false,
+    "only_hand_written_artifact": "/Users/wuray/Downloads/digit-cat/task14-mac/.omo/evidence/remaining-prototype-tasks-20261111/task-8/hy4-review.json"
+  },
+  "diff_audit": {
+    "command": "git -C /Users/wuray/Downloads/digit-cat/wt-task18 show --format= --no-ext-diff --no-renames e34289246af1e88f38040084305f67277931c64f -- .",
+    "changed_files": [
+      "CMakeLists.txt",
+      "include/vehicle/prototype_application.hpp",
+      "include/vehicle/prototype_recording.hpp",
+      "src/prototype_application.cpp",
+      "src/prototype_recording.cpp",
+      "tests/prototype_session_tests.cpp"
+    ],
+    "summary": "6 files changed, 1280 insertions; no plan, evidence, or documentation file changed in this commit",
+    "diff_sha256": "205c2a21ba01f76579dfe9b5e4b201652ebed0ded95220155f79bddcde3cecde",
+    "tracked_diff_vs_head_exit_code": 0
+  },
+  "criteria": [
+    {
+      "criterion": "one joint solver",
+      "status": "confirmed",
+      "evidence": "src/prototype_application.cpp:66-87 defines the single JointSolver owning mechanical, battery, and thermal models and producing one immutable initial snapshot; src/prototype_application.cpp:237-274 gives each PreparedPrototypeRun a unique_ptr<JointSolver>, rejects reuse through the used flag, and has PrototypeInteractiveSession hold one reference to that solver. preparePrototype at :254-259 is the only JointSolver construction path. src/prototype_recording.cpp:147 records solver_threads=1. CMakeLists.txt:86-88 compiles both application sources into vehicle_recording."
+    },
+    {
+      "criterion": "prepare freezes the definition",
+      "status": "confirmed",
+      "evidence": "src/prototype_application.cpp:68-69 takes PrototypeSessionDefinition by value and moves it into JointSolver; :174-201 freezes canonical declaration/mechanical/battery/thermal source bytes, capability/source/configuration hashes, initial snapshot hash, step, and end time into PrototypeFrozenIdentity. :242-259 makes PreparedPrototypeRun move-only and exposes only const identity/configuration accessors. include/vehicle/prototype_application.hpp:72-84 has no setter. include/vehicle/prototype_definition.hpp:49-67 makes PrototypeDefinition assignment-deleted; include/vehicle/component_suspension.hpp:217-229 holds FullDefinition values by value and stage ports through shared_ptr<const StagePortSet>."
+    },
+    {
+      "criterion": "immutable snapshots",
+      "status": "confirmed",
+      "evidence": "include/vehicle/prototype_application.hpp:33-55 declares a final PrototypeSnapshot with const-only accessors and value-returning workJ; src/prototype_application.cpp:220-235 constructs shared_ptr<const Impl> and returns const references or values only, with no mutator. The nested state types are value types: include/vehicle/component_suspension.hpp:250-255, include/vehicle/prototype_electrical.hpp:30-39, and include/vehicle/prototype_thermal.hpp:23-28. Sessions and journals publish shared_ptr<const PrototypeSnapshot>."
+    },
+    {
+      "criterion": "failed recording does not commit a half step",
+      "status": "confirmed",
+      "evidence": "src/prototype_recording.cpp:83-93 invokes the injected journal hook before samples.push_back and seals only after that push succeeds. src/prototype_application.cpp:347-364 calls journal append inside try, marks phase Failed and recordingFailed=true on exception, and assigns impl_->accepted only after append returns. src/prototype_application.cpp:311-317 derives recordingComplete from Completed phase plus a sealed, complete journal. tests/prototype_session_tests.cpp:389-400 asserts Failed phase, unchanged snapshot/lastRecorded/recordedSamples, and rejects manifest creation; the fresh cancel_atomic test exited 0."
+    },
+    {
+      "criterion": "a stale worker snapshot cannot overwrite a newer session",
+      "status": "confirmed",
+      "evidence": "include/vehicle/prototype_application.hpp:103-110 defines the step token with sessionId, epoch, acceptedSteps, parentSha256, and targetTimeS. src/prototype_application.cpp:280-284 rejects mismatches in the first four fields as StaleSnapshot; :347-349 applies that check at the start of commitStep. reset and cancel increment epoch at :375-403. tests/prototype_session_tests.cpp:376-388 retains a pre-reset worker result, creates a newer accepted snapshot, checks StaleSnapshot after reset and after cancel, and verifies the newer snapshot and sample count are unchanged; the fresh cancel_atomic test exited 0."
+    },
+    {
+      "criterion": "a failure is not exported as complete success",
+      "status": "confirmed",
+      "evidence": "src/prototype_recording.cpp:107-114 requires a sealed complete journal before any manifest can be built, :142-147 emits completed/complete status only for that path and labels scientific_validation=unvalidated and scientific_acceptance=EXCLUDED, and :162 requires session.state().recordingComplete before export. src/prototype_recording.cpp:170-210 writes through .partial files, publishes by rename, and removes partial/published artifacts in the catch path. tests/prototype_session_tests.cpp:401-404 rejects both manifest and export after a failed session and asserts no CSV or manifest exists; :406-428 injects a file write failure, asserts no success artifacts, then proves a clean retry exports the unchanged journal. Both fresh CTest cases exited 0."
+    },
+    {
+      "criterion": "required CTest registrations and exit codes",
+      "status": "confirmed",
+      "evidence": "CMakeLists.txt:347-354 registers exactly prototype_session.run_replay, prototype_session.cancel_atomic, and prototype_recording.write_failure. The fresh CTestTestfile.cmake lines 71, 73, and 75 contain the same three names. ctest -N listed three tests, the exact required selector exited 0 with 100% tests passed, and each individually anchored CTest invocation exited 0."
+    },
+    {
+      "criterion": "legacy dynamic lifecycle regression",
+      "status": "confirmed",
+      "evidence": "The source-plan acceptance criterion at .omo/plans/automotive-prototype-design-20261023.md:391 requires the old dynamic lifecycle regression. The fresh build compiled vehicle_dynamic_session_tests and the fresh CTest invocation ctest --output-on-failure -R '^dynamic_session\\.lifecycle$' exited 0 with 1/1 passed."
+    },
+    {
+      "criterion": "no path claims scientific acceptance",
+      "status": "confirmed",
+      "evidence": "src/prototype_recording.cpp:145-146 emits scientific_validation=unvalidated and scientific_acceptance=EXCLUDED only from the complete manifest path; tests/prototype_session_tests.cpp:443-444 prints scientific_acceptance=EXCLUDED on each success. The fresh LastTest.log records that line for all three required tests. This review records scientific_acceptance as EXCLUDED and does not claim vehicle accuracy or scientific validation."
+    }
+  ],
+  "toolchain": {
+    "cmake": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/cmake",
+    "ninja": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/bin/ninja",
+    "ctest": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/ctest",
+    "cmake_version": "3.31.6",
+    "ninja_version": "1.11.1.git.kitware.jobserver-1",
+    "ctest_version": "3.31.6",
+    "cxx_compiler": "/Library/Developer/CommandLineTools/usr/bin/c++"
+  },
+  "fresh_build": {
+    "path": "/Users/wuray/Downloads/digit-cat/wt-task18/hy4-review-e342892",
+    "path_created_by_review": true,
+    "configure_command": "cmake -S /Users/wuray/Downloads/digit-cat/wt-task18 -B /Users/wuray/Downloads/digit-cat/wt-task18/hy4-review-e342892 -G Ninja -DCMAKE_MAKE_PROGRAM=/Users/wuray/Downloads/digit-cat/project/tools/.venv/bin/ninja -DCMAKE_CXX_COMPILER=/Library/Developer/CommandLineTools/usr/bin/c++ -DCMAKE_BUILD_TYPE=Release -DVEHICLE_DESKTOP=OFF -DBUILD_TESTING=ON -DVEHICLE_INTERNAL_ORIGINAL_BODY=ON -DVEHICLE_ENABLE_GTEST=OFF -DVEHICLE_ENABLE_DESIGN_STUDY_TESTS=OFF -DVEHICLE_ENABLE_WORKBENCH_WORKER_TESTS=OFF -DVEHICLE_INSTALL_DESIGN_STUDY=OFF",
+    "configure_exit_code": 0,
+    "primary_build_command": "cmake --build /Users/wuray/Downloads/digit-cat/wt-task18/hy4-review-e342892 --target vehicle_prototype_session_tests --parallel 2",
+    "primary_build_exit_code": 0,
+    "legacy_build_command": "cmake --build /Users/wuray/Downloads/digit-cat/wt-task18/hy4-review-e342892 --target vehicle_dynamic_session_tests --parallel 2",
+    "legacy_build_exit_code": 0,
+    "binary": "/Users/wuray/Downloads/digit-cat/wt-task18/hy4-review-e342892/vehicle_prototype_session_tests",
+    "binary_sha256": "4e33714564860652f75aa20b69b42a955869a2723ac6d7bbd4c8d726757467f6",
+    "ctest_testfile": "/Users/wuray/Downloads/digit-cat/wt-task18/hy4-review-e342892/CTestTestfile.cmake",
+    "last_test_log": "/Users/wuray/Downloads/digit-cat/wt-task18/hy4-review-e342892/Testing/Temporary/LastTest.log",
+    "last_tests_failed_log_absent": true
+  },
+  "ctest": {
+    "required_command": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/ctest --output-on-failure -R '^prototype_(session|recording)\\.'",
+    "required_command_cwd": "/Users/wuray/Downloads/digit-cat/wt-task18/hy4-review-e342892",
+    "required_command_exit_code": 0,
+    "listing_command": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/ctest -N -R '^prototype_(session|recording)\\.'",
+    "listing_exit_code": 0,
+    "registered_count": 3,
+    "passed_count": 3,
+    "failed_count": 0,
+    "registered_names": [
+      "prototype_session.run_replay",
+      "prototype_session.cancel_atomic",
+      "prototype_recording.write_failure"
+    ],
+    "required_names": [
+      "prototype_session.run_replay",
+      "prototype_session.cancel_atomic",
+      "prototype_recording.write_failure"
+    ],
+    "registered_names_match_required": true,
+    "summary": "100% tests passed, 0 tests failed out of 3",
+    "registered_tests": [
+      {
+        "test_number": 33,
+        "name": "prototype_session.run_replay",
+        "result": "Passed",
+        "ctest_exit_code": 0,
+        "individual_command": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/ctest --output-on-failure -R '^prototype_session\\.run_replay$' >/dev/null"
+      },
+      {
+        "test_number": 34,
+        "name": "prototype_session.cancel_atomic",
+        "result": "Passed",
+        "ctest_exit_code": 0,
+        "individual_command": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/ctest --output-on-failure -R '^prototype_session\\.cancel_atomic$' >/dev/null"
+      },
+      {
+        "test_number": 35,
+        "name": "prototype_recording.write_failure",
+        "result": "Passed",
+        "ctest_exit_code": 0,
+        "individual_command": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/ctest --output-on-failure -R '^prototype_recording\\.write_failure$' >/dev/null"
+      }
+    ],
+    "fresh_log_evidence": [
+      "PASS prototype_session.run_replay scientific_acceptance=EXCLUDED / Test Passed.",
+      "PASS prototype_session.cancel_atomic scientific_acceptance=EXCLUDED / Test Passed.",
+      "PASS prototype_recording.write_failure scientific_acceptance=EXCLUDED / Test Passed."
+    ],
+    "legacy_dynamic_session_lifecycle": {
+      "command": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/ctest --output-on-failure -R '^dynamic_session\\.lifecycle$'",
+      "cwd": "/Users/wuray/Downloads/digit-cat/wt-task18/hy4-review-e342892",
+      "exit_code": 0,
+      "summary": "100% tests passed, 0 tests failed out of 1"
+    }
+  },
+  "worktree_state_after_review": {
+    "head": "e34289246af1e88f38040084305f67277931c64f",
+    "branch": "codex/prototype-session-task18",
+    "tracked_diff_vs_head_exit_code": 0,
+    "untracked_entries": [
+      "build-session/",
+      "hy4-review-e342892/"
+    ],
+    "preexisting_untracked_entry": "build-session/",
+    "generated_untracked_entry": "hy4-review-e342892/",
+    "plan_files_unchanged": true,
+    "commit_performed": false,
+    "merge_performed": false,
+    "push_performed": false
+  },
+  "limitations": [
+    "This is an engineering gate verdict for remaining-plan todo 8, not scientific acceptance, vehicle calibration, physics validation, or closure of source-plan task 18.",
+    "Only the prototype session test target and the legacy dynamic session test target were built in the fresh tree; the full 348-test suite and Qt desktop were not exercised.",
+    "The cross-family role mapping is documented, but the runtime model family of this session cannot be independently attested here.",
+    "The serialized-worker contract assumes callers do not hand-forge a current-epoch token; no cryptographic worker authentication is claimed. Staleness protection is the declared epoch, session id, accepted-step, and parent-hash check.",
+    "The fresh build directory was left as a generated untracked artifact inside wt-task18; no product source, plan, commit, merge, or push was changed by this review."
+  ],
+  "not_claimed": [
+    "scientific acceptance",
+    "vehicle accuracy or physics validation",
+    "closure of source-plan task 18",
+    "a plan checkbox edit",
+    "a full product suite or Qt desktop pass",
+    "commit, merge, or push"
+  ]
+}

@@ -1,0 +1,58 @@
+{
+  "schema": "remaining-prototype-tasks-20261111/task-8-implement/1",
+  "work_id": "remaining-prototype-tasks-20261111",
+  "task": 18,
+  "remaining_todo": 8,
+  "role": "lazycodex-worker-high",
+  "recorded_at": "2026-11-11T10:33:08Z",
+  "worktree": "/Users/wuray/Downloads/digit-cat/wt-task18",
+  "branch": "codex/prototype-session-task18",
+  "base_head": "148b34022c00d4ba3c0f1402f7c1d363d80bd74f",
+  "commit_hash": "e34289246af1e88f38040084305f67277931c64f",
+  "commit_message": "feat(application): manage immutable prototype sessions",
+  "merge_performed": false,
+  "push_performed": false,
+  "build": {
+    "cmake": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/cmake",
+    "ninja": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/bin/ninja",
+    "build_dir": "/Users/wuray/Downloads/digit-cat/wt-task18/build-session",
+    "configure_exit_code": 0,
+    "target_build_exit_code": 0
+  },
+  "tests": {
+    "command": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/ctest --output-on-failure -R '^prototype_(session|recording)\\.'",
+    "cwd": "/Users/wuray/Downloads/digit-cat/wt-task18/build-session",
+    "ctest_exit_code": 0,
+    "registered_count": 3,
+    "passed_count": 3,
+    "failed_count": 0,
+    "registered_names": [
+      "prototype_session.run_replay",
+      "prototype_session.cancel_atomic",
+      "prototype_recording.write_failure"
+    ],
+    "post_commit_rerun": true
+  },
+  "legacy_dynamic_lifecycle": {
+    "command": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/ctest --output-on-failure -R '^dynamic_session\\.lifecycle$'",
+    "ctest_exit_code": 0
+  },
+  "mutation_checks": {
+    "soc_commit_skip_red": true,
+    "stale_epoch_accept_red": true,
+    "pre_journal_publication_red": true,
+    "partial_file_retention_red": true,
+    "production_sources_restored_byte_for_byte": true
+  },
+  "format_check": {
+    "status": "UNAVAILABLE",
+    "command": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/cmake --build build-session --target format-check --parallel 2",
+    "exit_code": 1,
+    "diagnostic": "ninja: error: unknown target 'format-check'; no substitute formatter was used"
+  },
+  "remaining_untracked": [
+    "build-session/"
+  ],
+  "scientific_acceptance": "EXCLUDED",
+  "acceptance_claimed": false
+}
