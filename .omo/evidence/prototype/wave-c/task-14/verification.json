@@ -34,11 +34,16 @@
       "name": "prototype_powertrain.map_oracles stage_derivatives ownership_atomicity prescribed_retention",
       "argv": [
         "ctest",
+        "--test-dir",
+        "build-mac-release",
         "-R",
-        "prototype_powertrain.(map_oracles|stage_derivatives|ownership_atomicity|prescribed_retention)"
+        "^prototype_powertrain\\.(shaft_balance|outside_map|map_oracles|stage_derivatives|ownership_atomicity|prescribed_retention)$",
+        "--output-on-failure",
+        "--no-tests=error"
       ],
       "exit_code": 0,
-      "artifact": "runs/"
+      "artifact": "runs/",
+      "note": "Actual command covered six short cases, 6/6 passed. integration_refinement was a separate 1022 s run."
     },
     {
       "name": "prototype_powertrain.integration_refinement",
@@ -87,5 +92,19 @@
     "tests/prototype_powertrain_tests.cpp": "0b424cfb171268e414e702632e8da358e15711c64fc7693dc7e999c302f168f3",
     "src/prototype_powertrain.cpp": "02491dd1c6bab1f5a0a22d61d781f6c4a28d0358071e2147963fb60349aa7af2",
     "src/prototype_stage_ports.cpp": "433480cee94183012bc01a3e7f8d716828edf439a67dd168045dfdec04ac5ddb"
+  },
+  "implementation_commit": "21c1afb04492c401c2e1d992b10f90896200c755",
+  "implementation_tree": "60dd843cc186af72192d4b7f637cf0ae7a74fe8c",
+  "implementation_subject": "feat(powertrain): compose prototype shaft ports",
+  "format_check": {
+    "tool": "Apple clang-format 21.0.0",
+    "historical_pin": "clang-format 18.1.3",
+    "command": "clang-format --dry-run --Werror on src include tests adapters/{aero,params,cycle,flow,dynamic}",
+    "exit_code": 1,
+    "owned_task14_files": "no violations",
+    "only_failing_file": "src/desktop.cpp",
+    "violation_count": 8,
+    "action": "not reformatted; desktop.cpp is outside task 14 and the repository pin is 18.1.3",
+    "log": "format-check-clang21.log"
   }
 }

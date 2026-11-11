@@ -1,0 +1,21 @@
+src/desktop.cpp:5406:202: error: code should be clang-formatted [-Wclang-format-violations]
+                                                                     : QStringLiteral("引擎 %1 °C  |  挡位 %2 %3\n增压响应 %4 %  |  热扭矩因子 %5\n假设引擎热源 %6 W（非油耗）")
+src/desktop.cpp:5407:122: error: code should be clang-formatted [-Wclang-format-violations]
+                                                                           .arg(e.engineTemperatureK - 273.15, 0, 'f', 1)
+                                                                                                                         ^
+src/desktop.cpp:5408:88: error: code should be clang-formatted [-Wclang-format-violations]
+                                                                           .arg(e.gear)
+                                                                                       ^
+src/desktop.cpp:5409:188: error: code should be clang-formatted [-Wclang-format-violations]
+                                                                           .arg(e.shiftPhase == vehicle::ShiftPhase::TorqueCut ? QStringLiteral("换挡断扭") : QStringLiteral("接合"))
+src/desktop.cpp:5410:114: error: code should be clang-formatted [-Wclang-format-violations]
+                                                                           .arg(e.boostFraction * 100, 0, 'f', 0)
+                                                                                                                 ^
+src/desktop.cpp:5411:113: error: code should be clang-formatted [-Wclang-format-violations]
+                                                                           .arg(e.engineTorqueFactor, 0, 'f', 2)
+                                                                                                                ^
+src/desktop.cpp:5415:173: error: code should be clang-formatted [-Wclang-format-violations]
+                                                              : QStringLiteral("假设四驱 / 8挡 / 固定前%1%后%2%\n非真实中央差速器或任何厂家控制器")
+src/desktop.cpp:5416:118: error: code should be clang-formatted [-Wclang-format-violations]
+                                                                    .arg(e.frontDriveTorqueFraction * 100, 0, 'f', 0)
+                                                                                                                     ^

@@ -40,5 +40,9 @@
     "Apple clang-format 21 passed the owned files; historical pin is 18.1.3. Whole-tree format-check with 18.1.3 was not available.",
     "macOS std::async worker threads previously died with SIGBUS; affected refinement cases now run on the main thread. Physics assertions were not weakened.",
     "No real EPA or manufacturer map was used."
-  ]
+  ],
+  "implementation_commit": "21c1afb04492c401c2e1d992b10f90896200c755",
+  "implementation_tree": "60dd843cc186af72192d4b7f637cf0ae7a74fe8c",
+  "format_check": "clang-format 21 exit 1 only in untouched src/desktop.cpp; task 14 files clean; 18.1.3 pin not present",
+  "remaining_non_science_gate": "independent cross-family adversarial review required before the plan checkbox can become [x]; author cannot supply that verdict"
 }
