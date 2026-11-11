@@ -5,7 +5,7 @@
   "done_scope": "Author engineering delivery only. Scientific acceptance excluded. Independent cross-family review not performed. Plan checkbox not changed. Not merged to main.",
   "ready_for_independent_review": true,
   "scientific_acceptance": "EXCLUDED",
-  "independent_review": "pending",
+  "independent_review": "needs-fix",
   "plan_checkbox_or_integration_changed_by_author": false,
   "merged_to_main": false,
   "branch": "codex/prototype-powertrain-task14",
@@ -44,5 +44,6 @@
   "implementation_commit": "21c1afb04492c401c2e1d992b10f90896200c755",
   "implementation_tree": "60dd843cc186af72192d4b7f637cf0ae7a74fe8c",
   "format_check": "clang-format 21 exit 1 only in untouched src/desktop.cpp; task 14 files clean; 18.1.3 pin not present",
-  "remaining_non_science_gate": "independent cross-family adversarial review required before the plan checkbox can become [x]; author cannot supply that verdict"
+  "remaining_non_science_gate": "independent cross-family adversarial review required before the plan checkbox can become [x]; author cannot supply that verdict",
+  "hy4_review": "needs-fix on source hash binding; correction prepared for rereview"
 }

@@ -1,0 +1,432 @@
+{
+  "schema": "prototype-task14-cross-family-adversarial-review-1",
+  "task": 14,
+  "review_type": "independent_read_only_cross_family_review",
+  "review_date_local": "2026-11-10",
+  "worktree": "/Users/wuray/Downloads/digit-cat/task14-mac",
+  "branch": "codex/prototype-powertrain-task14",
+  "verdict": "needs-fix",
+  "verdict_reason": "All requested behavioral checks and the six short-test reruns are sound, and the scientific status remains EXCLUDED. However, two source SHA-256 values in integration-refinement-verification.json do not bind to the final task-14 source bytes; they bind to CRLF copies of the same source. That author provenance claim is false at byte level and must be corrected before this independent review can confirm the delivery.",
+  "not_a_scientific_acceptance": true,
+  "scientific_acceptance": "EXCLUDED",
+  "scientific_acceptance_marked_pass": false,
+  "reviewed_state": {
+    "head": "6275b739921b3143843c8855277fa0a48be91f08",
+    "implementation_commit": "21c1afb04492c401c2e1d992b10f90896200c755",
+    "implementation_tree": "60dd843cc186af72192d4b7f637cf0ae7a74fe8c",
+    "evidence_commit": "6275b739921b3143843c8855277fa0a48be91f08",
+    "main_worktree": "/Users/wuray/Downloads/digit-cat/project",
+    "main_head": "f76472d5010ba93cd420097bd443b39359351e44",
+    "main_unchanged": true,
+    "merged_to_main_by_reviewer": false,
+    "plan_checkbox": "[ ] 14",
+    "plan_checkbox_changed_by_reviewer": false,
+    "product_code_modified_by_reviewer": false,
+    "commits_created_by_reviewer": false,
+    "tracked_files_modified_by_reviewer": false,
+    "only_file_written_by_reviewer": ".omo/evidence/prototype/wave-c/task-14/adversarial-review.json",
+    "review_output_file_gitignored": true,
+    "note": "The separate main worktree has extensive pre-existing unrelated dirty files; its HEAD and main ref were verified at the required SHA without changing them."
+  },
+  "binary_identity": {
+    "path": "build-mac-release/vehicle_prototype_powertrain_tests",
+    "expected_sha256": "02aef76a5444246c3e0d726037b16570b6950d1279584c059f264d9fa805e2a5",
+    "observed_sha256": "02aef76a5444246c3e0d726037b16570b6950d1279584c059f264d9fa805e2a5",
+    "match": true,
+    "file_type": "Mach-O 64-bit executable x86_64",
+    "stage_port_symbols_present": true
+  },
+  "short_test_reruns": [
+    {
+      "name": "prototype_powertrain.shaft_balance",
+      "command": "./build-mac-release/vehicle_prototype_powertrain_tests shaft_balance",
+      "exit_code": 0,
+      "stdout_byte_identical_to": "runs/shaft_balance.stdout.txt"
+    },
+    {
+      "name": "prototype_powertrain.outside_map",
+      "command": "./build-mac-release/vehicle_prototype_powertrain_tests outside_map",
+      "exit_code": 0,
+      "stdout_byte_identical_to": "runs/outside_map.stdout.txt"
+    },
+    {
+      "name": "prototype_powertrain.map_oracles",
+      "command": "./build-mac-release/vehicle_prototype_powertrain_tests map_oracles",
+      "exit_code": 0,
+      "stdout_byte_identical_to": "runs/map_oracles.stdout.txt"
+    },
+    {
+      "name": "prototype_powertrain.stage_derivatives",
+      "command": "./build-mac-release/vehicle_prototype_powertrain_tests stage_derivatives",
+      "exit_code": 0,
+      "stdout_byte_identical_to": "runs/stage_derivatives.stdout.txt"
+    },
+    {
+      "name": "prototype_powertrain.ownership_atomicity",
+      "command": "./build-mac-release/vehicle_prototype_powertrain_tests ownership_atomicity",
+      "exit_code": 0,
+      "stdout_byte_identical_to": "runs/ownership_atomicity.stdout.txt"
+    },
+    {
+      "name": "prototype_powertrain.prescribed_retention",
+      "command": "./build-mac-release/vehicle_prototype_powertrain_tests prescribed_retention",
+      "exit_code": 0,
+      "stdout_byte_identical_to": "runs/prescribed_retention.stdout.txt"
+    }
+  ],
+  "focused_checks": {
+    "acceptance_test_registration": {
+      "status": "verified",
+      "detail": "CMakeLists.txt:325 registers seven ^prototype_powertrain\\. tests; absolute-path ctest -N listed all seven. The six short underlying binary commands were rerun directly."
+    },
+    "out_of_domain_rejections": {
+      "status": "verified",
+      "detail": "outside_map uses nextafter boundary inputs and typed portReject/fullReject assertions. Observed OutOfMap twice, UnknownVoltage for absent voltage and missing voltage curve, ConditionMismatch for 351 V and late voltage derivative, MissingNegativeTorqueMap for negative torque without negativeLimit. Code refs: tests/prototype_powertrain_tests.cpp:529-570; src/prototype_powertrain.cpp:26-29,88-98,239-245,343-346,386-393."
+    },
+    "no_fake_regeneration": {
+      "status": "verified",
+      "detail": "allowDcReturn=false yields UnsupportedRegeneration for negative dcPowerW; the allowed external DC bench produces -850 W but asserts batteryRegenerationSupported=false. ShaftStageReport defaults both chemical and battery support flags to false and no implementation sets either true. Code refs: tests/prototype_powertrain_tests.cpp:541-555; src/prototype_powertrain.cpp:420-426; include/vehicle/prototype_stage_ports.hpp:66."
+    },
+    "shaft_wheel_loss_balance": {
+      "status": "verified",
+      "detail": "shaftPowerW is mapSpeedRadS multiplied by mapTorqueNm; gearLossW is (1-forwardEfficiency) times shaftPowerW; wheelPowerW sums per-wheel driveNm times spin; residual is rejected. shaft_balance independently asserts 1000 W = 900 W + 100 W, rotor 909 W plus housing -9 W = 900 W, and stage ledger 900 W. Code refs: src/prototype_powertrain.cpp:400-433; tests/prototype_powertrain_tests.cpp:363-409."
+    },
+    "wheel_power_distinct_from_dc_power": {
+      "status": "verified",
+      "detail": "prescribed_retention asserts dcPowerW exists, dcPowerW != wheelPowerW, wheel 900 W and DC 1190 W. shaft_balance likewise asserts DC 1190 W and sourceLossW 190 W for EDU, while ICE has fuelRateKgS and no dcPowerW. DC power is derived from map value plus shaft loss, not from wheel work. Code refs: tests/prototype_powertrain_tests.cpp:397-404,756-779; src/prototype_powertrain.cpp:414-424."
+    },
+    "independent_chemical_closure_rejection": {
+      "status": "verified",
+      "detail": "PowertrainStagePort::requireChemicalClosure unconditionally throws UnsupportedChemicalClosure with path powertrain.chemical; ownership_atomicity asserts the typed rejection. fuelRateKgS is a separate optional report field and fuelChemicalClosureSupported remains false. Code refs: src/prototype_powertrain.cpp:417-419,437-438; include/vehicle/prototype_stage_ports.hpp:64-66; tests/prototype_powertrain_tests.cpp:702."
+    },
+    "assumed_fixture_not_real_map": {
+      "status": "verified",
+      "detail": "All fixture sources set component::Source::Assumed, use inline task14/DES062/DES037 assumed strings, and print assumed_engineering_only=true. No file-backed map, EPA, manufacturer, or real-vehicle calibration path is used by the powertrain tests. DoneClaim explicitly says no real EPA or manufacturer map was used."
+    },
+    "roundoff_plateau_not_convergence_order": {
+      "status": "verified",
+      "detail": "10 s EDU integration_refinement records coarse_difference=5.4614646138873013e-13 and fine_difference=2.3008977300574737e-13; integration-refinement-verification.json says EVD-038 forbids treating the plateau as established truncation order and order_claim=not_claimed_roundoff_plateau. The raw integration log does not state an order. Suspension refinement logs say order=not_claimed_roundoff_or_nonmonotone; coupled-pitch log prints differences without an order claim. Scientific acceptance is EXCLUDED throughout."
+    },
+    "same_stage_derivatives_and_ownership": {
+      "status": "verified",
+      "detail": "stage_derivatives checks analytic/finite-difference Jacobians, explicit source time derivative, Rfast bound, seven fresh stage identities, and body wrench source. ownership_atomicity checks frozen copies, duplicate owners, stale stage identity, source-copy immutability, and rollback. Code refs: tests/prototype_powertrain_tests.cpp:625-720; src/prototype_stage_ports.cpp:234-297."
+    },
+    "science_and_plan_state": {
+      "status": "verified",
+      "detail": "DoneClaim.json has done=false, done_scope limited to author engineering, scientific_acceptance=EXCLUDED, independent_review=pending, plan checkbox unchanged, merged_to_main=false. verification.json and integration-refinement-verification.json also say EXCLUDED. The plan file still has '- [ ] 14.'. No scientific PASS/ACCEPTED verdict was found in task-14 evidence."
+    }
+  },
+  "long_run_audit": {
+    "long_reruns_performed": false,
+    "why_not_rerun": "The requested powertrain binary SHA-256 matches, the two long-regression binary SHA-256 values also match verification.json, committed logs are byte-identical to their /private/tmp originals, and integration-refinement stdout SHA-256 matches its recorded hash. The user permits log audit under this condition; no binary hash mismatch or output-log mismatch was found.",
+    "integration_refinement": {
+      "command": "./build-mac-release/vehicle_prototype_powertrain_tests integration_refinement",
+      "recorded_exit_code": 0,
+      "duration_s": 10,
+      "wall_s": 1022,
+      "stdout_sha256_recorded": "12076085dcd5aee38683401e209cbf0b3ddcaf5d074e2fb31b8038cc79a350b9",
+      "stdout_sha256_observed": "12076085dcd5aee38683401e209cbf0b3ddcaf5d074e2fb31b8038cc79a350b9",
+      "raw_log_sha256": "0c2504af0dc1c7efed6346e3c596ad6e65fdc1df2f3e133d59397a882e305dd7",
+      "tmp_copy_identical": true
+    },
+    "coupled_pitch": {
+      "command": "./build-mac-release/vehicle_prototype_drive_tests coupled_pitch",
+      "recorded_exit_code": 0,
+      "binary_sha256_observed": "442b318f15ebabe0cc37bf1845fc899d839093d3ad38c24550bd55cd31d08509",
+      "log_sha256": "a015ea8e4d04b08acb9333344ccce68efeb7119a2866f19e31342e677f92c7b8",
+      "tmp_copy_identical": true
+    },
+    "suspension_refinement": {
+      "command": "./build-mac-release/vehicle_component_suspension_tests refinement",
+      "recorded_exit_code": 0,
+      "binary_sha256_observed": "a58a3d378732b18fb0f54fc89eb97acf3ad977d6bbceb015d3fefd4ba700b642",
+      "log_sha256": "723b0cd4a96572ff8d40be3a58ce4cadd023973316cee2a7b2b710dac4582356",
+      "tmp_copy_identical": true
+    }
+  },
+  "author_evidence_failures": [
+    {
+      "artifact": ".omo/evidence/prototype/wave-c/task-14/integration-refinement-verification.json:70-71",
+      "claim": "SHA-256 values purportedly bind the integration_refinement run to src/component_suspension.cpp and include/vehicle/component_suspension.hpp in the final task-14 tree.",
+      "recorded": {
+        "src/component_suspension.cpp": "36afe1935efe64cdd0974958765b51c4e619e2c640b13b47eb38c11a2cf2f201",
+        "include/vehicle/component_suspension.hpp": "4c61eb93bb098242c374ad56618c637676ca40d95befc225d9a4fa1ca6dcf716"
+      },
+      "actual_final_lf_bytes": {
+        "src/component_suspension.cpp": "b5874d15809afdb1d2ba7eb76deb05bf235cd6b743e579df7f681ed3f3728e10",
+        "include/vehicle/component_suspension.hpp": "4e20c571b16ac21ccb59b697c25717017b19649c488f5a82d01a036044b0de9f"
+      },
+      "root_cause": "The recorded values are the SHA-256 hashes of CRLF copies under additional-materials/06-06-prototype-dynamics-task13. Removing CR from those copies makes them byte-identical to the final LF files and yields the actual final hashes.",
+      "impact": "The byte-level source provenance of the 10 s refinement evidence is misbound. Behavioral risk is low because the source text is line-ending-equivalent, the final binary contains task-14 StagePortFailure/portScalar/StagePortSet symbols, and the binary SHA-256 matches; nevertheless the author evidence as written does not hold.",
+      "required_fix": "Replace the two SHA-256 fields with the final LF hashes, or explicitly record that the hashes refer to CRLF-normalized copies, then rebind the evidence record. Recompute the dependent evidence hash/verification metadata if the project requires it."
+    }
+  ],
+  "author_evidence_supported": [
+    "verification.json's six recorded source/binary hashes match the final tree and binaries.",
+    "The integration-refinement stdout hash, raw /private/tmp log copies, long-regression binary hashes, and EXIT:0/PASS log lines match.",
+    "Apple clang-format 21.0.0 --dry-run --Werror exits 0 on the five owned task-14 files; format-check-clang21.log shows eight violations only in src/desktop.cpp.",
+    "implementation_commit 21c1afb's tree is 60dd843cc186af72192d4b7f637cf0ae7a74fe8c; evidence commit 6275b739 only changes DoneClaim.json, verification.json, and adds format-check-clang21.log.",
+    "git diff --check over f76472d..6275b739 exits 0, and the plan file is not in that diff."
+  ],
+  "limitations": [
+    "No clean rebuild or multi-hour long-test rerun was performed. The SHA-256 match proves the existing binaries are unchanged; it is not an independent reproducible-build proof. ninja -n reports that a build would first re-check globbed directories and re-run CMake.",
+    "The long logs themselves do not embed binary hashes; their binding rests on verification.json, cleanup.json, matching /private/tmp copies, and current binary hashes.",
+    "Process cleanup could not be independently checked with pgrep or ps: pgrep returned exit 3 with a sysmond service error, and ps returned exit 1 with operation not permitted under this sandbox. No long-running tests were started by this reviewer.",
+    "ctest is not on PATH (exit 127); the bundled absolute-path ctest -N succeeded and listed seven prototype_powertrain tests. The six short tests were rerun through their actual binary commands rather than through ctest."
+  ],
+  "commands_run": {
+    "default_workdir": "/Users/wuray/Downloads/digit-cat/task14-mac",
+    "note": "Commands below are the review's validation and verification commands. Local skill-instruction reads and source page reads via sed/nl are represented by the grouped inspection entries; all source page reads exited 0.",
+    "verification": [
+      {
+        "command": "shasum -a 256 /Users/wuray/Downloads/digit-cat/task14-mac/build-mac-release/vehicle_prototype_powertrain_tests && file /Users/wuray/Downloads/digit-cat/task14-mac/build-mac-release/vehicle_prototype_powertrain_tests && ls -l /Users/wuray/Downloads/digit-cat/task14-mac/build-mac-release/vehicle_prototype_powertrain_tests",
+        "exit_code": 0,
+        "result": "SHA-256 and x86_64 Mach-O identity matched."
+      },
+      {
+        "command": "git -C /Users/wuray/Downloads/digit-cat/task14-mac status --short --branch && git -C /Users/wuray/Downloads/digit-cat/task14-mac rev-parse HEAD && git -C /Users/wuray/Downloads/digit-cat/task14-mac branch --show-current && git -C /Users/wuray/Downloads/digit-cat status --short --branch && git -C /Users/wuray/Downloads/digit-cat rev-parse main && git -C /Users/wuray/Downloads/digit-cat rev-parse HEAD",
+        "exit_code": 128,
+        "result": "First four task14-mac checks succeeded; /Users/wuray/Downloads/digit-cat is not itself a Git worktree, so the parent-directory checks failed. Superseded by checks against /Users/wuray/Downloads/digit-cat/project."
+      },
+      {
+        "command": "git -C /Users/wuray/Downloads/digit-cat/task14-mac worktree list --porcelain && git -C /Users/wuray/Downloads/digit-cat/task14-mac rev-parse --show-toplevel --git-dir --git-common-dir && git -C /Users/wuray/Downloads/digit-cat/task14-mac branch -avv && git -C /Users/wuray/Downloads/digit-cat/task14-mac rev-parse main && git -C /Users/wuray/Downloads/digit-cat/task14-mac log --oneline --decorate -10",
+        "exit_code": 0,
+        "result": "main worktree and main ref at f76472d; task14-mac HEAD at 6275b739."
+      },
+      {
+        "command": "git -C /Users/wuray/Downloads/digit-cat/task14-mac show --stat --oneline --decorate 21c1afb04492c401c2e1d992b10f90896200c755 && git -C /Users/wuray/Downloads/digit-cat/task14-mac show --stat --oneline --decorate 6275b739921b3143843c8855277fa0a48be91f08 && git -C /Users/wuray/Downloads/digit-cat/task14-mac diff --name-status f76472d5010ba93cd420097bd443b39359351e44..21c1afb04492c401c2e1d992b10f90896200c755 && git -C /Users/wuray/Downloads/digit-cat/task14-mac diff --name-status 21c1afb04492c401c2e1d992b10f90896200c755..6275b739921b3143843c8855277fa0a48be91f08",
+        "exit_code": 0,
+        "result": "Inspected implementation/evidence commit contents; evidence commit changed only three evidence files."
+      },
+      {
+        "command": "jq . .omo/evidence/prototype/wave-c/task-14/DoneClaim.json .omo/evidence/prototype/wave-c/task-14/cleanup.json .omo/evidence/prototype/wave-c/task-14/happy/command.json .omo/evidence/prototype/wave-c/task-14/failure/command.json",
+        "exit_code": 0,
+        "result": "Read author claims, cleanup, and happy/failure command records."
+      },
+      {
+        "command": "jq . .omo/evidence/prototype/wave-c/task-14/verification.json .omo/evidence/prototype/wave-c/task-14/integration-refinement-verification.json",
+        "exit_code": 0,
+        "result": "Read command lists, hashes, acceptance statements, refinement interpretation, and EXCLUDED status."
+      },
+      {
+        "command": "shasum -a 256 .omo/evidence/prototype/wave-c/task-14/integration-refinement-stdout.txt include/vehicle/prototype_powertrain.hpp include/vehicle/prototype_stage_ports.hpp src/prototype_powertrain.cpp src/prototype_stage_ports.cpp src/prototype_dynamics.cpp src/component_suspension.cpp include/vehicle/component_suspension.hpp tests/prototype_powertrain_tests.cpp CMakeLists.txt build-mac-release/vehicle_prototype_powertrain_tests build-mac-release/vehicle_prototype_drive_tests build-mac-release/vehicle_component_suspension_tests && git -C /Users/wuray/Downloads/digit-cat/task14-mac log -2 --format='%H %P %s' && git -C /Users/wuray/Downloads/digit-cat/task14-mac rev-parse 21c1afb04492c401c2e1d992b10f90896200c755^{tree}",
+        "exit_code": 0,
+        "result": "Found two integration-verification source hash mismatches; all verification.json hashes and tree 60dd843 matched."
+      },
+      {
+        "command": "shasum -a 256 /Users/wuray/Downloads/digit-cat/additional-materials/06-06-prototype-dynamics-task13/src/component_suspension.cpp /Users/wuray/Downloads/digit-cat/additional-materials/06-06-prototype-dynamics-task13/include/vehicle/component_suspension.hpp /Users/wuray/Downloads/digit-cat/additional-materials/01-01-automotive-prototype-wave-a/.omo/evidence/prototype/wave-a/core-baseline/source-snapshot/src/component_suspension.cpp /Users/wuray/Downloads/digit-cat/additional-materials/01-01-automotive-prototype-wave-a/.omo/evidence/prototype/wave-a/core-baseline/source-snapshot/include/vehicle/component_suspension.hpp /Users/wuray/Downloads/digit-cat/project/src/component_suspension.cpp /Users/wuray/Downloads/digit-cat/project/include/vehicle/component_suspension.hpp /Users/wuray/Downloads/digit-cat/task14-mac/src/component_suspension.cpp /Users/wuray/Downloads/digit-cat/task14-mac/include/vehicle/component_suspension.hpp",
+        "exit_code": 0,
+        "result": "The two recorded hashes match the task-13 additional-materials CRLF copies, not the task-14 LF files."
+      },
+      {
+        "command": "file /Users/wuray/Downloads/digit-cat/additional-materials/06-06-prototype-dynamics-task13/src/component_suspension.cpp /Users/wuray/Downloads/digit-cat/additional-materials/06-06-prototype-dynamics-task13/include/vehicle/component_suspension.hpp /Users/wuray/Downloads/digit-cat/task14-mac/src/component_suspension.cpp /Users/wuray/Downloads/digit-cat/task14-mac/include/vehicle/component_suspension.hpp",
+        "exit_code": 0,
+        "result": "Task-13 copies are CRLF; final files are LF."
+      },
+      {
+        "command": "cmp <(tr -d '\\r' < /Users/wuray/Downloads/digit-cat/additional-materials/06-06-prototype-dynamics-task13/src/component_suspension.cpp) /Users/wuray/Downloads/digit-cat/task14-mac/src/component_suspension.cpp",
+        "exit_code": 0,
+        "result": "Source text is byte-identical after CR removal."
+      },
+      {
+        "command": "cmp <(tr -d '\\r' < /Users/wuray/Downloads/digit-cat/additional-materials/06-06-prototype-dynamics-task13/include/vehicle/component_suspension.hpp) /Users/wuray/Downloads/digit-cat/task14-mac/include/vehicle/component_suspension.hpp",
+        "exit_code": 0,
+        "result": "Header text is byte-identical after CR removal."
+      },
+      {
+        "command": "tr -d '\\r' < /Users/wuray/Downloads/digit-cat/additional-materials/06-06-prototype-dynamics-task13/src/component_suspension.cpp | shasum -a 256 && tr -d '\\r' < /Users/wuray/Downloads/digit-cat/additional-materials/06-06-prototype-dynamics-task13/include/vehicle/component_suspension.hpp | shasum -a 256",
+        "exit_code": 0,
+        "result": "Normalized hashes equal final b5874d... and 4e20c571... values."
+      },
+      {
+        "command": "shasum -a 256 /private/tmp/task14-integration-refinement.log /private/tmp/task14-coupled-pitch.log /private/tmp/task14-suspension-refinement.log /private/tmp/task14-format-check.log /Users/wuray/Downloads/digit-cat/task14-mac/.omo/evidence/prototype/wave-c/task-14/regressions/integration-refinement-raw.log /Users/wuray/Downloads/digit-cat/task14-mac/.omo/evidence/prototype/wave-c/task-14/regressions/coupled-pitch.log /Users/wuray/Downloads/digit-cat/task14-mac/.omo/evidence/prototype/wave-c/task-14/regressions/suspension-refinement.log /Users/wuray/Downloads/digit-cat/task14-mac/.omo/evidence/prototype/wave-c/task-14/format-check-clang21.log",
+        "exit_code": 0,
+        "result": "All four /private/tmp logs are byte-identical to their committed copies."
+      },
+      {
+        "command": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/bin/ninja -C /Users/wuray/Downloads/digit-cat/task14-mac/build-mac-release -n vehicle_prototype_powertrain_tests vehicle_prototype_drive_tests vehicle_component_suspension_tests",
+        "exit_code": 0,
+        "result": "Dry run only reported re-checking globbed directories and re-running CMake; no build was performed."
+      },
+      {
+        "command": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/ctest --test-dir /Users/wuray/Downloads/digit-cat/task14-mac/build-mac-release -N -R '^prototype_powertrain\\.'",
+        "exit_code": 0,
+        "result": "Listed all seven registered prototype_powertrain tests."
+      },
+      {
+        "command": "nm -C /Users/wuray/Downloads/digit-cat/task14-mac/build-mac-release/vehicle_prototype_powertrain_tests | rg 'StagePortSet::evaluate|StagePortSet::nextTimeBoundary|FullError::FullError.*StagePortErrorCode|portScalar' | head -20",
+        "exit_code": 0,
+        "result": "Final binary contains task-14 stage-port integration symbols."
+      },
+      {
+        "command": "/Library/Developer/CommandLineTools/usr/bin/clang-format --version && /Library/Developer/CommandLineTools/usr/bin/clang-format --dry-run --Werror include/vehicle/prototype_powertrain.hpp include/vehicle/prototype_stage_ports.hpp src/prototype_powertrain.cpp src/prototype_stage_ports.cpp tests/prototype_powertrain_tests.cpp",
+        "exit_code": 0,
+        "result": "Apple clang-format 21.0.0 accepted all five owned task-14 files."
+      },
+      {
+        "command": "git -C /Users/wuray/Downloads/digit-cat/task14-mac diff --check f76472d5010ba93cd420097bd443b39359351e44..6275b739921b3143843c8855277fa0a48be91f08 && git -C /Users/wuray/Downloads/digit-cat/task14-mac diff --name-only f76472d5010ba93cd420097bd443b39359351e44..6275b739921b3143843c8855277fa0a48be91f08 -- .omo/plans/automotive-prototype-design-20261023.md && git -C /Users/wuray/Downloads/digit-cat/task14-mac diff --exit-code -- . ':!build-mac-release' ':!build-mac' && git -C /Users/wuray/Downloads/digit-cat/task14-mac diff --cached --exit-code",
+        "exit_code": 0,
+        "result": "No whitespace errors, no plan diff, no unstaged or staged tracked changes."
+      },
+      {
+        "command": "git -C /Users/wuray/Downloads/digit-cat/task14-mac status --short && git -C /Users/wuray/Downloads/digit-cat/task14-mac rev-parse HEAD main && git -C /Users/wuray/Downloads/digit-cat/project rev-parse HEAD main && rg -n '^- \\[.\\] 14\\.' /Users/wuray/Downloads/digit-cat/task14-mac/.omo/plans/automotive-prototype-design-20261023.md",
+        "exit_code": 0,
+        "result": "Only the two untracked build directories were present before writing this review; both worktrees' HEAD and main were f76472d/main as required; plan item 14 remained unchecked."
+      },
+      {
+        "command": "jq -e . .omo/evidence/prototype/wave-c/task-14/adversarial-review.json > /dev/null && jq -r '[.verdict, .scientific_acceptance, (.scientific_acceptance_marked_pass|tostring), (.short_test_reruns|length|tostring), (.author_evidence_failures|length|tostring)] | @tsv' .omo/evidence/prototype/wave-c/task-14/adversarial-review.json",
+        "exit_code": 0,
+        "result": "needs-fix EXCLUDED false 6 1; the review JSON is syntactically valid."
+      },
+      {
+        "command": "git -C /Users/wuray/Downloads/digit-cat/task14-mac status --short && git -C /Users/wuray/Downloads/digit-cat/task14-mac diff --exit-code && git -C /Users/wuray/Downloads/digit-cat/task14-mac diff --cached --exit-code && git -C /Users/wuray/Downloads/digit-cat/project rev-parse HEAD main && rg -n '^- \\[.\\] 14\\.' .omo/plans/automotive-prototype-design-20261023.md",
+        "exit_code": 0,
+        "result": "Post-write check: no tracked modifications, main still f76472d, plan item 14 still unchecked."
+      },
+      {
+        "command": "shasum -a 256 /Users/wuray/Downloads/digit-cat/task14-mac/build-mac-release/vehicle_prototype_powertrain_tests && rg -n 'scientific_acceptance.*(PASS|ACCEPTED|INCLUDED)|\"verdict\": \"confirmed\"|\"verdict\": \"needs-human-review\"' /Users/wuray/Downloads/digit-cat/task14-mac/.omo/evidence/prototype/wave-c/task-14/adversarial-review.json",
+        "exit_code": 0,
+        "result": "Binary SHA remained 02aef76a; the only regex hit was descriptive prose saying no scientific PASS/ACCEPTED verdict exists."
+      },
+      {
+        "command": "ls -l /Users/wuray/Downloads/digit-cat/task14-mac/.omo/evidence/prototype/wave-c/task-14/adversarial-review.json && git -C /Users/wuray/Downloads/digit-cat/task14-mac check-ignore -v .omo/evidence/prototype/wave-c/task-14/adversarial-review.json",
+        "exit_code": 0,
+        "result": "The review file exists and is ignored by .gitignore:22:/.omo/, so it does not appear in git status."
+      }
+    ],
+    "short_test_and_output_comparison": [
+      {
+        "command": "./build-mac-release/vehicle_prototype_powertrain_tests shaft_balance",
+        "exit_code": 0
+      },
+      {
+        "command": "./build-mac-release/vehicle_prototype_powertrain_tests outside_map",
+        "exit_code": 0
+      },
+      {
+        "command": "./build-mac-release/vehicle_prototype_powertrain_tests map_oracles",
+        "exit_code": 0
+      },
+      {
+        "command": "./build-mac-release/vehicle_prototype_powertrain_tests stage_derivatives",
+        "exit_code": 0
+      },
+      {
+        "command": "./build-mac-release/vehicle_prototype_powertrain_tests ownership_atomicity",
+        "exit_code": 0
+      },
+      {
+        "command": "./build-mac-release/vehicle_prototype_powertrain_tests prescribed_retention",
+        "exit_code": 0
+      },
+      {
+        "command": "cmp <(./build-mac-release/vehicle_prototype_powertrain_tests shaft_balance) .omo/evidence/prototype/wave-c/task-14/runs/shaft_balance.stdout.txt",
+        "exit_code": 0
+      },
+      {
+        "command": "cmp <(./build-mac-release/vehicle_prototype_powertrain_tests outside_map) .omo/evidence/prototype/wave-c/task-14/runs/outside_map.stdout.txt",
+        "exit_code": 0
+      },
+      {
+        "command": "cmp <(./build-mac-release/vehicle_prototype_powertrain_tests map_oracles) .omo/evidence/prototype/wave-c/task-14/runs/map_oracles.stdout.txt",
+        "exit_code": 0
+      },
+      {
+        "command": "cmp <(./build-mac-release/vehicle_prototype_powertrain_tests stage_derivatives) .omo/evidence/prototype/wave-c/task-14/runs/stage_derivatives.stdout.txt",
+        "exit_code": 0
+      },
+      {
+        "command": "cmp <(./build-mac-release/vehicle_prototype_powertrain_tests ownership_atomicity) .omo/evidence/prototype/wave-c/task-14/runs/ownership_atomicity.stdout.txt",
+        "exit_code": 0
+      },
+      {
+        "command": "cmp <(./build-mac-release/vehicle_prototype_powertrain_tests prescribed_retention) .omo/evidence/prototype/wave-c/task-14/runs/prescribed_retention.stdout.txt",
+        "exit_code": 0
+      }
+    ],
+    "source_and_evidence_inspection": [
+      {
+        "command": "rg -n -C 12 '^14\\.|Task 14|任务 14|prototype_powertrain|EXCLUDED' .omo/plans/automotive-prototype-design-20261023.md",
+        "exit_code": 0
+      },
+      {
+        "command": "git -C /Users/wuray/Downloads/digit-cat/task14-mac diff f76472d5010ba93cd420097bd443b39359351e44..21c1afb04492c401c2e1d992b10f90896200c755 -- CMakeLists.txt && git -C /Users/wuray/Downloads/digit-cat/task14-mac diff 21c1afb04492c401c2e1d992b10f90896200c755..6275b739921b3143843c8855277fa0a48be91f08",
+        "exit_code": 0
+      },
+      {
+        "command": "nl -ba tests/prototype_powertrain_tests.cpp | sed -n '1,130p' && nl -ba tests/prototype_powertrain_tests.cpp | sed -n '330,425p'",
+        "exit_code": 0
+      },
+      {
+        "command": "nl -ba tests/prototype_powertrain_tests.cpp | sed -n '425,590p'",
+        "exit_code": 0
+      },
+      {
+        "command": "nl -ba tests/prototype_powertrain_tests.cpp | sed -n '590,720p' && nl -ba tests/prototype_powertrain_tests.cpp | sed -n '740,840p'",
+        "exit_code": 0
+      },
+      {
+        "command": "nl -ba src/prototype_powertrain.cpp | sed -n '215,255p' && nl -ba src/prototype_powertrain.cpp | sed -n '330,445p'",
+        "exit_code": 0
+      },
+      {
+        "command": "nl -ba src/prototype_stage_ports.cpp | sed -n '200,305p' && nl -ba src/prototype_powertrain.cpp | sed -n '1,120p'",
+        "exit_code": 0
+      },
+      {
+        "command": "for f in .omo/evidence/prototype/wave-c/task-14/integration-refinement-mac.txt .omo/evidence/prototype/wave-c/task-14/integration-refinement-stdout.txt .omo/evidence/prototype/wave-c/task-14/regressions/integration-refinement-raw.log .omo/evidence/prototype/wave-c/task-14/regressions/coupled-pitch.log .omo/evidence/prototype/wave-c/task-14/regressions/suspension-refinement.log .omo/evidence/prototype/wave-c/task-14/format-check-clang21.log; do printf '\\n===== %s =====\\n' \"$f\"; sed -n '1,120p' \"$f\"; done",
+        "exit_code": 0
+      },
+      {
+        "command": "rg -n -i 'scientific.?acceptance|EXCLUDED|ACCEPTED|VERIFIED|order_claim|roundoff|convergence|EVD-038' .omo/evidence/prototype/wave-c/task-14 .omo/plans/automotive-prototype-design-20261023.md docs/ACCEPTANCE_CONDITIONS.md docs/DYNAMIC_FUEL_MODEL.md 2>/dev/null | head -160",
+        "exit_code": 0
+      },
+      {
+        "command": "rg -n 'fuelChemicalClosureSupported|batteryRegenerationSupported|requireChemicalClosure|ifstream|ofstream|filesystem|EPA|manufacturer|real map|real-map' include/vehicle/prototype_powertrain.hpp include/vehicle/prototype_stage_ports.hpp src/prototype_powertrain.cpp src/prototype_stage_ports.cpp tests/prototype_powertrain_tests.cpp",
+        "exit_code": 0
+      }
+    ],
+    "expected_nonzero_or_environment_probes": [
+      {
+        "command": "ctest --test-dir build-mac-release -N -R '^prototype_powertrain\\.'",
+        "exit_code": 127,
+        "result": "ctest not on PATH; absolute-path bundled ctest -N succeeded."
+      },
+      {
+        "command": "command -v clang-format && clang-format --version && clang-format --dry-run --Werror include/vehicle/prototype_powertrain.hpp include/vehicle/prototype_stage_ports.hpp src/prototype_powertrain.cpp src/prototype_stage_ports.cpp tests/prototype_powertrain_tests.cpp",
+        "exit_code": 1,
+        "result": "clang-format not on PATH; absolute Apple clang-format 21 command succeeded."
+      },
+      {
+        "command": "pgrep -af 'vehicle_(prototype_powertrain|prototype_drive|component_suspension)_tests'",
+        "exit_code": 3,
+        "result": "sysmond service unavailable; process cleanup remains unverified."
+      },
+      {
+        "command": "ps -axo pid,command | rg 'vehicle_(prototype_powertrain|prototype_drive|component_suspension)_tests'",
+        "exit_code": 1,
+        "result": "ps operation not permitted in this sandbox."
+      },
+      {
+        "command": "rg -n '36afe1935efe64cdd0974958765b51c4e619e2c64013b47eb38c11a2cf2f201|4c61eb93bb098242c374ad56618c637676ca40d95befc225d9a4fa1ca6dcf716|b5874d15809afdb1d2ba7eb76deb05bf235cd6b743e579df7f681ed3f3728e10|4e20c571b16ac21ccb59b697c25717017b19649c488f5a82d01a036044b0de9f' /Users/wuray/Downloads/digit-cat/task14-mac /Users/wuray/Downloads/digit-cat/project/.git 2>/dev/null",
+        "exit_code": 1,
+        "result": "No hash string occurrence outside the evidence JSON; subsequent filesystem comparison identified the CRLF snapshot copies."
+      },
+      {
+        "command": "diff -u /Users/wuray/Downloads/digit-cat/additional-materials/06-06-prototype-dynamics-task13/src/component_suspension.cpp /Users/wuray/Downloads/digit-cat/task14-mac/src/component_suspension.cpp",
+        "exit_code": 1,
+        "result": "Whole-file diff was caused by CRLF versus LF; CR-stripped comparison is identical."
+      },
+      {
+        "command": "diff -u /Users/wuray/Downloads/digit-cat/additional-materials/06-06-prototype-dynamics-task13/include/vehicle/component_suspension.hpp /Users/wuray/Downloads/digit-cat/task14-mac/include/vehicle/component_suspension.hpp",
+        "exit_code": 1,
+        "result": "Whole-file diff was caused by CRLF versus LF; CR-stripped comparison is identical."
+      }
+    ]
+  },
+  "required_follow_up": [
+    "Correct the two SHA-256 entries in integration-refinement-verification.json, or explicitly document that they are CRLF-normalized source hashes, and rebind the evidence record without marking scientific acceptance as passed.",
+    "Keep plan item 14 unchecked, keep main at f76472d5010ba93cd420097bd443b39359351e44, keep scientific_acceptance=EXCLUDED, and do not merge until a fresh review confirms the corrected evidence.",
+    "If strict byte-level reproducibility is required, perform a clean rebuild on the final LF tree and rerun the 10 s refinement and two long regressions with new binary and log hashes."
+  ]
+}

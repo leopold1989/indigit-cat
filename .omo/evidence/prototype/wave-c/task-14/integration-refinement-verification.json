@@ -67,10 +67,21 @@
     "src/prototype_powertrain.cpp": "02491dd1c6bab1f5a0a22d61d781f6c4a28d0358071e2147963fb60349aa7af2",
     "src/prototype_stage_ports.cpp": "433480cee94183012bc01a3e7f8d716828edf439a67dd168045dfdec04ac5ddb",
     "src/prototype_dynamics.cpp": "3b92df5ca0354d23832b1c97705039785a59a89d03b2bc98f353119cc1b4e694",
-    "src/component_suspension.cpp": "36afe1935efe64cdd0974958765b51c4e619e2c640b13b47eb38c11a2cf2f201",
-    "include/vehicle/component_suspension.hpp": "4c61eb93bb098242c374ad56618c637676ca40d95befc225d9a4fa1ca6dcf716",
+    "src/component_suspension.cpp": "b5874d15809afdb1d2ba7eb76deb05bf235cd6b743e579df7f681ed3f3728e10",
+    "include/vehicle/component_suspension.hpp": "4e20c571b16ac21ccb59b697c25717017b19649c488f5a82d01a036044b0de9f",
     "tests/prototype_powertrain_tests.cpp": "0b424cfb171268e414e702632e8da358e15711c64fc7693dc7e999c302f168f3",
     "CMakeLists.txt": "9a1b7824eb1f755e30c0ec46a8ba17efbd01f6284309231965c8b6a6dafad4f0",
     "build-mac-release/vehicle_prototype_powertrain_tests": "02aef76a5444246c3e0d726037b16570b6950d1279584c059f264d9fa805e2a5"
+  },
+  "source_binding_correction": {
+    "reason": "The previous two suspension hashes were CRLF byte copies, not the committed LF sources at 21c1afb.",
+    "superseded_sha256": {
+      "include/vehicle/component_suspension.hpp": "4c61eb93bb098242c374ad56618c637676ca40d95befc225d9a4fa1ca6dcf716",
+      "src/component_suspension.cpp": "36afe1935efe64cdd0974958765b51c4e619e2c640b13b47eb38c11a2cf2f201"
+    },
+    "corrected_sha256_are": "git show 21c1afb:path, LF, crlf=0",
+    "token_relation": "CR-stripped CRLF snapshots match the committed LF bytes. This correction does not claim a clean rebuild.",
+    "binary_note": "vehicle_prototype_powertrain_tests sha256 02aef76a5444246c3e0d726037b16570b6950d1279584c059f264d9fa805e2a5 was built before LF normalization. Independent review found the CR-stripped sources identical, so this is a provenance correction, not a physics change.",
+    "scientific_acceptance": "EXCLUDED"
   }
 }
