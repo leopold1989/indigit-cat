@@ -1,0 +1,220 @@
+{
+  "schema": "remaining-prototype-tasks-20261111/hy4-rereview/1",
+  "role": "twin-validation-pm / lazycodex-gate-reviewer",
+  "reviewed_on": "2026-11-11",
+  "verdict": "confirmed",
+  "checkbox_5_may_close": true,
+  "scientific_acceptance": "EXCLUDED",
+  "not_a_scientific_acceptance": true,
+  "red_exit_8_was_real_assertion_failure": true,
+  "red_reproduction_unverified": false,
+  "remaining_blocking_defect": null,
+  "remaining_blocking_defects": [],
+  "checkbox_5": {
+    "may_close": true,
+    "reason": "The fix rejects the specified unmapped negative DC commit with UnsupportedRegeneration and unchanged inventory, admitted regen still works, the tests are not weakened, and an independent fresh build passes all three registered prototype_electrical CTest cases. The parent red assertion failure was independently reproduced. Scientific acceptance remains excluded."
+  },
+  "review_scope": {
+    "worktree": "/Users/wuray/Downloads/digit-cat/wt-task15",
+    "branch": "codex/prototype-electrical-task15",
+    "head": "2baad23bf052ad9007d797515ba824dd0bff0aef",
+    "parent": "13b87be977608e29e42702d12f17148253f811e9",
+    "prior_rejection": "/Users/wuray/Downloads/digit-cat/task14-mac/.omo/evidence/remaining-prototype-tasks-20261111/task-5/hy4-review.json",
+    "author_receipt": "/Users/wuray/Downloads/digit-cat/task14-mac/.omo/evidence/remaining-prototype-tasks-20261111/task-5/fix-attempt-2.json",
+    "fresh_build_root": "/Users/wuray/Downloads/digit-cat/wt-task15/hy4-rereview-2baad23",
+    "green_build_dir": "/Users/wuray/Downloads/digit-cat/wt-task15/hy4-rereview-2baad23/green-build",
+    "red_build_dir": "/Users/wuray/Downloads/digit-cat/wt-task15/hy4-rereview-2baad23/red-build",
+    "parent_source_snapshot": "/Users/wuray/Downloads/digit-cat/wt-task15/hy4-rereview-2baad23/parent-src",
+    "configure_options": "-G Ninja -DCMAKE_BUILD_TYPE=Release -DVEHICLE_DESKTOP=OFF -DBUILD_TESTING=ON"
+  },
+  "toolchain": {
+    "cmake": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/cmake",
+    "ninja": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/bin/ninja",
+    "ctest": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/ctest",
+    "ctest_version": "3.31.6"
+  },
+  "independence": {
+    "fresh_configure_and_build": true,
+    "author_receipt_treated_as_confirmation": false,
+    "author_build_artifacts_used": "corroboration only, not pass confirmation",
+    "fresh_build_not_task14_mac_build": true,
+    "parent_source_archive_verified_by_git_blob_hash": true,
+    "product_sources_edited": false,
+    "product_sources_in_worktree_modified": false,
+    "tests_weakened": false,
+    "plan_edited": false,
+    "commit_performed": false,
+    "merge_performed": false,
+    "scientific_acceptance_claimed": false,
+    "full_product_suite_run": false
+  },
+  "diff_audit": {
+    "command": "git -C /Users/wuray/Downloads/digit-cat/wt-task15 show --format=fuller --no-ext-diff --find-renames 2baad23bf052ad9007d797515ba824dd0bff0aef -- CMakeLists.txt src/prototype_electrical.cpp tests/prototype_electrical_tests.cpp",
+    "changed_files": [
+      "CMakeLists.txt",
+      "src/prototype_electrical.cpp",
+      "tests/prototype_electrical_tests.cpp"
+    ],
+    "summary": "14 insertions and 1 deletion; CMakeLists adds reject_unmapped_negative_dc to the foreach, src adds a negative dcPowerW guard in the no-regen commit branch, and tests add one registered rejection case. Existing energy_cycle and reject_infeasible assertions are unchanged.",
+    "code_evidence": [
+      "/Users/wuray/Downloads/digit-cat/wt-task15/CMakeLists.txt:331-332",
+      "/Users/wuray/Downloads/digit-cat/wt-task15/src/prototype_electrical.cpp:358-368",
+      "/Users/wuray/Downloads/digit-cat/wt-task15/tests/prototype_electrical_tests.cpp:218-224",
+      "/Users/wuray/Downloads/digit-cat/wt-task15/tests/prototype_electrical_tests.cpp:233-241"
+    ]
+  },
+  "behavioral_audit": {
+    "required_input": {
+      "temperatureK": 298.15,
+      "durationS": 1,
+      "dcPowerW": -1210,
+      "regen": null
+    },
+    "required_result": "Reject with ElectricalErrorCode::UnsupportedRegeneration and leave the caller inventory unchanged unless an explicit admitted negative-torque/DC-return contract is present.",
+    "observed_result": "The no-regen branch throws UnsupportedRegeneration before integrateConstantPower; the registered test checks the code, reason token, unchanged accepted inventory, unchanged caller inventory, and unchanged private prefix. The fresh fix build passed this registered case.",
+    "code_evidence": [
+      "/Users/wuray/Downloads/digit-cat/wt-task15/src/prototype_electrical.cpp:362-368",
+      "/Users/wuray/Downloads/digit-cat/wt-task15/tests/prototype_electrical_tests.cpp:218-224"
+    ],
+    "admitted_regen_still_works": {
+      "status": "confirmed",
+      "evidence": "prototype_electrical.energy_cycle passed from the fresh fix build. It calls BatteryModel::commit with a discharge interval and an admitted RegenCommand interval at -1210 W, then checks that the joint commit matches the sequential DC ledger, including SOC, charge, DC return, ohmic loss, and energy closure.",
+      "code_evidence": "/Users/wuray/Downloads/digit-cat/wt-task15/tests/prototype_electrical_tests.cpp:120-145"
+    },
+    "test_strength": {
+      "status": "not_weakened",
+      "evidence": "The commit diff has no deletion from existing assertions; it adds a new public-API rejection test and its CTest registration. The parent overlay reproduces that test's assertion failure without changing any product source."
+    }
+  },
+  "ctest": {
+    "listing_command": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/ctest -N -R '^prototype_electrical\\.'",
+    "listing_cwd": "/Users/wuray/Downloads/digit-cat/wt-task15/hy4-rereview-2baad23/green-build",
+    "listing_exit_code": 0,
+    "listing_not_treated_as_success": true,
+    "required_command": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/ctest --output-on-failure -R '^prototype_electrical\\.'",
+    "required_command_cwd": "/Users/wuray/Downloads/digit-cat/wt-task15/hy4-rereview-2baad23/green-build",
+    "required_command_exit_code": 0,
+    "required_command_summary": "100% tests passed, 0 tests failed out of 3",
+    "verbose_command_exit_code": 0,
+    "verbose_evidence": [
+      "energy_cycle printed battery_dc_is_not_wheel_work=true and passed",
+      "reject_infeasible printed rollback_exact=true and passed",
+      "reject_unmapped_negative_dc printed plain_negative_dc_rejected=true dc_return_J=0 soc_unchanged=true and passed"
+    ],
+    "registered_tests": [
+      {
+        "name": "prototype_electrical.energy_cycle",
+        "ctest_index": 26,
+        "combined_result": "Passed",
+        "individual_exit_code": 0
+      },
+      {
+        "name": "prototype_electrical.reject_infeasible",
+        "ctest_index": 27,
+        "combined_result": "Passed",
+        "individual_exit_code": 0
+      },
+      {
+        "name": "prototype_electrical.reject_unmapped_negative_dc",
+        "ctest_index": 28,
+        "combined_result": "Passed",
+        "individual_exit_code": 0
+      }
+    ],
+    "individual_commands": [
+      {
+        "name": "prototype_electrical.energy_cycle",
+        "command": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/ctest --output-on-failure -R '^prototype_electrical\\.energy_cycle$'",
+        "exit_code": 0
+      },
+      {
+        "name": "prototype_electrical.reject_infeasible",
+        "command": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/ctest --output-on-failure -R '^prototype_electrical\\.reject_infeasible$'",
+        "exit_code": 0
+      },
+      {
+        "name": "prototype_electrical.reject_unmapped_negative_dc",
+        "command": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/ctest --output-on-failure -R '^prototype_electrical\\.reject_unmapped_negative_dc$'",
+        "exit_code": 0
+      }
+    ]
+  },
+  "red_exit_8_verification": {
+    "receipt_claim": "The author receipt reported ctest exit 8 at 13b87be for prototype_electrical.reject_unmapped_negative_dc.",
+    "receipt_used_as_confirmation": false,
+    "exit_code_alone": "ambiguous",
+    "ctest_semantics_observed": [
+      "On CTest 3.31.6, the exact unmatched-filter command on pristine parent build exited 0 with 'No tests were found!!!'.",
+      "The same no-tests case with --no-tests=error exited 8 with 'No tests were found!!! Errors while running CTest', but produced no LastTestsFailed.log.",
+      "A registered failing test on parent product code also exited 8, with 'The following tests FAILED' and an assertion message.",
+      "Installed CTest docs state that outside script mode, no tests found logs an error but does not return an error code by default."
+    ],
+    "pristine_parent_build": {
+      "source_commit": "13b87be977608e29e42702d12f17148253f811e9",
+      "product_source_blob": "b6f4b7a3c98b615a3b2a9be012696a6e3d8ba415",
+      "cmake_blob": "f1c279190fe5a8f7f343a32fc3cf068a53d43f05",
+      "test_blob": "412837c103646199b6c21440c362ab4b6dc1d33c",
+      "exact_receipt_command": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/ctest --output-on-failure -R '^prototype_electrical[.]reject_unmapped_negative_dc$'",
+      "exact_receipt_command_exit_code": 0,
+      "exact_receipt_command_output": "No tests were found!!!",
+      "no_tests_error_control_command": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/ctest --no-tests=error --output-on-failure -R '^prototype_electrical[.]reject_unmapped_negative_dc$'",
+      "no_tests_error_control_exit_code": 8,
+      "no_tests_error_control_output": "No tests were found!!! Errors while running CTest"
+    },
+    "registered_parent_overlay": {
+      "method": "A parent 13b87be source snapshot was created with git archive. Only CMakeLists.txt and tests/prototype_electrical_tests.cpp were replaced by exact 2baad23 copies; product source stayed byte-identical to the parent blob. The fix commit itself was not edited.",
+      "parent_product_source_blob_after_overlay": "b6f4b7a3c98b615a3b2a9be012696a6e3d8ba415",
+      "overlay_cmake_blob": "5cf0c1e87fff61ae047ac0819b4c2fb48bb20fae",
+      "overlay_test_blob": "8b5a45090f2f364e43a9788e75267b9914458965",
+      "ctest_listing_exit_code": 0,
+      "registered_names": [
+        "prototype_electrical.energy_cycle",
+        "prototype_electrical.reject_infeasible",
+        "prototype_electrical.reject_unmapped_negative_dc"
+      ],
+      "exact_receipt_command": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/ctest --output-on-failure -R '^prototype_electrical[.]reject_unmapped_negative_dc$'",
+      "exact_receipt_command_exit_code": 8,
+      "assertion_output": "unmapped negative dc produced a committed step",
+      "failure_summary": "0% tests passed, 1 tests failed out of 1; The following tests FAILED: 28 - prototype_electrical.reject_unmapped_negative_dc (Failed)",
+      "direct_binary_exit_code": 1,
+      "last_tests_failed_log": "28:prototype_electrical.reject_unmapped_negative_dc"
+    },
+    "author_build_corroboration": {
+      "path": "/Users/wuray/Downloads/digit-cat/wt-task15/build-task15-fix-attempt-2/Testing/Temporary/LastTestsFailed.log",
+      "content": "28:prototype_electrical.reject_unmapped_negative_dc",
+      "mtime": "2026-11-11 00:59:44 PST",
+      "final_green_log_mtime": "2026-11-11 01:00:30 PST",
+      "interpretation": "The retained failed-test marker is inconsistent with a no-registration-only run. The independent registered parent overlay reproduces both exit 8 and the same failed-test marker. The receipt alone was not accepted as proof; the classification rests on this independent reproduction and the retained marker."
+    },
+    "classification": "verified_real_registered_assertion_failure",
+    "was_real_assertion_failure": true,
+    "basis": "Independently reproduced on parent product code with the new test registered; author receipt was not treated as confirmation. Exit 8 by itself is not sufficient evidence of either registration or failure."
+  },
+  "worktree_state_after_review": {
+    "head": "2baad23bf052ad9007d797515ba824dd0bff0aef",
+    "tracked_diff_stat": "empty",
+    "untracked_entries": [
+      "build-task15-fix-attempt-2/",
+      "build-task15-hy4-review/",
+      "hy4-rereview-2baad23/"
+    ],
+    "plan_files_in_task14_mac": "unchanged",
+    "evidence_file_written": "/Users/wuray/Downloads/digit-cat/task14-mac/.omo/evidence/remaining-prototype-tasks-20261111/task-5/hy4-rereview.json"
+  },
+  "limitations": [
+    "Only the prototype_electrical CTest family was rebuilt and executed; the full product suite and Qt desktop were not exercised.",
+    "The parent red check used a git archive snapshot with only the fix commit's CMake registration and test source copied onto it; no product source was edited.",
+    "Assumed quasi-static Thevenin fixture only; no real pack, vehicle, thermal, chemical, or instrument validation.",
+    "No scientific acceptance, plan checkbox edit, commit, merge, push, or cross-model-family independent review is claimed.",
+    "The fresh build root was left as an untracked build artifact under wt-task15."
+  ],
+  "not_claimed": [
+    "scientific acceptance",
+    "real-pack or vehicle validation",
+    "full-suite or Qt coverage",
+    "a passing result from ctest -N",
+    "product-source fix",
+    "commit, merge, push, or plan edit"
+  ],
+  "blocking_reason": null
+}

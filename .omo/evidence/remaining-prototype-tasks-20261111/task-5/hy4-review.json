@@ -1,0 +1,236 @@
+{
+  "schema": "remaining-prototype-tasks-20261111/hy4-review/1",
+  "role": "twin-validation-pm / lazycodex-gate-reviewer",
+  "reviewed_on": "2026-11-11",
+  "verdict": "rejected",
+  "scientific_acceptance": "EXCLUDED",
+  "not_a_scientific_acceptance": true,
+  "checkbox_5_may_close": false,
+  "checkbox_5": {
+    "may_close": false,
+    "reason": "The required ctest names are registered and pass, but an independently compiled public-API probe shows that commit books negative DC return and increases SOC with no admitted negative-torque map. This violates source-plan task 15's regeneration gating and is not covered by the rejection test."
+  },
+  "review_scope": {
+    "worktree": "/Users/wuray/Downloads/digit-cat/wt-task15",
+    "branch": "codex/prototype-electrical-task15",
+    "reviewed_commit": "13b87be977608e29e42702d12f17148253f811e9",
+    "base": "84d324961fe4edc4470185fe31a37a9d7c960b16",
+    "merge_base": "84d324961fe4edc4470185fe31a37a9d7c960b16",
+    "main_head": "f76472d5010ba93cd420097bd443b39359351e44",
+    "commit_diff_files": [
+      "CMakeLists.txt",
+      "include/vehicle/prototype_electrical.hpp",
+      "src/prototype_electrical.cpp",
+      "tests/prototype_electrical_tests.cpp"
+    ],
+    "build_dir": "/Users/wuray/Downloads/digit-cat/wt-task15/build-task15-hy4-review",
+    "configure_options": "-G Ninja -DCMAKE_BUILD_TYPE=Release -DVEHICLE_DESKTOP=OFF -DBUILD_TESTING=ON"
+  },
+  "plan_inputs": {
+    "source_plan_task_15": "/Users/wuray/Downloads/digit-cat/task14-mac/.omo/plans/automotive-prototype-design-20261023.md:343-354",
+    "source_plan_task_15_acceptance": "TC '^prototype_electrical\\.'; SOC boundary, current discriminant, DC loss and energy inventory independently accounted; full-step failure atomic rollback; regen requires an admitted negative-torque map and battery acceptance power, otherwise mechanical braking and zero recovery; no free energy or clamped false success.",
+    "remaining_plan_todo_5": "/Users/wuray/Downloads/digit-cat/task14-mac/.omo/plans/remaining-prototype-tasks-20261111.md:126-134",
+    "remaining_plan_todo_5_acceptance": "ctest -R '^prototype_electrical\\.' exits 0 including energy_cycle and reject_infeasible; wheel work is not stored as battery DC inventory; assume fixtures only, no science claim, no merge to main.",
+    "design_reference": "/Users/wuray/Downloads/digit-cat/wt-task15/docs/design/DES-035.md:184-186"
+  },
+  "independence": {
+    "fresh_configure_and_build": true,
+    "author_test_claim_treated_as_confirmation": false,
+    "author_evidence_used": false,
+    "no_existing_task_5_hy4_review_found": true,
+    "product_sources_edited": false,
+    "electrical_sources_edited": false,
+    "harness_fix_required": false,
+    "plan_edited": false,
+    "commit_performed": false,
+    "merge_performed": false,
+    "task14_mac_product_sources_touched": false
+  },
+  "ctest": {
+    "listing_command": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/ctest -N -R '^prototype_electrical\\.'",
+    "listing_cwd": "/Users/wuray/Downloads/digit-cat/wt-task15/build-task15-hy4-review",
+    "listing_exit_code": 0,
+    "registered_names": [
+      "prototype_electrical.energy_cycle",
+      "prototype_electrical.reject_infeasible"
+    ],
+    "total_tests": 2,
+    "required_names": [
+      "prototype_electrical.energy_cycle",
+      "prototype_electrical.reject_infeasible"
+    ],
+    "missing_required_names": [],
+    "list_only_not_treated_as_success": true,
+    "required_rerun": {
+      "plan_command": "ctest --output-on-failure -R '^prototype_electrical\\.'",
+      "exact_command": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/ctest --output-on-failure -R '^prototype_electrical\\.'",
+      "cwd": "/Users/wuray/Downloads/digit-cat/wt-task15/build-task15-hy4-review",
+      "exit_code": 0,
+      "passed": 2,
+      "failed": 0,
+      "output_summary": "100% tests passed, 0 tests failed out of 2"
+    },
+    "individual_runs": [
+      {
+        "name": "prototype_electrical.energy_cycle",
+        "exact_command": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/ctest --output-on-failure -R '^prototype_electrical\\.energy_cycle$'",
+        "cwd": "/Users/wuray/Downloads/digit-cat/wt-task15/build-task15-hy4-review",
+        "exit_code": 0
+      },
+      {
+        "name": "prototype_electrical.reject_infeasible",
+        "exact_command": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/ctest --output-on-failure -R '^prototype_electrical\\.reject_infeasible$'",
+        "cwd": "/Users/wuray/Downloads/digit-cat/wt-task15/build-task15-hy4-review",
+        "exit_code": 0
+      }
+    ]
+  },
+  "test_exit_codes": {
+    "combined_prototype_electrical_filter": 0,
+    "prototype_electrical.energy_cycle": 0,
+    "prototype_electrical.reject_infeasible": 0
+  },
+  "review_checks": {
+    "charge_energy_sign": {
+      "status": "confirmed",
+      "evidence": "Positive current lowers SOC and raises chargeOutC; negative current raises SOC, lowers chargeOutC, and increases dcReturnJ. Stored-energy change equals minus dcNetJ plus ohmicLossJ. Verified analytically at 1190 W discharge and -1210 W recharge, and exercised by prototype_electrical.energy_cycle. See /Users/wuray/Downloads/digit-cat/wt-task15/src/prototype_electrical.cpp:275-299 and /Users/wuray/Downloads/digit-cat/wt-task15/tests/prototype_electrical_tests.cpp:97-145."
+    },
+    "rejected_step_inventory_mutation": {
+      "status": "no_mutation_found_in_covered_commit_paths",
+      "evidence": "commit takes accepted by const reference, stages privateState locally, and rethrows with the unchanged accepted inventory. reject_infeasible checks error.accepted(), the caller's inventory, private prefix, and an independent retry. See /Users/wuray/Downloads/digit-cat/wt-task15/src/prototype_electrical.cpp:352-369 and /Users/wuray/Downloads/digit-cat/wt-task15/tests/prototype_electrical_tests.cpp:156-169.",
+      "non_blocking_caveat": "Direct calls to integrateConstantPower or applyRegeneration can throw bare ElectricalError objects whose diagnostic accepted/privatePrefix snapshots are defaults; the const caller inventory is still unmutated and commit rewraps the error. This was not treated as an inventory mutation blocker."
+    },
+    "regen_booked_without_admitted_negative_torque_map": {
+      "status": "failed",
+      "evidence": "applyRegeneration gates on negativeTorqueMapAdmitted and a negative DC port request at /Users/wuray/Downloads/digit-cat/wt-task15/src/prototype_electrical.cpp:312-350, but commit routes any interval with no RegenCommand straight to integrateConstantPower at /Users/wuray/Downloads/digit-cat/wt-task15/src/prototype_electrical.cpp:358-364. A compiled public-API probe using {temperatureK=298.15, durationS=1, dcPowerW=-1210, regen=nullopt} committed with dcReturnJ=1210, dcNetJ=-1210, soc=0.501, chargeOutC=-10 and no admitted map."
+    },
+    "silent_success_on_missing_roots": {
+      "status": "no_silent_success_found",
+      "evidence": "solveCurrent throws NoRealCurrentRoot when voc*voc - 4*R*P is negative at /Users/wuray/Downloads/digit-cat/wt-task15/src/prototype_electrical.cpp:246-249; reject_infeasible asserts that 40000 W is rejected and that no clamp is applied. The singular discriminant boundary is separately rejected by integrateConstantPower. This does not cure the unadmitted negative-power path."
+    },
+    "real_pack_or_scientific_acceptance_claim": {
+      "status": "none_found",
+      "evidence": "The header says assumed quasi-static Thevenin inventory, not a measured pack, vehicle regen claim, or closed chemical proof. The fixture and test stdout say assumed engineering only, science unvalidated, and battery DC is not wheel work. The commit message contains no scientific claim. The design record excludes real-pack acceptance without independent measurements."
+    },
+    "wheel_work_as_battery_dc": {
+      "status": "not_found_in_inspected_paths",
+      "evidence": "RegenCommand keeps requestedAbsorptionPowerW as a mechanical port and batteryPortPowerW as a signed DC port; energy_cycle prints battery_dc_is_not_wheel_work=true. See /Users/wuray/Downloads/digit-cat/wt-task15/include/vehicle/prototype_electrical.hpp:82-89."
+    },
+    "test_quality": {
+      "status": "required_tests_are_runnable_and_nonvacuous_but_incomplete",
+      "evidence": "independentRoot derives expected values from inputs, checks the quadratic residual and low-branch separation, and energy_cycle checks analytic charge, SOC, DC, ohmic-loss, and stored-energy closure. reject_infeasible exercises no-real-root, temperature, power, SOC, full-SOC, and missing-map paths, but has no case for a negative dcPowerW interval with regen=nullopt."
+    }
+  },
+  "blocking_defects": [
+    {
+      "id": "B1",
+      "severity": "blocker",
+      "requirement": "Source-plan task 15 requires an admitted negative-torque map and battery acceptance power for regeneration; otherwise braking is mechanical and electrical recovery is zero. DES-035 requires an external DC sink/source declaration for negative Pdc and UnsupportedRegeneration when absent.",
+      "observation": "BatteryModel::commit permits a plain negative-power interval without RegenCommand. It calls integrateConstantPower, which books dcReturnJ and recharges SOC without checking negativeTorqueMapAdmitted or an external DC return contract. The compiled probe proves this path succeeds.",
+      "probe_output": "plain_negative_power_committed=true regen_command_present=false negative_torque_map_admitted=false dc_return_J=1210 dc_net_J=-1210 soc=0.501 charge_out_C=-10",
+      "code_evidence": [
+        "/Users/wuray/Downloads/digit-cat/wt-task15/src/prototype_electrical.cpp:266-299",
+        "/Users/wuray/Downloads/digit-cat/wt-task15/src/prototype_electrical.cpp:352-364",
+        "/Users/wuray/Downloads/digit-cat/wt-task15/tests/prototype_electrical_tests.cpp:188-190",
+        "/Users/wuray/Downloads/digit-cat/wt-task15/docs/design/DES-035.md:184-186"
+      ],
+      "required_fix": "Reject negative interval.dcPowerW without an admitted negative-torque/DC-return context, or require an explicit external DC source contract that cannot be confused with regen; add a registered rejection test for the no-RegenCommand negative-power path asserting UnsupportedRegeneration and unchanged inventory."
+    }
+  ],
+  "commands_run": [
+    {
+      "command": "git -C /Users/wuray/Downloads/digit-cat/wt-task15 status --short --branch",
+      "exit_code": 0,
+      "observed": "clean branch codex/prototype-electrical-task15 before build; only untracked build-task15-hy4-review/ after build"
+    },
+    {
+      "command": "git -C /Users/wuray/Downloads/digit-cat/wt-task15 show --stat --oneline --decorate --no-renames 13b87be",
+      "exit_code": 0,
+      "observed": "four files, 736 insertions"
+    },
+    {
+      "command": "git -C /Users/wuray/Downloads/digit-cat/wt-task15 diff --name-only 84d3249 13b87be",
+      "exit_code": 0,
+      "observed": "the four declared files only"
+    },
+    {
+      "command": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/cmake -S /Users/wuray/Downloads/digit-cat/wt-task15 -B /Users/wuray/Downloads/digit-cat/wt-task15/build-task15-hy4-review -G Ninja -DCMAKE_MAKE_PROGRAM=/Users/wuray/Downloads/digit-cat/project/tools/.venv/bin/ninja -DCMAKE_BUILD_TYPE=Release -DVEHICLE_DESKTOP=OFF -DBUILD_TESTING=ON",
+      "exit_code": 0,
+      "observed": "AppleClang 21, configuring done, generating done"
+    },
+    {
+      "command": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/cmake --build /Users/wuray/Downloads/digit-cat/wt-task15/build-task15-hy4-review --target vehicle_prototype_electrical_tests",
+      "exit_code": 0,
+      "observed": "29/29 ninja steps; vehicle_prototype_electrical_tests linked"
+    },
+    {
+      "command": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/ctest -N -R '^prototype_electrical\\.'",
+      "cwd": "/Users/wuray/Downloads/digit-cat/wt-task15/build-task15-hy4-review",
+      "exit_code": 0,
+      "observed": "Test #26 prototype_electrical.energy_cycle; Test #27 prototype_electrical.reject_infeasible; Total Tests: 2"
+    },
+    {
+      "command": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/ctest --output-on-failure -R '^prototype_electrical\\.'",
+      "cwd": "/Users/wuray/Downloads/digit-cat/wt-task15/build-task15-hy4-review",
+      "exit_code": 0,
+      "observed": "100% tests passed, 0 tests failed out of 2"
+    },
+    {
+      "command": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/ctest --output-on-failure -R '^prototype_electrical\\.energy_cycle$'",
+      "cwd": "/Users/wuray/Downloads/digit-cat/wt-task15/build-task15-hy4-review",
+      "exit_code": 0,
+      "observed": "1/1 passed"
+    },
+    {
+      "command": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/ctest --output-on-failure -R '^prototype_electrical\\.reject_infeasible$'",
+      "cwd": "/Users/wuray/Downloads/digit-cat/wt-task15/build-task15-hy4-review",
+      "exit_code": 0,
+      "observed": "1/1 passed"
+    },
+    {
+      "command": "/usr/bin/c++ -std=c++20 -I /Users/wuray/Downloads/digit-cat/wt-task15/include -x c++ - -x none /Users/wuray/Downloads/digit-cat/wt-task15/build-task15-hy4-review/libvehicle_core.a /Users/wuray/Downloads/digit-cat/wt-task15/build-task15-hy4-review/libvehicle_common.a -o /Users/wuray/Downloads/digit-cat/wt-task15/build-task15-hy4-review/task15-negative-power-probe",
+      "exit_code": 0,
+      "observed": "probe compiled from stdin against the built public static libraries; no product source file was written or edited"
+    },
+    {
+      "command": "/Users/wuray/Downloads/digit-cat/wt-task15/build-task15-hy4-review/task15-negative-power-probe",
+      "cwd": "/Users/wuray/Downloads/digit-cat/wt-task15/build-task15-hy4-review",
+      "exit_code": 0,
+      "observed": "negative dcPowerW with regen=nullopt committed dcReturnJ=1210, dcNetJ=-1210, soc=0.501, chargeOutC=-10"
+    },
+    {
+      "command": "git -C /Users/wuray/Downloads/digit-cat/task14-mac status --short --branch",
+      "exit_code": 0,
+      "observed": "branch codex/prototype-powertrain-task14; pre-existing untracked build-mac-release/ and build-mac/ only; no tracked product-source changes"
+    },
+    {
+      "command": "git -C /Users/wuray/Downloads/digit-cat/wt-task15 worktree list --porcelain",
+      "exit_code": 0,
+      "observed": "main f76472d..., task14 base 84d3249..., wt-task15 13b87be..., wt-task17 6891f2a..."
+    },
+    {
+      "command": "git -C /Users/wuray/Downloads/digit-cat/wt-task15 merge-base 84d3249 13b87be",
+      "exit_code": 0,
+      "observed": "84d324961fe4edc4470185fe31a37a9d7c960b16"
+    }
+  ],
+  "limitations": [
+    "Only the two registered prototype_electrical CTest cases were run; the full product suite was not run.",
+    "The independent build disabled VEHICLE_DESKTOP and built only vehicle_prototype_electrical_tests; Qt and desktop integration were not exercised.",
+    "No source mutation test was performed because the review was required not to edit electrical sources; test strength was assessed by reading the diff and by one read-only public-API probe.",
+    "The independentRoot helper uses the same low-current closed form as production but checks the quadratic residual, port-power residual, and branch separation. This is software-behavior evidence, not physical validation.",
+    "The fixture is an assumed constant-Voc, constant-R Thevenin model with missing uncertainty and no real pack, vehicle, thermal, chemical, or instrument calibration.",
+    "No author-supplied test claim or prior task-5 review was used as confirmation; the configure, build, registration, and executions were performed in this review.",
+    "ctest -N exit 0 was used only to record names, never as a passing test result.",
+    "The review does not claim scientific acceptance, real-pack acceptance, a plan checkbox edit, a commit, or a merge to main.",
+    "The worktree-local build directory and probe binary were left as untracked build artifacts under wt-task15."
+  ],
+  "not_claimed": [
+    "scientific acceptance",
+    "real-pack or vehicle validation",
+    "full-suite or Qt coverage",
+    "a passing result from ctest -N",
+    "a product-source fix, commit, merge, or plan edit"
+  ],
+  "blocking_reason": "B1: unadmitted negative DC return is committed through the no-RegenCommand path, so checkbox 5 remains open despite both required CTest cases exiting 0."
+}

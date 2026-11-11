@@ -123,7 +123,7 @@ Your next move: execution is already authorized by ulw-execute. Full execution d
   - QA scenarios: happy = existing file path listed with sha256; failure = absent adversarial-review.json listed as unmet. Evidence .omo/evidence/remaining-prototype-tasks-20261111/task-4/
   - Commit: Y | docs(evidence): audit open prototype document tasks
 
-- [ ] 5. Implement battery DC, SOC, and limited regen
+- [x] 5. Implement battery DC, SOC, and limited regen
   - Recommended task executor category: deep-high
   - What to do / Must NOT do: Implement source-plan task 15 on a worktree from codex/prototype-powertrain-task14. New files only plus the minimum CMake registration. Assumed fixtures only. Do not merge to main and do not claim science.
   - Closes: GAP-3

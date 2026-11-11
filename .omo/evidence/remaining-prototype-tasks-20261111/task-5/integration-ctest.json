@@ -1,0 +1,93 @@
+{
+  "task": "verify_integration_merge_task14",
+  "worktree": "/Users/wuray/Downloads/digit-cat/task14-mac",
+  "branch": "codex/prototype-powertrain-task14",
+  "head_sha": "12df7475724e83deef768930758112773084cdb5",
+  "head_expected": "12df747",
+  "head_check": {
+    "passes": true,
+    "electrical_sources_present": true,
+    "aero_sources_present": true
+  },
+  "build_tree": "/Users/wuray/Downloads/digit-cat/task14-mac/build-mac-release",
+  "build_configuration": {
+    "generator": "Ninja",
+    "build_type": "Release",
+    "reconfigured": true,
+    "reconfigure_reason": "The existing test registry did not contain the new prototype electrical or prototype aero targets."
+  },
+  "commands": [
+    {
+      "purpose": "reconfigure",
+      "command": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/cmake -S . -B build-mac-release -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_MAKE_PROGRAM=/Users/wuray/Downloads/digit-cat/project/tools/.venv/bin/ninja",
+      "exit_code": 0
+    },
+    {
+      "purpose": "build",
+      "command": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/bin/ninja -C build-mac-release vehicle_prototype_electrical_tests vehicle_prototype_aero_tests",
+      "exit_code": 0
+    },
+    {
+      "purpose": "list_electrical_tests",
+      "command": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/ctest -N -R '^prototype_electrical\\.'",
+      "exit_code": 0
+    },
+    {
+      "purpose": "list_aero_tests",
+      "command": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/ctest -N -R '^prototype_aero\\.'",
+      "exit_code": 0
+    },
+    {
+      "purpose": "run_electrical_tests",
+      "command": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/ctest --output-on-failure -R '^prototype_electrical\\.'",
+      "exit_code": 0
+    },
+    {
+      "purpose": "run_aero_tests",
+      "command": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/ctest --output-on-failure -R '^prototype_aero\\.'",
+      "exit_code": 0
+    }
+  ],
+  "ctest": {
+    "electrical": {
+      "command": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/ctest --output-on-failure -R '^prototype_electrical\\.'",
+      "exit_code": 0,
+      "required_names": [
+        "energy_cycle",
+        "reject_infeasible",
+        "reject_unmapped_negative_dc"
+      ],
+      "registered_names": [
+        "prototype_electrical.energy_cycle",
+        "prototype_electrical.reject_infeasible",
+        "prototype_electrical.reject_unmapped_negative_dc"
+      ],
+      "missing_names": [],
+      "tests_run": 3,
+      "tests_passed": 3,
+      "tests_failed": 0
+    },
+    "aero": {
+      "command": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/ctest --output-on-failure -R '^prototype_aero\\.'",
+      "exit_code": 0,
+      "required_names": [
+        "wrench_transform",
+        "reject_unconverged"
+      ],
+      "registered_names": [
+        "prototype_aero.wrench_transform",
+        "prototype_aero.reject_unconverged"
+      ],
+      "missing_names": [],
+      "tests_run": 2,
+      "tests_passed": 2,
+      "tests_failed": 0
+    }
+  },
+  "missing_names": [],
+  "product_source_edited": false,
+  "acceptance_claimed": false,
+  "scientific_acceptance": "EXCLUDED",
+  "committed": false,
+  "merged": false
+}

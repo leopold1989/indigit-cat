@@ -1,0 +1,32 @@
+{
+  "schema": "remaining-prototype-tasks-20261111/fix-attempt/2",
+  "task": "task15/electrical",
+  "branch": "codex/prototype-electrical-task15",
+  "reviewed_commit": "13b87be977608e29e42702d12f17148253f811e9",
+  "new_commit": "2baad23bf052ad9007d797515ba824dd0bff0aef",
+  "red": {
+    "test_name": "prototype_electrical.reject_unmapped_negative_dc",
+    "command": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/ctest --output-on-failure -R '^prototype_electrical[.]reject_unmapped_negative_dc$'",
+    "cwd": "/Users/wuray/Downloads/digit-cat/wt-task15/build-task15-fix-attempt-2",
+    "exit_code": 8,
+    "observation": "At 13b87be the new public-API rejection test committed an unmapped negative DC step."
+  },
+  "green": {
+    "command": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/ctest --output-on-failure -R '^prototype_electrical[.]'",
+    "cwd": "/Users/wuray/Downloads/digit-cat/wt-task15/build-task15-fix-attempt-2",
+    "exit_code": 0,
+    "passed_tests": [
+      "prototype_electrical.energy_cycle",
+      "prototype_electrical.reject_infeasible",
+      "prototype_electrical.reject_unmapped_negative_dc"
+    ]
+  },
+  "scientific_acceptance": "EXCLUDED",
+  "not_claimed": [
+    "scientific acceptance",
+    "real-pack or vehicle validation",
+    "merge to main",
+    "push"
+  ],
+  "limitations": "Assumed quasi-static Thevenin fixture only; full product suite was not run."
+}
