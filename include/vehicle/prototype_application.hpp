@@ -1,0 +1,145 @@
+#pragma once
+
+#include "vehicle/prototype_definition.hpp"
+#include "vehicle/prototype_dynamics.hpp"
+#include "vehicle/prototype_electrical.hpp"
+#include "vehicle/prototype_thermal.hpp"
+#include <functional>
+#include <memory>
+#include <stdexcept>
+
+namespace vehicle::app {
+inline constexpr std::string_view prototypeSessionSchema = "prototype-joint-session-1";
+
+struct PrototypeSessionDefinition {
+    prototype::PrototypeDefinition declaration;
+    component_suspension::FullDefinition mechanical;
+    component_suspension::FullInitial initial;
+    double stepS{}, endTimeS{};
+    std::optional<prototype::BatteryDefinition> battery;
+    prototype::ElectricalInventory electricalInitial;
+    double batteryTemperatureK{};
+    std::optional<prototype::ThermalDefinition> thermal;
+    prototype::ThermalState thermalInitial;
+};
+
+struct PrototypeFrozenIdentity {
+    std::string canonical, canonicalSha256, capabilitySha256, sourceSha256;
+    std::string mechanicalSha256, electricalSha256, thermalSha256, initialSnapshotSha256;
+    std::string integrator;
+    double stepS{}, endTimeS{};
+};
+
+// Every instance owns const data. Worker/session publication shares this object,
+// never a mutable solver or a caller-owned state buffer.
+class PrototypeSnapshot final {
+  public:
+    struct Data {
+        std::uint64_t acceptedSteps{};
+        component_suspension::FullState mechanical;
+        prototype::ElectricalInventory electrical;
+        prototype::ThermalState thermal;
+        bool hasElectrical = false, hasThermal = false;
+        bool operator==(const Data&) const = default;
+    };
+    explicit PrototypeSnapshot(Data);
+    std::uint64_t acceptedSteps() const noexcept;
+    double timeS() const noexcept;
+    const component_suspension::FullState& mechanical() const noexcept;
+    const prototype::ElectricalInventory& electrical() const noexcept;
+    const prototype::ThermalState& thermal() const noexcept;
+    bool hasElectrical() const noexcept;
+    bool hasThermal() const noexcept;
+    std::array<double, 10> workJ() const noexcept;
+    const std::string& canonicalBytes() const noexcept;
+    const std::string& sha256() const noexcept;
+    bool operator==(const PrototypeSnapshot&) const;
+
+  private:
+    struct Impl;
+    std::shared_ptr<const Impl> impl_;
+};
+
+class PreparedPrototypeRun;
+class PrototypeJournal;
+class PrototypeInteractiveSession;
+PreparedPrototypeRun preparePrototype(PrototypeSessionDefinition);
+
+class PreparedPrototypeRun final {
+  public:
+    PreparedPrototypeRun(PreparedPrototypeRun&&) noexcept;
+    PreparedPrototypeRun& operator=(PreparedPrototypeRun&&) noexcept;
+    ~PreparedPrototypeRun();
+    PreparedPrototypeRun(const PreparedPrototypeRun&) = delete;
+    const PrototypeFrozenIdentity& identity() const;
+    const PrototypeSessionDefinition& configuration() const;
+
+  private:
+    struct Impl;
+    std::unique_ptr<Impl> impl_;
+    explicit PreparedPrototypeRun(std::unique_ptr<Impl>);
+    friend PreparedPrototypeRun preparePrototype(PrototypeSessionDefinition);
+    friend class PrototypeInteractiveSession;
+};
+
+enum class PrototypeSessionPhase { Prepared, Running, Paused, Completed, Failed, Cancelled };
+enum class PrototypeSessionErrorCode { InvalidState, StaleSnapshot, SolverFailure, RecordingFailure, IncompleteRecording };
+class PrototypeSessionError final : public std::runtime_error {
+  public:
+    PrototypeSessionError(PrototypeSessionErrorCode, const std::string&);
+    PrototypeSessionErrorCode code() const noexcept { return code_; }
+
+  private:
+    PrototypeSessionErrorCode code_;
+};
+struct PrototypeSessionState {
+    PrototypeSessionPhase phase = PrototypeSessionPhase::Prepared;
+    std::shared_ptr<const PrototypeSnapshot> snapshot, lastRecorded;
+    std::size_t recordedSamples{};
+    std::uint64_t sessionId{}, epoch{};
+    bool recordingFailed = false, recordingComplete = false;
+    std::string diagnostic;
+};
+struct PrototypeStepToken {
+    std::uint64_t sessionId{}, epoch{}, acceptedSteps{};
+    std::string parentSha256;
+    double targetTimeS{};
+};
+struct PrototypeWorkerSnapshot {
+    PrototypeStepToken token;
+    std::shared_ptr<const PrototypeSnapshot> snapshot;
+};
+namespace testing {
+// Runs immediately before a journal write. No solver inputs or results are mutable.
+using PrototypeJournalHook = std::function<void(std::uint64_t)>;
+} // namespace testing
+
+// Public commands are serialized by the caller. A worker may evaluate a ticket,
+// but only commitStep publishes it, and only at the same epoch and parent hash.
+class PrototypeInteractiveSession final {
+  public:
+    PrototypeInteractiveSession(PreparedPrototypeRun&&, std::size_t recordingCapacity);
+    PrototypeInteractiveSession(PreparedPrototypeRun&&, std::size_t recordingCapacity,
+                                const testing::PrototypeJournalHook&);
+    ~PrototypeInteractiveSession();
+    PrototypeInteractiveSession(const PrototypeInteractiveSession&) = delete;
+    PrototypeInteractiveSession& operator=(const PrototypeInteractiveSession&) = delete;
+    const PrototypeFrozenIdentity& identity() const;
+    const PrototypeSessionDefinition& configuration() const;
+    PrototypeSessionState state() const;
+    const PrototypeJournal& journal() const;
+    void start();
+    void pause();
+    void step();
+    void reset();
+    void complete();
+    void cancel();
+    PrototypeStepToken stepToken() const;
+    PrototypeWorkerSnapshot evaluateStep(const PrototypeStepToken&);
+    void commitStep(const PrototypeWorkerSnapshot&);
+
+  private:
+    struct Impl;
+    std::unique_ptr<Impl> impl_;
+};
+} // namespace vehicle::app
