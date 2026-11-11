@@ -1,0 +1,100 @@
+{
+  "schema": "remaining-prototype-tasks-20261111/task-6-rerun/1",
+  "work_id": "remaining-prototype-tasks-20261111",
+  "task": 6,
+  "working": "aerodynamic gate CTest rerun",
+  "executor_role": "lazycodex-qa-executor / read-only QA executor / build-runner",
+  "recorded_at": "2026-11-11T08:49:06Z",
+  "scope": {
+    "worktree": "/Users/wuray/Downloads/digit-cat/wt-task17",
+    "build_dir": "/Users/wuray/Downloads/digit-cat/wt-task17/build-mac-release",
+    "source_plan_task": 17
+  },
+  "identity": {
+    "branch": "codex/prototype-aero-task17",
+    "head": "6891f2a8fb2d4a027eb69c873e6141e706761800",
+    "generator": "Ninja",
+    "build_type": "Release",
+    "compiler": "AppleClang 21.0.0.21000101",
+    "cmake": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/cmake",
+    "ninja": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/bin/ninja",
+    "ctest": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/ctest"
+  },
+  "product_source_edited": false,
+  "commit_performed": false,
+  "merge_performed": false,
+  "checkbox_closed": false,
+  "acceptance_claimed": false,
+  "scientific_acceptance": "EXCLUDED",
+  "harness_status": "ok",
+  "summary": "Fresh Release Ninja configuration and aero test target build in wt-task17. CTest listed both required names and executed 2/2 tests successfully. No direct binary run was used.",
+  "direct_binary_run": false,
+  "required_names": [
+    "prototype_aero.wrench_transform",
+    "prototype_aero.reject_unconverged"
+  ],
+  "registered_names": [
+    "prototype_aero.wrench_transform",
+    "prototype_aero.reject_unconverged"
+  ],
+  "missing_names": [],
+  "ctest_exit_code": 0,
+  "test_results": [
+    {
+      "test_number": 26,
+      "name": "prototype_aero.wrench_transform",
+      "result": "Passed",
+      "duration_seconds": 2.04
+    },
+    {
+      "test_number": 27,
+      "name": "prototype_aero.reject_unconverged",
+      "result": "Passed",
+      "duration_seconds": 0.29
+    }
+  ],
+  "commands": [
+    {
+      "id": "configure",
+      "cwd": "/Users/wuray/Downloads/digit-cat/wt-task17",
+      "command": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/cmake -S . -B build-mac-release -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON -DVEHICLE_DESKTOP=OFF -DVEHICLE_ENABLE_GTEST=OFF -DCMAKE_MAKE_PROGRAM=/Users/wuray/Downloads/digit-cat/project/tools/.venv/bin/ninja",
+      "exit_code": 0
+    },
+    {
+      "id": "build_aero_test_target",
+      "cwd": "/Users/wuray/Downloads/digit-cat/wt-task17",
+      "command": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/cmake --build build-mac-release --target vehicle_prototype_aero_tests --config Release",
+      "exit_code": 0
+    },
+    {
+      "id": "ctest_list",
+      "cwd": "/Users/wuray/Downloads/digit-cat/wt-task17/build-mac-release",
+      "command": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/ctest -N -R '^prototype_aero\\.'",
+      "exit_code": 0
+    },
+    {
+      "id": "ctest_run",
+      "cwd": "/Users/wuray/Downloads/digit-cat/wt-task17/build-mac-release",
+      "command": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/ctest --output-on-failure -R '^prototype_aero\\.'",
+      "exit_code": 0
+    }
+  ],
+  "exit_codes": {
+    "configure": 0,
+    "build_aero_test_target": 0,
+    "ctest_list": 0,
+    "ctest_run": 0
+  },
+  "ctest_summary": {
+    "registered_count": 2,
+    "passed_count": 2,
+    "failed_count": 0,
+    "not_run_count": 0,
+    "result": "100% tests passed, 0 tests failed out of 2"
+  },
+  "verification": {
+    "tracked_product_changes": [],
+    "product_diff": false,
+    "build_directory_untracked": true
+  }
+}

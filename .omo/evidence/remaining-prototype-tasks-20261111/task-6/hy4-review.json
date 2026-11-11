@@ -1,0 +1,117 @@
+{
+  "schema": "remaining-prototype-tasks-20261111/task-6-hy4-review/1",
+  "role": "twin-validation-pm / lazycodex-gate-reviewer",
+  "review_type": "independent cross-family read-only gate review",
+  "reviewed_on": "2026-11-11",
+  "worktree": "/Users/wuray/Downloads/digit-cat/wt-task17",
+  "branch": "codex/prototype-aero-task17",
+  "head": "6891f2a8fb2d4a027eb69c873e6141e706761800",
+  "verdict": "confirmed",
+  "may_close": true,
+  "may_close_scope": "remaining-prototype-tasks-20261111 todo 6 only; no plan checkbox was edited and source-plan task 17 is not closed by this review",
+  "scientific_acceptance": "EXCLUDED",
+  "scientific_acceptance_marked_pass": false,
+  "blocking_defect": null,
+  "blocking_defects": [],
+  "method": {
+    "author_report_treated_as_confirmation": false,
+    "inherited_grok_author_material": "read as context only, not used as evidence of correctness or test execution",
+    "deepseek_qa_receipt": "/Users/wuray/Downloads/digit-cat/task14-mac/.omo/evidence/remaining-prototype-tasks-20261111/task-6/ctest-rerun.json",
+    "sources_independently_read": [
+      "git show 6891f2a8fb2d4a027eb69c873e6141e706761800 diff for CMakeLists.txt, include/vehicle/prototype_aero.hpp, src/prototype_aero.cpp, tests/prototype_aero_tests.cpp",
+      "current line-numbered product source and tests in wt-task17",
+      "docs/design/DES-036.md sections 4, 5, 7, 8, 9",
+      "source-plan task 17 and remaining-prototype-tasks todo 6",
+      "build-mac-release/CTestTestfile.cmake and Testing/Temporary/LastTest.log"
+    ],
+    "subagent_tool_surface": "not exposed; the one-reviewer gate checklist was performed inline in this session",
+    "product_code_edited_by_review": false,
+    "commit_performed": false,
+    "merge_performed": false,
+    "plan_edited": false,
+    "only_file_written_by_review": "/Users/wuray/Downloads/digit-cat/task14-mac/.omo/evidence/remaining-prototype-tasks-20261111/task-6/hy4-review.json",
+    "long_build_rerun_performed": false,
+    "long_build_rerun_reason": "The DeepSeek receipt is internally consistent, so the user instruction prohibited a rerun."
+  },
+  "receipt_audit": {
+    "identity_matches_worktree": true,
+    "head_matches_git_rev_parse": true,
+    "branch_matches_git_branch": true,
+    "required_names": [
+      "prototype_aero.wrench_transform",
+      "prototype_aero.reject_unconverged"
+    ],
+    "registered_names_match_required": true,
+    "configure_build_list_run_exit_codes_all_zero": true,
+    "ctest_results": "2 passed, 0 failed, 0 not run",
+    "ctest_exit_code": 0,
+    "last_test_log_corroboration": "Both tests are recorded as Test Passed and both output lines say scientific_validated=false.",
+    "internally_consistent": true,
+    "acceptance_claimed_in_receipt": false
+  },
+  "criteria": [
+    {
+      "criterion": "fixture_only admission",
+      "status": "confirmed",
+      "evidence": "src/prototype_aero.cpp:282-283 requires realPackage=false, component::Source::Assumed, and qualityProfile exactly fixture_only; include/vehicle/prototype_aero.hpp:100-103 defaults every successful evaluation to momentReference=Q, admission=fixture_only_unvalidated, scientificValidated=false, and realMapEligible=false. tests/prototype_aero_tests.cpp:138-139 and 173 assert these labels for prescribed and grid-qualified fixtures. DES-036 sections 3 and 10 keep the real quality profile PROPOSED/UNFROZEN."
+    },
+    {
+      "criterion": "rejection of a real package while DES-036 is unfrozen",
+      "status": "confirmed",
+      "evidence": "src/prototype_aero.cpp:282-283 rejects realPackage with AeroErrorCode::QualityProfileUnapproved and explicitly says DES-036 remains PROPOSED/UNFROZEN. tests/prototype_aero_tests.cpp:212-215 seals that request and expects QualityProfileUnapproved; the reject test passed in ctest. No approved real-package admission branch exists."
+    },
+    {
+      "criterion": "frame check before grid history",
+      "status": "confirmed",
+      "evidence": "admitPrototypeAero validates properRotation, finite origin/source points, and radian units at src/prototype_aero.cpp:278, before qualifyGrids at 289-290 and establishIteration at 104-160. properRotation checks finite entries, orthogonality, and determinant +1 at 62-75. tests/prototype_aero_tests.cpp:207-210 combines a NaN rotation with drifted 2000-record histories and expects InvalidFrame, which proves the ordering."
+    },
+    {
+      "criterion": "1000-step checkpoint",
+      "status": "confirmed",
+      "evidence": "src/prototype_aero.cpp:14 fixes 2000 complete outer iterations; 135-141 use the last-200 means at samples 801..1000, 1601..1800, and 1801..2000 and reject checkpoint or last-window drift above 0.002 using B_j=max(abs(a),abs(b),abs(c),S_Cj). This matches DES-036 section 4.3. tests/prototype_aero_tests.cpp:180-183 adds Cx drift from iteration 1001 and expects IterationNotEstablished even though all grid means are then equal."
+    },
+    {
+      "criterion": "2% gate denominator and six-component AND",
+      "status": "confirmed",
+      "evidence": "src/prototype_aero.cpp:11-12 sets kGridGate=0.02 and S_C=(0.10,0.05,0.05,0.01,0.01,0.01); 184-189 computes E_j=abs(Cmid_j-Cfine_j)/max(abs(Cfine_j),S_Cj) for all six components. tests/prototype_aero_tests.cpp:185-189 uses CMx=(0.001,0.00025,0), where the near-zero denominator 0.01 gives 2.5% and requires GridUnqualified. This rejects the mutation that a denominator of 1 would falsely admit."
+    },
+    {
+      "criterion": "one body wrench at Q",
+      "status": "confirmed",
+      "evidence": "src/prototype_aero.cpp:316-327 rotates force and moment to B once, computes pointB, stores consumedMomentB as momentQ, and computes S/G moments only as reported equivalents. Lines 329-334 use momentQ in power and set forceApplications=1 and momentApplications=1; lines 299-300 reject priorApplications or repeatMomentTransfer. tests/prototype_aero_tests.cpp:136-143 asserts momentReference=Q, one force/moment application, and rejection of repeated transfer."
+    },
+    {
+      "criterion": "moment and power sign",
+      "status": "confirmed",
+      "evidence": "src/prototype_aero.cpp:329-332 uses P_body=F dot v_Q+M_Q dot Omega, P_air_reference=F dot (v_Q-w_Q)+M_Q dot Omega, P_wind=F dot w_Q, and reports total-CG slip power separately. The W fixture asserts F=(-240,-48,-96), M_Q=(19.2,28.8,-38.4), M_S=(52.8,4.8,-110.4), M_G=(48,19.2,-105.6), P_body=-790.08 W, P_air_reference=-4801.536 W, P_wind=4011.456 W, P_body=P_air_reference+P_wind, and slip=-1.152 W at tests/prototype_aero_tests.cpp:113-135. The tailwind fixture at 145-161 preserves F=+100 N, P_body=+500 W, P_air_reference=-1000 W, and P_wind=+1500 W; no forced nonpositive body-power rule exists."
+    },
+    {
+      "criterion": "no path claims scientific acceptance",
+      "status": "confirmed",
+      "evidence": "Every failure path throws through fail; the sole successful return is src/prototype_aero.cpp:338 after constructing the default AeroEvaluation at 322. No successful path assigns scientificValidated=true, realMapEligible=true, or replaces admission=fixture_only_unvalidated. tests/prototype_aero_tests.cpp:88-107 uses a deliberately poisoned AeroEvaluation with scientificValidated=true only as a sentinel proving rejection does not write a fallback wrench; it is not an admitPrototypeAero result. The test output at 245 and both ctest log lines say scientific_validated=false, and the receipt says acceptance_claimed=false and scientific_acceptance=EXCLUDED."
+    },
+    {
+      "criterion": "todo 6 CTest acceptance names",
+      "status": "confirmed",
+      "evidence": "CMakeLists.txt:329-333 registers exactly prototype_aero.wrench_transform and prototype_aero.reject_unconverged. The ctest receipt and LastTest.log show both executed and passed; CTestTestfile.cmake:57-60 confirms both registrations."
+    }
+  ],
+  "limitations": [
+    "This is a software engineering gate verdict for remaining-prototype-tasks todo 6, not scientific acceptance, real CFD qualification, independent holdout validation, uncertainty analysis, or vehicle accuracy evidence.",
+    "No long build or ctest rerun was performed by this reviewer. The internally consistent DeepSeek receipt was cross-checked against CTestTestfile.cmake and LastTest.log; no direct binary execution or clean reproducible rebuild is claimed.",
+    "The inherited Grok author QA, module-source review, and progress notes were not treated as confirmation. The verdict is grounded in the commit diff, current source, DES-036, the two plan scopes, and the QA artifacts.",
+    "The real-package rejection is for an explicitly declared realPackage request. This internal interface does not import or authenticate external CFD provenance; a caller that deliberately relabels arbitrary real data as an assumed fixture and reseals it would be outside the assumed-fixture contract. No real data, CFD solver, or file-backed map is used by the two passing tests.",
+    "DES-036's approved quality profile, full 32-vertex cell interpolation, derived dynamic relative-wind/attitude query, complete section 9 failure payload, solver budget evidence, EVD.aero evidence card, and full stage/kernel integration remain outside this commit. Source-plan task 17 therefore remains broader than todo 6 and is not closed here.",
+    "The worktree has one pre-existing untracked build-mac-release directory from the QA run. The four tracked product files match HEAD, and this review made no tracked product change, commit, merge, or plan edit.",
+    "No subagent gate-reviewer tool was available, so the strict one-reviewer checklist was performed inline; no durable evidence ledger was appended because the user allowed writing only this JSON."
+  ],
+  "not_claimed": [
+    "scientific acceptance",
+    "approval or admission of real CFD data",
+    "closure of source-plan task 17",
+    "merge to main",
+    "clean rebuild",
+    "long ctest rerun by this reviewer",
+    "any product code, commit, or plan modification"
+  ]
+}

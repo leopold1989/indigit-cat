@@ -133,7 +133,7 @@ Your next move: execution is already authorized by ulw-execute. Full execution d
   - QA scenarios: happy = prototype_electrical.energy_cycle exit 0; failure = prototype_electrical.reject_infeasible exit 0 and rejects free energy. Evidence .omo/evidence/remaining-prototype-tasks-20261111/task-5/
   - Commit: Y | feat(electrical): integrate battery and regen limits
 
-- [ ] 6. Gate prototype aerodynamic wrenches
+- [x] 6. Gate prototype aerodynamic wrenches
   - Recommended task executor category: deep-high
   - What to do / Must NOT do: Implement source-plan task 17 in a separate worktree from the same branch. Do not edit task 15 files. Assumed fixtures only. Do not merge.
   - Closes: GAP-3
