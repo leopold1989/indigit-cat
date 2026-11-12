@@ -527,7 +527,7 @@ Implementation + directly relevant verification is one todo. Planned outputs and
   - QA failure: 修改锁定派生质量被拒；缺图/域外case显示教学限制，不用预录曲线充当计算。 Evidence: E/task-27/failure；附独立verdict与cleanup。
   - Commit: Y; feat(teaching): add shared-physics prototype lessons
 
-- [~] 28. MCP原型能力与真实CLI适配 — gap: Python backend tests passed; live Windows HTTP harness not run on macOS
+- [~] 28. MCP原型能力与真实CLI适配 — gap: macOS live MCP Streamable HTTP single-run submit/get/artifact/replay passed; task20 study submission, cancellation/resume, and hanging-process HTTP scenarios remain uncovered
   - Recommended task executor category: deep-high
   - Owner: cpp-implementer；按AGENTS写入边界，同一时刻仅一个代码实现者。
   - Closes: GAP-7, GAP-9
@@ -539,6 +539,7 @@ Implementation + directly relevant verification is one todo. Planned outputs and
   - QA happy: 用现有SDK实际客户端向127.0.0.1受控服务提交task20小研究，取得job终态和真实CLI制品再replay；日志隐藏token。 Evidence: E/task-28/happy。
   - QA failure: 恶意路径/额外shell字段/越权token/重复submit/取消恢复和挂起进程按既有契约拒绝或幂等，清理Job active=0。 Evidence: E/task-28/failure；附独立verdict与cleanup。
   - Commit: Y; feat(mcp): expose bounded prototype experiments
+  - Verified delivery: real loopback MCP HTTP on 2025-11-25 passed for one prototype run, artifact pagination/hash, replay, duplicate idempotency, path/schema/role rejection, and zero-running cleanup; task 20 study and cancel/hang paths remain open. Science EXCLUDED.
 
 - [~] 29. AI实验编排与有依据解释 — gap: tool-layer tests only; live provider not verified
   - Recommended task executor category: deep-high

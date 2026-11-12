@@ -6,10 +6,11 @@
   "status_commit": "4255879",
   "document_closure_commit": "c48aed43187d042c40077d5c6217fba3cf91d2da",
   "source_plan": ".omo/plans/automotive-prototype-design-20261023.md",
-  "source_plan_sha256": "5fd2cedf10c40489a4472f4e9d5b731fcf1da00d9499bef5a760a8a556b28f0f",
+  "source_plan_sha256": "8d471b372b3d3771babe74c1e8e8fc023a3c1a89c318e72eedf8b4c363ae4d38",
   "remaining_plan": ".omo/plans/remaining-prototype-tasks-20261111.md",
   "remaining_plan_sha256": "1a10f1275dfa0ce0f8ec436ac3bc37daa2ac9446af68aa35214805e17bcbf3d8",
   "scientific_acceptance": "EXCLUDED",
+  "task_28_evidence": ".omo/evidence/remaining-prototype-tasks-20261111/task-28/audit.json",
   "main_merge": "main was merged and pushed earlier by explicit user request; this audit does not revert it",
   "document_tasks": [
     {
@@ -74,7 +75,7 @@
     "25": "native file dialog, zoom, and external AX clicks not run",
     "26": "journal import landed; study-manifest grouping and OS drag not run",
     "27": "OS automation not run",
-    "28": "live HTTP MCP harness not run on macOS",
+    "28": "live MCP Streamable HTTP single-run submit/get/artifact/replay passed on macOS; task20 study submission and cancellation/hanging-process HTTP paths remain open",
     "29": "live provider not verified",
     "30": "full GO/NO-GO study and scientific admission remain unmet",
     "31": "full Qt/MCP end-to-end workflow unmet",

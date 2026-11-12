@@ -1,0 +1,84 @@
+{
+  "schema": "remaining-prototype-tasks-20261111/task-28-audit/1",
+  "recordedAt": "2026-11-12T08:14:12Z",
+  "branch": "codex/prototype-powertrain-task14",
+  "headDuringRun": "2b507a1f21b6108fcfbba56167f36a5e1f3c5dbe",
+  "mergedToMain": false,
+  "pushed": false,
+  "scientificAcceptance": "EXCLUDED",
+  "acceptanceClaimed": false,
+  "environment": {
+    "python": "3.12.6",
+    "mcp": "2.3.0",
+    "httpx2": "2.15.1",
+    "uvicorn": "0.54.0",
+    "anyio": "4.15.1",
+    "pydantic": "2.14.1",
+    "nativeCliSha256": "c790165a9a5f320010b759244077d18a3f73b3aa0d96d7ad51efce66b0e67e4d"
+  },
+  "commands": [
+    {
+      "label": "prototype-backend",
+      "exitCode": 0,
+      "testsPassed": 4,
+      "testsFailed": 0
+    },
+    {
+      "label": "prototype-assistant",
+      "exitCode": 0,
+      "testsPassed": 3,
+      "testsFailed": 0
+    },
+    {
+      "label": "prototype-real-http-e2e",
+      "exitCode": 0,
+      "testsPassed": 1,
+      "testsFailed": 0
+    },
+    {
+      "label": "pip-check",
+      "exitCode": 0,
+      "result": "No broken requirements found."
+    }
+  ],
+  "httpHappyPath": {
+    "actualProtocolVersion": "2025-11-25",
+    "sessions": 2,
+    "httpResponses": 38,
+    "submitJobId": "510e261c-4901-4bdc-ad62-f6faaac3ea93",
+    "submitTerminalState": "succeeded",
+    "artifactDownloadBytes": 29122,
+    "artifactDownloadSha256": "cd3d214edb04605c788b4017890da0729689656b9d85b58581f7aa215e1604de",
+    "replayJobId": "40158205-1bd7-40f8-91ff-d9ed2ba84be7",
+    "replayTerminalState": "succeeded",
+    "nativeReplayExitCode": 0,
+    "scientificStatus": "unvalidated"
+  },
+  "httpFailureCases": {
+    "duplicateSubmit": "deduplicated",
+    "duplicateReplay": "deduplicated",
+    "pathTraversal": "path_forbidden",
+    "extraShellField": "schema_invalid",
+    "readerSubmit": "auth_forbidden"
+  },
+  "cleanup": {
+    "runningAttempts": 0,
+    "ownedLeases": 0,
+    "serverThreadAlive": false,
+    "workerThreadAlive": false,
+    "cleanupErrors": []
+  },
+  "sourceHashes": {
+    "tools/mcp_lab/candidate.py": "3cc2474d9c4fd780938eccf5e9b9319d5f59d275dbcd415a124f43d04bdd858a",
+    "tools/mcp_lab/prototype_jobs.py": "9b9fff7324668223f4b193222422cf74faf4026d12db0ecdfc4dfa5ed83ae339",
+    "tools/mcp_lab/windows_security.py": "06bcf073c76c7021a33d7b29919190f1c5f92c69a85fced91547f0e68e8084b5",
+    "tests/mcp_lab/prototype_http_support.py": "8988f0ef2adf7f4ab13db4561960eee75f5be126f372d48064559837eb0c09c3",
+    "tests/mcp_lab/test_prototype_http_e2e.py": "49631e338f9d774c2246200e34b6706329eeeb19cf6d7f3a5bf5e1ccb1d2a8cd"
+  },
+  "result": {
+    "liveSingleRunHttp": "pass",
+    "fullTask28": "partial",
+    "remainingGap": "task 20 study manifest submission through MCP is not implemented by the current prototype service API; cancellation/resume and hanging-process HTTP scenarios remain uncovered",
+    "independentReview": "not_run"
+  }
+}
