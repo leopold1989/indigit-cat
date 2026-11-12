@@ -52,6 +52,8 @@ Primary receipt:
 
 `sha256:6bf9b6cf94e347849da0843cff3ff8a34e86dbba4a1359ebf5ad30e707a29dd1`
 
-This proves only the bounded single-run HTTP engineering path. It does not
-exercise submission of the task 20 study manifest through MCP and is not
-scientific acceptance.
+Follow-up study evidence is in
+`.omo/evidence/remaining-prototype-tasks-20261111/task-28/study-happy.md`.
+The task20 study manifest is now submitted through the same MCP HTTP boundary,
+validated case-by-case, downloaded through `get_artifact`, and replayed.
+This remains engineering evidence, not scientific acceptance.

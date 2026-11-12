@@ -19,6 +19,10 @@ The same real HTTP test observed:
 The run ended with both jobs `succeeded`, all attempts `succeeded`, zero
 running attempts, zero owned leases, and zero model calls.
 
-This run does not cover prototype-study cancellation/resume or a hanging
-prototype child process. Those remain broader task 20/28 gaps and are not
-converted into passes by this evidence.
+Follow-up lifecycle evidence is in
+`.omo/evidence/remaining-prototype-tasks-20261111/task-28/study-failure.md`
+and
+`.omo/evidence/remaining-prototype-tasks-20261111/task-28/study-resume.md`.
+It covers live study cancellation, repeated cancel, cancelled-job resume
+rejection, interrupted-job resume, repeat-resume idempotency, and deadline
+termination of an active process group.

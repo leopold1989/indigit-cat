@@ -1,0 +1,61 @@
+{
+  "cleanup": {
+    "cleanupErrors": [],
+    "jobs": 1,
+    "ownedLeases": 0,
+    "runningAttempts": 0,
+    "scientificAcceptance": "EXCLUDED",
+    "serverErrors": [],
+    "serverThreadAlive": false,
+    "workerError": null,
+    "workerThreadAlive": false
+  },
+  "firstCancel": {
+    "campaignId": "7c8b2fbf-b387-4d73-8084-7c3c96928faf",
+    "cancelRequestedAt": "2026-11-12T08:31:24.680342Z",
+    "currentState": "running",
+    "jobId": "9b86f600-d43d-40ed-8e52-2b2d0a105a77",
+    "requestHash": null,
+    "requestId": "d6be2a87-e2d1-43f8-9fde-abc6b2ddb3f3",
+    "terminalConfirmed": false
+  },
+  "jobId": "9b86f600-d43d-40ed-8e52-2b2d0a105a77",
+  "processReceipt": {
+    "activeAfterCleanup": 0,
+    "argv": [
+      "/Users/wuray/Downloads/digit-cat/task14-mac/build-mac-qt-default-sdk/vehicle_cli",
+      "--prototype-study",
+      "/Users/wuray/Downloads/digit-cat/task14-mac/.omo/evidence/remaining-prototype-tasks-20261111/task-28/task28-final-20261112/databases/2976f1069c55/service/cases/c8338c6f-be0c-4dcf-b764-409aa64303c5/fa5d741e-d2ea-4856-b402-4b3025e1d923/study.json",
+      "--output-dir",
+      "/Users/wuray/Downloads/digit-cat/task14-mac/.omo/evidence/remaining-prototype-tasks-20261111/task-28/task28-final-20261112/databases/2976f1069c55/service/cases/c8338c6f-be0c-4dcf-b764-409aa64303c5/fa5d741e-d2ea-4856-b402-4b3025e1d923/study"
+    ],
+    "cancelGraceS": 5.0,
+    "complete": false,
+    "cwd": "/Users/wuray/Downloads/digit-cat/task14-mac/.omo/evidence/remaining-prototype-tasks-20261111/task-28/task28-final-20261112/databases/2976f1069c55/service/cases/c8338c6f-be0c-4dcf-b764-409aa64303c5/fa5d741e-d2ea-4856-b402-4b3025e1d923",
+    "identity": {
+      "creationFileTime": "1794472284660455000",
+      "executable": "/Users/wuray/Downloads/digit-cat/task14-mac/build-mac-qt-default-sdk/vehicle_cli",
+      "executableHash": "c790165a9a5f320010b759244077d18a3f73b3aa0d96d7ad51efce66b0e67e4d",
+      "jobObjectName": "posix-process-group-92408",
+      "pid": 92408,
+      "processNonce": "f0b6d536-99f9-42cc-a2fb-1dfd1fccbad3"
+    },
+    "label": "study",
+    "nativeExitCode": -15,
+    "processGroupActive": false,
+    "rootExitConfirmed": true,
+    "terminationReason": "cancelled"
+  },
+  "repeatedCancel": {
+    "campaignId": "7c8b2fbf-b387-4d73-8084-7c3c96928faf",
+    "cancelRequestedAt": "2026-11-12T08:31:24.741088Z",
+    "currentState": "cancelled",
+    "jobId": "9b86f600-d43d-40ed-8e52-2b2d0a105a77",
+    "requestHash": null,
+    "requestId": "d6be2a87-e2d1-43f8-9fde-abc6b2ddb3f3",
+    "terminalConfirmed": true
+  },
+  "resumeError": "config_invalid",
+  "scientificAcceptance": "EXCLUDED",
+  "terminalState": "cancelled"
+}
