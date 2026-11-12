@@ -12,6 +12,14 @@ option(VEHICLE_INSTALL_DESIGN_STUDY "Install the optional stdlib-only longitudin
 # Infrastructure and formats do not depend on application or domain models.
 add_library(vehicle_common src/common/sha256.cpp src/common/io.cpp)
 target_include_directories(vehicle_common PUBLIC include)
+add_library(vehicle_prototype_surrogate_admission src/prototype_surrogate_admission.cpp)
+target_include_directories(vehicle_prototype_surrogate_admission PUBLIC include)
+if(MSVC)
+    target_compile_options(vehicle_prototype_surrogate_admission PRIVATE /W4 /utf-8)
+else()
+    target_compile_options(vehicle_prototype_surrogate_admission PRIVATE
+        -Wall -Wextra -Wpedantic)
+endif()
 add_library(vehicle_studio_assembly src/studio_assembly.cpp)
 target_include_directories(vehicle_studio_assembly PUBLIC include)
 target_link_libraries(vehicle_studio_assembly PUBLIC vehicle_common)
@@ -482,6 +490,12 @@ if(BUILD_TESTING)
     foreach(name hash bounds files scratch foreign_content)
         add_test(NAME common.${name} COMMAND vehicle_common_tests ${name})
     endforeach()
+    add_executable(vehicle_prototype_surrogate_admission_tests
+        tests/prototype_surrogate_admission_tests.cpp)
+    target_link_libraries(vehicle_prototype_surrogate_admission_tests PRIVATE
+        vehicle_prototype_surrogate_admission)
+    add_test(NAME prototype_surrogate.reject_unadmitted
+        COMMAND vehicle_prototype_surrogate_admission_tests reject_unadmitted)
     add_executable(vehicle_aero_allocation_tests tests/aero_allocation_tests.cpp)
     target_link_libraries(vehicle_aero_allocation_tests PRIVATE vehicle_aero_import)
     target_compile_definitions(vehicle_aero_allocation_tests PRIVATE
@@ -578,7 +592,7 @@ if(BUILD_TESTING)
             "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/dynamic-cli-${name}" "-DSELECTOR=${name}"
             -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/dynamic_cli_test.cmake")
     endforeach()
-    foreach(name happy unknown_field existing_output old_manifest)
+    foreach(name happy unknown_field existing_output old_manifest ev_assumed)
         add_test(NAME prototype_cli.${name} COMMAND "${CMAKE_COMMAND}"
             "-DCLI=$<TARGET_FILE:vehicle_cli>" "-DDATA=${CMAKE_CURRENT_SOURCE_DIR}/tests/data"
             "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/prototype-cli-${name}" "-DSELECTOR=${name}"
