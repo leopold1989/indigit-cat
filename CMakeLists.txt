@@ -60,6 +60,7 @@ target_sources(vehicle_core PRIVATE src/prototype_assembly.cpp)
 target_sources(vehicle_core PRIVATE src/prototype_layout.cpp)
 target_sources(vehicle_core PRIVATE src/prototype_constraints.cpp)
 target_sources(vehicle_core PRIVATE src/prototype_design_space.cpp)
+target_sources(vehicle_core PRIVATE src/prototype_study.cpp)
 target_sources(vehicle_core PRIVATE src/prototype_definition.cpp)
 target_sources(vehicle_core PRIVATE src/prototype_dynamics.cpp)
 target_sources(vehicle_core PRIVATE src/prototype_stage_ports.cpp src/prototype_powertrain.cpp)
@@ -396,6 +397,16 @@ if(BUILD_TESTING)
     foreach(name deterministic reject_derived)
         add_test(NAME prototype_space.${name} COMMAND vehicle_prototype_space_tests ${name})
     endforeach()
+    add_executable(vehicle_prototype_study_tests tests/prototype_study_tests.cpp)
+    target_link_libraries(vehicle_prototype_study_tests PRIVATE vehicle_core)
+    add_test(NAME prototype_study.budget_cancel_resume
+        COMMAND vehicle_prototype_study_tests budget_cancel_resume)
+    add_executable(vehicle_prototype_search_tests tests/prototype_search_tests.cpp)
+    target_link_libraries(vehicle_prototype_search_tests PRIVATE vehicle_core)
+    foreach(name known_front all_infeasible)
+        add_test(NAME prototype_search.${name}
+            COMMAND vehicle_prototype_search_tests ${name})
+    endforeach()
     target_link_libraries(vehicle_prototype_constraints_tests PRIVATE vehicle_core)
     foreach(name analytic_bounds unknown_required target_states invalid_inputs)
         add_test(NAME prototype_constraints.${name} COMMAND vehicle_prototype_constraints_tests ${name})
@@ -518,6 +529,11 @@ if(BUILD_TESTING)
             "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/prototype-cli-${name}" "-DSELECTOR=${name}"
             -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/prototype_cli_test.cmake")
     endforeach()
+    add_test(NAME prototype_study.matches_single_runs COMMAND "${CMAKE_COMMAND}"
+        "-DCLI=$<TARGET_FILE:vehicle_cli>"
+        "-DSTUDY=${CMAKE_CURRENT_SOURCE_DIR}/tests/data/prototype/study-small.json"
+        "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/prototype-study-matches-single-runs"
+        -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/prototype_study_cli_test.cmake")
     add_executable(vehicle_dynamic_fuel_tests tests/dynamic_fuel_tests.cpp)
     target_link_libraries(vehicle_dynamic_fuel_tests PRIVATE vehicle_application)
     foreach(name initial_oracle dynamic_trace stage_quadrature bsfc_nodes_edges strict_domain_sources backdrive_dfco
