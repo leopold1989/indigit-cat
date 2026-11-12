@@ -19,6 +19,7 @@
 
 namespace {
 namespace app = vehicle::app;
+namespace component_suspension = vehicle::component_suspension;
 namespace desktop = vehicle::desktop;
 namespace fs = std::filesystem;
 namespace p = vehicle::prototype;
@@ -103,7 +104,7 @@ void componentLayoutEditing() {
             error.toStdString());
     require(fs::is_regular_file(output),
             "new component definition was not published");
-    const auto reloaded = p::prototype_io::readDefinition(
+    const auto reloaded = vehicle::prototype_io::readDefinition(
         fixturePath("definition-ice.json"));
     require(reloaded.configurationSha256() == original.configurationSha256,
             "editing mutated the loaded baseline definition");

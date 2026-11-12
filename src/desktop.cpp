@@ -81,7 +81,7 @@
 #if VEHICLE_DESKTOP_NATIVE_QA
 #include <QtTest/QTest>
 #endif
-#include <GL/gl.h>
+#include <QtGui/qopengl.h>
 
 #include <algorithm>
 #include <atomic>

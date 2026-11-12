@@ -159,6 +159,25 @@ endif()
 if(VEHICLE_DESKTOP)
     find_package(Qt6 6.8.3 EXACT REQUIRED COMPONENTS Widgets OpenGLWidgets Qml Quick QuickWidgets)
     find_package(OpenGL REQUIRED)
+    if(APPLE AND TARGET WrapOpenGL::WrapOpenGL)
+        # Qt 6.8.3 still requests AGL. The default Command Line Tools SDK removed
+        # that framework, and the installed Qt binaries do not reference AGL
+        # symbols. Keep the default SDK: the older MacOSX15.4 SDK has AGL but
+        # its libc++ has no floating-point std::from_chars.
+        get_target_property(_vehicle_opengl_libs WrapOpenGL::WrapOpenGL INTERFACE_LINK_LIBRARIES)
+        if(_vehicle_opengl_libs)
+            set(_vehicle_opengl_filtered)
+            foreach(_vehicle_opengl_lib IN LISTS _vehicle_opengl_libs)
+                if(_vehicle_opengl_lib MATCHES "(^|[ /])AGL(\\.framework)?$"
+                        OR _vehicle_opengl_lib STREQUAL "-framework AGL")
+                    continue()
+                endif()
+                list(APPEND _vehicle_opengl_filtered "${_vehicle_opengl_lib}")
+            endforeach()
+            set_property(TARGET WrapOpenGL::WrapOpenGL
+                PROPERTY INTERFACE_LINK_LIBRARIES "${_vehicle_opengl_filtered}")
+        endif()
+    endif()
     add_library(vehicle_ui_font_resources OBJECT)
     target_link_libraries(vehicle_ui_font_resources PRIVATE Qt6::Core)
     qt_add_resources(vehicle_ui_font_resources vehicle_ui_font

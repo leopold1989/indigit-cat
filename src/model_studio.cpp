@@ -45,7 +45,7 @@
 #ifdef Q_OS_WIN
 #include <QtCore/qt_windows.h>
 #endif
-#include <GL/gl.h>
+#include <QtGui/qopengl.h>
 #include <functional>
 #include <vector>
 

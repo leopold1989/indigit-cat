@@ -4,6 +4,7 @@
 #include "vehicle/prototype_definition.hpp"
 #include "vehicle/prototype_teaching.hpp"
 
+#include <QLabel>
 #include <QString>
 #include <QWidget>
 
@@ -13,7 +14,6 @@
 #include <optional>
 #include <vector>
 
-class QLabel;
 class QLineEdit;
 class QPushButton;
 class QTableWidget;

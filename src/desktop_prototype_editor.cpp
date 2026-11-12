@@ -190,7 +190,10 @@ bool PrototypeEditorPanel::setComponentLocalCgY(const QString& instanceId,
         if (found == input.assembly.elements.end())
             return reject(error,
                           QStringLiteral("未找到组件实例：%1").arg(instanceId));
-        found->localCgM.value[1] = y;
+        if (!found->localCgM.value)
+            return reject(error, QStringLiteral(
+                              "组件局部 CG 缺失；拒绝写入，不会补成 0。"));
+        (*found->localCgM.value)[1] = y;
         prototype::PrototypeDefinition candidate(std::move(input));
         draft_.emplace(std::move(candidate));
         refresh();
@@ -275,9 +278,16 @@ void PrototypeEditorPanel::refresh() {
     int row = 0;
     for (const auto& element : draft_->input().assembly.elements) {
         table_->setItem(row, 0, item(fromBytes(element.instanceId)));
-        table_->setItem(row, 1, item(number(element.localCgM.value[0])));
-        table_->setItem(row, 2, item(number(element.localCgM.value[1])));
-        table_->setItem(row, 3, item(number(element.localCgM.value[2])));
+        const auto& localCg = element.localCgM.value;
+        table_->setItem(row, 1,
+                        item(localCg ? number((*localCg)[0])
+                                     : QStringLiteral("UNKNOWN")));
+        table_->setItem(row, 2,
+                        item(localCg ? number((*localCg)[1])
+                                     : QStringLiteral("UNKNOWN")));
+        table_->setItem(row, 3,
+                        item(localCg ? number((*localCg)[2])
+                                     : QStringLiteral("UNKNOWN")));
         ++row;
     }
     if (!frozenSessionHash_.isEmpty()) {
