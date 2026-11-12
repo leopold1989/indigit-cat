@@ -9,6 +9,7 @@
 #include "vehicle/paired_experiment.hpp"
 #include "vehicle/prototype_powertrain.hpp"
 #include "vehicle/prototype_recording.hpp"
+#include "vehicle/prototype_study.hpp"
 #include <charconv>
 #include <chrono>
 #include <cmath>
@@ -16,6 +17,7 @@
 #include <iomanip>
 #include <iostream>
 #include <limits>
+#include <map>
 #include <optional>
 #include <set>
 #include <string>
@@ -36,6 +38,7 @@ namespace wheel_contact = vehicle::wheel_contact;
 using J = dynamic_io::Json;
 
 inline constexpr std::string_view prototypeRunManifestSchema = "prototype-run-1";
+inline constexpr std::string_view prototypeStudyCliSchema = "prototype-study-1";
 
 void prototypeKeys(const J& json, std::initializer_list<std::string_view> required,
                    std::initializer_list<std::string_view> optional = {}) {
@@ -828,6 +831,178 @@ void runPrototypeCli(const fs::path& configPath, const fs::path& output) {
               << acceptedSteps << "; output=" << std::string(utf8.begin(), utf8.end())
               << " (+ .manifest.json)\n";
 }
+
+void applyJsonPatch(J& target, const J& patch) {
+    if (patch.kind != J::Kind::Object) {
+        target = patch;
+        return;
+    }
+    for (const auto& [key, value] : patch.object) {
+        const auto existing = target.object.find(key);
+        if (existing != target.object.end() && existing->second.kind == J::Kind::Object &&
+            value.kind == J::Kind::Object)
+            applyJsonPatch(existing->second, value);
+        else
+            target.object[key] = value;
+    }
+}
+
+std::string zeroPadded(std::size_t value) {
+    auto text = std::to_string(value);
+    while (text.size() < 4)
+        text.insert(text.begin(), '0');
+    return text;
+}
+
+void writePrototypeStudyCaseConfig(const fs::path& path, const J& config) {
+    std::ofstream output;
+    output.exceptions(std::ios::failbit | std::ios::badbit);
+    output.open(path, std::ios::binary | std::ios::trunc);
+    output << dynamic_io::compact(config) << '\n';
+}
+
+void writePrototypeStudyIndex(
+    const fs::path& path,
+    const std::map<std::string, std::string, std::less<>>& index) {
+    std::ofstream output;
+    output.exceptions(std::ios::failbit | std::ios::badbit);
+    output.open(path, std::ios::binary | std::ios::trunc);
+    output << "case_index,case_id,prototype_config,prototype_csv,prototype_manifest\n";
+    for (const auto& row : index)
+        output << row.second << '\n';
+}
+
+void runStudyCli(const fs::path& studyPath, const fs::path& outputDir) {
+    if (fs::exists(outputDir))
+        throw std::runtime_error("refusing to replace an existing study output directory");
+
+    const auto studyBytes = common::readFileBounded(studyPath, common::metadataByteLimit);
+    const auto studyJson = dynamic_io::parse(studyBytes);
+    dynamic_io::keys(studyJson,
+                     {"schema", "prototypeConfig", "matrix", "charge", "limits", "seed"});
+    if (prototypeString(studyJson, "schema") != prototypeStudyCliSchema)
+        throw std::invalid_argument("prototype study: unsupported schema");
+
+    auto prototypeConfigPath =
+        common::utf8Path(prototypeString(studyJson, "prototypeConfig"));
+    if (prototypeConfigPath.is_relative())
+        prototypeConfigPath = studyPath.parent_path() / prototypeConfigPath;
+    prototypeConfigPath = prototypeConfigPath.lexically_normal();
+    const auto configuration = readPrototypeConfiguration(prototypeConfigPath);
+    auto definitionPath =
+        common::utf8Path(prototypeString(configuration.json, "definitionPath"));
+    if (definitionPath.is_relative())
+        definitionPath = prototypeConfigPath.parent_path() / definitionPath;
+    definitionPath = fs::absolute(definitionPath).lexically_normal();
+
+    struct StudyEntry {
+        std::string id;
+        J patch;
+    };
+    auto studyEntries = [&](const std::string& key) {
+        const auto& entries = studyJson.at("matrix").at(key);
+        if (entries.kind != J::Kind::Array || entries.array.empty())
+            throw std::invalid_argument(
+                "prototype study: matrix." + key + " must be a nonempty array");
+        std::vector<StudyEntry> result;
+        result.reserve(entries.array.size());
+        for (std::size_t i = 0; i < entries.array.size(); ++i) {
+            prototypeKeys(entries.array[i], {"id"}, {"patch"});
+            result.push_back({prototypeString(entries.array[i], "id"),
+                              entries.array[i].object.contains("patch")
+                                  ? entries.array[i].object.at("patch")
+                                  : J{}});
+        }
+        return result;
+    };
+    const auto candidates = studyEntries("candidates");
+    const auto scenarios = studyEntries("scenarios");
+    const auto samples = studyEntries("samples");
+
+    prototype::StudyMatrix matrix;
+    for (const auto& value : candidates)
+        matrix.candidates.push_back({value.id});
+    for (const auto& value : scenarios)
+        matrix.scenarios.push_back({value.id});
+    for (const auto& value : samples)
+        matrix.samples.push_back({value.id});
+
+    prototype::StudyCharge charge;
+    const auto& chargeJson = studyJson.at("charge");
+    prototypeKeys(chargeJson, {"evaluations", "modelCalls", "diskBytes", "wallTimeMilliseconds"});
+    charge.evaluations = chargeJson.at("evaluations").uint64();
+    charge.modelCalls = chargeJson.at("modelCalls").uint64();
+    charge.diskBytes = chargeJson.at("diskBytes").uint64();
+    charge.wallTimeMilliseconds = chargeJson.at("wallTimeMilliseconds").uint64();
+
+    prototype::StudyLimits limits;
+    const auto& limitsJson = studyJson.at("limits");
+    prototypeKeys(limitsJson,
+                  {"evaluations", "modelCalls", "retries", "refinements", "diskBytes",
+                   "wallTimeMilliseconds"});
+    limits.evaluations = limitsJson.at("evaluations").uint64();
+    limits.modelCalls = limitsJson.at("modelCalls").uint64();
+    limits.retries = limitsJson.at("retries").uint64();
+    limits.refinements = limitsJson.at("refinements").uint64();
+    limits.diskBytes = limitsJson.at("diskBytes").uint64();
+    limits.wallTimeMilliseconds = limitsJson.at("wallTimeMilliseconds").uint64();
+
+    const prototype::PrototypeStudy study(matrix, charge, limits,
+                                         studyJson.at("seed").uint64());
+    fs::create_directories(outputDir);
+    std::map<std::string, std::pair<std::size_t, fs::path>, std::less<>> caseConfigs;
+    std::map<std::string, fs::path, std::less<>> caseCsvPaths;
+    for (std::size_t i = 0; i < study.cases().size(); ++i) {
+        const auto& studyCase = study.cases()[i];
+        const auto suffix = zeroPadded(i);
+        const auto caseConfigPath =
+            outputDir / ("case-" + suffix + ".prototype.json");
+        const auto caseCsvPath = outputDir / ("case-" + suffix + ".csv");
+        J caseConfig = configuration.json;
+        applyJsonPatch(caseConfig, candidates[studyCase.candidateIndex].patch);
+        applyJsonPatch(caseConfig, scenarios[studyCase.scenarioIndex].patch);
+        applyJsonPatch(caseConfig, samples[studyCase.sampleIndex].patch);
+        caseConfig.object["configurationId"] =
+            J::string(prototypeString(configuration.json, "configurationId") +
+                      "-case-" + suffix);
+        caseConfig.object["definitionPath"] = J::string(common::pathUtf8(definitionPath));
+        writePrototypeStudyCaseConfig(caseConfigPath, caseConfig);
+        caseConfigs.emplace(studyCase.id, std::pair{i, caseConfigPath});
+        caseCsvPaths.emplace(studyCase.id, caseCsvPath);
+    }
+
+    const prototype::StudyExecutor executor =
+        [&](const prototype::StudyCase& studyCase, const prototype::StudyLaunch&,
+            prototype::StudyCancellation&) {
+            runPrototypeCli(caseConfigs.at(studyCase.id).second,
+                            caseCsvPaths.at(studyCase.id));
+            prototype::StudyAttemptResult result;
+            result.constraints = {
+                {"finite_run", prototype::ConstraintState::Pass,
+                 prototype::ConstraintExecution::Complete,
+                 prototype::ConstraintIssue::None, "", true, false, {}, {}}};
+            return result;
+        };
+    prototype::StudyCancellation cancellation;
+    const auto result = study.run(executor, cancellation);
+    if (result.status != prototype::StudyRunStatus::Complete)
+        throw std::runtime_error("prototype study did not complete all cases");
+
+    std::map<std::string, std::string, std::less<>> index;
+    for (const auto& record : result.checkpoint.cases) {
+        const auto& paths = caseConfigs.at(record.studyCase.id);
+        index.emplace(record.studyCase.id,
+                      zeroPadded(paths.first) + "," + record.studyCase.id + "," +
+                          common::pathUtf8(paths.second) + "," +
+                          common::pathUtf8(caseCsvPaths.at(record.studyCase.id)) + "," +
+                          common::pathUtf8(app::prototypeManifestPathFor(
+                              caseCsvPaths.at(record.studyCase.id))));
+    }
+    writePrototypeStudyIndex(outputDir / "study-index.csv", index);
+    std::cout << "Completed prototype study; scientific_acceptance=EXCLUDED; cases="
+              << result.checkpoint.cases.size() << "; output_dir="
+              << common::pathUtf8(outputDir) << '\n';
+}
 } // namespace
 
 double cycleNumber(std::string_view text, std::string_view option) {
@@ -878,7 +1053,7 @@ int run(int argc, Character** argv) {
             return i == token.size() && !value[i];
         };
         bool dynamicIntent = false, prototypeIntent = false, replayIntent = false,
-             reportIntent = false, pairedIntent = false;
+             reportIntent = false, pairedIntent = false, studyIntent = false;
         for (int i = 1; i < argc; ++i) {
             dynamicIntent |= is(argv[i], "--dynamic-config") ||
                              (is(argv[i], "--model") && i + 1 < argc && is(argv[i + 1], "dynamic"));
@@ -886,9 +1061,37 @@ int run(int argc, Character** argv) {
                                (is(argv[i], "--model") && i + 1 < argc &&
                                 is(argv[i + 1], "prototype"));
             replayIntent |= is(argv[i], "--replay");
+            studyIntent |= is(argv[i], "--prototype-study");
             reportIntent |= is(argv[i], "--report-a") || is(argv[i], "--report-b") || is(argv[i], "--report-html");
             pairedIntent |= is(argv[i], "--compare-dir") || is(argv[i], "--cda-a-m2") || is(argv[i], "--cda-b-m2") ||
                             is(argv[i], "--body-a") || is(argv[i], "--body-b");
+        }
+        if (studyIntent) {
+            std::filesystem::path config, output;
+            bool haveStudy = false, haveOutput = false;
+            for (int i = 1; i < argc; ++i) {
+                const auto option = asciiArgument(argv[i]);
+                if (option != "--prototype-study" && option != "--output-dir")
+                    throw std::invalid_argument("Prototype study forbids option " + option);
+                if (++i >= argc || !*argv[i])
+                    throw std::invalid_argument("Missing prototype study value for " + option);
+                if (option == "--prototype-study") {
+                    if (haveStudy)
+                        throw std::invalid_argument("Duplicate --prototype-study");
+                    haveStudy = true;
+                    config = std::filesystem::path(argv[i]);
+                } else {
+                    if (haveOutput)
+                        throw std::invalid_argument("Duplicate --output-dir");
+                    haveOutput = true;
+                    output = std::filesystem::path(argv[i]);
+                }
+            }
+            if (!haveStudy || !haveOutput)
+                throw std::invalid_argument(
+                    "Prototype study requires --prototype-study path --output-dir NEW_DIR");
+            runStudyCli(config, output);
+            return 0;
         }
         if (prototypeIntent) {
             std::filesystem::path config, output;
