@@ -1,0 +1,88 @@
+{
+  "schema": "remaining-prototype-tasks-20261111/source-plan-status-audit/1",
+  "recorded_at": "2026-11-11T23:10:00-0800",
+  "branch": "codex/prototype-comparison-task26",
+  "head_before_status_commit": "938daabaf7b2be16e39304028332b206acd9641b",
+  "source_plan": ".omo/plans/automotive-prototype-design-20261023.md",
+  "source_plan_sha256": "a0cbfc21b0f80af80f54d97529d5de75d85bc733245b003ce20c6108edf128ee",
+  "remaining_plan": ".omo/plans/remaining-prototype-tasks-20261111.md",
+  "remaining_plan_sha256": "1a10f1275dfa0ce0f8ec436ac3bc37daa2ac9446af68aa35214805e17bcbf3d8",
+  "scientific_acceptance": "EXCLUDED",
+  "main_merge": "main was merged and pushed earlier by explicit user request; this audit does not revert it",
+  "document_tasks": [
+    {
+      "task": 2,
+      "status": "gap",
+      "document": "docs/requirements/REQ-038.md",
+      "review": ".omo/evidence/prototype/wave-a/task-2/adversarial-review.json",
+      "verdict": "rejected"
+    },
+    {
+      "task": 3,
+      "status": "gap",
+      "document": "docs/evidence/EVD-030.md",
+      "review": ".omo/evidence/prototype/wave-a/task-3/adversarial-review.json",
+      "verdict": "rejected"
+    },
+    {
+      "task": 5,
+      "status": "gap",
+      "document": "docs/design/DES-062.md",
+      "review": ".omo/evidence/prototype/wave-a/task-5/adversarial-review.json",
+      "verdict": "rejected"
+    },
+    {
+      "task": 6,
+      "status": "gap",
+      "document": "docs/evidence/EVD-038.md",
+      "review": ".omo/evidence/prototype/wave-a/task-6/adversarial-review.json",
+      "verdict": "rejected"
+    }
+  ],
+  "landed_source_tasks": [
+    {"task": 7, "status": "implemented", "evidence": ".omo/evidence/remaining-prototype-tasks-20261111/task-1/rerun.json"},
+    {"task": 8, "status": "implemented", "evidence": ".omo/evidence/remaining-prototype-tasks-20261111/task-1/rerun.json"},
+    {"task": 9, "status": "implemented", "evidence": ".omo/evidence/remaining-prototype-tasks-20261111/task-2/rerun.json"},
+    {"task": 10, "status": "implemented", "evidence": ".omo/evidence/remaining-prototype-tasks-20261111/task-2/rerun.json"},
+    {"task": 11, "status": "implemented", "evidence": ".omo/evidence/remaining-prototype-tasks-20261111/task-2/rerun.json"},
+    {"task": 12, "status": "implemented", "evidence": ".omo/evidence/remaining-prototype-tasks-20261111/task-3/rerun.json"},
+    {"task": 13, "status": "implemented", "evidence": ".omo/evidence/remaining-prototype-tasks-20261111/task-3/timeout-rerun.json"},
+    {"task": 15, "status": "implemented", "evidence": ".omo/evidence/remaining-prototype-tasks-20261111/task-5/hy4-rereview.json"},
+    {"task": 16, "status": "implemented", "evidence": ".omo/evidence/remaining-prototype-tasks-20261111/task-7/hy4-review.json"},
+    {"task": 18, "status": "implemented", "evidence": ".omo/evidence/remaining-prototype-tasks-20261111/task-8/hy4-review.json"},
+    {"task": 20, "status": "implemented", "evidence": ".omo/evidence/remaining-prototype-tasks-20261111/task-10/hy4-rereview.json"},
+    {"task": 21, "status": "implemented", "evidence": ".omo/evidence/remaining-prototype-tasks-20261111/task-10/hy4-rereview.json"},
+    {"task": 22, "status": "implemented", "evidence": ".omo/evidence/remaining-prototype-tasks-20261111/task-11/hy4-review.json"},
+    {"task": 23, "status": "implemented", "evidence": ".omo/evidence/remaining-prototype-tasks-20261111/task-11/hy4-review.json"},
+    {"task": 24, "status": "implemented", "evidence": ".omo/evidence/remaining-prototype-tasks-20261111/task-11/hy4-review.json"}
+  ],
+  "explicit_source_gaps": {
+    "17": "DES-036 unfrozen; full source-plan aero scope unmet",
+    "19": "broader source-plan CLI scope unmet",
+    "25": "native file dialog, zoom, and external AX clicks not run",
+    "26": "journal import landed; study-manifest grouping and OS drag not run",
+    "27": "OS automation not run",
+    "28": "live HTTP MCP harness not run on macOS",
+    "29": "live provider not verified",
+    "30": "full GO/NO-GO study and scientific admission remain unmet",
+    "31": "full Qt/MCP end-to-end workflow unmet",
+    "32": "real measured holdout absent; scientific acceptance blocked",
+    "33": "external numerical cross-check not run",
+    "34": "distribution, performance, and deployment verification not run",
+    "35": "independent two-gate final audit not complete",
+    "36": "merged to main, but pilot feedback and knowledge-asset closure unmet"
+  },
+  "final_wave": {
+    "F1": "recorded unmet",
+    "F2": "approved for delivered code scope",
+    "F3": "recorded unmet",
+    "F4": "recorded unmet"
+  },
+  "verification": {
+    "no_open_top_level_source_or_remaining_checkboxes": true,
+    "prototype_desktop_tests": "3/3 pass",
+    "prototype_session_tests": "2/2 pass",
+    "real_cli_journal_import": "pass",
+    "tampered_journal_atomic_reject": "pass"
+  }
+}
