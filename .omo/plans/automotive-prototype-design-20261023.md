@@ -470,7 +470,7 @@ Implementation + directly relevant verification is one todo. Planned outputs and
   - QA failure: TC '^prototype_report\.tamper_and_escape$'：篡改CSV/hash拒绝，脚本标签显示文本，缺数据醒目标unknown而非0。 Evidence: E/task-24/failure；附独立verdict与cleanup。
   - Commit: Y; feat(report): export auditable prototype design bundles
 
-- [~] 25. Qt组件与布置编辑 — gap: prototype_desktop ctest 3/3 exit 0 and vehicle_desktop links; OS automation, keyboard/zoom screenshots not run
+- [~] 25. Qt组件与布置编辑 — gap: in-process QTest opened the desktop prototype window, edited chassis Y, saved and reopened; native file dialog, zoom, and external AX clicks not run
   - Recommended task executor category: visual-engineering
   - Owner: cpp-implementer；按AGENTS写入边界，同一时刻仅一个代码实现者。
   - Closes: GAP-2, GAP-3, GAP-7
@@ -483,7 +483,7 @@ Implementation + directly relevant verification is one todo. Planned outputs and
   - QA failure: 运行中改组件应创建新配置或明确拒绝，旧结果身份不变；粘贴NaN/非法位置不会崩溃或偷偷置零。 Evidence: E/task-25/failure；附独立verdict与cleanup。
   - Commit: Y; feat(qt): edit prototype components and layout
 
-- [~] 26. Qt比较、姿态与动力解释 — gap: snapshot_compare ctest passed; real-window time cursor and OS automation not run
+- [~] 26. Qt比较、姿态与动力解释 — gap: comparison tab visible and empty of imported series; no import control; real time cursor not run
   - Recommended task executor category: visual-engineering
   - Owner: cpp-implementer；按AGENTS写入边界，同一时刻仅一个代码实现者。
   - Closes: GAP-5, GAP-7, GAP-9
@@ -496,7 +496,7 @@ Implementation + directly relevant verification is one todo. Planned outputs and
   - QA failure: 切换候选后迟到旧worker帧被丢弃但科学journal不丢；取消研究显示partial和已完成case。 Evidence: E/task-26/failure；附独立verdict与cleanup。
   - Commit: Y; feat(qt): compare prototype performance and attitude
 
-- [~] 27. 共享内核教学与演示任务 — gap: teaching_flow ctest passed; Qt export/CLI replay and OS automation not run
+- [~] 27. 共享内核教学与演示任务 — gap: Qt teaching export replayed by CLI byte-identically; OS automation not run
   - Recommended task executor category: visual-engineering
   - Owner: cpp-implementer；按AGENTS写入边界，同一时刻仅一个代码实现者。
   - Closes: GAP-5, GAP-7

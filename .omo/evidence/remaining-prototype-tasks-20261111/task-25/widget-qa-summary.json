@@ -1,0 +1,39 @@
+{
+  "recorded_at": "2026-11-11T22:42:30-0800",
+  "branch": "codex/prototype-powertrain-task14",
+  "scientific_acceptance": "excluded",
+  "merged_to_main": false,
+  "independent_review": "not_run",
+  "accessibility": {
+    "system_events_permission": "enabled",
+    "qt_widget_tree": "not_exposed",
+    "ax_windows_error": -25204,
+    "screencapture": "could not create image from display"
+  },
+  "widget_qa": {
+    "command": "vehicle_desktop --prototype-qa-dir widget-qa-cli2 tests/data/prototype/definition-ev.json",
+    "exit_code": 0,
+    "loaded_mass": "1200.000000 kg",
+    "loaded_cg": "(-0.033333, 0.000000, 0.550000) m",
+    "edited_cg": "(-0.033333, 0.066667, 0.550000) m",
+    "battery_instance": "rejected as missing; definition has no battery mass element",
+    "nan_edit": "rejected without changing identity",
+    "save_reopen_hash_match": true,
+    "file_dialog": "not_driven",
+    "zoom": "not_present_on_editor",
+    "screenshots": [
+      "01-opened.png",
+      "02-loaded.png",
+      "03-edited.png",
+      "04-reopened.png",
+      "05-comparison.png",
+      "06-teaching.png"
+    ]
+  },
+  "teaching_cli_replay": {
+    "variants": ["centered", "shifted-left"],
+    "repeat_csv_identical": true,
+    "variants_differ": true,
+    "cli_status": "scientific validation UNVALIDATED; scientific_acceptance=EXCLUDED"
+  }
+}
