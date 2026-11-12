@@ -1,11 +1,7 @@
-import base64
 import hashlib
 import json
 import os
-import tempfile
 import unittest
-from contextlib import nullcontext
-from pathlib import Path
 from uuid import uuid4
 
 import anyio
@@ -13,11 +9,14 @@ import httpx2
 from mcp import Client
 from mcp.client.streamable_http import streamable_http_client
 
-from prototype_http_support import CLI, live_service
+from prototype_http_client import download_artifact, wait_job
+from prototype_http_service import CLI, live_service
+from support import workspace
 from tools.mcp_lab import prototype_backend
+from tools.mcp_lab.json_types import JsonObject
 
 
-def scenario(campaign_id: str, config: str = "ice-assumed.json") -> dict:
+def scenario(campaign_id: str, config: str = "ice-assumed.json") -> JsonObject:
     path = prototype_backend.CONFIG_ROOT / config
     return {
         "schemaVersion": prototype_backend.SCENARIO_KIND,
@@ -31,66 +30,14 @@ def scenario(campaign_id: str, config: str = "ice-assumed.json") -> dict:
     }
 
 
-async def wait_job(client: Client, job_id: str) -> dict:
-    deadline = anyio.current_time() + 25
-    while True:
-        result = (await client.call_tool("get_job", {"jobId": job_id})).structured_content
-        assert result["ok"], result
-        status = result["result"]
-        if status["stage"] == "terminal":
-            return status
-        if anyio.current_time() >= deadline:
-            raise AssertionError(f"job did not become terminal: {status}")
-        await anyio.sleep(.03)
-
-
-async def download_artifact(client: Client, job_id: str, artifact_id: str) -> dict:
-    chunks = []
-    offset = 0
-    pages = 0
-    artifact_sha256 = None
-    total_bytes = None
-    while True:
-        page = (await client.call_tool("get_artifact", {
-            "jobId": job_id, "artifactId": artifact_id,
-            "offset": offset, "limit": 16384,
-        })).structured_content
-        assert page["ok"], page
-        body = page["result"]
-        raw = base64.b64decode(body["data"])
-        chunks.append(raw)
-        pages += 1
-        artifact_sha256 = body["sha256"]
-        total_bytes = body["totalBytes"]
-        offset = body["nextOffset"]
-        if offset is None:
-            break
-    downloaded = b"".join(chunks)
-    return {
-        "sha256": hashlib.sha256(downloaded).hexdigest(),
-        "declaredSha256": artifact_sha256,
-        "bytes": len(downloaded),
-        "declaredBytes": total_bytes,
-        "pages": pages,
-    }
-
-
 class PrototypeHttpE2E(unittest.TestCase):
     def test_real_submit_get_artifact_and_replay(self):
         if not CLI.is_file():
             self.skipTest("macOS vehicle_cli is not built")
         qa_root = os.environ.get("MCP_LAB_QA")
-        if qa_root:
-            directory = Path(qa_root) / "runtime"
-            directory.mkdir(parents=True, exist_ok=False)
-            temporary = None
-        else:
-            temporary = tempfile.TemporaryDirectory(prefix="prototype-http-")
-            directory = Path(temporary.name)
-            self.addCleanup(temporary.cleanup)
+        directory = workspace(self)
         receipt = {}
-        with (temporary if temporary is not None else nullcontext()):
-            with live_service(Path(directory) / "service") as service:
+        with live_service(directory / "service") as service:
                 async def exercise():
                     headers = {"Authorization": "Bearer " + service["tokens"]["operator"]}
                     async with httpx2.AsyncClient(headers=headers, trust_env=False) as http:
@@ -100,6 +47,7 @@ class PrototypeHttpE2E(unittest.TestCase):
                             capabilities = (await client.call_tool("capabilities")).structured_content
                             self.assertTrue(capabilities["ok"], capabilities)
                             self.assertTrue(capabilities["result"]["prototype"]["available"])
+                            self.assertTrue(capabilities["result"]["prototype"]["study"]["available"])
                             self.assertEqual(capabilities["result"]["campaignId"],
                                              service["campaignId"])
                             self.assertEqual(capabilities["result"]["actualProtocolVersion"],
@@ -191,9 +139,9 @@ class PrototypeHttpE2E(unittest.TestCase):
                     sum(response["status"] == 200 for response in receipt["httpResponses"]), 8)
                 receipt["scientificAcceptance"] = "EXCLUDED"
         if qa_root:
-            cleanup = json.loads((Path(qa_root) / "runtime" / "service" / "http-cleanup.json").read_text())
+            cleanup = json.loads((directory / "service" / "http-cleanup.json").read_text())
             receipt["cleanup"] = cleanup
-            (Path(qa_root) / "http-e2e.json").write_text(
+            (directory / "http-e2e.json").write_text(
                 json.dumps(receipt, indent=2, sort_keys=True) + "\n")
 
 

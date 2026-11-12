@@ -135,15 +135,37 @@ def schemas() -> dict[str, JsonObject]:
                      "checks": {"type": "array", "items": {"enum": PROTOTYPE_CHECKS},
                                 "prefixItems": [{"const": value} for value in PROTOTYPE_CHECKS],
                                 "minItems": 3, "maxItems": 3, "uniqueItems": True}})
+    prototype_study = obj({
+        "schemaVersion": {"const": "prototype-study-scenario-1"},
+        "campaignId": UUID,
+        "caseId": UUID,
+        "purpose": TEXT,
+        "study": {"type": "string", "pattern": "^[A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+)*$",
+                  "maxLength": 256},
+        "studySha256": HASH,
+        "checks": {
+            "type": "array",
+            "items": {"enum": ["study.manifest", "study.cases", "native.replay"]},
+            "prefixItems": [
+                {"const": "study.manifest"},
+                {"const": "study.cases"},
+                {"const": "native.replay"},
+            ],
+            "minItems": 3,
+            "maxItems": 3,
+            "uniqueItems": True,
+        },
+    })
     for kind, body in {"campaign-1": campaign, "scenario-1": scenario, "challenge-1": challenge,
                        "assessment-1": assessment, "record-1": record,
-                       "prototype-scenario-1": prototype}.items():
+                       "prototype-scenario-1": prototype,
+                       "prototype-study-scenario-1": prototype_study}.items():
         body["properties"]["schemaVersion"] = {"const": kind}
         if "schemaVersion" not in body["required"]:
             body["required"].append("schemaVersion")
-        if kind == "prototype-scenario-1":
+        if kind in {"prototype-scenario-1", "prototype-study-scenario-1"}:
             result[kind] = {"$schema": "https://json-schema.org/draft/2020-12/schema",
-                            "$id": "urn:vehicle:lab:prototype-scenario-1", **body}
+                            "$id": f"urn:vehicle:lab:{kind}", **body}
             continue
         result[kind] = {"$schema": "https://json-schema.org/draft/2020-12/schema", "$id": f"urn:vehicle:lab:{kind}",
                         **body, "$defs": definitions()}

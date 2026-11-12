@@ -4,7 +4,7 @@ from mcp.server.mcpserver import Context, MCPServer
 from mcp.types import CallToolResult, TextContent
 from pydantic import JsonValue, StrictInt
 
-from . import prototype_backend
+from . import prototype_backend, prototype_study
 from .artifact_access import get_artifact as read_artifact, get_job as read_job
 from .assessments import submit_assessment as assess
 from .candidate import CLI_SHA256
@@ -55,12 +55,18 @@ def build_server(store, campaign_id: str, candidate, backend_id: str, service_no
                 prototype = prototype_backend.preflight(candidate.cli, CLI_SHA256)
             except LabError as failure:
                 prototype = {"available": False, "reason": failure.message, "scientificStatus": "unvalidated"}
+            try:
+                study = prototype_study.preflight(candidate.cli, CLI_SHA256)
+            except LabError as failure:
+                study = {"available": False, "reason": failure.message, "scientificStatus": "unvalidated"}
             return {"serverId": "vehicle-lab-req029", "backendId": backend_id, "serviceNonce": service_nonce, "activeCampaignId": campaign_id,
                     "candidateId": candidate.digest, "schemaVersions": list(KINDS),
                     "actualProtocolVersion": ctx.protocol_version,
                     "models": ["electric", "combustion", "prototype"],
                     "modes": ["legacy", "extended", "dynamic", "prototype"], "checks": CHECKS,
-                    "prototype": prototype, "prototypeChecks": list(prototype_backend.CHECKS),
+                    "prototype": {**prototype, "study": study},
+                    "prototypeChecks": list(prototype_backend.CHECKS),
+                    "prototypeStudyChecks": list(prototype_study.STUDY_CHECKS),
                     "limits": DEFAULT_RESOURCES, "permissions": PRINCIPAL.get()["permissions"],
                     "hostCompatibility": {"sdkModern": "2026-07-28", "sdkLegacy": "separately tested",
                                           "codexHost": "not_run", "copilotHost": "not_run"}}
@@ -72,9 +78,15 @@ def build_server(store, campaign_id: str, candidate, backend_id: str, service_no
             if campaignId != campaign_id:
                 raise LabError("auth_forbidden", "campaign unavailable")
             kind = "scenario-1"
-            if scenario.get("schemaVersion") == prototype_backend.SCENARIO_KIND:
-                prototype_backend.preflight(candidate.cli, CLI_SHA256)
-                kind = prototype_backend.SCENARIO_KIND
+            match scenario.get("schemaVersion"):  # noqa: MATCH_OK
+                case prototype_backend.SCENARIO_KIND:
+                    prototype_backend.preflight(candidate.cli, CLI_SHA256)
+                    kind = prototype_backend.SCENARIO_KIND
+                case prototype_study.STUDY_SCENARIO_KIND:
+                    prototype_study.preflight(candidate.cli, CLI_SHA256)
+                    kind = prototype_study.STUDY_SCENARIO_KIND
+                case _:
+                    kind = "scenario-1"
             document = store.parse(canonical(scenario), kind)
             submitted = store.submit(campaign_id, idempotencyKey, document)
             return {"jobId": submitted.job_id, "state": submitted.state, "requestHash": submitted.request_hash,
@@ -88,6 +100,18 @@ def build_server(store, campaign_id: str, candidate, backend_id: str, service_no
     @server.tool()
     def cancel_job(jobId: str) -> CallToolResult:
         return invoke("cancel", lambda: {**store.cancel(jobId), "cancelRequestedAt": utc()}, jobId)
+
+    @server.tool()
+    def resume_job(jobId: str) -> CallToolResult:
+        def resume():
+            deduplicated = store.resume_interrupted(jobId)
+            current = job(store, jobId)
+            return {
+                "jobId": jobId,
+                "state": current["state"],
+                "deduplicated": deduplicated,
+            }
+        return invoke("submit", resume, jobId)
 
     @server.tool()
     def get_artifact(jobId: str, artifactId: str, offset: StrictInt, limit: StrictInt) -> CallToolResult:

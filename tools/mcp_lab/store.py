@@ -79,7 +79,10 @@ class Store:
             raise LabError("config_invalid", "idempotencyKey must be 1..128 printable ASCII")
         document = self.parse(document.canonical, document.kind)
         data = document.data()
-        if document.kind != "prototype-scenario-1":
+        if document.kind not in {
+            "prototype-scenario-1",
+            "prototype-study-scenario-1",
+        }:
             require_runnable(document)
         if data["campaignId"] != campaign_id:
             raise LabError("config_invalid", "campaign mismatch")
@@ -249,14 +252,9 @@ class Store:
             db.execute("UPDATE leases SET ownerId=NULL,runId=NULL,leaseUntil=NULL WHERE resource=?", (lease.resource,))
             self._event(db, lease.run_id, "unspawned_recovery", {"at": stamp, "fence": lease.fence})
 
-    def resume_interrupted(self, job_id: str) -> None:
-        with self.connect(transaction=True) as db:
-            job = db.execute("SELECT * FROM jobs WHERE jobId=?", (job_id,)).fetchone()
-            if not job or job["state"] != "interrupted" or job["cancelRequested"]:
-                raise LabError("config_invalid", "only uncancelled interrupted jobs may resume")
-            self._runnable(self._campaign(db, job["campaignId"]))
-            db.execute("UPDATE jobs SET state='queued',activeAttemptId=NULL WHERE jobId=?", (job_id,))
-            self._event(db, job_id, "explicit_resume", {})
+    def resume_interrupted(self, job_id: str) -> bool:
+        from .job_lifecycle import resume_interrupted
+        return resume_interrupted(self, job_id)
 
     def dispatch(self, campaign_id: str, lease: Lease, batch_no: int, role: str, stage: str, prompt_hash: str, intent_id: str, *, now: float | None = None) -> str:
         from .ledger import dispatch_call
