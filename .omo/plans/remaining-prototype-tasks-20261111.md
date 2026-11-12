@@ -163,7 +163,7 @@ Your next move: execution is already authorized by ulw-execute. Full execution d
   - QA scenarios: happy = prototype_session.run_replay exit 0; failure = prototype_session.cancel_atomic exit 0. Evidence .omo/evidence/remaining-prototype-tasks-20261111/task-8/
   - Commit: Y | feat(application): manage immutable prototype sessions
 
-- [ ] 9. Expose prototype CLI and replay
+- [x] 9. Expose prototype CLI and replay
   - Recommended task executor category: unspecified-high
   - What to do / Must NOT do: Implement source-plan task 19 only after todo 8. Do not change legacy CLI meaning.
   - Closes: GAP-3

@@ -1,0 +1,124 @@
+{
+  "schema": "remaining-prototype-tasks-20261111/task-9-implement/1",
+  "work_id": "remaining-prototype-tasks-20261111",
+  "task": 19,
+  "remaining_todo": 9,
+  "role": "lazycodex-worker-medium",
+  "model": "ccs-opencode/deepseek-v4.1-flash",
+  "recorded_at": "2026-11-11T16:17:58Z",
+  "worktree": "/Users/wuray/Downloads/digit-cat/wt-task19",
+  "branch": "codex/prototype-cli-task19",
+  "base_head": "896f13b83e5db592ba288322eea2d050f5993be3",
+  "commit_hash": "76abf55bb4f17e58ac543db48f9e60088a6bd485",
+  "commit_message": "feat(cli): expose prototype runs and replay",
+  "merge_performed": false,
+  "push_performed": false,
+  "prior_worker_handoff": {
+    "stopped_reason": "HTTP 429",
+    "uncommitted_files_preserved": [
+      "CMakeLists.txt",
+      "tests/prototype_cli_test.cmake",
+      "tests/data/prototype/ice-assumed.json"
+    ]
+  },
+  "build": {
+    "cmake": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/cmake",
+    "ninja": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/bin/ninja",
+    "ctest": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/ctest",
+    "build_dir": "/Users/wuray/Downloads/digit-cat/wt-task19/build-task19",
+    "configure_exit_code": 0,
+    "vehicle_cli_build_exit_code": 0
+  },
+  "commands": [
+    {
+      "purpose": "configure",
+      "cwd": "/Users/wuray/Downloads/digit-cat/wt-task19",
+      "command": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/cmake -S . -B build-task19 -G Ninja -DVEHICLE_DESKTOP=OFF -DCMAKE_MAKE_PROGRAM=/Users/wuray/Downloads/digit-cat/project/tools/.venv/bin/ninja",
+      "exit_code": 0
+    },
+    {
+      "purpose": "build vehicle_cli",
+      "cwd": "/Users/wuray/Downloads/digit-cat/wt-task19",
+      "command": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/cmake --build build-task19 --target vehicle_cli --parallel 2",
+      "exit_code": 0
+    },
+    {
+      "purpose": "real CLI happy run",
+      "cwd": "/Users/wuray/Downloads/digit-cat/wt-task19",
+      "command": "./build-task19/vehicle_cli --model prototype --prototype-config tests/data/prototype/ice-assumed.json --output build-task19/prototype-cli-final-evidence-20261111.csv",
+      "exit_code": 0
+    },
+    {
+      "purpose": "real CLI replay",
+      "cwd": "/Users/wuray/Downloads/digit-cat/wt-task19",
+      "command": "./build-task19/vehicle_cli --replay build-task19/prototype-cli-final-evidence-20261111.csv.manifest.json",
+      "exit_code": 0
+    },
+    {
+      "purpose": "unknown field rejection",
+      "cwd": "/Users/wuray/Downloads/digit-cat/wt-task19",
+      "command": "./build-task19/vehicle_cli --model prototype --prototype-config build-task19/prototype-cli-unknown_field/unknown-field.json --output build-task19/prototype-cli-final-unknown.csv",
+      "exit_code": 2
+    },
+    {
+      "purpose": "existing output rejection",
+      "cwd": "/Users/wuray/Downloads/digit-cat/wt-task19",
+      "command": "./build-task19/vehicle_cli --model prototype --prototype-config tests/data/prototype/ice-assumed.json --output build-task19/prototype-cli-final-evidence-20261111.csv",
+      "exit_code": 3
+    },
+    {
+      "purpose": "old manifest schema rejection",
+      "cwd": "/Users/wuray/Downloads/digit-cat/wt-task19",
+      "command": "./build-task19/vehicle_cli --replay build-task19/prototype-cli-old_manifest/old.manifest.json",
+      "exit_code": 3
+    },
+    {
+      "purpose": "required post-commit CTest",
+      "cwd": "/Users/wuray/Downloads/digit-cat/wt-task19/build-task19",
+      "command": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/ctest --output-on-failure -R '^prototype_cli\\.'",
+      "exit_code": 0,
+      "registered_count": 4,
+      "passed_count": 4,
+      "failed_count": 0
+    },
+    {
+      "purpose": "dynamic CLI regression",
+      "cwd": "/Users/wuray/Downloads/digit-cat/wt-task19/build-task19",
+      "command": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/ctest --output-on-failure -R '^dynamic_cli\\.'",
+      "exit_code": 0
+    },
+    {
+      "purpose": "legacy and extended CLI regression",
+      "cwd": "/Users/wuray/Downloads/digit-cat/wt-task19/build-task19",
+      "command": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/ctest --output-on-failure -R '^cli\\.(export|reject-invalid|unicode-export|write-failure|extended-export|replay-export)$'",
+      "exit_code": 0
+    },
+    {
+      "purpose": "prototype session application regression",
+      "cwd": "/Users/wuray/Downloads/digit-cat/wt-task19/build-task19",
+      "command": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/ctest --output-on-failure -R '^prototype_(session|recording)\\.'",
+      "exit_code": 0
+    }
+  ],
+  "manifest_schema": "prototype-run-1",
+  "replay": {
+    "max_normalized_difference": 0,
+    "tolerance": 1e-6,
+    "passed": true,
+    "scope": "same-binary deterministic recomputation and record comparison only"
+  },
+  "artifact_preservation": {
+    "before": {
+      "csv_sha256": "3a6632cd5fd7c812449092ff378cb29449ce5fe80fc125fd7c1df652803247f5",
+      "manifest_sha256": "bbe78ba26c34f4e62fc72ffba6679501979b8bf925520a3c540c837f70a47b14"
+    },
+    "after": {
+      "csv_sha256": "3a6632cd5fd7c812449092ff378cb29449ce5fe80fc125fd7c1df652803247f5",
+      "manifest_sha256": "bbe78ba26c34f4e62fc72ffba6679501979b8bf925520a3c540c837f70a47b14"
+    },
+    "bytes_unchanged": true,
+    "unknown_field_published_artifacts": false
+  },
+  "scientific_acceptance": "EXCLUDED",
+  "acceptance_claimed": false
+}

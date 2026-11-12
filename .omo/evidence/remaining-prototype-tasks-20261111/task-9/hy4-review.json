@@ -1,0 +1,268 @@
+{
+  "schema": "remaining-prototype-tasks-20261111/task-9-hy4-review/1",
+  "role": "twin-validation-pm / lazycodex-gate-reviewer",
+  "review_type": "independent cross-family read-only gate review",
+  "reviewed_on_local": "2026-11-11",
+  "reviewed_at_utc": "2026-11-12T02:25:11Z",
+  "verdict": "confirmed",
+  "checkbox_9_may_close": true,
+  "may_close": true,
+  "may_close_scope": "remaining-prototype-tasks-20261111 todo 9 only; no plan checkbox was edited, source-plan task 19 is not independently closed here, and no merge is authorized",
+  "scientific_acceptance": "EXCLUDED",
+  "not_a_scientific_acceptance": true,
+  "scientific_acceptance_marked_pass": false,
+  "acceptance_claimed": false,
+  "blocking_defect": null,
+  "blocking_defects": [],
+  "verdict_reason": "The exact requested commit diff and assumed fixture were read from Git and checked against the landed session layer. An independent fresh configure and build using the specified tools ran the exact prototype_cli CTest selector with all four required names and exit code 0. Real CLI happy/replay, strict unknown-field rejection, pre-existing-output byte preservation, genuine old-manifest rejection, and legacy/extended/dynamic regressions were independently exercised. No stated engineering criterion failed.",
+  "scope": {
+    "worktree": "/Users/wuray/Downloads/digit-cat/wt-task19",
+    "branch": "codex/prototype-cli-task19",
+    "head": "76abf55bb4f17e58ac543db48f9e60088a6bd485",
+    "parent": "896f13b83e5db592ba288322eea2d050f5993be3",
+    "head_tree": "4f82ecc3d1194b0c273cfc89759893a580910acd",
+    "commit_message": "feat(cli): expose prototype runs and replay",
+    "source_plan_task": 19,
+    "remaining_todo": 9,
+    "remaining_plan_path": "/Users/wuray/Downloads/digit-cat/task14-mac/.omo/plans/remaining-prototype-tasks-20261111.md",
+    "remaining_plan_todo_9_lines": "166-174",
+    "remaining_plan_sha256": "fb9c833ecf76bce1f4b54448fb78b1dc5d8d1d2e15c99bc6d6db101f542702c7",
+    "remaining_plan_checkbox": "[ ] 9.",
+    "source_plan_path": "/Users/wuray/Downloads/digit-cat/task14-mac/.omo/plans/automotive-prototype-design-20261023.md",
+    "source_plan_task_19_lines": "395-406",
+    "source_plan_sha256": "a03f1aec3a3ca6bb21ae6245e95e4da1a4b40ff0d2764e5a6b28ae2ea48e0cea"
+  },
+  "cross_family": {
+    "requested": true,
+    "requested_role": "lazycodex-gate-reviewer",
+    "role_definition_model": "ccs-opencode/hy4",
+    "role_definition_effort": "high",
+    "author_model": "ccs-opencode/deepseek-v4.1-flash",
+    "prior_worker_handoff": "Kimi returned HTTP 429; DeepSeek was used according to the author receipt",
+    "author_receipt_path": "/Users/wuray/Downloads/digit-cat/task14-mac/.omo/evidence/remaining-prototype-tasks-20261111/task-9/implement.json",
+    "author_receipt_sha256": "5366dc7a2b36c3aa77a0ce911d1833295f405ec7d5016f7443604604d69934b6",
+    "author_receipt_treated_as_confirmation": false,
+    "runtime_model_family_independently_attested": false,
+    "review_lane": "inline one-reviewer gate checklist; no separate reviewer lane was spawned",
+    "note": "This is a distinct Codex/GPT-5 review session from the DeepSeek implementation author, but this session cannot independently attest that its runtime model is Hy4. No scientific acceptance or external accuracy claim relies on that identity."
+  },
+  "method": {
+    "commit_diff_read": true,
+    "committed_product_sources_read": true,
+    "assumed_fixture_read": true,
+    "landed_session_layer_read": true,
+    "fresh_configure_and_build": true,
+    "fresh_build_not_author_build": true,
+    "fresh_build_not_task14_mac_build_mac_release": true,
+    "real_cli_exercised": true,
+    "author_receipt_claim_used_as_evidence": false,
+    "product_code_edited_by_review": false,
+    "plan_edited": false,
+    "commit_performed": false,
+    "merge_performed": false,
+    "push_performed": false,
+    "only_hand_written_artifact": "/Users/wuray/Downloads/digit-cat/task14-mac/.omo/evidence/remaining-prototype-tasks-20261111/task-9/hy4-review.json"
+  },
+  "diff_audit": {
+    "command": "git -C /Users/wuray/Downloads/digit-cat/wt-task19 show --format= --no-ext-diff --no-renames 76abf55bb4f17e58ac543db48f9e60088a6bd485 -- .",
+    "changed_files": [
+      "CMakeLists.txt",
+      "src/headless.cpp",
+      "tests/data/prototype/ice-assumed.json",
+      "tests/prototype_cli_test.cmake"
+    ],
+    "summary": "4 files changed, 1115 insertions, 2 deletions; no plan, evidence, or documentation file changed in this commit",
+    "diff_sha256": "2b37e6f6a0d11b1293e668e59d4dd94e9792d1102b34ae978426a3f53a9e3078",
+    "diff_check_exit_code": 0,
+    "tracked_diff_vs_head_exit_code": 0,
+    "legacy_parser_blocks_removed": false,
+    "legacy_extended_dynamic_flags_redefined": false
+  },
+  "criteria": [
+    {
+      "criterion": "prototype config and replay wired to landed session layer",
+      "status": "confirmed",
+      "evidence": "src/headless.cpp:155-165 validates app::prototypeSessionSchema; :177-190 checks the definition SHA-256; :192-620 builds app::PrototypeSessionDefinition from prototype_io::importDefinition and typed component structures; :627-630 advances a real app::PrototypeInteractiveSession; :665-690 calls app::exportPrototypeCompleted and writes a prototype-run-1 manifest; :706-790 re-prepares a real session with app::preparePrototype, rebuilds journal bytes, checks hashes and accepted snapshots; :810-830 calls preparePrototype again for a fresh run. The fixture definitionSha256 bf1d6fd0a8da5a745b95f1cc891b5591dd2aa9cbe7728fb15a82caa343d16630 exactly matches tests/data/prototype/definition-ice.json. Fresh prototype_session/prototype_recording CTest regression passed 3/3."
+    },
+    {
+      "criterion": "replay difference actually checked at <= 1e-6",
+      "status": "confirmed",
+      "evidence": "tests/prototype_cli_test.cmake:26-30 parses max_normalized_difference from real CLI stdout and fails when CMAKE_MATCH_1 GREATER 0.000001; the fresh happy/replay run printed max_normalized_difference=0 tolerance=1e-06 -> REPRODUCED and exited 0. src/headless.cpp:1124-1135 uses vehicle::app::replayTolerance for the printed tolerance. The prototype replay uses exact CSV/identity/hash equality, which is stronger than the requested numerical threshold."
+    },
+    {
+      "criterion": "unknown field leaves old bytes unchanged",
+      "status": "confirmed",
+      "evidence": "prototypeRootKeys uses dynamic_io::keys at src/headless.cpp:155-165; adapters/dynamic/strict_json.cpp:367-379 rejects any unlisted field. A fresh real CLI run with unknownField exited 2 with 'dynamic JSON: unknown field: unknownField' and published no artifacts. With pre-existing old.csv and old.csv.manifest.json, the same invalid config exited 3 at the artifact preflight; both SHA-256 values stayed 3a6632cd5fd7c812449092ff378cb29449ce5fe80fc125fd7c1df652803247f5 and d7ec8d11e7689d96810a3837f674197466b360ab359178c503664683f2aa7d68. The committed CTest unknown_field case also exited 2 with no published artifacts."
+    },
+    {
+      "criterion": "existing output leaves old bytes unchanged",
+      "status": "confirmed",
+      "evidence": "src/headless.cpp:665-671 and :809-813 refuse existing CSV or manifest before staging, and :673-693 publishes through a private staging directory and hard links. tests/prototype_cli_test.cmake:43-51 hashes both files before and after a rejected rerun. A separate real CLI rerun with the valid fixture exited 3 with 'refusing to replace an existing prototype artifact'; final CSV and manifest SHA-256 values were unchanged."
+    },
+    {
+      "criterion": "old manifest is rejected and not treated as new schema",
+      "status": "confirmed",
+      "evidence": "src/headless.cpp:791-804 recognizes only prototype-run-1 and throws for any other schema beginning with prototype-. tests/prototype_cli_test.cmake:57-63 changes only manifest_schema to prototype-session-manifest-1 and expects exit 3; the fresh CTest old_manifest case passed. A separate genuine old-shaped manifest with prototype_config fields removed and manifest_schema=prototype-session-manifest-1 exited 3 with 'unsupported prototype manifest schema: prototype-session-manifest-1'. The landed schema token is include/vehicle/prototype_recording.hpp:8."
+    },
+    {
+      "criterion": "existing legacy/extended/dynamic flags are not redefined",
+      "status": "confirmed",
+      "evidence": "The parent-to-commit diff of src/headless.cpp leaves the paired, report, dynamic, help, replay, cycle, and legacy option-parsing blocks unchanged; only a new prototypeIntent branch, one new help line, and one prototype-manifest dispatch were added. CMakeLists.txt:105-108 adds vehicle_prototype_import to vehicle_cli and :513-519 registers the four new tests. A fresh ctest run of cli.export, cli.reject-invalid, cli.unicode-export, cli.write-failure, cli.extended-export, cli.replay-export, and all three dynamic_cli cases passed 9/9, including legal old schema 1 and default CLI replay in dynamic_cli.replay."
+    },
+    {
+      "criterion": "required CTest names and exit code",
+      "status": "confirmed",
+      "evidence": "ctest -N -R '^prototype_cli\\.' listed exactly prototype_cli.happy, prototype_cli.unknown_field, prototype_cli.existing_output, and prototype_cli.old_manifest. The exact required selector was run twice in the fresh build and each run exited 0 with 100% tests passed, 0 tests failed out of 4. The final LastTest.log records all four as Test Passed, and LastTestsFailed.log is absent."
+    },
+    {
+      "criterion": "scientific acceptance remains excluded",
+      "status": "confirmed",
+      "evidence": "The fixture source is assumed with no calibration; the fresh run manifest has scientific_validation=unvalidated and scientific_acceptance=EXCLUDED; both prototype CLI success output and prototype replay output state UNVALIDATED and EXCLUDED. No accuracy, calibration, or scientific validation claim was found in the inspected diff paths."
+    }
+  ],
+  "toolchain": {
+    "cmake": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/cmake",
+    "ninja": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/bin/ninja",
+    "ctest": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/ctest",
+    "cmake_version": "3.31.6",
+    "ninja_version": "1.11.1.git.kitware.jobserver-1",
+    "ctest_version": "3.31.6",
+    "cxx_compiler": "AppleClang 21.0.0.21000101"
+  },
+  "fresh_build": {
+    "path": "/Users/wuray/Downloads/digit-cat/wt-task19/hy4-review-76abf55",
+    "path_created_by_review": true,
+    "inside_wt_task19": true,
+    "not_task14_mac_build_mac_release": true,
+    "configure_command": "cmake -S /Users/wuray/Downloads/digit-cat/wt-task19 -B /Users/wuray/Downloads/digit-cat/wt-task19/hy4-review-76abf55 -G Ninja -DCMAKE_MAKE_PROGRAM=/Users/wuray/Downloads/digit-cat/project/tools/.venv/bin/ninja -DCMAKE_CXX_COMPILER=/Library/Developer/CommandLineTools/usr/bin/c++ -DCMAKE_BUILD_TYPE=Release -DVEHICLE_DESKTOP=OFF -DBUILD_TESTING=ON -DVEHICLE_ENABLE_GTEST=OFF -DVEHICLE_ENABLE_DESIGN_STUDY_TESTS=OFF -DVEHICLE_INSTALL_DESIGN_STUDY=OFF",
+    "configure_exit_code": 0,
+    "primary_build_command": "cmake --build /Users/wuray/Downloads/digit-cat/wt-task19/hy4-review-76abf55 --target vehicle_cli --parallel 2",
+    "primary_build_exit_code": 0,
+    "session_regression_build_command": "cmake --build /Users/wuray/Downloads/digit-cat/wt-task19/hy4-review-76abf55 --target vehicle_prototype_session_tests --parallel 2",
+    "session_regression_build_exit_code": 0,
+    "binary": "/Users/wuray/Downloads/digit-cat/wt-task19/hy4-review-76abf55/vehicle_cli",
+    "binary_sha256": "17de929f146960e3bede148149385abf48698e37c0d8ec22d33683ad735ea1fd",
+    "ctest_testfile": "/Users/wuray/Downloads/digit-cat/wt-task19/hy4-review-76abf55/CTestTestfile.cmake",
+    "last_test_log": "/Users/wuray/Downloads/digit-cat/wt-task19/hy4-review-76abf55/Testing/Temporary/LastTest.log",
+    "last_tests_failed_log_absent": true
+  },
+  "ctest": {
+    "required_command": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/ctest --output-on-failure -R '^prototype_cli\\.'",
+    "required_command_cwd": "/Users/wuray/Downloads/digit-cat/wt-task19/hy4-review-76abf55",
+    "required_command_exit_code": 0,
+    "required_command_runs": 2,
+    "listing_command": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/ctest -N -R '^prototype_cli\\.'",
+    "listing_exit_code": 0,
+    "registered_names": [
+      "prototype_cli.happy",
+      "prototype_cli.unknown_field",
+      "prototype_cli.existing_output",
+      "prototype_cli.old_manifest"
+    ],
+    "required_names": [
+      "prototype_cli.happy",
+      "prototype_cli.unknown_field",
+      "prototype_cli.existing_output",
+      "prototype_cli.old_manifest"
+    ],
+    "registered_names_match_required": true,
+    "registered_count": 4,
+    "passed_count": 4,
+    "failed_count": 0,
+    "summary": "100% tests passed, 0 tests failed out of 4",
+    "fresh_log_evidence": [
+      "175/352 Testing: prototype_cli.happy / Test Passed.",
+      "176/352 Testing: prototype_cli.unknown_field / Test Passed.",
+      "177/352 Testing: prototype_cli.existing_output / Test Passed.",
+      "178/352 Testing: prototype_cli.old_manifest / Test Passed."
+    ]
+  },
+  "manual_qa": {
+    "happy_command": "/Users/wuray/Downloads/digit-cat/wt-task19/hy4-review-76abf55/vehicle_cli --model prototype --prototype-config /Users/wuray/Downloads/digit-cat/wt-task19/tests/data/prototype/ice-assumed.json --output /Users/wuray/Downloads/digit-cat/wt-task19/hy4-review-76abf55/manual-qa/ice.csv",
+    "happy_exit_code": 0,
+    "happy_output": "Completed prototype model (scientific validation: UNVALIDATED; scientific_acceptance=EXCLUDED); accepted_steps=3; output=/Users/wuray/Downloads/digit-cat/wt-task19/hy4-review-76abf55/manual-qa/ice.csv (+ .manifest.json)",
+    "replay_command": "/Users/wuray/Downloads/digit-cat/wt-task19/hy4-review-76abf55/vehicle_cli --replay /Users/wuray/Downloads/digit-cat/wt-task19/hy4-review-76abf55/manual-qa/ice.csv.manifest.json",
+    "replay_exit_code": 0,
+    "replay_output": "Prototype replay: hash_matches=1 structure_matches=1 rows=4 max_normalized_difference=0 tolerance=1e-06 -> REPRODUCED (reproducibility only; scientific validation: UNVALIDATED; scientific_acceptance=EXCLUDED)",
+    "manifest_schema": "prototype-run-1",
+    "csv_rows": 4,
+    "accepted_step_count": 3,
+    "csv_sha256": "3a6632cd5fd7c812449092ff378cb29449ce5fe80fc125fd7c1df652803247f5",
+    "manifest_sha256": "d7ec8d11e7689d96810a3837f674197466b360ab359178c503664683f2aa7d68",
+    "unknown_field_fresh_output_exit_code": 2,
+    "unknown_field_fresh_output_error": "Configuration error: dynamic JSON: unknown field: unknownField",
+    "unknown_field_with_existing_output_exit_code": 3,
+    "existing_output_valid_config_exit_code": 3,
+    "existing_output_error": "Experiment failed; output may be incomplete: refusing to replace an existing prototype artifact",
+    "old_manifest_genuine_shape_exit_code": 3,
+    "old_manifest_error": "Experiment failed; output may be incomplete: unsupported prototype manifest schema: prototype-session-manifest-1",
+    "old_bytes_unchanged_after_rejections": true,
+    "no_unknown_only_artifacts_published": true
+  },
+  "regressions": {
+    "legacy_extended_dynamic_command": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/ctest --output-on-failure -R '^cli\\.(export|reject-invalid|unicode-export|write-failure|extended-export|replay-export)$|^dynamic_cli\\.'",
+    "legacy_extended_dynamic_exit_code": 0,
+    "legacy_extended_dynamic_summary": "100% tests passed, 0 tests failed out of 9",
+    "landed_session_command": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/ctest --output-on-failure -R '^prototype_(session|recording)\\.'",
+    "landed_session_exit_code": 0,
+    "landed_session_summary": "100% tests passed, 0 tests failed out of 3"
+  },
+  "test_quality": {
+    "skills_consulted": [
+      "omo:programming",
+      "omo:remove-ai-slops",
+      "programming/references/testing/README.md",
+      "programming/references/testing/junk-classes.md"
+    ],
+    "direct_pass": true,
+    "marks": {
+      "prototype_cli.happy": "R: public CLI protocol, config schema, storage format, and replay threshold",
+      "prototype_cli.unknown_field": "R: strict external-input schema and no artifact publication",
+      "prototype_cli.existing_output": "R: storage byte-preservation and strict exit code",
+      "prototype_cli.old_manifest": "R: manifest schema boundary"
+    },
+    "junk_classes_found": [],
+    "mutation_proof_for_test_cuts": "N/A: no test cut or product mutation was proposed; product code is read-only in this review",
+    "no_code_review_report_in_evidence_dir": true,
+    "evidence_dir_files": [
+      "implement.json"
+    ]
+  },
+  "nonblocking_notes": [
+    "src/headless.cpp is 1117 pure LOC, above the 250-line threshold in the programming skill. This violates no stated success criterion and was not changed because product edits are forbidden.",
+    "Prototype replay derives maxNormalizedDifference from exact CSV/identity equality and reports 0 on success or 1 on mismatch instead of calculating the legacy per-column numeric maximum. The committed happy test still asserts the printed difference is <= 0.000001, and the strict equality gate is stronger for same-binary reproducibility.",
+    "The committed unknown_field CTest case starts with no old bytes and checks absence of artifacts, while existing_output checks byte preservation. Their combination covers both production guards, and an additional real-CLI combined scenario with pre-existing bytes and an unknown-field config was verified in this review.",
+    "The expected final-gate role model is Hy4, but this session cannot independently attest its runtime model family; this is recorded rather than repaired with a same-family substitute.",
+    "No full 352-test suite, Qt desktop, package, performance, or scientific validation gate was exercised."
+  ],
+  "limitations": [
+    "This is an engineering gate verdict for remaining-plan todo 9, not scientific acceptance, vehicle calibration, physics validation, or closure of source-plan task 19.",
+    "The fresh build configured with VEHICLE_DESKTOP=OFF and built only vehicle_cli and vehicle_prototype_session_tests; the full product suite and Qt desktop were not exercised.",
+    "No product source, test, plan, evidence ledger, commit, merge, or push was changed by this review. The fresh build directory and its generated manual-QA artifacts remain untracked inside wt-task19.",
+    "The author receipt was treated only as historical context; all decisive results came from direct Git reads, a fresh build, CTest, and real CLI runs.",
+    "The exact runtime model identity of this reviewer lane cannot be independently attested from within the session."
+  ],
+  "not_claimed": [
+    "scientific acceptance",
+    "vehicle accuracy or physics validation",
+    "closure of source-plan task 19",
+    "a plan checkbox edit",
+    "a full product suite or Qt desktop pass",
+    "commit, merge, or push"
+  ],
+  "worktree_state_after_review": {
+    "head": "76abf55bb4f17e58ac543db48f9e60088a6bd485",
+    "branch": "codex/prototype-cli-task19",
+    "tracked_diff_vs_head_exit_code": 0,
+    "untracked_entries": [
+      "build-task19/",
+      "hy4-review-76abf55/"
+    ],
+    "preexisting_untracked_entry": "build-task19/",
+    "generated_untracked_entry": "hy4-review-76abf55/",
+    "plan_files_unchanged": true,
+    "commit_performed": false,
+    "merge_performed": false,
+    "push_performed": false
+  }
+}
