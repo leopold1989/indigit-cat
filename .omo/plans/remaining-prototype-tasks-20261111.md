@@ -203,7 +203,7 @@ Your next move: execution is already authorized by ulw-execute. Full execution d
   - QA scenarios: happy = one real Qt or recorded SDK-unavailable receipt; failure = malformed prototype config does not overwrite old output. Evidence .omo/evidence/remaining-prototype-tasks-20261111/task-12/
   - Commit: Y | feat(ui): expose prototype design surfaces
 
-- [ ] 13. Finish surrogate decision and delivery audit
+- [x] 13. Finish surrogate decision and delivery audit
   - Recommended task executor category: deep-high
   - What to do / Must NOT do: Implement source-plan tasks 30-36 as evidence and gates, not as a scientific acceptance claim. Do not merge.
   - Closes: GAP-1, GAP-3

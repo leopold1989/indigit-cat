@@ -1,0 +1,130 @@
+{
+  "schema_version": 1,
+  "task_id": 31,
+  "title": "ICE and EV end-to-end reference scenarios",
+  "source_plan": ".omo/plans/automotive-prototype-design-20261023.md",
+  "source_plan_task": 31,
+  "audited_head": "7572ae3d1c764e88e412dc6a211e9b1c2e2e9eb7",
+  "branch": "codex/prototype-powertrain-task14",
+  "audited_at_utc": "2026-11-12T04:46:51Z",
+  "status": "unmet",
+  "status_reason": "The ICE fixture, study fixture, and prototype CLI test harness exist, but ev-assumed.json is absent. The current prototype CLI could not be built on this Mac, so neither ICE nor EV scenario could run end to end.",
+  "scientific_acceptance": "EXCLUDED",
+  "acceptance_claimed": false,
+  "planned_outputs": [
+    {
+      "planned_output": "tests/data/prototype/ice-assumed.json",
+      "path": "tests/data/prototype/ice-assumed.json",
+      "exists": true,
+      "sha256": "9c164a9f594149a7b185d078b13ea1ef8d0d383464d3ff5f87c564a0859d0d51"
+    },
+    {
+      "planned_output": "tests/data/prototype/ev-assumed.json",
+      "path": "tests/data/prototype/ev-assumed.json",
+      "exists": false,
+      "observation": "ls exited 1 with No such file or directory."
+    },
+    {
+      "planned_output": "tests/data/prototype/study-small.json",
+      "path": "tests/data/prototype/study-small.json",
+      "exists": true,
+      "sha256": "ac37a1a64ee5ae855531f8fc4adb1d0f2b61b7bc29342c099d2b2ff09275d45b"
+    },
+    {
+      "planned_output": "System tests",
+      "path": "tests/prototype_cli_test.cmake",
+      "exists": true,
+      "sha256": "e79bad065b6a0626a66f065f2e93b105c86ba45cdf47bdbf13070774046b53c3",
+      "coverage": "Registers prototype_cli.happy and rejection cases for the ICE session."
+    },
+    {
+      "planned_output": "System tests",
+      "path": "tests/prototype_study_cli_test.cmake",
+      "exists": true,
+      "sha256": "4e3f1aede97733bb429c8bef3028250c8e40b5da29e6f5c6fba498fa52bf2b88",
+      "coverage": "Exercises the study path but is not an EV prototype end-to-end test."
+    }
+  ],
+  "checks": [
+    {
+      "name": "configure_fresh_current_build",
+      "cwd": "/Users/wuray/Downloads/digit-cat/task14-mac",
+      "argv": [
+        "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/cmake",
+        "-S",
+        ".",
+        "-B",
+        "build-mac-task13",
+        "-G",
+        "Ninja",
+        "-DCMAKE_MAKE_PROGRAM=/Users/wuray/Downloads/digit-cat/project/tools/.venv/bin/ninja",
+        "-DCMAKE_BUILD_TYPE=Release",
+        "-DCMAKE_OSX_SYSROOT=/Library/Developer/CommandLineTools/SDKs/MacOSX15.4.sdk",
+        "-DCMAKE_PREFIX_PATH=/Users/wuray/Downloads/digit-cat/project/tools/qt/6.8.3/macos",
+        "-DVEHICLE_DESKTOP=ON",
+        "-DBUILD_TESTING=ON"
+      ],
+      "exit_code": 0,
+      "result": "Configure completed and generated build-mac-task13."
+    },
+    {
+      "name": "build_vehicle_cli",
+      "cwd": "/Users/wuray/Downloads/digit-cat/task14-mac",
+      "argv": [
+        "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/cmake",
+        "--build",
+        "build-mac-task13",
+        "--target",
+        "vehicle_cli",
+        "--parallel",
+        "8"
+      ],
+      "exit_code": 1,
+      "result": "Compilation failed in adapters/dynamic/strict_json.cpp: floating-point std::from_chars is unavailable in Apple libc++."
+    },
+    {
+      "name": "prototype_cli_happy_ctest",
+      "cwd": "/Users/wuray/Downloads/digit-cat/task14-mac",
+      "argv": [
+        "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/ctest",
+        "--test-dir",
+        "build-mac-task13",
+        "-R",
+        "^prototype_cli\\.happy$",
+        "--output-on-failure"
+      ],
+      "exit_code": 8,
+      "result": "The test could not execute vehicle_cli because the binary was not produced."
+    },
+    {
+      "name": "prototype_study_cli_ctest",
+      "cwd": "/Users/wuray/Downloads/digit-cat/task14-mac",
+      "argv": [
+        "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/ctest",
+        "--test-dir",
+        "build-mac-task13",
+        "-R",
+        "^prototype_study\\.matches_single_runs$",
+        "--output-on-failure"
+      ],
+      "exit_code": 8,
+      "result": "The study test could not execute vehicle_cli because the binary was not produced."
+    }
+  ],
+  "scenario_results": {
+    "ice_assumed": {
+      "config_path": "tests/data/prototype/ice-assumed.json",
+      "status": "unmet",
+      "exit_code": null,
+      "reason": "The current prototype CLI build failed before producing an executable."
+    },
+    "ev_assumed": {
+      "config_path": "tests/data/prototype/ev-assumed.json",
+      "status": "unmet",
+      "exit_code": null,
+      "reason": "The planned EV session is absent. In addition, src/headless.cpp currently assigns PowerMapKind::IceFuelRate and only accepts lookup mode, so no existing EV prototype session path was demonstrated."
+    }
+  },
+  "product_changes": false,
+  "recovery_condition": "Make the current source build with the recorded Mac toolchain, add the planned assumed EV session and EV end-to-end coverage, then run both CLI workflows and replay with recorded exit codes."
+}

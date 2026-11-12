@@ -1,0 +1,76 @@
+{
+  "schema_version": 1,
+  "task_id": 30,
+  "title": "Conditional numerical surrogate admission decision",
+  "source_plan": ".omo/plans/automotive-prototype-design-20261023.md",
+  "source_plan_task": 30,
+  "audited_head": "7572ae3d1c764e88e412dc6a211e9b1c2e2e9eb7",
+  "branch": "codex/prototype-powertrain-task14",
+  "audited_at_utc": "2026-11-12T04:46:51Z",
+  "status": "unmet",
+  "status_reason": "Both allocated planned outputs are absent. No surrogate admission gate was found, so the required rejection failure case cannot be run.",
+  "scientific_acceptance": "EXCLUDED",
+  "acceptance_claimed": false,
+  "planned_outputs": [
+    {
+      "symbol": "DES.surrogate",
+      "resolved_id": "DES-039",
+      "path": "docs/design/DES-039.md",
+      "path_type": "document",
+      "exists": false,
+      "observation": "ls exited 1 with No such file or directory."
+    },
+    {
+      "symbol": "EVD.surrogate",
+      "resolved_id": "EVD-034",
+      "path": "docs/evidence/EVD-034.md",
+      "path_type": "document",
+      "exists": false,
+      "observation": "ls exited 1 with No such file or directory."
+    }
+  ],
+  "allocation_evidence": {
+    "path": ".omo/evidence/prototype/wave-a/allocation.json",
+    "sha256": "9a244def50cbe6cd3a59d46d987bc895f59cd4098a367b966ed5e28b2bee1fb1",
+    "observation": "The allocation maps DES.surrogate to DES-039 and EVD.surrogate to EVD-034."
+  },
+  "checks": [
+    {
+      "name": "planned_path_existence",
+      "argv": [
+        "ls",
+        "-l",
+        "docs/design/DES-039.md",
+        "docs/evidence/EVD-034.md"
+      ],
+      "exit_code": 1,
+      "result": "Both paths are absent."
+    },
+    {
+      "name": "surrogate_admission_gate_search",
+      "argv": [
+        "rg",
+        "-n",
+        "-i",
+        "surrogate.{0,40}admission|admission.{0,40}surrogate|proxyAdmitted|admission[_-]?card",
+        "src",
+        "include",
+        "tests",
+        "tools",
+        "CMakeLists.txt"
+      ],
+      "exit_code": 1,
+      "stdout": "",
+      "stderr": "",
+      "result": "No matching gate or admission-card enforcement was found."
+    }
+  ],
+  "failure_case": {
+    "requirement": "A surrogate without an admission card must be rejected.",
+    "status": "unmet",
+    "command_run": false,
+    "reason": "The gate does not exist, so no rejection command can be executed. No product code was added by this audit."
+  },
+  "product_changes": false,
+  "recovery_condition": "Create the allocated DES-039 and EVD-034 records from measured baseline, data, domain, error, OOD, and rollback evidence, then add and run a minimal executable rejection gate if admitted."
+}

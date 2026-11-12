@@ -1,0 +1,53 @@
+{
+  "schema_version": 1,
+  "task_id": 35,
+  "title": "Independent two-gate and final claim audit",
+  "source_plan": ".omo/plans/automotive-prototype-design-20261023.md",
+  "source_plan_task": 35,
+  "audited_head": "7572ae3d1c764e88e412dc6a211e9b1c2e2e9eb7",
+  "branch": "codex/prototype-powertrain-task14",
+  "audited_at_utc": "2026-11-12T04:46:51Z",
+  "status": "unmet",
+  "status_reason": "Both allocated final-audit outputs are absent. This evidence audit did not perform either independent product gate.",
+  "scientific_acceptance": "EXCLUDED",
+  "acceptance_claimed": false,
+  "planned_outputs": [
+    {
+      "symbol": "REV.PD",
+      "resolved_id": "REV-071",
+      "path": "docs/reviews/REV-071.md",
+      "path_type": "document",
+      "exists": false,
+      "observation": "ls exited 1 with No such file or directory."
+    },
+    {
+      "symbol": "EVD.PD",
+      "resolved_id": "EVD-037",
+      "path": "docs/evidence/EVD-037.md",
+      "path_type": "document",
+      "exists": false,
+      "observation": "ls exited 1 with No such file or directory."
+    }
+  ],
+  "review_state": {
+    "independent_review_performed": false,
+    "gate_1": "not_run",
+    "gate_2": "not_run",
+    "reason": "A final review requires concrete candidate binary identity, the preceding task outputs, and actual cross-family review receipts. Those prerequisites are absent."
+  },
+  "checks": [
+    {
+      "name": "planned_path_existence",
+      "argv": [
+        "ls",
+        "-l",
+        "docs/reviews/REV-071.md",
+        "docs/evidence/EVD-037.md"
+      ],
+      "exit_code": 1,
+      "result": "Both allocated outputs are absent."
+    }
+  ],
+  "product_changes": false,
+  "recovery_condition": "After tasks 32-34 produce scoped evidence and a binary identity, run the required independent gates, bind every conclusion to candidate/evidence scope, and keep engineering execution separate from scientific claims."
+}

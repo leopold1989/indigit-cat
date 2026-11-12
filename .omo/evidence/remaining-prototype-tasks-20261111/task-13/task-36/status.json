@@ -1,0 +1,94 @@
+{
+  "schema_version": 1,
+  "task_id": 36,
+  "title": "Main delivery, pilot, and knowledge asset closeout",
+  "source_plan": ".omo/plans/automotive-prototype-design-20261023.md",
+  "source_plan_task": 36,
+  "audited_head": "7572ae3d1c764e88e412dc6a211e9b1c2e2e9eb7",
+  "branch": "codex/prototype-powertrain-task14",
+  "audited_at_utc": "2026-11-12T04:46:51Z",
+  "status": "unmet",
+  "status_reason": "HEAD is not contained in origin/main, and the design-package index and task-specific remaining-work/pilot protocol draft are absent. No merge or delivery was performed.",
+  "scientific_acceptance": "EXCLUDED",
+  "acceptance_claimed": false,
+  "planned_outputs": [
+    {
+      "planned_output": "Verified main commits",
+      "path": null,
+      "path_type": "git_state",
+      "exists": false,
+      "observation": "origin/main is f76472d5010ba93cd420097bd443b39359351e44 and does not contain HEAD."
+    },
+    {
+      "planned_output": "Design package index",
+      "path": null,
+      "path_type": "descriptive",
+      "exists": false,
+      "observation": "No design-package index attributable to source-plan task 36 was found."
+    },
+    {
+      "planned_output": "Remaining tasks and pilot protocol draft",
+      "path": null,
+      "path_type": "descriptive",
+      "exists": false,
+      "observation": "No task-specific remaining-work and pilot-protocol draft was found."
+    }
+  ],
+  "related_artifacts_not_accepted_as_planned_output": [
+    {
+      "path": ".omo/evidence/prototype-product-ten-rounds-20261023/final-delivery.md",
+      "exists": true,
+      "reason": "It explicitly excludes the 36-task automotive prototype plan and REQ-038 from its completion claim."
+    },
+    {
+      "path": "docs/requirements/prd-revision-drafts/PRD-REV-002-teaching-pilot-delivery.md",
+      "exists": true,
+      "reason": "It is an earlier general teaching-pilot definition, not the source-plan task-36 remaining-work and pilot protocol deliverable."
+    }
+  ],
+  "checks": [
+    {
+      "name": "remote_main",
+      "argv": [
+        "git",
+        "ls-remote",
+        "origin",
+        "refs/heads/main"
+      ],
+      "exit_code": 0,
+      "stdout": "f76472d5010ba93cd420097bd443b39359351e44\trefs/heads/main"
+    },
+    {
+      "name": "head_contained_in_origin_main",
+      "argv": [
+        "git",
+        "merge-base",
+        "--is-ancestor",
+        "HEAD",
+        "origin/main"
+      ],
+      "exit_code": 1,
+      "result": "HEAD is not contained in origin/main."
+    },
+    {
+      "name": "remote_branches_containing_head",
+      "argv": [
+        "git",
+        "branch",
+        "-r",
+        "--contains",
+        "HEAD"
+      ],
+      "exit_code": 0,
+      "stdout": "",
+      "result": "No remote branch in the local refs contains HEAD."
+    }
+  ],
+  "delivery_state": {
+    "main_merged": false,
+    "merged_by_this_audit": false,
+    "product_commit_made": false
+  },
+  "product_changes": false,
+  "recovery_condition": "After tasks 30-35 have scoped evidence and the orchestrator authorizes delivery, produce the design-package index and task-specific pilot protocol, verify the exact delivery commits on origin/main, and replay one assumed ICE and one assumed EV pack without claiming scientific acceptance."
+}

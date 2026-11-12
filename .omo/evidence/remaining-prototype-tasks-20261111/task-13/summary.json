@@ -1,0 +1,63 @@
+{
+  "schema_version": 1,
+  "todo_id": 13,
+  "scope": "Evidence and gate audit for source-plan tasks 30 through 36",
+  "source_plan": ".omo/plans/automotive-prototype-design-20261023.md",
+  "audited_head": "7572ae3d1c764e88e412dc6a211e9b1c2e2e9eb7",
+  "branch": "codex/prototype-powertrain-task14",
+  "audited_at_utc": "2026-11-12T04:46:51Z",
+  "scientific_acceptance": "EXCLUDED",
+  "acceptance_claimed": false,
+  "statuses": {
+    "30": "unmet",
+    "31": "unmet",
+    "32": "unmet",
+    "33": "unmet",
+    "34": "unmet",
+    "35": "unmet",
+    "36": "unmet"
+  },
+  "status_reasons": {
+    "30": "DES-039 and EVD-034 are absent; no surrogate admission gate exists, so the rejection failure case is unmet.",
+    "31": "ice-assumed.json and study-small.json exist, but ev-assumed.json is absent and the current prototype CLI did not build.",
+    "32": "EVD-035 and a task-specific validation/status draft are absent; no qualifying empirical holdout was found.",
+    "33": "EVD-036 is absent and no admitted external cross-check command was available.",
+    "34": "Fresh configure registered 404 tests, but build and format gates failed; full CTest, Qt, performance, and package gates were not run.",
+    "35": "REV-071 and EVD-037 are absent; no independent final gate was performed.",
+    "36": "HEAD is not on origin/main and the design-package index and task-specific pilot protocol are absent."
+  },
+  "scenario_gate": {
+    "ice_assumed": {
+      "status": "unmet",
+      "exit_code": null,
+      "reason": "vehicle_cli build failed before execution."
+    },
+    "ev_assumed": {
+      "status": "unmet",
+      "exit_code": null,
+      "reason": "The planned EV prototype session is absent and the current prototype CLI path hardcodes an ICE fuel-rate map."
+    }
+  },
+  "surrogate_rejection_gate": {
+    "gate_exists": false,
+    "status": "unmet",
+    "command_run": false,
+    "search_exit_code": 1
+  },
+  "build_gate": {
+    "configure_exit_code": 0,
+    "registered_tests": 404,
+    "vehicle_cli_build_exit_code": 1,
+    "prototype_powertrain_test_build_exit_code": 1,
+    "format_check_exit_code": 1,
+    "full_ctest_status": "not_run_because_build_failed"
+  },
+  "main_delivery": {
+    "origin_main": "f76472d5010ba93cd420097bd443b39359351e44",
+    "head_contained_in_origin_main": false,
+    "main_merged": false
+  },
+  "product_commit_made": false,
+  "product_changes": false,
+  "note": "These status entries are execution and documentation gate results only. They are not scientific acceptance for any task."
+}

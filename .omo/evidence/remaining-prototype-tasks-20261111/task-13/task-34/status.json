@@ -1,0 +1,138 @@
+{
+  "schema_version": 1,
+  "task_id": 34,
+  "title": "Current build, performance, and distribution verification",
+  "source_plan": ".omo/plans/automotive-prototype-design-20261023.md",
+  "source_plan_task": 34,
+  "audited_head": "7572ae3d1c764e88e412dc6a211e9b1c2e2e9eb7",
+  "branch": "codex/prototype-powertrain-task14",
+  "audited_at_utc": "2026-11-12T04:46:51Z",
+  "status": "unmet",
+  "status_reason": "The planned build/CTest/format/Qt/performance/package evidence bundle is absent. A fresh current build failed, the format gate failed, and therefore full CTest, Qt, frozen performance, and package gates were not run.",
+  "scientific_acceptance": "EXCLUDED",
+  "acceptance_claimed": false,
+  "planned_outputs": [
+    {
+      "planned_output": "Actual build receipt",
+      "path": null,
+      "exists": false
+    },
+    {
+      "planned_output": "Full CTest receipt",
+      "path": null,
+      "exists": false
+    },
+    {
+      "planned_output": "Format gate receipt",
+      "path": null,
+      "exists": false
+    },
+    {
+      "planned_output": "Actual Qt/window receipt",
+      "path": null,
+      "exists": false
+    },
+    {
+      "planned_output": "Frozen performance receipt",
+      "path": null,
+      "exists": false
+    },
+    {
+      "planned_output": "Distribution/package receipt",
+      "path": null,
+      "exists": false
+    }
+  ],
+  "checks": [
+    {
+      "name": "fresh_configure",
+      "cwd": "/Users/wuray/Downloads/digit-cat/task14-mac",
+      "argv": [
+        "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/cmake",
+        "-S",
+        ".",
+        "-B",
+        "build-mac-task13",
+        "-G",
+        "Ninja",
+        "-DCMAKE_MAKE_PROGRAM=/Users/wuray/Downloads/digit-cat/project/tools/.venv/bin/ninja",
+        "-DCMAKE_BUILD_TYPE=Release",
+        "-DCMAKE_OSX_SYSROOT=/Library/Developer/CommandLineTools/SDKs/MacOSX15.4.sdk",
+        "-DCMAKE_PREFIX_PATH=/Users/wuray/Downloads/digit-cat/project/tools/qt/6.8.3/macos",
+        "-DVEHICLE_DESKTOP=ON",
+        "-DBUILD_TESTING=ON"
+      ],
+      "exit_code": 0,
+      "result": "Configuration succeeded with AppleClang 21.0.0 and Qt 6.8.3."
+    },
+    {
+      "name": "ctest_registration",
+      "cwd": "/Users/wuray/Downloads/digit-cat/task14-mac",
+      "argv": [
+        "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/ctest",
+        "--test-dir",
+        "build-mac-task13",
+        "-N"
+      ],
+      "exit_code": 0,
+      "registered_tests": 404,
+      "result": "The current tree registers 404 tests. Registration is not execution evidence."
+    },
+    {
+      "name": "build_vehicle_cli",
+      "cwd": "/Users/wuray/Downloads/digit-cat/task14-mac",
+      "argv": [
+        "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/cmake",
+        "--build",
+        "build-mac-task13",
+        "--target",
+        "vehicle_cli",
+        "--parallel",
+        "8"
+      ],
+      "exit_code": 1,
+      "result": "Failed in adapters/dynamic/strict_json.cpp: floating-point std::from_chars is unavailable in Apple libc++."
+    },
+    {
+      "name": "build_prototype_powertrain_tests",
+      "cwd": "/Users/wuray/Downloads/digit-cat/task14-mac",
+      "argv": [
+        "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/cmake",
+        "--build",
+        "build-mac-task13",
+        "--target",
+        "vehicle_prototype_powertrain_tests",
+        "--parallel",
+        "8"
+      ],
+      "exit_code": 1,
+      "result": "Failed in src/prototype_catalog.cpp: floating-point std::from_chars is unavailable in Apple libc++."
+    },
+    {
+      "name": "format_check",
+      "cwd": "/Users/wuray/Downloads/digit-cat/task14-mac",
+      "argv": [
+        "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/cmake",
+        "--build",
+        "build-mac-task13",
+        "--target",
+        "format-check"
+      ],
+      "exit_code": 1,
+      "tool": "/Library/Developer/CommandLineTools/usr/bin/clang-format",
+      "tool_version": "Apple clang-format version 21.0.0",
+      "result": "Multiple -Wclang-format-violations were reported."
+    }
+  ],
+  "gate_results": {
+    "build": "failed",
+    "full_ctest": "not_run_because_build_failed",
+    "format": "failed",
+    "qt_window": "not_run",
+    "frozen_performance": "not_run",
+    "package": "not_run"
+  },
+  "harness_note": "This is recorded as unmet rather than harness-blocked because the observed build failures are source/toolchain compatibility failures in this tree, not solely an absent solver, Qt SDK, or Windows-only command.",
+  "product_changes": false,
+  "recovery_condition": "Provide a Mac-compatible numeric parsing implementation without weakening strictness, make the full current target set build, then rerun all CTest, format, Qt, frozen performance, and package gates and preserve their original receipts."
+}

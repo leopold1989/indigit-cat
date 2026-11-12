@@ -1,0 +1,63 @@
+{
+  "schema_version": 1,
+  "task_id": 32,
+  "title": "Layered empirical validation and data feedback",
+  "source_plan": ".omo/plans/automotive-prototype-design-20261023.md",
+  "source_plan_task": 32,
+  "audited_head": "7572ae3d1c764e88e412dc6a211e9b1c2e2e9eb7",
+  "branch": "codex/prototype-powertrain-task14",
+  "audited_at_utc": "2026-11-12T04:46:51Z",
+  "status": "unmet",
+  "status_reason": "The allocated EVD.PD-validation output and a task-specific status-change draft are absent. No qualifying empirical holdout was found.",
+  "scientific_acceptance": "EXCLUDED",
+  "acceptance_claimed": false,
+  "planned_outputs": [
+    {
+      "symbol": "EVD.PD-validation",
+      "resolved_id": "EVD-035",
+      "path": "docs/evidence/EVD-035.md",
+      "path_type": "document",
+      "exists": false,
+      "observation": "ls exited 1 with No such file or directory."
+    },
+    {
+      "planned_output": "Task-specific validation/status-change draft",
+      "path": "docs/evidence/status-change-drafts/<task-32-validation-draft>",
+      "path_type": "unresolved_path",
+      "exists": false,
+      "observation": "No uniquely attributable task-32 draft was found."
+    }
+  ],
+  "related_artifacts_not_accepted_as_planned_output": [
+    {
+      "path": "docs/evidence/EVD-038.md",
+      "exists": true,
+      "sha256": "fbf895c87449779376f0942a6064dbe35b5df77b3428afd4c3f1f5669d2ba88f",
+      "reason": "This is an earlier method/verification-ladder document. It explicitly reports the empirical holdout gate as NOT_RUN and is not the allocated EVD-035 task-32 output."
+    },
+    {
+      "path": "docs/evidence/status-change-drafts/VALIDATION-PATH-003.md",
+      "exists": true,
+      "reason": "This predates the automotive prototype plan and is a broader validation-path draft, not a task-32-specific output."
+    }
+  ],
+  "holdout_observation": {
+    "qualifying_holdout_found": false,
+    "scientific_state_if_no_data": "blocked/unvalidated",
+    "acceptance_claimed": false
+  },
+  "checks": [
+    {
+      "name": "allocated_output_existence",
+      "argv": [
+        "ls",
+        "-l",
+        "docs/evidence/EVD-035.md"
+      ],
+      "exit_code": 1,
+      "result": "The allocated output is absent."
+    }
+  ],
+  "product_changes": false,
+  "recovery_condition": "Create EVD-035 as either a qualifying measured-holdout comparison under the frozen gates or a readiness audit that lists missing inputs, accountable owners, and exact recheck commands. Do not claim scientific acceptance without an independent permitted holdout."
+}

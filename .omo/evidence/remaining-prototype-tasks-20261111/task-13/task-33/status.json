@@ -1,0 +1,50 @@
+{
+  "schema_version": 1,
+  "task_id": 33,
+  "title": "Optional external numerical cross-check",
+  "source_plan": ".omo/plans/automotive-prototype-design-20261023.md",
+  "source_plan_task": 33,
+  "audited_head": "7572ae3d1c764e88e412dc6a211e9b1c2e2e9eb7",
+  "branch": "codex/prototype-powertrain-task14",
+  "audited_at_utc": "2026-11-12T04:46:51Z",
+  "status": "unmet",
+  "status_reason": "The allocated EVD.crosscheck output is absent. No admission-approved cross-check command was available to execute.",
+  "scientific_acceptance": "EXCLUDED",
+  "acceptance_claimed": false,
+  "planned_outputs": [
+    {
+      "symbol": "EVD.crosscheck",
+      "resolved_id": "EVD-036",
+      "path": "docs/evidence/EVD-036.md",
+      "path_type": "document",
+      "exists": false,
+      "observation": "ls exited 1 with No such file or directory."
+    },
+    {
+      "planned_output": "Optional isolated adapter or comparison script, only after admission",
+      "path": null,
+      "path_type": "conditional_descriptive",
+      "exists": false,
+      "observation": "No admission-approved optional adapter or comparison script was found."
+    }
+  ],
+  "checks": [
+    {
+      "name": "allocated_output_existence",
+      "argv": [
+        "ls",
+        "-l",
+        "docs/evidence/EVD-036.md"
+      ],
+      "exit_code": 1,
+      "result": "The allocated output is absent."
+    }
+  ],
+  "external_solver_attempt": {
+    "attempted": false,
+    "status": "not_run",
+    "reason": "No admitted, executable cross-check command was specified or available. This audit does not classify a missing solver as harness-blocked without an attempted command and captured error."
+  },
+  "product_changes": false,
+  "recovery_condition": "Write EVD-036 with a reproducible admission/no-go audit, or after a separately recorded admission run the selected external solver case and preserve raw outputs, alignment, differences, and cleanup receipts."
+}
