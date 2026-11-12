@@ -1,0 +1,94 @@
+{
+  "schema": "remaining-prototype-tasks-20261111/task-11-implement/1",
+  "work_id": "remaining-prototype-tasks-20261111",
+  "source_plan_tasks": [
+    22,
+    23,
+    24
+  ],
+  "remaining_todo": 11,
+  "role": "lazycodex-worker-medium",
+  "model": "ccs-opencode/deepseek-v4.1-flash",
+  "recorded_at": "2026-11-12T03:33:01Z",
+  "worktree": "/Users/wuray/Downloads/digit-cat/wt-task22",
+  "branch": "codex/prototype-report-task22",
+  "base_head": "8e9b38f7b26ec60987df4ec34250c2938168c22c",
+  "commit_hash": "d827cd4ff31eccfe75f3a13aac238b55575df5d8",
+  "commit_message": "feat(report): package uncertainty and next measurement",
+  "merge_performed": false,
+  "push_performed": false,
+  "routing": {
+    "kimi_retried_after_explicit_http_429": false,
+    "fallback_claimed": false
+  },
+  "build": {
+    "cmake": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/cmake",
+    "ninja": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/bin/ninja",
+    "ctest": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/ctest",
+    "build_dir": "/Users/wuray/Downloads/digit-cat/wt-task22/build-task22",
+    "configure_exit_code": 0,
+    "target_build_exit_code": 0
+  },
+  "tests": {
+    "required": {
+      "command": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/ctest --output-on-failure -R '^prototype_(uncertainty|measurement|report)\\.'",
+      "ctest_exit_code": 0,
+      "registered_names": [
+        "prototype_uncertainty.ranking_flip",
+        "prototype_uncertainty.correlated_sources",
+        "prototype_measurement.traceable_priority",
+        "prototype_measurement.no_evidence",
+        "prototype_report.tamper_and_escape",
+        "prototype_report.cli_replay"
+      ],
+      "post_commit_rerun": true
+    },
+    "adjacent_regressions": {
+      "command": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/ctest --test-dir build-task22 --output-on-failure -R '^(prototype_(study|search|cli)\\.|report\\.cli$|cli\\.(export|reject-invalid|unicode-export|write-failure|extended-export|replay-export)$)'",
+      "ctest_exit_code": 0,
+      "registered_count": 15
+    }
+  },
+  "verified_behaviors": [
+    "linear oracle sensitivity is checked against analytic slopes",
+    "duplicate samples from one source do not increase independent evidence",
+    "out-of-domain evaluations are counted and excluded rather than filled",
+    "zero-perturbation and noise-dominated analyses remain not estimable",
+    "all perturbation evaluations count toward the declared budget",
+    "measurement recommendations bind original case, parameter, and evidence",
+    "empty or prose-only evidence emits no numeric benefit and no validated recommendation",
+    "new evidence versions invalidate a measurement plan",
+    "missing cost leaves ROI absent",
+    "report identity, path containment, artifact bytes, and SHA-256 are verified before publication",
+    "HTML external text is escaped and missing sections remain UNKNOWN",
+    "report bundles contain only manifest-authorized artifacts",
+    "study manifests and reports replay to identical report bytes"
+  ],
+  "quality_checks": {
+    "git_diff_check_exit_code": 0,
+    "auxiliary_clang_format_dry_run_exit_code": 0,
+    "auxiliary_clang_format_scope": "new C++ headers, sources, and tests only; not represented as the reference format gate",
+    "reference_format_target": "not available in this headless build"
+  },
+  "visual_check": {
+    "independent_review": "NOT_PERFORMED_NO_SUBAGENT_SURFACE",
+    "detect_sdk": "NOT_RUN_BUN_UNAVAILABLE",
+    "captures": [
+      "/private/tmp/prototype-report-dark-desktop-v3.png",
+      "/private/tmp/prototype-report-light-desktop-v3.png",
+      "/private/tmp/prototype-report-light-narrow-v3.png"
+    ],
+    "checked": [
+      "desktop dark",
+      "desktop light",
+      "390-pixel light",
+      "wide audit table horizontal scroll and visible keyboard focus",
+      "text selection color"
+    ]
+  },
+  "scientific_acceptance": "EXCLUDED",
+  "acceptance_claimed": false,
+  "confidence_interval_from_missing_covariance": false,
+  "sample_extreme_called_strict_bound": false,
+  "roi_invented": false
+}

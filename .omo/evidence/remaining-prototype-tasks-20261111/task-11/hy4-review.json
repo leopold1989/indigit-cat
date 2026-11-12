@@ -1,0 +1,270 @@
+{
+  "schema": "remaining-prototype-tasks-20261111/task-11-hy4-review/1",
+  "role": "lazycodex-gate-reviewer",
+  "review_type": "read-only gate review of existing build and commit diff",
+  "reviewed_on_local": "2026-11-11",
+  "reviewed_at_utc": "2026-11-12T03:54:36Z",
+  "verdict": "confirmed",
+  "checkbox_11_may_close": true,
+  "may_close": true,
+  "may_close_scope": "remaining-prototype-tasks-20261111 todo 11 only; no plan checkbox was edited, source-plan tasks 22-24 are not independently closed here, and no merge is authorized",
+  "scientific_acceptance": "EXCLUDED",
+  "not_a_scientific_acceptance": true,
+  "scientific_acceptance_marked_pass": false,
+  "acceptance_claimed": false,
+  "blocking_defect": null,
+  "blocking_defects": [],
+  "verdict_reason": "Both prescribed CTest selectors exited 0 on the existing build configured from wt-task22. The parent-to-commit diff was read directly, and none of the seven listed blocking defects is present. The author receipt and the previous Hy4 build were treated only as historical context, not confirmation. Scientific acceptance remains EXCLUDED.",
+  "scope": {
+    "worktree": "/Users/wuray/Downloads/digit-cat/wt-task22",
+    "branch": "codex/prototype-report-task22",
+    "head": "d827cd4ff31eccfe75f3a13aac238b55575df5d8",
+    "parent": "8e9b38f7b26ec60987df4ec34250c2938168c22c",
+    "head_tree": "876f844cea50b850a4830a91899a64b828ade4d6",
+    "commit_message": "feat(report): package uncertainty and next measurement",
+    "remaining_todo": 11,
+    "source_plan_tasks": [22, 23, 24],
+    "remaining_plan_path": "/Users/wuray/Downloads/digit-cat/task14-mac/.omo/plans/remaining-prototype-tasks-20261111.md",
+    "remaining_plan_todo_11_lines": "185-194",
+    "remaining_plan_checkbox": "[ ] 11.",
+    "source_plan_path": "/Users/wuray/Downloads/digit-cat/task14-mac/.omo/plans/automotive-prototype-design-20261023.md",
+    "source_plan_task_lines": "437-469"
+  },
+  "previous_build": {
+    "path": "/Users/wuray/Downloads/digit-cat/wt-task22/build-hy4-review-d827cd4",
+    "created_by_previous_hy4_session": true,
+    "treated_as_confirmation": false,
+    "reused_without_rebuild": true,
+    "cmake_home_directory": "/Users/wuray/Downloads/digit-cat/wt-task22",
+    "cmake_build_type": "Debug",
+    "vehicle_desktop": false,
+    "build_testing": true,
+    "key_binaries_present": true,
+    "key_test_binaries_newer_than_key_changed_sources": true,
+    "ctest": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/ctest"
+  },
+  "ctest": {
+    "cwd": "/Users/wuray/Downloads/digit-cat/wt-task22/build-hy4-review-d827cd4",
+    "commands_run_count": 2,
+    "prototype_uncertainty_measurement_report": {
+      "exact_command": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/ctest --output-on-failure -R '^prototype_(uncertainty|measurement|report)\\.'",
+      "exit_code": 0,
+      "registered_count": 6,
+      "passed_count": 6,
+      "failed_count": 0,
+      "summary": "100% tests passed, 0 tests failed out of 6",
+      "registered_names": [
+        "prototype_uncertainty.ranking_flip",
+        "prototype_uncertainty.correlated_sources",
+        "prototype_measurement.traceable_priority",
+        "prototype_measurement.no_evidence",
+        "prototype_report.tamper_and_escape",
+        "prototype_report.cli_replay"
+      ]
+    },
+    "prototype_study_search": {
+      "exact_command": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/ctest --output-on-failure -R '^prototype_(study|search)\\.'",
+      "exit_code": 0,
+      "registered_count": 4,
+      "passed_count": 4,
+      "failed_count": 0,
+      "summary": "100% tests passed, 0 tests failed out of 4",
+      "registered_names": [
+        "prototype_study.budget_cancel_resume",
+        "prototype_search.known_front",
+        "prototype_search.all_infeasible",
+        "prototype_study.matches_single_runs"
+      ]
+    }
+  },
+  "exact_exit_codes": {
+    "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/ctest --output-on-failure -R '^prototype_(uncertainty|measurement|report)\\.'": 0,
+    "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/ctest --output-on-failure -R '^prototype_(study|search)\\.'": 0
+  },
+  "registered_names": {
+    "prototype_uncertainty_measurement_report": [
+      "prototype_uncertainty.ranking_flip",
+      "prototype_uncertainty.correlated_sources",
+      "prototype_measurement.traceable_priority",
+      "prototype_measurement.no_evidence",
+      "prototype_report.tamper_and_escape",
+      "prototype_report.cli_replay"
+    ],
+    "prototype_study_search": [
+      "prototype_study.budget_cancel_resume",
+      "prototype_search.known_front",
+      "prototype_search.all_infeasible",
+      "prototype_study.matches_single_runs"
+    ]
+  },
+  "registered_names_all": [
+    "prototype_uncertainty.ranking_flip",
+    "prototype_uncertainty.correlated_sources",
+    "prototype_measurement.traceable_priority",
+    "prototype_measurement.no_evidence",
+    "prototype_report.tamper_and_escape",
+    "prototype_report.cli_replay",
+    "prototype_study.budget_cancel_resume",
+    "prototype_search.known_front",
+    "prototype_search.all_infeasible",
+    "prototype_study.matches_single_runs"
+  ],
+  "diff_audit": {
+    "command": "git -C /Users/wuray/Downloads/digit-cat/wt-task22 show --format= --no-ext-diff --no-renames d827cd4ff31eccfe75f3a13aac238b55575df5d8 -- .",
+    "changed_files": [
+      "CMakeLists.txt",
+      "include/vehicle/prototype_measurement_plan.hpp",
+      "include/vehicle/prototype_report.hpp",
+      "include/vehicle/prototype_uncertainty.hpp",
+      "src/headless.cpp",
+      "src/prototype_measurement_plan.cpp",
+      "src/prototype_report.cpp",
+      "src/prototype_uncertainty.cpp",
+      "tests/prototype_measurement_tests.cpp",
+      "tests/prototype_report_cli_test.cmake",
+      "tests/prototype_report_tests.cpp",
+      "tests/prototype_study_cli_test.cmake",
+      "tests/prototype_uncertainty_tests.cpp"
+    ],
+    "summary": "13 files changed, 2295 insertions(+), 11 deletions(-)",
+    "diff_sha256": "9771f44a18c7ab7cdffafe0ba24fa0646ccc4e77410a11d6eca355bb1f06ec6f",
+    "diff_check_exit_code": 0,
+    "tracked_diff_vs_head_exit_code": 0
+  },
+  "blocking_defect_checks": [
+    {
+      "defect": "confidence interval without a distribution",
+      "status": "absent",
+      "evidence": "include/vehicle/prototype_uncertainty.hpp:113-114 and :131; src/prototype_uncertainty.cpp:479 resets confidenceInterval on every return; tests/prototype_uncertainty_tests.cpp asserts it is absent; src/prototype_report.cpp:378 and :424 state that no interval is inferred without a validated distribution."
+    },
+    {
+      "defect": "sample extreme called a strict bound",
+      "status": "absent",
+      "evidence": "src/prototype_uncertainty.cpp:405-409 records sampled fit extrema and a sampledEffect; src/prototype_report.cpp:378 and :424 explicitly deny a strict uncertainty bound. No production claim converts sample extrema into strict bounds."
+    },
+    {
+      "defect": "invented ROI",
+      "status": "absent",
+      "evidence": "include/vehicle/prototype_measurement_plan.hpp:50-58; src/prototype_measurement_plan.cpp:83-96 binds sampledEffect but resets cost and returnOnInvestment and leaves validated=false; src/prototype_report.cpp:426 states missing cost does not create ROI."
+    },
+    {
+      "defect": "recommendation not bound to a case",
+      "status": "absent",
+      "evidence": "src/prototype_measurement_plan.cpp:78-97 requires matching caseId and parameterId and copies caseId, parameterId, evidenceId, and evidenceVersion; :155-166 invalidates a plan when a bound evidence version changes or disappears; tests/prototype_measurement_tests.cpp checks the binding."
+    },
+    {
+      "defect": "report from a tampered manifest",
+      "status": "absent",
+      "evidence": "src/prototype_report.cpp:177-247 recomputes manifest identity, enforces schema/status/path containment, and verifies every artifact byte count and SHA-256; :616-637 calls loadManifest before any report is staged or published; tests/prototype_report_tests.cpp modifies case.csv and asserts rejection with no published report. A manifest field changed without updating identity fails at :193-194."
+    },
+    {
+      "defect": "unescaped HTML",
+      "status": "absent",
+      "evidence": "src/prototype_report.cpp:303-337 escapes &, <, >, double quote, single quote, and control characters; :339-365 and :393-447 apply html() to all external values; :370-371 sets a no-script CSP; tests/prototype_report_tests.cpp asserts a script label is escaped and no literal <script appears."
+    },
+    {
+      "defect": "changed legacy CLI meaning",
+      "status": "absent",
+      "evidence": "The parent-to-commit diff of src/headless.cpp adds distinct --prototype-report and --prototype-bundle intents and two help lines. The legacy --report-a/--report-b/--report-html parser at src/headless.cpp:1261-1295 is unchanged, and CMakeLists.txt still registers report.cli and the cli.* legacy tests. Study index paths become relative for the portable package and its own CLI test is adjusted; no old report option or legacy report model is redefined."
+    }
+  ],
+  "author_receipt": {
+    "path": "/Users/wuray/Downloads/digit-cat/task14-mac/.omo/evidence/remaining-prototype-tasks-20261111/task-11/implement.json",
+    "sha256": "94d29301988c119de29b81eee48c9303a099913641a393a53ff4d9d42a17efd2",
+    "model": "ccs-opencode/deepseek-v4.1-flash",
+    "treated_as_confirmation": false,
+    "claim_used_as_evidence": false
+  },
+  "cross_family": {
+    "requested_role": "lazycodex-gate-reviewer",
+    "role_definition_model": "ccs-opencode/hy4",
+    "role_definition_effort": "high",
+    "author_model": "ccs-opencode/deepseek-v4.1-flash",
+    "runtime_model_reported_by_session": "OpenAI GPT-5",
+    "runtime_model_family_independently_attested": false,
+    "independent_hy4_final_gate_attested": false,
+    "review_lane": "inline one-reviewer read-only gate review; no separate reviewer lane was spawned",
+    "note": "The previous Hy4-built directory was reused but was not treated as a verdict. This session cannot independently attest a Hy4 runtime family; no scientific acceptance or external accuracy claim relies on model identity."
+  },
+  "method": {
+    "commit_diff_read": true,
+    "committed_product_sources_read": true,
+    "plan_read_only": true,
+    "existing_build_reused": true,
+    "rebuild_performed": false,
+    "only_two_prescribed_ctest_commands_run": true,
+    "product_code_edited_by_review": false,
+    "commit_performed": false,
+    "merge_performed": false,
+    "push_performed": false,
+    "plan_edited": false,
+    "only_hand_written_artifact": "/Users/wuray/Downloads/digit-cat/task14-mac/.omo/evidence/remaining-prototype-tasks-20261111/task-11/hy4-review.json"
+  },
+  "test_quality": {
+    "skills_consulted": [
+      "omo:programming",
+      "omo:remove-ai-slops",
+      "programming/references/testing/README.md",
+      "programming/references/testing/junk-classes.md"
+    ],
+    "direct_pass": true,
+    "marks": {
+      "prototype_uncertainty.ranking_flip": "R",
+      "prototype_uncertainty.correlated_sources": "R",
+      "prototype_measurement.traceable_priority": "R",
+      "prototype_measurement.no_evidence": "R",
+      "prototype_report.tamper_and_escape": "R",
+      "prototype_report.cli_replay": "R",
+      "prototype_study.budget_cancel_resume": "R",
+      "prototype_search.known_front": "R",
+      "prototype_search.all_infeasible": "R",
+      "prototype_study.matches_single_runs": "R"
+    },
+    "junk_classes_found": [],
+    "mutation_proof_for_test_cuts": "N/A: no test cut or product mutation was proposed; product code is read-only in this review.",
+    "code_review_report_present": false,
+    "evidence_dir_files_before_review": ["implement.json"],
+    "missing_code_review_report_not_blocking": "The evidence directory was read, and the direct diff, build-provenance, CTest, and test-quality pass supplies the required coverage without treating the author receipt as proof."
+  },
+  "nonblocking_notes": [
+    "The uncertainty and report sources exceed 250 pure lines but carry first-line SIZE_OK markers; this violates no stated success criterion and was not changed because product code is read-only.",
+    "The HTML report test includes a few user-facing phrase-presence assertions. They accompany real escaping, tamper-rejection, bundle, and replay checks and do not create a stated-criterion blocker.",
+    "The study CLI now emits relative artifact paths and a study.manifest.json path; its own study-versus-single-run test was updated. This is a portable-package change, not a redefinition of the legacy report CLI.",
+    "Only the two prescribed CTest selectors were run; the full suite, Qt desktop, and any scientific validation were not exercised."
+  ],
+  "limitations": [
+    "This is an engineering gate verdict for remaining-plan todo 11, not scientific acceptance, vehicle calibration, physics validation, or independent closure of source-plan tasks 22-24.",
+    "The existing build directory was reused after checking its CMake home, test registrations, binary presence, and binary timestamps; no fresh configure or rebuild was performed.",
+    "The exact runtime model family of this reviewer lane cannot be independently attested from within the session.",
+    "No product source, test, plan, commit, merge, or push was changed by this review."
+  ],
+  "not_claimed": [
+    "scientific acceptance",
+    "vehicle accuracy or physics validation",
+    "closure of source-plan tasks 22-24",
+    "independent Hy4-family final-gate attestation",
+    "a plan checkbox edit",
+    "a full product suite or Qt desktop pass",
+    "commit, merge, or push"
+  ],
+  "worktree_state_after_review": {
+    "head": "d827cd4ff31eccfe75f3a13aac238b55575df5d8",
+    "tracked_diff_vs_head_exit_code": 0,
+    "untracked_entries": [
+      "build-hy4-review-d827cd4/",
+      "build-task22/"
+    ],
+    "plan_files_unchanged": true,
+    "commit_performed": false,
+    "merge_performed": false,
+    "push_performed": false
+  },
+  "state_guards": {
+    "product_code_edited": false,
+    "plan_edited": false,
+    "rebuild_performed": false,
+    "commit_performed": false,
+    "merge_performed": false,
+    "scientific_acceptance_claimed": false
+  }
+}

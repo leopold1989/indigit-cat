@@ -183,7 +183,7 @@ Your next move: execution is already authorized by ulw-execute. Full execution d
   - QA scenarios: happy = study cases match single runs; failure = budget cancel does not reset counters. Evidence .omo/evidence/remaining-prototype-tasks-20261111/task-10/
   - Commit: Y | feat(study): bound prototype studies and search
 
-- [ ] 11. Deliver uncertainty, measurement, and report package
+- [x] 11. Deliver uncertainty, measurement, and report package
   - Recommended task executor category: unspecified-high
   - What to do / Must NOT do: Implement source-plan tasks 22, 23, and 24 only after todo 10. Do not invent confidence intervals from missing covariance.
   - Closes: GAP-3
