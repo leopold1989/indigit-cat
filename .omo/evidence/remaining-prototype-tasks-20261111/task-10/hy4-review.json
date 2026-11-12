@@ -1,0 +1,250 @@
+{
+  "schema": "remaining-prototype-tasks-20261111/task-10-hy4-review/1",
+  "role": "twin-validation-pm / lazycodex-gate-reviewer",
+  "review_type": "independent cross-family read-only gate review",
+  "reviewed_on_local": "2026-11-11",
+  "reviewed_at_utc": "2026-11-12T02:45:08Z",
+  "verdict": "rejected",
+  "checkbox_10_may_close": false,
+  "may_close": false,
+  "may_close_scope": "remaining-prototype-tasks-20261111 todo 10 only; the plan checkbox was not edited, source-plan tasks 20 and 21 are not independently closed here, and no merge is authorized",
+  "scientific_acceptance": "EXCLUDED",
+  "not_a_scientific_acceptance": true,
+  "scientific_acceptance_marked_pass": false,
+  "acceptance_claimed": false,
+  "missing_test_names": [
+    "study cases match single runs (unmet; no registered test name and no CLI --prototype-study QA evidence)"
+  ],
+  "blocking_defect": "The task-10 QA happy scenario that study cases match independent single runs is unmet. The remaining plan and source plan require that comparison; the commit registers only prototype_study.budget_cancel_resume for the study family, exposes no --prototype-study CLI path, supplies no study-small.json fixture, and leaves no happy evidence. This case is recorded as unmet and was not invented as a passing test name.",
+  "blocking_defects": [
+    {
+      "criterion": "study cases match single runs",
+      "status": "unmet",
+      "evidence": "remaining-prototype-tasks-20261111.md:183 and automotive-prototype-design-20261023.md:417; CMakeLists.txt:400-409 registers only prototype_study.budget_cancel_resume, prototype_search.known_front, and prototype_search.all_infeasible; vehicle_cli --help contains no --prototype-study option; tests/data/prototype contains no study-small.json; task-10 evidence directory contains only implement.json"
+    }
+  ],
+  "verdict_reason": "A fresh independent configure, full build, and both requested CTest selectors passed, and the seven code-behavior checks were confirmed from the commit diff plus an independent unknown-constraint probe. Closure is still blocked because the required study-vs-single-run happy scenario is absent. No global-optimum claim was found and scientific acceptance remains EXCLUDED.",
+  "scope": {
+    "worktree": "/Users/wuray/Downloads/digit-cat/wt-task20",
+    "branch": "codex/prototype-study-task20",
+    "head": "196eb3784d3a183ec8200a3afb30e3acb49f9755",
+    "parent": "6a6cd44c8d549fdf574ac419dcb84601421b389b",
+    "head_tree": "62f25817092f7accc2b625ff0ead002e864db30e",
+    "commit_message": "feat(study): bound prototype studies and search",
+    "source_plan_tasks": [20, 21],
+    "remaining_todo": 10,
+    "remaining_plan_path": "/Users/wuray/Downloads/digit-cat/task14-mac/.omo/plans/remaining-prototype-tasks-20261111.md",
+    "remaining_plan_todo_10_lines": "176-184",
+    "remaining_plan_sha256": "a3687d50fd6ea89d3a8c12f5446623271805c5f47a9f9e6b31cc4d7b1d72459b",
+    "remaining_plan_checkbox": "[ ] 10.",
+    "source_plan_path": "/Users/wuray/Downloads/digit-cat/task14-mac/.omo/plans/automotive-prototype-design-20261023.md",
+    "source_plan_sha256": "a03f1aec3a3ca6bb21ae6245e95e4da1a4b40ff0d2764e5a6b28ae2ea48e0cea"
+  },
+  "cross_family": {
+    "requested": true,
+    "requested_role": "lazycodex-gate-reviewer",
+    "role_definition_model": "ccs-opencode/hy4",
+    "role_definition_effort": "high",
+    "author_model": "ccs-opencode/deepseek-v4.1-flash",
+    "author_receipt_path": "/Users/wuray/Downloads/digit-cat/task14-mac/.omo/evidence/remaining-prototype-tasks-20261111/task-10/implement.json",
+    "author_receipt_sha256": "e84b59c9ba2988e3fe97e521a0902c69e3af514cd4477eb9753ca92435d0e138",
+    "author_receipt_treated_as_confirmation": false,
+    "runtime_model_family_independently_attested": false,
+    "review_lane": "inline one-reviewer gate checklist; no separate reviewer lane was spawned",
+    "note": "This is a distinct Codex/GPT-5 review session from the DeepSeek implementation author, but this session cannot independently attest that its runtime model is Hy4. No scientific acceptance or external accuracy claim relies on that identity."
+  },
+  "method": {
+    "commit_diff_read": true,
+    "committed_product_sources_read": true,
+    "plan_read_only": true,
+    "product_code_edited_by_review": false,
+    "fresh_configure_and_build": true,
+    "fresh_build_not_author_build": true,
+    "author_receipt_claim_used_as_evidence": false,
+    "commit_performed": false,
+    "merge_performed": false,
+    "push_performed": false,
+    "plan_edited": false,
+    "only_hand_written_artifact": "/Users/wuray/Downloads/digit-cat/task14-mac/.omo/evidence/remaining-prototype-tasks-20261111/task-10/hy4-review.json"
+  },
+  "diff_audit": {
+    "command": "git -C /Users/wuray/Downloads/digit-cat/wt-task20 show --format= --no-ext-diff --no-renames 196eb3784d3a183ec8200a3afb30e3acb49f9755 -- .",
+    "changed_files": [
+      "CMakeLists.txt",
+      "include/vehicle/prototype_study.hpp",
+      "src/prototype_study.cpp",
+      "tests/prototype_search_tests.cpp",
+      "tests/prototype_study_tests.cpp"
+    ],
+    "summary": "5 files changed, 1207 insertions; no plan, evidence, or documentation file changed in this commit",
+    "diff_sha256": "e6cf9573f2b109b36dcd84dc75f43277748f7667fa1c0b0cb969566bffe3535f",
+    "diff_check_exit_code": 0,
+    "tracked_diff_vs_head_exit_code": 0
+  },
+  "author_receipt": {
+    "study_registered_names": ["prototype_study.budget_cancel_resume"],
+    "search_registered_names": [
+      "prototype_search.known_front",
+      "prototype_search.all_infeasible"
+    ],
+    "lists_only_prototype_study_budget_cancel_resume_for_study": true,
+    "happy_case_listed": false,
+    "global_optimum_claimed": false,
+    "scientific_acceptance": "EXCLUDED",
+    "treated_as_confirmation": false
+  },
+  "criteria": [
+    {
+      "criterion": "total budget is charged before launch and is not reset by idempotent resume or cancel",
+      "status": "confirmed",
+      "evidence": "src/prototype_study.cpp:35-52 defines the conservative all-dimension reservation; :206-224 copies resume usage; :254-267 reserves before the executor and refuses an uncovered launch; :282-292 keeps a charged receipt when cancellation arrives after reservation; :369-388 computes final status. tests/prototype_study_tests.cpp:69-130 and :145-157 assert persistent evaluations, model calls, retries, refinements, disk, wall time, charged cancel receipt, and no reset on repeated or exhausted resume."
+    },
+    {
+      "criterion": "partial/failed cannot become complete",
+      "status": "confirmed",
+      "evidence": "src/prototype_study.cpp:227-229 skips terminal cases; :373-388 gives Complete only when no cases are pending, at least one is complete, none failed, and no cancellation remains. tests/prototype_study_tests.cpp:98-100, :121-123, :145-157, and :174-185 cover cancelled, budget-exhausted partial, and terminal failed resumes; the fresh selector passed."
+    },
+    {
+      "criterion": "the same case is committed once",
+      "status": "confirmed",
+      "evidence": "src/prototype_study.cpp:227-229 skips terminal records; :316-320 makes Accept the only path to Complete; :322-347 keeps Retry/Refine pending and charges the next launch. tests/prototype_study_tests.cpp:81-94, :106-112, and :124-130 assert one accepted commit per retried, refined, and completed case."
+    },
+    {
+      "criterion": "known_front returns the exact expected set including ties, dominance, and impossible points",
+      "status": "confirmed",
+      "evidence": "src/prototype_study.cpp:434-486 filters failed constraints before objectives; :107-121 requires a strict improvement for dominance so equal points remain; :526-542 builds and deterministically sorts the non-dominated front. tests/prototype_search_tests.cpp:46-67 asserts the exact front [a,b,c], excludes dominated d and failed e, and checks the first rejection. The fresh prototype_search.known_front test passed."
+    },
+    {
+      "criterion": "all_infeasible returns an empty front and the first constraint, not a best failed design as success",
+      "status": "confirmed",
+      "evidence": "src/prototype_study.cpp:467-474 records the first failed required constraint and excludes the candidate before Pareto comparison; :568-574 reports Infeasible only for an empty front with rejections and no unresolved data. tests/prototype_search_tests.cpp:104-117 asserts Infeasible, empty front, and first.power. The fresh prototype_search.all_infeasible test passed."
+    },
+    {
+      "criterion": "unknown required constraints are not mixed into the feasible set",
+      "status": "confirmed",
+      "evidence": "src/prototype_study.cpp:445-483 excludes missing, duplicated, optional, incomplete-execution, Unknown, Inapplicable, and otherwise non-Pass required constraints as unresolved before the front is computed. tests/prototype_search_tests.cpp:69-79 covers a missing required constraint. Because that shipped case uses omitMass=true rather than ConstraintState::Unknown, an independent compiled probe exercised Unknown and Inapplicable states, failed execution, optional flag, and missing constraint; output was status=1 front_size=1 front=good unresolved=5 infeasible=0 first_constraint=0 with exit code 0."
+    },
+    {
+      "criterion": "author receipt lists only prototype_study.budget_cancel_resume for the study family and the study-vs-single-run happy case is not invented",
+      "status": "unmet",
+      "evidence": "implement.json tests.prototype_study.registered_names contains exactly prototype_study.budget_cancel_resume. CMakeLists.txt:400-409 and fresh ctest -N show no study happy case. The remaining plan line 183 names 'happy = study cases match single runs' and source plan line 417 names the CLI --prototype-study comparison. No CLI option, fixture, CTest registration, or happy evidence was found; this review records the case as unmet without inventing a test name."
+    },
+    {
+      "criterion": "no global-optimum claim",
+      "status": "confirmed",
+      "evidence": "The only global-optimum wording in the diff is include/vehicle/prototype_study.hpp:257-260: 'the result is not a global-optimum claim outside this enumerated surface'. The exact non-dominated wording is scoped to registered and refined candidates; implement.json states global_optimum_claimed=false. This criterion is not a blocking defect."
+    }
+  ],
+  "toolchain": {
+    "cmake": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/cmake",
+    "ninja": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/bin/ninja",
+    "ctest": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/ctest",
+    "cmake_version": "3.31.6",
+    "ninja_version": "1.11.1.git.kitware.jobserver-1",
+    "ctest_version": "3.31.6",
+    "cxx_compiler": "AppleClang 21.0.0.21000101"
+  },
+  "fresh_build": {
+    "path": "/Users/wuray/Downloads/digit-cat/wt-task20/build-hy4-review-196eb3784d3a",
+    "path_created_by_review": true,
+    "inside_wt_task20": true,
+    "not_author_build_dir": true,
+    "configure_command": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/cmake --fresh -S /Users/wuray/Downloads/digit-cat/wt-task20 -B /Users/wuray/Downloads/digit-cat/wt-task20/build-hy4-review-196eb3784d3a -G Ninja -DCMAKE_MAKE_PROGRAM=/Users/wuray/Downloads/digit-cat/project/tools/.venv/bin/ninja -DCMAKE_BUILD_TYPE=Debug -DVEHICLE_DESKTOP=OFF -DBUILD_TESTING=ON",
+    "configure_exit_code": 0,
+    "full_build_command": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/cmake --build /Users/wuray/Downloads/digit-cat/wt-task20/build-hy4-review-196eb3784d3a --parallel 4",
+    "full_build_exit_code": 0,
+    "environment_note": "An initial configure forcing MacOSX15.4.sdk produced a full-build exit code 1 at preexisting std::from_chars(double) call sites. That SDK is required only for Qt Widgets linkage; the review reconfigured with the default SDK because VEHICLE_DESKTOP=OFF, and the full build then exited 0. This was an environment-specific attempt, not a product-code defect."
+  },
+  "ctest": {
+    "prototype_study": {
+      "exact_command": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/ctest --output-on-failure -R '^prototype_study\\.'",
+      "exact_command_cwd": "/Users/wuray/Downloads/digit-cat/wt-task20/build-hy4-review-196eb3784d3a",
+      "exit_code": 0,
+      "test_dir_variant_exit_code": 0,
+      "listing_command": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/ctest --test-dir /Users/wuray/Downloads/digit-cat/wt-task20/build-hy4-review-196eb3784d3a -N -R '^prototype_study\\.'",
+      "listing_exit_code": 0,
+      "registered_names": ["prototype_study.budget_cancel_resume"],
+      "registered_count": 1,
+      "passed_count": 1,
+      "failed_count": 0,
+      "summary": "100% tests passed, 0 tests failed out of 1"
+    },
+    "prototype_search": {
+      "exact_command": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/ctest --output-on-failure -R '^prototype_search\\.'",
+      "exact_command_cwd": "/Users/wuray/Downloads/digit-cat/wt-task20/build-hy4-review-196eb3784d3a",
+      "exit_code": 0,
+      "test_dir_variant_exit_code": 0,
+      "listing_command": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/ctest --test-dir /Users/wuray/Downloads/digit-cat/wt-task20/build-hy4-review-196eb3784d3a -N -R '^prototype_search\\.'",
+      "listing_exit_code": 0,
+      "registered_names": [
+        "prototype_search.known_front",
+        "prototype_search.all_infeasible"
+      ],
+      "registered_count": 2,
+      "passed_count": 2,
+      "failed_count": 0,
+      "summary": "100% tests passed, 0 tests failed out of 2"
+    }
+  },
+  "registered_names": {
+    "prototype_study": ["prototype_study.budget_cancel_resume"],
+    "prototype_search": [
+      "prototype_search.known_front",
+      "prototype_search.all_infeasible"
+    ]
+  },
+  "ctest_exit_codes": {
+    "prototype_study": 0,
+    "prototype_search": 0
+  },
+  "unmet_cases": [
+    {
+      "case": "study cases match single runs",
+      "status": "unmet",
+      "registered_test_name": null,
+      "invented_test_name": false,
+      "evidence": "remaining plan line 183; source plan line 417; CMakeLists.txt:400-409; vehicle_cli --help; tests/data/prototype listing; task-10 evidence directory"
+    }
+  ],
+  "global_optimum_claim": {
+    "found": false,
+    "blocking": false,
+    "diff_evidence": "include/vehicle/prototype_study.hpp:257-260 explicitly disclaims a global optimum outside the enumerated surface"
+  },
+  "nonblocking_notes": [
+    "The committed known_front guard labels a candidate 'unknown' but passes omitMass=true, so that particular assertion exercises a missing required constraint. The independent compiled probe covered the actual ConstraintState::Unknown and Inapplicable branches and found them excluded and unresolved.",
+    "The fresh build compiled the full no-Qt target graph; scientific acceptance, Qt desktop behavior, and any physical accuracy claim were not exercised.",
+    "The expected final-gate family is Hy4, but this session cannot independently attest its runtime model family; no scientific acceptance is based on that identity."
+  ],
+  "limitations": [
+    "This is an engineering gate verdict for remaining-plan todo 10, not scientific acceptance, vehicle calibration, physics validation, or closure of source-plan tasks 20 and 21.",
+    "The passing CTest selectors cover the three committed test names only; they do not supply the missing study-vs-single-run happy-path evidence.",
+    "No product source, test, plan, evidence ledger, commit, merge, or push was changed by this review. The fresh build directory and its generated probe binary remain untracked inside wt-task20.",
+    "The author receipt was treated only as historical context; decisive results came from direct Git reads, a fresh build, CTest, and an independent library probe."
+  ],
+  "not_claimed": [
+    "scientific acceptance",
+    "vehicle accuracy or physics validation",
+    "study results match single runs",
+    "closure of source-plan tasks 20 or 21",
+    "a plan checkbox edit",
+    "commit, merge, or push"
+  ],
+  "worktree_state_after_review": {
+    "head": "196eb3784d3a183ec8200a3afb30e3acb49f9755",
+    "branch": "codex/prototype-study-task20",
+    "tracked_diff_vs_head_exit_code": 0,
+    "generated_untracked_entry": "build-hy4-review-196eb3784d3a/",
+    "plan_files_unchanged": true,
+    "commit_performed": false,
+    "merge_performed": false,
+    "push_performed": false
+  },
+  "state_guards": {
+    "product_code_edited": false,
+    "plan_edited": false,
+    "commit_performed": false,
+    "merge_performed": false,
+    "scientific_acceptance_claimed": false
+  }
+}

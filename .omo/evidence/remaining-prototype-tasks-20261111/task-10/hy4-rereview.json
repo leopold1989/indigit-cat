@@ -1,0 +1,236 @@
+{
+  "schema": "remaining-prototype-tasks-20261111/task-10-hy4-rereview/1",
+  "role": "lazycodex-gate-reviewer",
+  "review_type": "independent read-only gate re-review of the study happy-path fix",
+  "reviewed_on_local": "2026-11-11",
+  "reviewed_at_utc": "2026-11-12T03:04:38Z",
+  "verdict": "confirmed",
+  "checkbox_10_may_close": true,
+  "may_close": true,
+  "may_close_scope": "remaining-prototype-tasks-20261111 todo 10 study happy-path blocker only; no scientific acceptance, no source-plan task 20 or 21 closure, no plan edit, no commit, no merge, and no push",
+  "scientific_acceptance": "EXCLUDED",
+  "not_a_scientific_acceptance": true,
+  "scientific_acceptance_marked_pass": false,
+  "acceptance_claimed": false,
+  "blocking_defect": null,
+  "blocking_defects": [],
+  "verdict_reason": "The prior missing happy-path blocker is resolved. A fresh independent build from commit 4e97685c5bdda087e939e76aee3825210c5e7712 registers and passes all four required tests; vehicle_cli --prototype-study is parsed and calls PrototypeStudy::run; study-small.json is an assumed engineering fixture; and prototype_study.matches_single_runs hashes study CSVs against CSVs from separate single-run CLI processes. A direct reviewer reconstruction and a negative control confirm the comparison is not self-comparison and can fail on divergence.",
+  "scope": {
+    "worktree": "/Users/wuray/Downloads/digit-cat/wt-task20",
+    "branch": "codex/prototype-study-task20",
+    "head": "4e97685c5bdda087e939e76aee3825210c5e7712",
+    "parent": "196eb3784d3a183ec8200a3afb30e3acb49f9755",
+    "head_tree": "8fb3e9f7219d850615ac1c2d54678b1c32797850",
+    "parent_tree": "62f25817092f7accc2b625ff0ead002e864db30e",
+    "commit_message": "fix(study): match study cases to single runs",
+    "remaining_todo": 10,
+    "remaining_plan_path": "/Users/wuray/Downloads/digit-cat/task14-mac/.omo/plans/remaining-prototype-tasks-20261111.md",
+    "remaining_plan_sha256": "a3687d50fd6ea89d3a8c12f5446623271805c5f47a9f9e6b31cc4d7b1d72459b",
+    "remaining_plan_checkbox": "[ ] 10.",
+    "source_plan_path": "/Users/wuray/Downloads/digit-cat/task14-mac/.omo/plans/automotive-prototype-design-20261023.md",
+    "source_plan_sha256": "a03f1aec3a3ca6bb21ae6245e95e4da1a4b40ff0d2764e5a6b28ae2ea48e0cea"
+  },
+  "prior_rejection": {
+    "path": "/Users/wuray/Downloads/digit-cat/task14-mac/.omo/evidence/remaining-prototype-tasks-20261111/task-10/hy4-review.json",
+    "sha256": "6a1445d0885dcbce5914dd19081443510801ba3332a3f9dff884560d0eb616d6",
+    "blocker": "no --prototype-study CLI path, no study-small.json fixture, no study-vs-single-run happy test or evidence",
+    "resolved": true
+  },
+  "author_receipt": {
+    "path": "/Users/wuray/Downloads/digit-cat/task14-mac/.omo/evidence/remaining-prototype-tasks-20261111/task-10/fix-attempt-2.json",
+    "sha256": "861e84851ed013e76ad45ef5214446346a90cfbf057347f598187ccfe2960df0",
+    "treated_as_confirmation": false,
+    "claim_used_as_evidence": false,
+    "note": "Read only as a claim. Every acceptance fact was reproduced from the diff, a fresh build, CTest, and direct CLI execution."
+  },
+  "cross_family": {
+    "requested": true,
+    "requested_role": "lazycodex-gate-reviewer",
+    "role_definition_model": "ccs-opencode/hy4",
+    "role_definition_effort": "high",
+    "runtime_model_reported_by_session": "OpenAI GPT-5",
+    "runtime_model_family_independently_attested": false,
+    "independent_hy4_final_gate_attested": false,
+    "author_model_in_prior_receipt": "ccs-opencode/deepseek-v4.1-flash",
+    "review_lane": "inline one-reviewer read-only gate re-review; no nested reviewer was spawned",
+    "note": "This is an engineering re-review of the fix delta. It does not claim that a Hy4-family final gate was independently attested; no scientific acceptance or external accuracy claim relies on model identity."
+  },
+  "method": {
+    "commit_diff_read": true,
+    "committed_product_sources_read": true,
+    "plan_read_only": true,
+    "product_code_edited_by_review": false,
+    "fresh_configure_and_full_build": true,
+    "fresh_build_not_author_build": true,
+    "author_receipt_claim_used_as_evidence": false,
+    "commit_performed": false,
+    "merge_performed": false,
+    "push_performed": false,
+    "plan_edited": false,
+    "only_hand_written_artifact": "/Users/wuray/Downloads/digit-cat/task14-mac/.omo/evidence/remaining-prototype-tasks-20261111/task-10/hy4-rereview.json"
+  },
+  "diff_audit": {
+    "command": "git -C /Users/wuray/Downloads/digit-cat/wt-task20 diff --no-ext-diff --no-renames 196eb3784d3a183ec8200a3afb30e3acb49f9755 4e97685c5bdda087e939e76aee3825210c5e7712 -- .",
+    "changed_files": [
+      "CMakeLists.txt",
+      "src/headless.cpp",
+      "tests/data/prototype/study-small.json",
+      "tests/prototype_study_cli_test.cmake"
+    ],
+    "summary": "4 files changed, 306 insertions, 1 deletion; no plan, evidence, or documentation file changed in the fix commit",
+    "diff_sha256": "8d4e497d2d84a9f9a60ee2a8d109394d72db0a55ef12cd99238ec5edb4edba92",
+    "diff_check_exit_code": 0,
+    "tracked_diff_vs_head_exit_code": 0,
+    "file_sha256": {
+      "CMakeLists.txt": "8d9ae49c50380c1c7bf8951451a07890590c373ed18efcbfbc13eb440421c4cf",
+      "src/headless.cpp": "c645f8ba3f89214c92d7add4e2d8f578466c1d8117d56ed4909b04a34a2e5011",
+      "tests/data/prototype/study-small.json": "ac37a1a64ee5ae855531f8fc4adb1d0f2b61b7bc29342c099d2b2ff09275d45b",
+      "tests/prototype_study_cli_test.cmake": "2391716cbffaec8c288f961afb602e813e2230c8ab26419e617143b61205e130",
+      "tests/data/prototype/ice-assumed.json": "9c164a9f594149a7b185d078b13ea1ef8d0d383464d3ff5f87c564a0859d0d51",
+      "tests/data/prototype/definition-ice.json": "bf1d6fd0a8da5a745b95f1cc891b5591dd2aa9cbe7728fb15a82caa343d16630"
+    }
+  },
+  "checks": [
+    {
+      "criterion": "vehicle_cli --prototype-study is wired to the study module",
+      "status": "confirmed",
+      "evidence": "src/headless.cpp:12 includes vehicle/prototype_study.hpp; :41 declares prototype-study-1; :875-1005 defines runStudyCli; :950-951 constructs prototype::PrototypeStudy; :974-987 supplies an executor that calls runPrototypeCli and invokes study.run; :1064-1094 scans and parses --prototype-study with --output-dir. CMakeLists.txt:63 puts src/prototype_study.cpp in vehicle_core, and :108-109 links vehicle_cli through vehicle_application to that core. A direct CLI run exited 0 and produced two case CSVs plus study-index.csv."
+    },
+    {
+      "criterion": "study-small.json is an assumed fixture",
+      "status": "confirmed",
+      "evidence": "tests/data/prototype/study-small.json:3 references ice-assumed.json; its candidate IDs are assumed-speed-6.4 and assumed-speed-6.6. ice-assumed.json:6-25 declares source.source=assumed with an original assumed CLI fixture and no vehicle calibration. definition-ice.json has 34 non-null source entries, all source=assumed. Generated case configs preserve source=assumed and show longitudinalSpeedMps 6.4 and 6.6; generated manifests report scientific_acceptance=EXCLUDED and scientific_validation=unvalidated. The strict study schema accepts no provenance field of its own; no measured, official_spec, calibrated, or estimated source is introduced."
+    },
+    {
+      "criterion": "prototype_study.matches_single_runs compares study output to independent single-run results rather than itself",
+      "status": "confirmed",
+      "evidence": "CMakeLists.txt:532-536 registers prototype_study.matches_single_runs. tests/prototype_study_cli_test.cmake:15 runs --prototype-study; :20-38 reads the published index and verifies artifacts; :41 executes a separate vehicle_cli --model prototype --prototype-config caseConfig --output singleCsv process for each row; :42-46 computes SHA-256 of the study CSV and the distinct single-run CSV and fails on mismatch; :50-52 requires at least two comparisons. Manual direct runs gave matching SHA-256 values for both cases, and an independent reconstruction from the fixture and base config also matched. A speed mutation produced a different SHA-256, proving the comparison can fail."
+    },
+    {
+      "criterion": "required CTest names are registered and the exact selector exits 0",
+      "status": "confirmed",
+      "evidence": "Fresh ctest -N listed exactly four matching tests, including prototype_study.matches_single_runs, prototype_study.budget_cancel_resume, prototype_search.known_front, and prototype_search.all_infeasible. ctest --output-on-failure -R '^prototype_(study|search)\\.' passed 4/4 with exit code 0."
+    }
+  ],
+  "tautology_audit": {
+    "self_comparison": false,
+    "separate_single_run_process_per_case": true,
+    "distinct_study_and_single_csv_paths": true,
+    "sha256_comparison": "studyCsvSha versus singleCsvSha; mismatch is FATAL_ERROR",
+    "minimum_comparisons": 2,
+    "uses_study_persisted_case_config": true,
+    "reviewer_independent_config_reconstruction": true,
+    "negative_control": "A generated case config with longitudinalSpeedMps changed from 6.4 to 6.5 produced SHA-256 5cd5494de31b9c6a1edf4376b0482d7b1c597ba5ba057c23a3e0d3001e44d961 instead of the study case-0000 SHA-256 96adb807f29ea393621f0bf3c0e04ffcd0792bf259bdce56a43b9c01427ac134.",
+    "interpretation": "The shipped test is a differential CLI equivalence test at the real boundary, not a hash of one file against itself. It uses the persisted per-case config; the reviewer additionally reconstructed both configs directly from study-small.json and ice-assumed.json to confirm the matrix patches."
+  },
+  "toolchain": {
+    "cmake": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/cmake",
+    "ninja": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/bin/ninja",
+    "ctest": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/ctest",
+    "cmake_version": "3.31.6",
+    "ninja_version": "1.11.1.git.kitware.jobserver-1",
+    "ctest_version": "3.31.6",
+    "cxx_compiler": "AppleClang 21.0.0.21000101"
+  },
+  "fresh_build": {
+    "path": "/Users/wuray/Downloads/digit-cat/wt-task20/build-hy4-rereview-4e97685c5bdda",
+    "path_created_by_review": true,
+    "inside_wt_task20": true,
+    "not_author_build_dir": true,
+    "configure_command": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/cmake --fresh -S /Users/wuray/Downloads/digit-cat/wt-task20 -B /Users/wuray/Downloads/digit-cat/wt-task20/build-hy4-rereview-4e97685c5bdda -G Ninja -DCMAKE_MAKE_PROGRAM=/Users/wuray/Downloads/digit-cat/project/tools/.venv/bin/ninja -DCMAKE_BUILD_TYPE=Debug -DVEHICLE_DESKTOP=OFF -DBUILD_TESTING=ON",
+    "configure_exit_code": 0,
+    "full_build_command": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/cmake --build /Users/wuray/Downloads/digit-cat/wt-task20/build-hy4-rereview-4e97685c5bdda --parallel 4",
+    "full_build_exit_code": 0,
+    "full_build_targets_completed": 188
+  },
+  "ctest": {
+    "cwd": "/Users/wuray/Downloads/digit-cat/wt-task20/build-hy4-rereview-4e97685c5bdda",
+    "exact_command": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/ctest --output-on-failure -R '^prototype_(study|search)\\.'",
+    "exit_code": 0,
+    "listing_command": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/ctest -N -R '^prototype_(study|search)\\.'",
+    "listing_exit_code": 0,
+    "registered_names": [
+      "prototype_study.budget_cancel_resume",
+      "prototype_search.known_front",
+      "prototype_search.all_infeasible",
+      "prototype_study.matches_single_runs"
+    ],
+    "required_names": [
+      "prototype_study.matches_single_runs",
+      "prototype_study.budget_cancel_resume",
+      "prototype_search.known_front",
+      "prototype_search.all_infeasible"
+    ],
+    "required_names_present": true,
+    "registered_count": 4,
+    "passed_count": 4,
+    "failed_count": 0,
+    "summary": "100% tests passed, 0 tests failed out of 4",
+    "total_test_time_real_seconds": 4.94
+  },
+  "manual_qa": {
+    "study_cli_command": "/Users/wuray/Downloads/digit-cat/wt-task20/build-hy4-rereview-4e97685c5bdda/vehicle_cli --prototype-study /Users/wuray/Downloads/digit-cat/wt-task20/tests/data/prototype/study-small.json --output-dir /Users/wuray/Downloads/digit-cat/wt-task20/build-hy4-rereview-4e97685c5bdda/manual-qa/study",
+    "study_cli_exit_code": 0,
+    "study_cases": 2,
+    "study_cli_output": "Completed prototype study; scientific_acceptance=EXCLUDED; cases=2",
+    "study_index": "/Users/wuray/Downloads/digit-cat/wt-task20/build-hy4-rereview-4e97685c5bdda/manual-qa/study/study-index.csv",
+    "single_run_comparisons": [
+      {
+        "case_index": "0000",
+        "study_csv_sha256": "96adb807f29ea393621f0bf3c0e04ffcd0792bf259bdce56a43b9c01427ac134",
+        "separate_single_run_csv_sha256": "96adb807f29ea393621f0bf3c0e04ffcd0792bf259bdce56a43b9c01427ac134",
+        "match": true
+      },
+      {
+        "case_index": "0001",
+        "study_csv_sha256": "3c249b9cf268965409b18cb2f543cadfef57fb1d1e3d38bc18a407d800511d9f",
+        "separate_single_run_csv_sha256": "3c249b9cf268965409b18cb2f543cadfef57fb1d1e3d38bc18a407d800511d9f",
+        "match": true
+      }
+    ],
+    "independent_fixture_reconstruction_matches": 2,
+    "negative_control_expected_mismatch": true,
+    "negative_control_exit_code": 0
+  },
+  "nonblocking_notes": [
+    "vehicle_cli --help still does not advertise --prototype-study, but the option is parsed, executed, and tested; help text is not a stated acceptance criterion.",
+    "The shipped test uses the study-persisted per-case config for its separate single-run process. The reviewer independently reconstructed both configs from study-small.json and ice-assumed.json and obtained the same CSV hashes.",
+    "This fresh build used VEHICLE_DESKTOP=OFF and exercised the headless core only; Qt desktop behavior and scientific acceptance were not tested.",
+    "The requested final-gate role is defined as Hy4, but this session cannot independently attest a Hy4 runtime family; no scientific acceptance or external accuracy claim relies on that identity."
+  ],
+  "limitations": [
+    "This is an engineering gate verdict for the task-10 study happy-path blocker, not scientific acceptance, vehicle calibration, physics validation, or closure of source-plan tasks 20 and 21.",
+    "Only the four requested prototype study/search CTest selectors were run; the full CTest suite was not run.",
+    "No product source, test, plan, evidence ledger, commit, merge, or push was changed by this review. The fresh build directory and its generated QA artifacts remain untracked inside wt-task20.",
+    "The author receipt was treated only as a claim; decisive results came from direct Git reads, a fresh build, CTest, and direct CLI execution."
+  ],
+  "not_claimed": [
+    "scientific acceptance",
+    "vehicle accuracy or physics validation",
+    "global optimum",
+    "closure of source-plan tasks 20 or 21",
+    "independent Hy4-family final-gate attestation",
+    "a plan checkbox edit",
+    "commit, merge, or push"
+  ],
+  "worktree_state_after_review": {
+    "head": "4e97685c5bdda087e939e76aee3825210c5e7712",
+    "branch": "codex/prototype-study-task20",
+    "tracked_diff_vs_head": "clean",
+    "untracked_entries": [
+      "build-hy4-review-196eb3784d3a/",
+      "build-hy4-rereview-4e97685c5bdda/"
+    ],
+    "plan_files_unchanged": true,
+    "commit_performed": false,
+    "merge_performed": false,
+    "push_performed": false
+  },
+  "state_guards": {
+    "product_code_edited": false,
+    "plan_edited": false,
+    "commit_performed": false,
+    "merge_performed": false,
+    "scientific_acceptance_claimed": false
+  }
+}

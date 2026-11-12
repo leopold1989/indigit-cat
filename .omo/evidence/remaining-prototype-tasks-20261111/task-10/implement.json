@@ -1,0 +1,68 @@
+{
+  "schema": "remaining-prototype-tasks-20261111/task-10-implement/1",
+  "work_id": "remaining-prototype-tasks-20261111",
+  "source_plan_tasks": [
+    20,
+    21
+  ],
+  "remaining_todo": 10,
+  "role": "lazycodex-worker-medium",
+  "model": "ccs-opencode/deepseek-v4.1-flash",
+  "recorded_at": "2026-11-12T02:36:23Z",
+  "worktree": "/Users/wuray/Downloads/digit-cat/wt-task20",
+  "branch": "codex/prototype-study-task20",
+  "base_head": "6a6cd44c8d549fdf574ac419dcb84601421b389b",
+  "commit_hash": "196eb3784d3a183ec8200a3afb30e3acb49f9755",
+  "commit_message": "feat(study): bound prototype studies and search",
+  "merge_performed": false,
+  "push_performed": false,
+  "build": {
+    "cmake": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/cmake",
+    "ninja": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/bin/ninja",
+    "build_dir": "/Users/wuray/Downloads/digit-cat/wt-task20/build-task20",
+    "configure_exit_code": 0,
+    "target_build_exit_code": 0
+  },
+  "tests": {
+    "prototype_study": {
+      "command": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/ctest --test-dir /Users/wuray/Downloads/digit-cat/wt-task20/build-task20 -R '^prototype_study\\.' --output-on-failure",
+      "ctest_exit_code": 0,
+      "registered_names": [
+        "prototype_study.budget_cancel_resume"
+      ],
+      "post_commit_rerun": true
+    },
+    "prototype_search": {
+      "command": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/ctest --test-dir /Users/wuray/Downloads/digit-cat/wt-task20/build-task20 -R '^prototype_search\\.' --output-on-failure",
+      "ctest_exit_code": 0,
+      "registered_names": [
+        "prototype_search.known_front",
+        "prototype_search.all_infeasible"
+      ],
+      "post_commit_rerun": true
+    }
+  },
+  "focused_regression": {
+    "command": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/ctest --test-dir /Users/wuray/Downloads/digit-cat/wt-task20/build-task20 -R '^prototype_(space|constraints|study|search)\\.' --output-on-failure",
+    "ctest_exit_code": 0,
+    "registered_count": 9
+  },
+  "verified_behaviors": [
+    "candidate by scenario by uncertainty sample cases have independent identities, states, and errors",
+    "evaluation, model-call, retry, refinement, disk, and wall-time reservations are charged before launch and retained across resume",
+    "cancel emits a charged receipt and terminal cancelled/failed records cannot be relabelled complete",
+    "repeated resume does not reset usage or relaunch terminal cases",
+    "registered candidates are filtered by required constraints before deterministic non-dominated search",
+    "unknown required constraints remain unresolved and cannot enter the front",
+    "all-infeasible input returns an empty front and the first constraint",
+    "refinement calls are bounded and the result is limited to the enumerated/refined surface"
+  ],
+  "quality_checks": {
+    "git_diff_check_exit_code": 0,
+    "auxiliary_clang_format_dry_run_exit_code": 0,
+    "auxiliary_clang_format_scope": "four new C++ files only; not represented as the reference format gate"
+  },
+  "global_optimum_claimed": false,
+  "scientific_acceptance": "EXCLUDED",
+  "acceptance_claimed": false
+}

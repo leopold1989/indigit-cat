@@ -1,0 +1,39 @@
+{
+  "schema": "remaining-prototype-tasks-20261111/task-10-fix-attempt/2",
+  "role": "cpp-implementer",
+  "worktree": "/Users/wuray/Downloads/digit-cat/wt-task20",
+  "branch": "codex/prototype-study-task20",
+  "commit": "4e97685c5bdda087e939e76aee3825210c5e7712",
+  "commit_message": "fix(study): match study cases to single runs",
+  "merge_performed": false,
+  "push_performed": false,
+  "source_plan_happy_command": "vehicle_cli --prototype-study tests/data/prototype/study-small.json --output-dir <new dir>",
+  "executed_happy_command": "/Users/wuray/Downloads/digit-cat/wt-task20/build-hy4-review-196eb3784d3a/vehicle_cli --prototype-study tests/data/prototype/study-small.json --output-dir /Users/wuray/Downloads/digit-cat/wt-task20/build-hy4-review-196eb3784d3a/prototype-study-happy-relative",
+  "executed_happy_exit_code": 0,
+  "ctest": {
+    "command": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/ctest --output-on-failure -R '^prototype_(study|search)\\.'",
+    "cwd": "/Users/wuray/Downloads/digit-cat/wt-task20/build-hy4-review-196eb3784d3a",
+    "exit_code": 0,
+    "tests": 4,
+    "passed": 4,
+    "failed": 0
+  },
+  "registered_names": {
+    "prototype_study": [
+      "prototype_study.budget_cancel_resume",
+      "prototype_study.matches_single_runs"
+    ],
+    "prototype_search": [
+      "prototype_search.known_front",
+      "prototype_search.all_infeasible"
+    ]
+  },
+  "scientific_acceptance": "EXCLUDED",
+  "scientific_acceptance_claimed": false,
+  "global_optimum_claimed": false,
+  "not_claimed": [
+    "scientific acceptance",
+    "vehicle accuracy or physics validation",
+    "global optimum"
+  ]
+}

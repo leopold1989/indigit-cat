@@ -173,7 +173,7 @@ Your next move: execution is already authorized by ulw-execute. Full execution d
   - QA scenarios: happy = replay difference <= 1e-6; failure = unknown field leaves old output bytes unchanged. Evidence .omo/evidence/remaining-prototype-tasks-20261111/task-9/
   - Commit: Y | feat(cli): expose prototype runs and replay
 
-- [ ] 10. Bound multi-scenario prototype studies
+- [x] 10. Bound multi-scenario prototype studies
   - Recommended task executor category: deep-high
   - What to do / Must NOT do: Implement source-plan tasks 20 and 21 only after todo 9. Budget is charged before launch.
   - Closes: GAP-3
