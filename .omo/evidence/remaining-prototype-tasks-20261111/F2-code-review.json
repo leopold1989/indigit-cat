@@ -1,0 +1,54 @@
+{
+  "schema": "remaining-prototype-tasks-20261111/F2-code-review/1",
+  "work_id": "remaining-prototype-tasks-20261111",
+  "verification": "F2",
+  "title": "Code quality review",
+  "executor_role": "lazycodex-code-reviewer",
+  "model": "ccs-xai/grok-4.7",
+  "recorded_at_utc": "2026-11-12T04:56:47Z",
+  "read_only": true,
+  "product_source_edited": false,
+  "base": "f76472d5010ba93cd420097bd443b39359351e44",
+  "head": "22755738c15d8645bb496049074f7b0d17ac132f",
+  "branch": "codex/prototype-powertrain-task14",
+  "checkout": "/Users/wuray/Downloads/digit-cat/task14-mac",
+  "verdict": "APPROVE",
+  "scientific_acceptance": "EXCLUDED",
+  "acceptance_claimed": false,
+  "science_claimed": false,
+  "tasks_30_36_unmet_used_as_reject": false,
+  "skill_perspective": {
+    "remove_ai_slops": "consulted",
+    "programming": "consulted",
+    "high_confidence_violation": false
+  },
+  "scope": "High-confidence defects only: energy sign errors, rejected steps that still mutate inventory, silent success, test tautologies, or a scientific acceptance claim.",
+  "checks": [
+    {
+      "class": "energy_sign",
+      "result": "no_high_confidence_defect",
+      "evidence": "Electrical low-current root, SOC decrement, dcDraw/dcReturn split, and regen recovery (-P*dt with mechanical residual reject) match the tested closure. Powertrain shaft/wheel/gear residual is algebraic for admitted forward loss; negative torque with efficiency != 1 is rejected. Aero body power equals air-reference plus wind translation. Thermal first-order ledger closes."
+    },
+    {
+      "class": "rejected_step_inventory",
+      "result": "no_high_confidence_defect",
+      "evidence": "BatteryModel::commit and ThermalModel::commit rethrow the original accepted inventory. Session evaluateStep does not replace the accepted snapshot when advance throws. Late source failure keeps the caller state. The friction-brake time advance is an explicit admitted fallback, not a rejected commit."
+    },
+    {
+      "class": "silent_success",
+      "result": "no_high_confidence_defect",
+      "evidence": "Study CLI throws unless StudyRunStatus::Complete before printing Completed. Replay returns exit 1 on mismatch. Publish/report cleanup rethrows after removing a partial artifact."
+    },
+    {
+      "class": "test_tautology",
+      "result": "no_high_confidence_defect",
+      "evidence": "Energy and rejection tests use independent numeric oracles and error codes. Identity checks are paired with those oracles. No cannot-fail assertion hides one of the listed defects."
+    },
+    {
+      "class": "scientific_acceptance_claim",
+      "result": "no_high_confidence_defect",
+      "evidence": "Public CLI, report, teaching, and task-13 evidence keep scientific_acceptance EXCLUDED or scientific validation UNVALIDATED. The report contract rejects other statuses. Unmet tasks 30-36 were not treated as a code-quality failure."
+    }
+  ],
+  "findings": []
+}

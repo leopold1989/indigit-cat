@@ -1,0 +1,75 @@
+{
+  "schema_version": 1,
+  "task": "Run the existing prototype CLI for one assumed ICE scenario and one assumed EV scenario without rebuilding or editing product code.",
+  "recorded_at_utc": "2026-11-12T04:50:09Z",
+  "scientific_acceptance": "EXCLUDED",
+  "acceptance_claimed": false,
+  "scientific_acceptance_note": "These are execution receipts only. They do not establish scientific validation or acceptance.",
+  "product_changes": false,
+  "rebuild_attempted": false,
+  "commit_made": false,
+  "merge_performed": false,
+  "binary": {
+    "path": "/Users/wuray/Downloads/digit-cat/wt-task22/build-task22/vehicle_cli",
+    "ran": true,
+    "fallback_used": false,
+    "file_type": "Mach-O 64-bit executable x86_64",
+    "size_bytes": 6274480,
+    "mtime": "Nov 11 19:31:15 2026",
+    "sha256": "000bdb4f9a032eb7da3510db2ae76c4564871e974ef0cd04028de18a879bb966",
+    "source_worktree": "/Users/wuray/Downloads/digit-cat/wt-task22",
+    "source_branch": "codex/prototype-report-task22",
+    "worktree_head": "d827cd4ff31eccfe75f3a13aac238b55575df5d8",
+    "worktree_head_subject": "feat(report): package uncertainty and next measurement"
+  },
+  "exit_codes": {
+    "ice_assumed": 0,
+    "ev_definition_attempt": 2
+  },
+  "ice": {
+    "scenario": "assumed ICE",
+    "config_path": "/Users/wuray/Downloads/digit-cat/task14-mac/tests/data/prototype/ice-assumed.json",
+    "config_sha256": "9c164a9f594149a7b185d078b13ea1ef8d0d383464d3ff5f87c564a0859d0d51",
+    "command": "/Users/wuray/Downloads/digit-cat/wt-task22/build-task22/vehicle_cli --model prototype --prototype-config /Users/wuray/Downloads/digit-cat/task14-mac/tests/data/prototype/ice-assumed.json --output /tmp/prototype-scenario-check/ice-assumed.csv",
+    "exit_code": 0,
+    "ran": true,
+    "status": "met",
+    "stdout": "Completed prototype model (scientific validation: UNVALIDATED; scientific_acceptance=EXCLUDED); accepted_steps=3; output=/tmp/prototype-scenario-check/ice-assumed.csv (+ .manifest.json)",
+    "stderr": "",
+    "outputs": [
+      {
+        "path": "/tmp/prototype-scenario-check/ice-assumed.csv",
+        "sha256": "3a6632cd5fd7c812449092ff378cb29449ce5fe80fc125fd7c1df652803247f5",
+        "bytes": 14715
+      },
+      {
+        "path": "/tmp/prototype-scenario-check/ice-assumed.csv.manifest.json",
+        "sha256": "659558a59db4f007e90fc01369bd5d9987657d553b8cdbe8bea7b2690c08ccb7",
+        "bytes": 521475
+      }
+    ],
+    "manifest": {
+      "schema": "prototype-run-1",
+      "execution_status": "completed",
+      "recording_status": "complete",
+      "accepted_step_count": 3,
+      "end_time_s": 0.0030000000000000001,
+      "scientific_validation": "unvalidated",
+      "scientific_acceptance": "EXCLUDED"
+    }
+  },
+  "ev": {
+    "scenario": "EV definition attempt; no ev-assumed.json was available or synthesized",
+    "config_path": "/Users/wuray/Downloads/digit-cat/task14-mac/tests/data/prototype/definition-ev.json",
+    "config_sha256": "5b6ffaa3c61fff358447ac0ff2cc80aea04a43679012266cc1bf2ef6afe84757",
+    "command": "/Users/wuray/Downloads/digit-cat/wt-task22/build-task22/vehicle_cli --model prototype --prototype-config /Users/wuray/Downloads/digit-cat/task14-mac/tests/data/prototype/definition-ev.json --output /tmp/prototype-scenario-check/ev-definition.csv",
+    "exit_code": 2,
+    "ran": false,
+    "attempted": true,
+    "status": "unmet",
+    "stdout": "",
+    "stderr": "Configuration error: dynamic JSON: missing field: definitionPath",
+    "outputs": [],
+    "reason": "The prototype CLI rejected definition-ev.json because it lacks the required definitionPath field. No ev-assumed.json exists, and no replacement config was invented."
+  }
+}

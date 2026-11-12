@@ -1,0 +1,351 @@
+{
+  "schema": "remaining-prototype-tasks-20261111/F1-plan-compliance/1",
+  "verification": "F1",
+  "verdict": "UNMET",
+  "scientific_acceptance": "EXCLUDED",
+  "scientific_acceptance_claimed": false,
+  "reviewed_at_utc": "2026-11-12T04:54:49Z",
+  "reviewer": {
+    "role": "lazycodex-gate-reviewer",
+    "mode": "read-only plan-compliance evidence audit",
+    "runtime_model_family_attested": false,
+    "independent_hy4_final_gate_claimed": false
+  },
+  "plan": "/Users/wuray/Downloads/digit-cat/task14-mac/.omo/plans/remaining-prototype-tasks-20261111.md",
+  "evidence_root": "/Users/wuray/Downloads/digit-cat/task14-mac/.omo/evidence/remaining-prototype-tasks-20261111",
+  "branch_state": {
+    "branch": "codex/prototype-powertrain-task14",
+    "head": "22755738c15d8645bb496049074f7b0d17ac132f",
+    "origin_main": "f76472d5010ba93cd420097bd443b39359351e44",
+    "head_is_2275573_or_descendant": true,
+    "origin_main_contains_head": false,
+    "verified_by": [
+      "git merge-base --is-ancestor 2275573 HEAD (exit 0)",
+      "git merge-base --is-ancestor HEAD origin/main (exit 1)"
+    ]
+  },
+  "review_guards": {
+    "product_code_edited": false,
+    "plan_edited": false,
+    "commit_performed": false,
+    "merge_performed": false,
+    "files_written": [
+      ".omo/evidence/remaining-prototype-tasks-20261111/F1-plan-compliance.json"
+    ],
+    "required_gaps_hidden": false
+  },
+  "verdict_reason": "Todos 4 and 13 are UNMET; todo 3 has an incomplete independent audit and a suite timeout that was only repaired by an isolated rerun; todo 12 has visible Qt and non-Qt harness gaps; source-plan tasks 17 and 19 remain broader and open. APPROVE requires every todo acceptance to be met with no required gap hidden, so the F1 verdict is UNMET.",
+  "todo_audit": [
+    {
+      "todo": 1,
+      "checkbox": "[x]",
+      "acceptance_evidence": "MET",
+      "failure_hidden_as_pass_in_evidence": false,
+      "evidence": [
+        "task-1/audit.json",
+        "task-1/rebuild.json",
+        "task-1/rerun.json",
+        "task-1/review.json"
+      ],
+      "finding": "The original missing-binary ctest exit 8 is preserved; rebuild and executed selectors show catalog 2/2 and assembly 11/11 passing with exit 0, and the simulation reviewer records may_close=true."
+    },
+    {
+      "todo": 2,
+      "checkbox": "[x]",
+      "acceptance_evidence": "MET",
+      "failure_hidden_as_pass_in_evidence": false,
+      "evidence": [
+        "task-2/audit.json",
+        "task-2/rerun.json",
+        "task-1/rebuild.json",
+        "task-1/review.json"
+      ],
+      "finding": "The original missing-binary ctest exit 8 is preserved; executed layout, constraints, and space selectors show 16/16 passing with exit 0, and the simulation reviewer records may_close=true."
+    },
+    {
+      "todo": 3,
+      "checkbox": "[x]",
+      "acceptance_evidence": "MET_WITH_VISIBLE_LIMITATIONS",
+      "failure_hidden_as_pass_in_evidence": false,
+      "evidence": [
+        "task-3/rerun.json",
+        "task-3/timeout-rerun.json",
+        "task-3/audit-followup.json"
+      ],
+      "finding": "prototype_import exited 0, but prototype_drive exited 8 after prototype_drive.coupled_pitch timed out at 1500 seconds. Only the isolated coupled_pitch rerun with timeout 7200 exited 0; the Grok 4.7 auditor's HTTP 502 was not replaced, so the independent audit remains incomplete."
+    },
+    {
+      "todo": 4,
+      "checkbox": "[x]",
+      "acceptance_evidence": "UNMET",
+      "checkbox_inconsistent_with_evidence": true,
+      "failure_hidden_as_pass_in_evidence": false,
+      "evidence": [
+        "task-4/audit.json",
+        "task-4/audit-followup.json",
+        "task-4/hy4-review.json"
+      ],
+      "finding": "The four adversarial reviews for source-plan document tasks 2, 3, 5, and 6 are rejected. The immutable audit still records adversarial_review.exists=false and unmet-no-review; hy4-review records todo_4_may_close=false and may_close=false."
+    },
+    {
+      "todo": 5,
+      "checkbox": "[x]",
+      "acceptance_evidence": "MET_AFTER_VISIBLE_REJECTION_AND_FIX",
+      "failure_hidden_as_pass_in_evidence": false,
+      "evidence": [
+        "task-5/hy4-review.json",
+        "task-5/fix-attempt-2.json",
+        "task-5/hy4-rereview.json",
+        "task-5/integration-ctest.json"
+      ],
+      "finding": "The initial rejection for unmapped negative DC is retained. The fix was independently reproduced in red and green builds; prototype_electrical passed 3/3 with exit 0 and checkbox_5_may_close=true."
+    },
+    {
+      "todo": 6,
+      "checkbox": "[x]",
+      "acceptance_evidence": "MET_AT_NARROW_TODO_SCOPE",
+      "failure_hidden_as_pass_in_evidence": false,
+      "evidence": [
+        "task-6/ctest-rerun.json",
+        "task-6/hy4-review.json"
+      ],
+      "finding": "prototype_aero passed 2/2 with exit 0. The review confirms todo 6 only and explicitly leaves source-plan task 17 broader and unclosed."
+    },
+    {
+      "todo": 7,
+      "checkbox": "[x]",
+      "acceptance_evidence": "MET_AT_NARROW_TODO_SCOPE",
+      "failure_hidden_as_pass_in_evidence": false,
+      "evidence": [
+        "task-7/implement.json",
+        "task-7/hy4-review.json"
+      ],
+      "finding": "prototype_thermal passed 2/2 with exit 0; the 0.1 percent temperature gate is explicitly unresolved, not passed. Source-plan task 16 is not independently closed."
+    },
+    {
+      "todo": 8,
+      "checkbox": "[x]",
+      "acceptance_evidence": "MET_AT_NARROW_TODO_SCOPE",
+      "failure_hidden_as_pass_in_evidence": false,
+      "evidence": [
+        "task-8/implement.json",
+        "task-8/hy4-review.json"
+      ],
+      "finding": "prototype_session/prototype_recording passed 3/3 with exit 0, including run_replay, cancel_atomic, write_failure, and the legacy dynamic lifecycle regression. Source-plan task 18 is not independently closed."
+    },
+    {
+      "todo": 9,
+      "checkbox": "[x]",
+      "acceptance_evidence": "MET_AT_NARROW_TODO_SCOPE",
+      "failure_hidden_as_pass_in_evidence": false,
+      "evidence": [
+        "task-9/implement.json",
+        "task-9/hy4-review.json",
+        "source-plan-19-36-inventory.json"
+      ],
+      "finding": "Real CLI happy/replay and failure commands passed with specified exits; prototype_cli passed 4/4. The review confirms todo 9 only and source-plan task 19 remains open and broader. The Kimi HTTP 429 handoff was not retried."
+    },
+    {
+      "todo": 10,
+      "checkbox": "[x]",
+      "acceptance_evidence": "MET_AFTER_VISIBLE_REJECTION_AND_FIX",
+      "failure_hidden_as_pass_in_evidence": false,
+      "evidence": [
+        "task-10/implement.json",
+        "task-10/hy4-review.json",
+        "task-10/fix-attempt-2.json",
+        "task-10/hy4-rereview.json"
+      ],
+      "finding": "The initial rejection for the missing study-versus-single-run happy case is retained. A fresh build and rereview confirmed four study/search cases with exit 0 and checkbox_10_may_close=true. Source-plan tasks 20 and 21 are not closed."
+    },
+    {
+      "todo": 11,
+      "checkbox": "[x]",
+      "acceptance_evidence": "MET_AT_NARROW_TODO_SCOPE",
+      "failure_hidden_as_pass_in_evidence": false,
+      "evidence": [
+        "task-11/implement.json",
+        "task-11/hy4-review.json"
+      ],
+      "finding": "The two prescribed CTest selectors exited 0 on an existing build; seven listed blocking defects were absent. No fresh build or runtime model-family attestation is claimed, and source-plan tasks 22-24 are not independently closed."
+    },
+    {
+      "todo": 12,
+      "checkbox": "[x]",
+      "acceptance_evidence": "MET_WITH_VISIBLE_HARNESS_GAPS",
+      "failure_hidden_as_pass_in_evidence": false,
+      "evidence": [
+        "task-12/implement.json",
+        "task-12/hy4-review.json",
+        "F3-manual-qa.json"
+      ],
+      "finding": "Qt 6.8.3 is unavailable with configure exit 1 and accepted_qt_pass=false; desktop CTest, GUI automation, and screenshots are NOT_RUN. Non-Qt CTest and Python selectors passed 20/20 and 7/7. Full CTest exit 130 and format-check exit 1 are retained as non-passes."
+    },
+    {
+      "todo": 13,
+      "checkbox": "[x]",
+      "acceptance_evidence": "UNMET",
+      "checkbox_inconsistent_with_evidence": true,
+      "failure_hidden_as_pass_in_evidence": false,
+      "evidence": [
+        "task-13/summary.json",
+        "task-13/scenario.json",
+        "task-13/task-30/status.json",
+        "task-13/task-31/status.json",
+        "task-13/task-32/status.json",
+        "task-13/task-33/status.json",
+        "task-13/task-34/status.json",
+        "task-13/task-35/status.json",
+        "task-13/task-36/status.json",
+        "F3-manual-qa.json"
+      ],
+      "finding": "All of source-plan tasks 30-36 are unmet. The EV fixture and surrogate admission gate are absent, the rejection command was not run, and build/format/full CTest/Qt/performance/package gates are incomplete. A later limited F3 ICE CLI APPROVE does not close the paired ICE/EV scenario or these gates."
+    }
+  ],
+  "gaps": [
+    {
+      "id": "tasks_30_through_36_unmet",
+      "required_gap": true,
+      "status": "OPEN",
+      "summary": "Source-plan tasks 30, 31, 32, 33, 34, 35, and 36 each have status=unmet, acceptance_claimed=false, and scientific_acceptance=EXCLUDED. Todo 13 is checked despite these unmet acceptance results.",
+      "evidence": [
+        "task-13/summary.json",
+        "task-13/task-30/status.json",
+        "task-13/task-31/status.json",
+        "task-13/task-32/status.json",
+        "task-13/task-33/status.json",
+        "task-13/task-34/status.json",
+        "task-13/task-35/status.json",
+        "task-13/task-36/status.json"
+      ],
+      "affected_todos": [13]
+    },
+    {
+      "id": "todo_13_required_qa_gates_unmet",
+      "required_gap": true,
+      "status": "OPEN",
+      "summary": "The required surrogate-without-admission-card rejection is unmet with gate_exists=false and command_run=false. ev-assumed.json is absent and no EV end-to-end command succeeded; a limited existing-binary ICE CLI pass does not satisfy the paired ICE/EV scenario gate. Fresh build, format, full CTest, Qt, performance, and package gates were also not completed.",
+      "evidence": [
+        "task-13/summary.json",
+        "task-13/scenario.json",
+        "task-13/task-30/status.json",
+        "task-13/task-31/status.json",
+        "task-13/task-34/status.json",
+        "F3-manual-qa.json"
+      ],
+      "affected_todos": [13]
+    },
+    {
+      "id": "qt_6_8_3_unavailable",
+      "required_gap": true,
+      "status": "OPEN",
+      "summary": "Qt 6.8.3 SDK/CMake package is unavailable: find_package(Qt6 6.8.3) failed with configure exit 1, desktop_ctest=NOT_RUN, gui_automation=NOT_RUN, screenshots empty, and accepted_qt_pass=false. No Qt installation or fake GUI pass is claimed. F3 also records qt_status=unavailable.",
+      "evidence": [
+        "task-12/implement.json",
+        "task-12/hy4-review.json",
+        "F3-manual-qa.json"
+      ],
+      "affected_todos": [12, 13]
+    },
+    {
+      "id": "document_tasks_2_3_5_6_reviews_rejected",
+      "required_gap": true,
+      "status": "OPEN",
+      "summary": "All four adversarial reviews for source-plan document tasks 2, 3, 5, and 6 exist and are rejected; documents_accepted=false. The immutable task-4/audit.json still records adversarial_review.exists=false and status=unmet-no-review, and task-4/hy4-review.json records todo_4_may_close=false and may_close=false. The [x] 4 checkbox hides this unmet acceptance outcome.",
+      "evidence": [
+        "task-4/audit.json",
+        "task-4/audit-followup.json",
+        "task-4/hy4-review.json",
+        ".omo/evidence/prototype/wave-a/task-2/adversarial-review.json",
+        ".omo/evidence/prototype/wave-a/task-3/adversarial-review.json",
+        ".omo/evidence/prototype/wave-a/task-5/adversarial-review.json",
+        ".omo/evidence/prototype/wave-a/task-6/adversarial-review.json"
+      ],
+      "affected_todos": [4]
+    },
+    {
+      "id": "source_plan_task_17_broader_than_todo_6",
+      "required_gap": true,
+      "status": "OPEN",
+      "summary": "Todo 6 is confirmed only at the remaining-plan scope. Source-plan task 17 remains [ ] and is broader: the approved DES-036 quality profile, full 32-vertex cell interpolation, derived dynamic relative-wind/attitude query, complete section 9 failure payload, solver budget evidence, EVD.aero evidence card, and full stage/kernel integration remain outside the commit.",
+      "evidence": [
+        "task-6/hy4-review.json",
+        ".omo/plans/automotive-prototype-design-20261023.md:369-381"
+      ],
+      "affected_todos": [6]
+    },
+    {
+      "id": "source_plan_task_19_broader_than_todo_9",
+      "required_gap": true,
+      "status": "OPEN",
+      "summary": "Todo 9 is confirmed only at the remaining-plan scope. Source-plan task 19 remains [ ] and is broader: its independent manifest, strict exit codes, full legacy/extended/dynamic CLI compatibility, and real CLI/replay deliverables are not independently closed by the todo 9 review. The source-plan inventory records task 19 as partial at its audited base and tasks 20-36 as open with outputs absent.",
+      "evidence": [
+        "task-9/hy4-review.json",
+        "source-plan-19-36-inventory.json",
+        ".omo/plans/automotive-prototype-design-20261023.md:395-406"
+      ],
+      "affected_todos": [9]
+    },
+    {
+      "id": "grok_auditor_502_not_replaced",
+      "required_gap": true,
+      "status": "OPEN",
+      "summary": "The ccs-xai/grok-4.7 auditor failed with HTTP 502 Bad Gateway and was not replaced by another model; not_a_substitute_review=true and the review status is incomplete. The failed model and reason are retained; replacement role, model, effort, and an independent substitute review are absent.",
+      "evidence": [
+        "task-3/audit-followup.json"
+      ],
+      "affected_todos": [3]
+    },
+    {
+      "id": "kimi_429_not_retried",
+      "required_gap": true,
+      "status": "OPEN",
+      "summary": "Kimi returned HTTP 429 and was not retried: task-11/implement.json records kimi_retried_after_explicit_http_429=false and fallback_claimed=false, and task-12/implement.json records kimi_retry=false with reason=explicit HTTP 429. The work used ccs-opencode/deepseek-v4.1-flash under lazycodex-worker-medium; actual effort is not recorded in these artifacts.",
+      "evidence": [
+        "task-9/implement.json",
+        "task-9/hy4-review.json",
+        "task-11/implement.json",
+        "task-12/implement.json"
+      ],
+      "affected_todos": [9, 11, 12]
+    },
+    {
+      "id": "independent_final_gate_not_attested",
+      "required_gap": false,
+      "status": "OPEN",
+      "summary": "Several review artifacts state that the runtime model family cannot be independently attested and do not claim a Hy4-family final gate. Source-plan task 35 remains unmet because REV-071 and EVD-037 are absent and no independent final product gate was performed. The project independence requirement therefore keeps this work unreviewed at the final-gate level.",
+      "evidence": [
+        "task-7/hy4-review.json",
+        "task-9/hy4-review.json",
+        "task-11/hy4-review.json",
+        "task-12/hy4-review.json",
+        "task-13/task-35/status.json"
+      ],
+      "affected_todos": [7, 8, 9, 11, 12, 13]
+    },
+    {
+      "id": "task_3_drive_suite_timeout_not_rerun_as_suite",
+      "required_gap": false,
+      "status": "OPEN",
+      "summary": "prototype_drive exited 8 after prototype_drive.coupled_pitch timed out at 1500.02 seconds. Only an isolated --timeout 7200 rerun of coupled_pitch exited 0 after 6448.93 seconds; no full prototype_drive suite rerun with exit 0 is recorded. The failure is visible but limits todo 3 acceptance evidence.",
+      "evidence": [
+        "task-3/rerun.json",
+        "task-3/timeout-rerun.json",
+        "task-3/audit-followup.json"
+      ],
+      "affected_todos": [3]
+    },
+    {
+      "id": "task_12_full_ctest_and_format_not_passed",
+      "required_gap": false,
+      "status": "OPEN",
+      "summary": "Full CTest was interrupted with exit 130 and format-check failed with exit 1 because format-check was unavailable. The review says neither was rerun and claims no full-suite or format pass; source-plan task 34 consequently remains unmet.",
+      "evidence": [
+        "task-12/implement.json",
+        "task-12/hy4-review.json",
+        "task-13/task-34/status.json"
+      ],
+      "affected_todos": [12, 13]
+    }
+  ]
+}

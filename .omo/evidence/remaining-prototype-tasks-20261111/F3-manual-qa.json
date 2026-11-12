@@ -1,0 +1,83 @@
+{
+  "schema": "remaining-prototype-tasks-20261111/F3-manual-qa/1",
+  "work_id": "remaining-prototype-tasks-20261111",
+  "verification": "F3",
+  "title": "Real manual QA",
+  "executor_role": "lazycodex-qa-executor",
+  "recorded_at_utc": "2026-11-12T04:50:33Z",
+  "verdict": "APPROVE",
+  "verdict_scope": "Limited F3 CLI happy-path evidence only. The real ICE prototype command exited 0, while the missing EV fixture and unavailable Qt automation remain explicitly unresolved.",
+  "verdict_basis": {
+    "real_cli_happy_path_exit_zero": true,
+    "ev_fixture_absence_disclosed": true,
+    "qt_unavailability_disclosed": true
+  },
+  "scientific_acceptance": "EXCLUDED",
+  "acceptance_claimed": false,
+  "science_claimed": false,
+  "product_source_edited": false,
+  "qt_status": "unavailable",
+  "qt_pass_claimed": false,
+  "gui_automation_run": false,
+  "binary": {
+    "path": "/Users/wuray/Downloads/digit-cat/wt-task22/build-task22/vehicle_cli",
+    "exists": true,
+    "sha256": "000bdb4f9a032eb7da3510db2ae76c4564871e974ef0cd04028de18a879bb966"
+  },
+  "commands": [
+    {
+      "id": "help",
+      "cwd": "/Users/wuray/Downloads/digit-cat",
+      "command": "/Users/wuray/Downloads/digit-cat/wt-task22/build-task22/vehicle_cli --help",
+      "exit_code": 0,
+      "result": "Help text printed successfully."
+    },
+    {
+      "id": "ice_assumed_happy_path",
+      "cwd": "/Users/wuray/Downloads/digit-cat",
+      "command": "/Users/wuray/Downloads/digit-cat/wt-task22/build-task22/vehicle_cli --model prototype --prototype-config /Users/wuray/Downloads/digit-cat/task14-mac/tests/data/prototype/ice-assumed.json --output /private/tmp/digit-cat-f3-ice-assumed.csv",
+      "exit_code": 0,
+      "stdout": "Completed prototype model (scientific validation: UNVALIDATED; scientific_acceptance=EXCLUDED); accepted_steps=3; output=/private/tmp/digit-cat-f3-ice-assumed.csv (+ .manifest.json)"
+    },
+    {
+      "id": "ev_assumed_fixture_check",
+      "cwd": "/Users/wuray/Downloads/digit-cat",
+      "command": "test -f /Users/wuray/Downloads/digit-cat/task14-mac/tests/data/prototype/ev-assumed.json",
+      "exit_code": 1,
+      "result": "The EV fixture is absent, so no EV command was run and no fixture was created."
+    }
+  ],
+  "scenarios": {
+    "ice_assumed": {
+      "status": "pass",
+      "fixture_path": "/Users/wuray/Downloads/digit-cat/task14-mac/tests/data/prototype/ice-assumed.json",
+      "exit_code": 0,
+      "accepted_steps": 3,
+      "output_path": "/private/tmp/digit-cat-f3-ice-assumed.csv",
+      "manifest_path": "/private/tmp/digit-cat-f3-ice-assumed.csv.manifest.json",
+      "csv_size_bytes": 14715,
+      "manifest_size_bytes": 521488
+    },
+    "ev_assumed": {
+      "status": "unmet",
+      "fixture_path": "/Users/wuray/Downloads/digit-cat/task14-mac/tests/data/prototype/ev-assumed.json",
+      "fixture_exists": false,
+      "command_run": false,
+      "exit_code": null,
+      "reason": "ev-assumed.json is absent; the EV scenario was not run and no fixture was invented."
+    },
+    "qt": {
+      "status": "unavailable",
+      "command_run": false,
+      "accepted_qt_pass": false,
+      "reason": "Qt or GUI automation is unavailable; no Qt execution or GUI pass is claimed."
+    }
+  },
+  "not_claimed": [
+    "EV prototype execution",
+    "Qt build, launch, automation, screenshot, or GUI pass",
+    "scientific validation",
+    "scientific acceptance",
+    "vehicle accuracy or calibration"
+  ]
+}

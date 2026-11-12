@@ -215,10 +215,10 @@ Your next move: execution is already authorized by ulw-execute. Full execution d
 
 ## Final verification wave
 > Runs in parallel after ALL todos. ALL must APPROVE. Surface results and wait for the user's explicit okay before declaring complete.
-- [ ] F1. Plan compliance audit
-- [ ] F2. Code quality review
-- [ ] F3. Real manual QA
-- [ ] F4. Ideal-state fidelity
+- [~] F1. Plan compliance audit — gap: compliance unmet; tasks 30-36, Qt, and rejected document reviews remain visible
+- [x] F2. Code quality review
+- [~] F3. Real manual QA — gap: ICE CLI exited 0; EV fixture and Qt automation remain unmet
+- [~] F4. Ideal-state fidelity — gap: ideal state unmet; scientific acceptance excluded
 
 ## Commit strategy
 - Commit on codex/prototype-powertrain-task14 or a wave branch cut from it.

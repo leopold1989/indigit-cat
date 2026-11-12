@@ -1,0 +1,234 @@
+{
+  "schema": "remaining-prototype-tasks-20261111/F4-fidelity/1",
+  "verification": "F4",
+  "title": "Ideal-state fidelity",
+  "role": "lazycodex-gate-reviewer",
+  "review_type": "read-only branch-to-ideal-state comparison",
+  "reviewed_at_utc": "2026-11-12T04:51:58Z",
+  "worktree": "/Users/wuray/Downloads/digit-cat/task14-mac",
+  "branch": "codex/prototype-powertrain-task14",
+  "head": "22755738c15d8645bb496049074f7b0d17ac132f",
+  "main": "f76472d5010ba93cd420097bd443b39359351e44",
+  "origin_main": "f76472d5010ba93cd420097bd443b39359351e44",
+  "head_contained_in_main": false,
+  "source_plan": ".omo/plans/automotive-prototype-design-20261023.md",
+  "source_plan_sha256": "a03f1aec3a3ca6bb21ae6245e95e4da1a4b40ff0d2764e5a6b28ae2ea48e0cea",
+  "remaining_plan": ".omo/plans/remaining-prototype-tasks-20261111.md",
+  "remaining_plan_sha256": "b090f5f4113183d4fa3c5d895e219c958fb04d52bf3ee5cdb5b2cdccf442ecd6",
+  "verdict": "UNMET",
+  "scientific_acceptance": "EXCLUDED",
+  "scientific_acceptance_claimed": false,
+  "acceptance_claimed": false,
+  "ideal_state_met": false,
+  "partial_delivery_approved_as_ideal_state": false,
+  "verdict_scope": "Engineering and delivery fidelity only; this is not a scientific acceptance, scientific validation, calibration, or vehicle-accuracy verdict.",
+  "verdict_reason": "The branch is a documented partial delivery. Source-plan tasks 15-36 remain open, its final evidence and main-delivery gates are unmet, the remaining plan deliberately forbids a main merge, and the remaining plan's F1-F4 all-approve condition cannot pass with an UNMET F4. Partial code and scoped test receipts do not establish the source plan's ideal end state.",
+  "review_context": {
+    "source_plan_open_task_ids": [2, 3, 5, 6, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36],
+    "source_plan_open_task_ids_in_requested_range": [15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36],
+    "remaining_plan_todos_closed": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13],
+    "remaining_plan_final_wave_open": ["F1", "F2", "F3", "F4"],
+    "head_delta_from_task13_evidence_audit": "HEAD 2275573 adds only task-13 status receipts and one remaining-plan line after audited head 7572ae3; no product code changed. The unmet findings remain applicable at HEAD.",
+    "evidence_from_ignored_on_disk_artifacts": "F3-manual-qa.json and task-13/scenario.json are ignored, untracked reviewer artifacts. They are used only as supplemental observations and are not counted as committed HEAD deliverables."
+  },
+  "source_plan_is_row_fidelity": {
+    "note": "Status describes proof of the ideal row at HEAD, not whether any source file exists. No row is matched with final evidence. Partial is not approval.",
+    "matched": [],
+    "rows": {
+      "IS-1": "unmet: upstream requirement, source, design, and evidence reviews for tasks 2/3/5/6 are rejected; no final numeric provenance trace.",
+      "IS-2": "partial: landed catalog, assembly, and layout work exists, but the Qt edit workflow and task-31 end-to-end proof are absent.",
+      "IS-3": "partial: mechanical and aero ports exist, but joint ICE/EV system scenarios and final independent gates are unmet.",
+      "IS-4": "partial: electrical and thermal ports exist, but the EV assumed session is absent and task-31 continuous-capability workflows did not run.",
+      "IS-5": "partial: study, uncertainty, measurement, and report code exists, but scoped remaining-plan receipts do not close source-plan tasks 20-24 or task 31.",
+      "IS-6": "unmet: task-30 surrogate admission evidence and gate are absent, and live assistant behavior was not verified.",
+      "IS-7": "unmet: Qt 6.8.3 is unavailable, so Qt build, desktop CTest, GUI automation, and screenshots are absent.",
+      "IS-8": "unmet: rejected upstream reviews, missing EVD-035/EVD-036/REV-071/EVD-037, no independent holdout, and no final claim audit.",
+      "IS-9": "partial: scoped tests pass, but the current HEAD build, format, full CTest, frozen performance, and package gates failed or were not run.",
+      "IS-10": "unmet: no verified main delivery, design-package index, task-specific pilot protocol, or test-feedback closeout."
+    }
+  },
+  "unmet_ideal_state_items": [
+    {
+      "id": "source-plan-task-15-36-closure",
+      "ideal_state": "Tasks 15-36 have confirmed DoneClaim/AdversarialVerify evidence and are closed as [x] or explicitly [~] with cause, impact, and recovery condition; F1-F4 then review the landed work.",
+      "observed": "All 22 source-plan checkboxes from task 15 through task 36 remain [ ] at HEAD. Remaining-plan todo 5-13 checkboxes and scoped Hy4 receipts do not close the corresponding source-plan tasks; several receipts state that explicitly.",
+      "status": "unmet",
+      "evidence": [
+        ".omo/plans/automotive-prototype-design-20261023.md:343-627",
+        ".omo/plans/automotive-prototype-design-20261023.md:629-656",
+        ".omo/plans/remaining-prototype-tasks-20261111.md:126-214",
+        ".omo/evidence/remaining-prototype-tasks-20261111/task-6/hy4-review.json",
+        ".omo/evidence/remaining-prototype-tasks-20261111/task-11/hy4-review.json",
+        ".omo/evidence/remaining-prototype-tasks-20261111/task-12/hy4-review.json"
+      ]
+    },
+    {
+      "id": "source-plan-IS-1-to-IS-10-and-F4-QA",
+      "ideal_state": "F4 records matched/partial/unmet for every IS-1 through IS-10 row, rereads the delivered design package, traces one numeric value to case/config/source, and proves that a forged source chain fails; evidence is E/final/fidelity.md.",
+      "observed": "No fidelity.md, compliance.md, or quality.md exists in the worktree. No design-package index attributable to task 36, no completed 1:1 IS-row matrix, and no delivered-package numeric-provenance/forged-chain QA receipt were found. This JSON records the shortfall but does not substitute for those product-ideal artifacts.",
+      "status": "unmet",
+      "evidence": [
+        ".omo/plans/automotive-prototype-design-20261023.md:31-41",
+        ".omo/plans/automotive-prototype-design-20261023.md:645-648",
+        ".omo/plans/automotive-prototype-design-20261023.md:660-671",
+        ".omo/evidence/remaining-prototype-tasks-20261111/task-13/task-36/status.json"
+      ]
+    },
+    {
+      "id": "rejected-upstream-document-gates",
+      "ideal_state": "Source-plan tasks 2, 3, 5, and 6 have accepted requirement, upstream evidence, physics design, and validation documents with independent QA, verdict, and cleanup before downstream tasks rely on them.",
+      "observed": "The four adversarial reviews at HEAD are rejected. Their current-byte approval, independent QA, cleanup, and stale-citation defects remain unresolved; the source-plan checkboxes remain open. The task-4 review says todo_4_may_close=false and that a rejected review does not satisfy document acceptance.",
+      "status": "unmet",
+      "evidence": [
+        ".omo/evidence/prototype/wave-a/task-2/adversarial-review.json",
+        ".omo/evidence/prototype/wave-a/task-3/adversarial-review.json",
+        ".omo/evidence/prototype/wave-a/task-5/adversarial-review.json",
+        ".omo/evidence/prototype/wave-a/task-6/adversarial-review.json",
+        ".omo/evidence/remaining-prototype-tasks-20261111/task-4/audit-followup.json",
+        ".omo/evidence/remaining-prototype-tasks-20261111/task-4/hy4-review.json"
+      ]
+    },
+    {
+      "id": "source-plan-task-15-29-independent-closure",
+      "ideal_state": "Electrical, thermal, aero, session, CLI, study, uncertainty, report, Qt, MCP, and AI acceptance criteria in source tasks 15-29 are independently confirmed and closed against the final candidate.",
+      "observed": "Substantial code and scoped tests exist, but source-plan tasks 15-29 remain unchecked. The Hy4 receipts close only named remaining-plan todos and disclaim source-plan task closure. Qt and live MCP/AI surfaces are not proven; a later ignored F3 receipt ran one ICE happy path using vehicle_cli from wt-task22 at d827cd4, not a binary rebuilt from HEAD.",
+      "status": "unmet_closure_with_partial_implementation",
+      "evidence": [
+        ".omo/plans/automotive-prototype-design-20261023.md:343-536",
+        ".omo/evidence/remaining-prototype-tasks-20261111/task-7/hy4-review.json",
+        ".omo/evidence/remaining-prototype-tasks-20261111/task-9/hy4-review.json",
+        ".omo/evidence/remaining-prototype-tasks-20261111/task-10/hy4-rereview.json",
+        ".omo/evidence/remaining-prototype-tasks-20261111/task-12/implement.json",
+        ".omo/evidence/remaining-prototype-tasks-20261111/F3-manual-qa.json",
+        ".omo/evidence/remaining-prototype-tasks-20261111/task-13/scenario.json"
+      ]
+    },
+    {
+      "id": "source-plan-IS-7-and-tasks-25-28-real-Qt-MCP-workflows",
+      "ideal_state": "Real Qt component editing, comparison, and teaching windows share the solver and records; OS automation, screenshots, desktop tests, and live MCP HTTP submit/get/artifact/replay prove the workflows.",
+      "observed": "Qt 6.8.3 SDK/CMake package is unavailable. Qt configure exited 1; desktop_ctest=NOT_RUN, gui_automation=NOT_RUN, screenshots empty, and accepted_qt_pass=false. Tasks 25-28 are harness-blocked, and live MCP HTTP and live AI provider verification were not run.",
+      "status": "unmet",
+      "evidence": [
+        ".omo/plans/automotive-prototype-design-20261023.md:473-535",
+        ".omo/evidence/remaining-prototype-tasks-20261111/task-12/implement.json",
+        ".omo/evidence/remaining-prototype-tasks-20261111/task-12/hy4-review.json",
+        ".omo/evidence/remaining-prototype-tasks-20261111/task-13/task-34/status.json"
+      ]
+    },
+    {
+      "id": "source-plan-task-30",
+      "ideal_state": "A conditional surrogate GO/NO-GO is backed by DES-039/EVD-034, measured baseline, independent holdout, domain, error, OOD, rollback evidence, and a working rejection gate.",
+      "observed": "Status is unmet. DES-039 and EVD-034 are absent, no surrogate admission gate or admission-card enforcement exists, and the required rejection failure case was not run.",
+      "status": "unmet",
+      "evidence": [
+        ".omo/plans/automotive-prototype-design-20261023.md:538-549",
+        ".omo/evidence/remaining-prototype-tasks-20261111/task-13/task-30/status.json",
+        ".omo/evidence/remaining-prototype-tasks-20261111/task-13/summary.json"
+      ]
+    },
+    {
+      "id": "source-plan-task-31",
+      "ideal_state": "Both assumed ICE and EV prototype scenarios run through real CLI/Qt workflows and replay with shared case hashes, staged failures, and legacy-mode compatibility.",
+      "observed": "Status is unmet. ev-assumed.json is absent, the planned EV session was not demonstrated, the current prototype CLI build failed, and neither the full ICE nor EV end-to-end workflow ran. The later limited ICE-only F3 run used a binary from another worktree and does not supply an EV or HEAD-bound pass.",
+      "status": "unmet",
+      "evidence": [
+        ".omo/plans/automotive-prototype-design-20261023.md:551-562",
+        ".omo/evidence/remaining-prototype-tasks-20261111/task-13/task-31/status.json",
+        ".omo/evidence/remaining-prototype-tasks-20261111/F3-manual-qa.json",
+        ".omo/evidence/remaining-prototype-tasks-20261111/task-13/scenario.json"
+      ]
+    },
+    {
+      "id": "source-plan-task-32",
+      "ideal_state": "EVD-035 and a task-specific validation/status-change draft provide either a qualifying independent holdout under the frozen gates or a complete readiness audit with recovery commands.",
+      "observed": "Status is unmet. EVD-035 and the task-32 draft are absent, no qualifying empirical holdout was found, and the earlier EVD-038 explicitly reports the holdout gate NOT_RUN.",
+      "status": "unmet",
+      "evidence": [
+        ".omo/plans/automotive-prototype-design-20261023.md:564-575",
+        ".omo/evidence/remaining-prototype-tasks-20261111/task-13/task-32/status.json"
+      ]
+    },
+    {
+      "id": "source-plan-task-33",
+      "ideal_state": "EVD-036 records a reproducible external cross-check admission/NO-GO; an admitted run preserves raw outputs, alignment, differences, and cleanup.",
+      "observed": "Status is unmet. EVD-036 is absent, no admission-approved cross-check command was available, and no external solver attempt was made.",
+      "status": "unmet",
+      "evidence": [
+        ".omo/plans/automotive-prototype-design-20261023.md:577-588",
+        ".omo/evidence/remaining-prototype-tasks-20261111/task-13/task-33/status.json"
+      ]
+    },
+    {
+      "id": "source-plan-task-34",
+      "ideal_state": "Current build, full CTest, format, real Qt window, frozen performance, and deployment-package receipts all pass from the delivered candidate.",
+      "observed": "Status is unmet. Fresh configure registered 404 tests, but vehicle_cli and prototype-powertrain builds failed on Apple libc++ floating-point std::from_chars, format-check exited 1, and full CTest, Qt, frozen performance, and package gates were not run. Registration is not execution evidence.",
+      "status": "unmet",
+      "evidence": [
+        ".omo/plans/automotive-prototype-design-20261023.md:590-601",
+        ".omo/evidence/remaining-prototype-tasks-20261111/task-13/task-34/status.json",
+        ".omo/evidence/remaining-prototype-tasks-20261111/task-13/summary.json"
+      ]
+    },
+    {
+      "id": "source-plan-task-35",
+      "ideal_state": "REV-071 and EVD-037 bind engineered conclusions to candidate/evidence scope after two independent gates, with engineering correctness kept separate from scientific claims.",
+      "observed": "Status is unmet. REV-071 and EVD-037 are absent and gate_1/gate_2 are not_run. The task-12 review also records that a Hy4-family final gate is not independently attested; no independent final gate is claimed here.",
+      "status": "unmet",
+      "evidence": [
+        ".omo/plans/automotive-prototype-design-20261023.md:603-614",
+        ".omo/evidence/remaining-prototype-tasks-20261111/task-13/task-35/status.json",
+        ".omo/evidence/remaining-prototype-tasks-20261111/task-12/hy4-review.json"
+      ]
+    },
+    {
+      "id": "source-plan-task-36-and-IS-10",
+      "ideal_state": "Verified commits are on origin/main; a design-package index, known limitations, recovery path, pilot protocol, and one replayable ICE and EV design pack form the reusable delivery.",
+      "observed": "Status is unmet. HEAD is not contained in origin/main, no task-36 design-package index or pilot protocol exists, and no delivery replay was performed. The remaining plan intentionally forbids merging, so its no-merge constraint is met but the source plan's main-delivery ideal is not.",
+      "status": "unmet",
+      "evidence": [
+        ".omo/plans/automotive-prototype-design-20261023.md:616-627",
+        ".omo/plans/automotive-prototype-design-20261023.md:652-656",
+        ".omo/plans/remaining-prototype-tasks-20261111.md:13",
+        ".omo/plans/remaining-prototype-tasks-20261111.md:223-225",
+        ".omo/evidence/remaining-prototype-tasks-20261111/task-13/task-36/status.json",
+        ".omo/evidence/remaining-prototype-tasks-20261111/task-13/summary.json"
+      ]
+    },
+    {
+      "id": "remaining-plan-final-verification-wave",
+      "ideal_state": "F1, F2, F3, and F4 all APPROVE after all todos, results are surfaced, and the user gives explicit approval before declaring the remaining plan complete. F4 shortfalls become new unchecked todos, not notes.",
+      "observed": "The F1-F4 checkboxes remain open at HEAD. F3's on-disk verdict is an APPROVE limited to one ICE CLI happy path, with EV and Qt explicitly unresolved; F4 is UNMET. No explicit user okay is recorded, and this read-only review was instructed to write only this JSON rather than add new unchecked plan rows.",
+      "status": "unmet",
+      "evidence": [
+        ".omo/plans/remaining-prototype-tasks-20261111.md:216-229",
+        ".omo/evidence/remaining-prototype-tasks-20261111/F3-manual-qa.json"
+      ]
+    }
+  ],
+  "met_remaining_plan_items_not_sufficient_for_approval": [
+    {
+      "id": "remaining-plan-IS-2",
+      "observed": "Task 14 remains unmerged: HEAD 2275573 is not an ancestor of main/origin/main f76472d.",
+      "evidence": [
+        "git rev-parse HEAD main origin/main",
+        "git merge-base --is-ancestor HEAD main",
+        ".omo/evidence/remaining-prototype-tasks-20261111/task-13/task-36/status.json"
+      ]
+    }
+  ],
+  "excluded_from_verdict": [
+    "scientific acceptance",
+    "scientific validation or vehicle accuracy claims",
+    "commercial or pilot benefit claims"
+  ],
+  "state_guards": {
+    "product_code_edited": false,
+    "product_tests_edited": false,
+    "plan_edited": false,
+    "commit_performed": false,
+    "merge_performed": false,
+    "push_performed": false,
+    "only_file_written": "/Users/wuray/Downloads/digit-cat/task14-mac/.omo/evidence/remaining-prototype-tasks-20261111/F4-fidelity.json",
+    "scientific_acceptance_claimed": false
+  }
+}
