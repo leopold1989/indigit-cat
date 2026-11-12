@@ -404,7 +404,7 @@ Implementation + directly relevant verification is one todo. Planned outputs and
   - Commit: Y; feat(application): manage immutable prototype sessions
   - Verified delivery: remaining audited evidence task 8 and Hy4 review confirmed three session selectors with fresh-build exit 0. Science EXCLUDED.
 
-- [~] 19. CLI运行、重放与模式兼容 — gap: prototype CLI replay landed; broader source-plan CLI scope remains unmet
+- [x] 19. CLI运行、重放与模式兼容
   - Recommended task executor category: unspecified-high
   - Owner: cpp-implementer；按AGENTS写入边界，同一时刻仅一个代码实现者。
   - Closes: GAP-1, GAP-7, GAP-9
@@ -416,6 +416,7 @@ Implementation + directly relevant verification is one todo. Planned outputs and
   - QA happy: CLI --model prototype --prototype-config tests/data/prototype/ice-assumed.json --output E/task-19/ice.csv；CLI --replay E/task-19/ice.csv.manifest.json。 Evidence: E/task-19/happy。
   - QA failure: 向该命令给未知字段或已有输出路径，非0且旧输出字节不变；旧manifest不能误判新schema。 Evidence: E/task-19/failure；附独立verdict与cleanup。
   - Commit: Y; feat(cli): expose prototype runs and replay
+  - Verified delivery: E/task-9/hy4-review.json confirmed the landed CLI; current rerun at a5a94e0 passed prototype_cli 5/5 and legacy/extended/dynamic CLI 9/9. Science EXCLUDED.
 
 - [x] 20. 多工况有界研究执行器
   - Recommended task executor category: deep-high
