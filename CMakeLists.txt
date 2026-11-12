@@ -20,6 +20,14 @@ else()
     target_compile_options(vehicle_prototype_surrogate_admission PRIVATE
         -Wall -Wextra -Wpedantic)
 endif()
+add_library(vehicle_prototype_validation_gate src/prototype_validation_gate.cpp)
+target_include_directories(vehicle_prototype_validation_gate PUBLIC include)
+if(MSVC)
+    target_compile_options(vehicle_prototype_validation_gate PRIVATE /W4 /utf-8)
+else()
+    target_compile_options(vehicle_prototype_validation_gate PRIVATE
+        -Wall -Wextra -Wpedantic)
+endif()
 add_library(vehicle_studio_assembly src/studio_assembly.cpp)
 target_include_directories(vehicle_studio_assembly PUBLIC include)
 target_link_libraries(vehicle_studio_assembly PUBLIC vehicle_common)
@@ -496,6 +504,14 @@ if(BUILD_TESTING)
         vehicle_prototype_surrogate_admission)
     add_test(NAME prototype_surrogate.reject_unadmitted
         COMMAND vehicle_prototype_surrogate_admission_tests reject_unadmitted)
+    add_executable(vehicle_prototype_validation_gate_tests
+        tests/prototype_validation_gate_tests.cpp)
+    target_link_libraries(vehicle_prototype_validation_gate_tests PRIVATE
+        vehicle_prototype_validation_gate)
+    foreach(name reject_fake_holdout retain_over_threshold missing_holdout_blocked)
+        add_test(NAME prototype_validation.${name}
+            COMMAND vehicle_prototype_validation_gate_tests ${name})
+    endforeach()
     add_executable(vehicle_aero_allocation_tests tests/aero_allocation_tests.cpp)
     target_link_libraries(vehicle_aero_allocation_tests PRIVATE vehicle_aero_import)
     target_compile_definitions(vehicle_aero_allocation_tests PRIVATE
