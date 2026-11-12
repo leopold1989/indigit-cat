@@ -1,0 +1,219 @@
+{
+  "task": 12,
+  "source_plan_tasks": [25, 26, 27, 28, 29],
+  "role": "lazycodex-worker-medium",
+  "model": "ccs-opencode/deepseek-v4.1-flash",
+  "kimi_retry": false,
+  "kimi_retry_reason": "explicit HTTP 429",
+  "worktree": "/Users/wuray/Downloads/digit-cat/wt-task25",
+  "branch": "codex/prototype-ui-task25",
+  "commit": "e8db1360503c9c2794bb5bf5ab82b6c6c2e123bb",
+  "tree": "412afe83adc26d9a722890721f2a59689a4a9af0",
+  "commit_message": "feat(ui): expose prototype design surfaces",
+  "pushed": false,
+  "merged_to_main": false,
+  "scientific_acceptance": "EXCLUDED",
+  "acceptance_claimed": false,
+  "science_claimed": false,
+  "qt_sdk_status": {
+    "status": "unavailable",
+    "configure_exit_code": 1,
+    "error_lines": [
+      "CMake Error at CMakeLists.txt:144 (find_package):",
+      "By not providing \"FindQt6.cmake\" in CMAKE_MODULE_PATH this project has",
+      "asked CMake to find a package configuration file provided by \"Qt6\", but",
+      "CMake did not find one.",
+      "Could not find a package configuration file provided by \"Qt6\" (requested",
+      "version 6.8.3) with any of the following names:",
+      "Qt6Config.cmake",
+      "qt6-config.cmake",
+      "Configuring incomplete, errors occurred!"
+    ],
+    "macosx_sdk": {
+      "status": "available",
+      "path": "/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk",
+      "version": "26.5"
+    },
+    "desktop_ctest": "NOT_RUN",
+    "gui_automation": "NOT_RUN",
+    "screenshots": [],
+    "accepted_qt_pass": false
+  },
+  "tasks": {
+    "25": {
+      "status": "harness-blocked",
+      "reason": "Qt 6.8.3 SDK/CMake package is unavailable, so the desktop target and prototype_desktop.component_layout could not be built or executed.",
+      "implemented": [
+        "src/desktop_prototype.cpp",
+        "src/desktop_prototype_editor.cpp",
+        "tests/prototype_desktop_tests.cpp"
+      ],
+      "covered_behavior": [
+        "valid layout edits create a new immutable definition",
+        "derived mass and CG are recomputed and displayed read-only",
+        "NaN and malformed paste are rejected without becoming zero",
+        "definition commit is rejected while a solver is running",
+        "the running session identity is not mutated"
+      ],
+      "qt_test_status": "NOT_RUN"
+    },
+    "26": {
+      "status": "harness-blocked",
+      "reason": "Qt 6.8.3 SDK/CMake package is unavailable, so the comparison panel and prototype_desktop.snapshot_compare could not be built or executed.",
+      "implemented": [
+        "src/desktop_prototype_comparison.cpp",
+        "tests/prototype_desktop_tests.cpp"
+      ],
+      "covered_behavior": [
+        "candidate snapshots share a time cursor and retain their snapshot hashes",
+        "pitch, roll, power work, SOC, thermal state and supplied wheel loads are displayed as separate values",
+        "missing values remain MISSING",
+        "stale worker frames are discarded without changing committed comparison rows"
+      ],
+      "qt_test_status": "NOT_RUN"
+    },
+    "27": {
+      "status": "harness-blocked",
+      "non_qt_status": "pass",
+      "reason": "The shared-kernel teaching flow and native CLI replay pass; the Qt teaching panel test could not be built or executed because Qt is unavailable.",
+      "implemented": [
+        "tests/data/prototype/teaching-mass-position.json",
+        "tests/data/prototype/teaching-drive-ratio.json",
+        "tests/data/prototype/teaching-tire-grip.json",
+        "tests/data/prototype/teaching-cooling.json",
+        "include/vehicle/prototype_teaching.hpp",
+        "src/prototype_teaching.cpp",
+        "src/desktop_prototype_teaching.cpp",
+        "tests/prototype_teaching_tests.cpp"
+      ],
+      "verified_behavior": [
+        "all runnable lessons materialize regular prototype-joint-session-1 configs",
+        "both variants of each runnable lesson resolve through the same vehicle_cli and native replay",
+        "locked derived mass and CG edits are rejected",
+        "wrong predictions are retained for discussion",
+        "cooling is explicitly limited and emits no prerecorded curve"
+      ],
+      "native_cli_replay_tests": 7,
+      "native_cli_replay_failures": 0,
+      "qt_test_status": "NOT_RUN"
+    },
+    "28": {
+      "status": "harness-blocked",
+      "backend_status": "pass",
+      "reason": "The strict backend and direct verified-CLI manifest/hash/replay tests pass; the Windows Job Object based live MCP HTTP harness could not run on this macOS host.",
+      "implemented": [
+        "tools/mcp_lab/prototype_backend.py",
+        "tools/mcp_lab/prototype_jobs.py",
+        "tools/mcp_lab/schemas/prototype-scenario-1.json",
+        "tests/mcp_lab/test_prototype_backend.py"
+      ],
+      "verified_behavior": [
+        "prototype scenario accepts only contained approved config paths",
+        "preflight verifies the binary hash and rejects a CLI without prototype solve/replay capability",
+        "solve and replay use fixed argv with shell disabled",
+        "manifest schema, config bytes/hash, definition bytes/hash, CSV bytes/hash and accepted-step hashes are checked",
+        "tampered CSV is rejected",
+        "the existing seven MCP tool names are unchanged"
+      ],
+      "backend_tests": 4,
+      "backend_test_failures": 0,
+      "live_http_submit_get_artifact_replay": "NOT_RUN"
+    },
+    "29": {
+      "status": "pass",
+      "reason": "The orchestration boundary and fail-closed tests pass. This is a tool-layer result only; no provider identity or live assistant behavior is claimed.",
+      "implemented": [
+        "tools/mcp_lab/prototype_assistant.py",
+        "tests/mcp_lab/test_prototype_assistant.py"
+      ],
+      "verified_behavior": [
+        "prose remains untrusted data and cannot request shell or command execution",
+        "source grades cannot be upgraded by model output",
+        "validated or accepted claims are rejected",
+        "proposal budgets are bounded",
+        "fabricated job/case/metric/hash references are rejected",
+        "provider timeout produces no explanation",
+        "all accepted explanations remain scientificStatus=unvalidated and scientificAcceptance=EXCLUDED"
+      ],
+      "assistant_tests": 3,
+      "assistant_test_failures": 0,
+      "live_provider_verified": false
+    }
+  },
+  "commands": [
+    {
+      "command": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/cmake -S . -B build-task25-core -G Ninja -DVEHICLE_DESKTOP=OFF -DBUILD_TESTING=ON -DCMAKE_MAKE_PROGRAM=/Users/wuray/Downloads/digit-cat/project/tools/.venv/bin/ninja",
+      "cwd": "/Users/wuray/Downloads/digit-cat/wt-task25",
+      "exit_code": 0
+    },
+    {
+      "command": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/cmake --build build-task25-core",
+      "cwd": "/Users/wuray/Downloads/digit-cat/wt-task25",
+      "exit_code": 0
+    },
+    {
+      "command": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/ctest --test-dir build-task25-core --output-on-failure -R '^(prototype_teaching\\.|prototype_cli\\.|prototype_import\\.|prototype_session\\.|prototype_recording\\.|prototype_study\\.|prototype_report\\.)'",
+      "cwd": "/Users/wuray/Downloads/digit-cat/wt-task25",
+      "exit_code": 0,
+      "result": "20/20 tests passed"
+    },
+    {
+      "command": "VEHICLE_CLI_BINARY=/Users/wuray/Downloads/digit-cat/wt-task25/build-task25-core/vehicle_cli PYTHONPATH=/Users/wuray/Downloads/digit-cat/wt-task25 /Users/wuray/Downloads/digit-cat/project/tools/.venv/bin/python -m unittest discover -s tests/mcp_lab -p 'test_prototype_*.py' -v",
+      "cwd": "/Users/wuray/Downloads/digit-cat/wt-task25",
+      "exit_code": 0,
+      "result": "7/7 tests passed"
+    },
+    {
+      "command": "PYTHONPATH=/Users/wuray/Downloads/digit-cat/wt-task25 /Users/wuray/Downloads/digit-cat/project/tools/.venv/bin/python -m tools.mcp_lab.schema_build",
+      "cwd": "/Users/wuray/Downloads/digit-cat/wt-task25",
+      "exit_code": 0
+    },
+    {
+      "command": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/cmake -S . -B build-task25-qt -G Ninja -DVEHICLE_DESKTOP=ON -DBUILD_TESTING=ON -DCMAKE_MAKE_PROGRAM=/Users/wuray/Downloads/digit-cat/project/tools/.venv/bin/ninja",
+      "cwd": "/Users/wuray/Downloads/digit-cat/wt-task25",
+      "exit_code": 1,
+      "result": "Qt6Config.cmake/qt6-config.cmake not found for requested Qt 6.8.3"
+    },
+    {
+      "command": "xcrun --show-sdk-path --sdk macosx; xcrun --show-sdk-version --sdk macosx",
+      "cwd": "/Users/wuray/Downloads/digit-cat/wt-task25",
+      "exit_code": 0,
+      "result": "/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk; 26.5"
+    },
+    {
+      "command": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/ctest --test-dir build-task25-core --output-on-failure",
+      "cwd": "/Users/wuray/Downloads/digit-cat/wt-task25",
+      "exit_code": 130,
+      "result": "INTERRUPTED after approximately six minutes while suspension.refinement was still running; no full-suite pass is claimed"
+    },
+    {
+      "command": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/cmake --build build-task25-core --target format-check",
+      "cwd": "/Users/wuray/Downloads/digit-cat/wt-task25",
+      "exit_code": 1,
+      "result": "ninja: error: unknown target 'format-check'; clang-format was not found at configure time"
+    },
+    {
+      "command": "git diff --check",
+      "cwd": "/Users/wuray/Downloads/digit-cat/wt-task25",
+      "exit_code": 0
+    },
+    {
+      "command": "git commit -m \"feat(ui): expose prototype design surfaces\"",
+      "cwd": "/Users/wuray/Downloads/digit-cat/wt-task25",
+      "exit_code": 0,
+      "result": "e8db1360503c9c2794bb5bf5ab82b6c6c2e123bb"
+    }
+  ],
+  "not_claimed": [
+    "Qt configure/build/CTest pass",
+    "OS desktop automation",
+    "GUI screenshot",
+    "live MCP HTTP submit/get/artifact/replay",
+    "live AI provider verification",
+    "scientific validation or scientific acceptance"
+  ],
+  "remaining_worktree": [
+    "build-task25-core/ (untracked build output)",
+    "build-task25-qt/ (untracked failed-configure output)"
+  ]
+}

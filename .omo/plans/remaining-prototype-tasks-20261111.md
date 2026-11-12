@@ -193,7 +193,7 @@ Your next move: execution is already authorized by ulw-execute. Full execution d
   - QA scenarios: happy = report package replays; failure = missing covariance does not emit a confidence interval. Evidence .omo/evidence/remaining-prototype-tasks-20261111/task-11/
   - Commit: Y | feat(report): package uncertainty and next measurement
 
-- [ ] 12. Add Qt, teaching, and MCP surfaces
+- [x] 12. Add Qt, teaching, and MCP surfaces
   - Recommended task executor category: visual-engineering
   - What to do / Must NOT do: Implement source-plan tasks 25-29 only after todo 11. Same kernel as CLI. Do not merge.
   - Closes: GAP-3

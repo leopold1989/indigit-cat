@@ -1,0 +1,251 @@
+{
+  "schema": "remaining-prototype-tasks-20261111/task-12-hy4-review/1",
+  "role": "lazycodex-gate-reviewer",
+  "review_type": "read-only gate review of prototype UI and MCP delivery evidence",
+  "reviewed_on_local": "2026-11-11",
+  "reviewed_at_utc": "2026-11-12T04:37:31Z",
+  "verdict": "confirmed",
+  "checkbox_12_may_close": true,
+  "may_close": true,
+  "may_close_scope": "remaining-prototype-tasks-20261111 todo 12 only; no plan checkbox was edited, source-plan tasks 25-29 are not independently closed here, and no merge is authorized",
+  "receipt_treated_as_confirmation": false,
+  "scientific_acceptance": "EXCLUDED",
+  "scientific_acceptance_marked_pass": false,
+  "acceptance_claimed": false,
+  "science_claimed": false,
+  "blocking_defect": null,
+  "blocking_defects": [],
+  "any_blocking_defect": false,
+  "verdict_reason": "The Qt configure failure is independently visible in the failed Qt CMake cache and is recorded as a harness gap with accepted_qt_pass=false and no screenshots or GUI pass. The existing core build was rebound to the exact review commit and the two claimed non-Qt test selectors were rerun with matching exit 0 results. No claimed Qt pass, screenshot, or GUI automation was found.",
+  "scope": {
+    "worktree": "/Users/wuray/Downloads/digit-cat/wt-task25",
+    "branch": "codex/prototype-ui-task25",
+    "head": "e8db1360503c9c2794bb5bf5ab82b6c6c2e123bb",
+    "head_tree": "412afe83adc26d9a722890721f2a59689a4a9af0",
+    "parent": "2008ea95b937827315c90f19a9d56337bc29d13d",
+    "source_plan_tasks": [25, 26, 27, 28, 29],
+    "receipt": "/Users/wuray/Downloads/digit-cat/task14-mac/.omo/evidence/remaining-prototype-tasks-20261111/task-12/implement.json",
+    "remaining_plan_todo": 12,
+    "remaining_plan_path": "/Users/wuray/Downloads/digit-cat/task14-mac/.omo/plans/remaining-prototype-tasks-20261111.md",
+    "source_plan_path": "/Users/wuray/Downloads/digit-cat/task14-mac/.omo/plans/automotive-prototype-design-20261023.md"
+  },
+  "receipt_check": {
+    "qt_configure_failed": true,
+    "configure_exit_code": 1,
+    "accepted_qt_pass": false,
+    "screenshots_empty": true,
+    "desktop_ctest": "NOT_RUN",
+    "gui_automation": "NOT_RUN",
+    "scientific_acceptance": "EXCLUDED",
+    "jq_field_assertion_exit_code": 0,
+    "not_claimed": [
+      "Qt configure/build/CTest pass",
+      "OS desktop automation",
+      "GUI screenshot",
+      "live MCP HTTP submit/get/artifact/replay",
+      "live AI provider verification",
+      "scientific validation or scientific acceptance"
+    ],
+    "interpretation": "Receipt fields were checked as claims only; configure failure and test results were independently verified from CMake artifacts and fresh reruns."
+  },
+  "qt_sdk_status": {
+    "status": "unavailable",
+    "classification": "harness gap",
+    "configure_exit_code": 1,
+    "accepted_qt_pass": false,
+    "screenshots": [],
+    "desktop_ctest": "NOT_RUN",
+    "gui_automation": "NOT_RUN",
+    "fake_gui_pass_claimed": false,
+    "qt_configure_successful": false,
+    "qt_install_attempted": false,
+    "independent_failure_evidence": {
+      "qt_cmake_cache": "/Users/wuray/Downloads/digit-cat/wt-task25/build-task25-qt/CMakeCache.txt",
+      "cache_line_226": "Qt6_DIR:PATH=Qt6_DIR-NOTFOUND",
+      "cache_line_229": "VEHICLE_DESKTOP:BOOL=ON",
+      "qt_build_ninja_absent": true,
+      "screenshot_or_gui_files_found": 0,
+      "find_package_qt6_line": "/Users/wuray/Downloads/digit-cat/wt-task25/CMakeLists.txt:144",
+      "desktop_test_registration_line": "/Users/wuray/Downloads/digit-cat/wt-task25/CMakeLists.txt:798"
+    }
+  },
+  "core_build": {
+    "path": "/Users/wuray/Downloads/digit-cat/wt-task25/build-task25-core",
+    "reused": true,
+    "new_build_created": false,
+    "reconfigured_from_exact_commit": true,
+    "cmake_configure_exit_code": 0,
+    "cmake_build_exit_code": 0,
+    "ninja_dry_run_exit_code": 0,
+    "version_txt_before": "git 2008ea9",
+    "version_txt_after": "git e8db136",
+    "cmake_home_directory": "/Users/wuray/Downloads/digit-cat/wt-task25",
+    "vehicle_desktop": false,
+    "build_testing": true,
+    "tracked_diff_clean": true,
+    "note": "The pre-commit configure had written the parent hash to VERSION.txt; the same build directory was reconfigured with the pinned CMake at the exact review commit and rebuilt. Only one affected test binary was rebuilt."
+  },
+  "non_qt_reruns": {
+    "prototype_teaching_and_related_ctest": {
+      "exact_command": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/ctest --test-dir build-task25-core --output-on-failure -R '^(prototype_teaching\\.|prototype_cli\\.|prototype_import\\.|prototype_session\\.|prototype_recording\\.|prototype_study\\.|prototype_report\\.)'",
+      "cwd": "/Users/wuray/Downloads/digit-cat/wt-task25",
+      "exit_code": 0,
+      "registered_count": 20,
+      "passed_count": 20,
+      "failed_count": 0,
+      "prototype_teaching_case_count": 7,
+      "summary": "100% tests passed, 0 tests failed out of 20",
+      "receipt_result_match": true
+    },
+    "python_prototype_mcp_tests": {
+      "exact_command": "PYTHONDONTWRITEBYTECODE=1 VEHICLE_CLI_BINARY=/Users/wuray/Downloads/digit-cat/wt-task25/build-task25-core/vehicle_cli PYTHONPATH=/Users/wuray/Downloads/digit-cat/wt-task25 /Users/wuray/Downloads/digit-cat/project/tools/.venv/bin/python -m unittest discover -s tests/mcp_lab -p 'test_prototype_*.py' -v",
+      "cwd": "/Users/wuray/Downloads/digit-cat/wt-task25",
+      "exit_code": 0,
+      "tests_run": 7,
+      "failures": 0,
+      "errors": 0,
+      "summary": "OK",
+      "receipt_result_match": true,
+      "command_note": "PYTHONDONTWRITEBYTECODE=1 was added to avoid writing bytecode; the test discovery scope and the required environment match the receipt."
+    },
+    "not_rerun": [
+      "schema_build command: exit 0 in receipt, but not a test",
+      "git diff --check: exit 0 in receipt, but not a test",
+      "full CTest: receipt records interrupted exit 130 and claims no full-suite pass",
+      "format-check: receipt records exit 1 and claims no pass",
+      "Qt configure, desktop CTest, GUI automation, live MCP HTTP, and live provider checks"
+    ]
+  },
+  "exact_exit_codes": {
+    "prototype_teaching_tests": 0,
+    "python_prototype_mcp_tests": 0,
+    "core_cmake_configure": 0,
+    "core_cmake_build": 0,
+    "qt_configure_from_receipt_not_rerun": 1
+  },
+  "tasks_25_29": {
+    "harness_blocked": [25, 26, 27, 28],
+    "not_harness_blocked": [29],
+    "25": {
+      "harness_blocked": true,
+      "gap": "Qt 6.8.3 SDK/CMake package unavailable; prototype_desktop.component_layout and OS desktop automation could not be built or run.",
+      "gui_screenshots": "NOT_RUN"
+    },
+    "26": {
+      "harness_blocked": true,
+      "gap": "Qt 6.8.3 SDK/CMake package unavailable; the comparison panel and prototype_desktop.snapshot_compare could not be built or run.",
+      "gui_screenshots": "NOT_RUN"
+    },
+    "27": {
+      "harness_blocked": true,
+      "gap": "Qt teaching panel and OS automation could not be built or run because Qt is unavailable.",
+      "non_qt_status": "pass",
+      "non_qt_evidence": "prototype_teaching and related CTest selector exited 0 with 20/20 tests, including seven prototype_teaching cases."
+    },
+    "28": {
+      "harness_blocked": true,
+      "gap": "The live MCP HTTP submit/get/artifact/replay harness depends on Windows Job Object and pywin32 functionality and cannot run on this Darwin host.",
+      "classification": "harness gap, not a pass and not a product failure",
+      "platform": "Darwin",
+      "host_code_evidence": [
+        "/Users/wuray/Downloads/digit-cat/wt-task25/tools/mcp_lab/doctor.py:49-80 imports win32job and calls CreateJobObject and AssignProcessToJobObject",
+        "/Users/wuray/Downloads/digit-cat/wt-task25/tools/mcp_lab/guard_capture.py:42-52 creates a Windows Job Object"
+      ],
+      "backend_status": "pass",
+      "backend_evidence": "Python prototype MCP selector exited 0 with 7/7 tests.",
+      "live_http_submit_get_artifact_replay": "NOT_RUN"
+    },
+    "29": {
+      "harness_blocked": false,
+      "status": "tool-layer pass",
+      "assistant_test_evidence": "Python prototype MCP selector included three prototype_assistant tests and exited 0.",
+      "live_provider_verified": false,
+      "live_provider_qa": "NOT_RUN",
+      "note": "No live assistant behavior, provider identity, or scientific acceptance is claimed."
+    }
+  },
+  "harness_gap_classification": {
+    "qt_failure_recorded_as_harness_gap": true,
+    "windows_job_object_http_harness": "harness gap, not a pass and not a product failure",
+    "no_fake_gui_pass_claimed": true,
+    "non_qt_claims_reran_match_receipt": true
+  },
+  "blocking_defect_scan": {
+    "rule": "A claimed Qt pass, screenshot, or GUI automation without a successful Qt configure is a blocking defect.",
+    "qt_configure_success_found": false,
+    "claimed_qt_pass_found": false,
+    "claimed_or_present_screenshot_found": false,
+    "claimed_gui_automation_found": false,
+    "diff_screenshot_or_gui_files_found": 0,
+    "result": "no blocking defect"
+  },
+  "may_close_conditions": {
+    "qt_failure_recorded_as_harness_gap": true,
+    "no_fake_gui_pass_claimed": true,
+    "non_qt_claims_rerun_match_receipt": true,
+    "all_conditions_true": true
+  },
+  "test_quality": {
+    "skills_consulted": [
+      "omo:review-work",
+      "omo:git-master",
+      "omo:programming",
+      "omo:remove-ai-slops",
+      "programming/references/python/README.md",
+      "programming/references/testing/README.md",
+      "programming/references/testing/junk-classes.md"
+    ],
+    "direct_pass": true,
+    "junk_classes_found": [],
+    "declarations_reviewed": "Seven Python prototype MCP tests, seven prototype_teaching CTest cases, and the Qt-only prototype_desktop test source.",
+    "marks": "R for the runnable non-Qt test declarations; Qt desktop declarations remain NOT_RUN.",
+    "mutation_proof_for_test_cuts": "N/A: no test cut or product mutation was proposed; product code was read-only.",
+    "code_review_report_present": false,
+    "evidence_dir_files_before_review": ["implement.json"],
+    "missing_code_review_report_not_blocking": "The evidence directory was read, and the direct diff, CMake artifacts, runtime reruns, and test-quality pass supply coverage without treating the author receipt as proof."
+  },
+  "independent_review_attestation": {
+    "configured_role_model": "ccs-opencode/hy4",
+    "configured_reasoning_effort": "high",
+    "actual_runtime_model_family": "not independently attested from within this session",
+    "hy4_family_final_gate_attested": false,
+    "project_independent_final_gate_status": "not claimed; retained as unreviewed rather than presented as an independent Hy4-family pass",
+    "verdict_scope": "engineering evidence audit for remaining-plan todo 12, not scientific acceptance or a cross-family product final gate"
+  },
+  "limitations": [
+    "Only the two claimed non-Qt test selectors were rerun; the full suite, Qt desktop, GUI automation, live MCP HTTP, and live provider checks were not run.",
+    "The Qt failure is a harness gap; no Qt SDK installation was attempted and no Qt pass is inferred from source-only tests.",
+    "The Windows Job Object HTTP harness is a macOS-incompatible harness gap, not a product failure.",
+    "Scientific acceptance remains EXCLUDED and no calibration, physics validation, or science claim is approved.",
+    "No independent Hy4-family final-gate attestation is claimed from this session."
+  ],
+  "not_claimed": [
+    "scientific acceptance",
+    "Qt configure, build, CTest, GUI, or screenshot pass",
+    "live MCP HTTP submit/get/artifact/replay pass",
+    "live AI provider verification",
+    "source-plan task closure",
+    "independent Hy4-family final-gate attestation",
+    "plan checkbox edit",
+    "commit, merge, or push"
+  ],
+  "state_guards": {
+    "product_code_edited": false,
+    "test_files_edited": false,
+    "plan_edited": false,
+    "commit_performed": false,
+    "merge_performed": false,
+    "push_performed": false,
+    "qt_install_attempted": false,
+    "scientific_acceptance_claimed": false
+  },
+  "worktree_state_after_review": {
+    "head": "e8db1360503c9c2794bb5bf5ab82b6c6c2e123bb",
+    "tracked_diff_vs_head_exit_code": 0,
+    "untracked_entries": [
+      "build-task25-core/",
+      "build-task25-qt/"
+    ],
+    "only_hand_written_artifact": "/Users/wuray/Downloads/digit-cat/task14-mac/.omo/evidence/remaining-prototype-tasks-20261111/task-12/hy4-review.json"
+  }
+}
