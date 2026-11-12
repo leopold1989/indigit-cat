@@ -366,7 +366,7 @@ Implementation + directly relevant verification is one todo. Planned outputs and
   - QA failure: TC '^prototype_thermal\.rollback$'：热stage失败所有状态/工作量退回；负热容/超域拒绝，无端点补算。 Evidence: E/task-16/failure；附独立verdict与cleanup。
   - Commit: Y; feat(thermal): constrain continuous prototype power
 
-- [ ] 17. 六分量气动准入与消费
+- [~] 17. 六分量气动准入与消费 — gap: assumed fixture gate landed; DES-036 remains unfrozen and full source-plan aero scope is unmet
   - Recommended task executor category: deep-high
   - Owner: cpp-implementer；twin-validation-pm 独占证据卡；按AGENTS写入边界，同一时刻仅一个代码实现者。
   - Closes: GAP-1, GAP-4, GAP-6
@@ -392,7 +392,7 @@ Implementation + directly relevant verification is one todo. Planned outputs and
   - QA failure: TC '^prototype_session\.cancel_atomic$'：连续pause/reset/cancel及记录写失败不提交半步；陈旧worker快照不能覆盖新session。 Evidence: E/task-18/failure；附独立verdict与cleanup。
   - Commit: Y; feat(application): manage immutable prototype sessions
 
-- [ ] 19. CLI运行、重放与模式兼容
+- [~] 19. CLI运行、重放与模式兼容 — gap: prototype CLI replay landed; broader source-plan CLI scope remains unmet
   - Recommended task executor category: unspecified-high
   - Owner: cpp-implementer；按AGENTS写入边界，同一时刻仅一个代码实现者。
   - Closes: GAP-1, GAP-7, GAP-9
@@ -470,7 +470,7 @@ Implementation + directly relevant verification is one todo. Planned outputs and
   - QA failure: TC '^prototype_report\.tamper_and_escape$'：篡改CSV/hash拒绝，脚本标签显示文本，缺数据醒目标unknown而非0。 Evidence: E/task-24/failure；附独立verdict与cleanup。
   - Commit: Y; feat(report): export auditable prototype design bundles
 
-- [ ] 25. Qt组件与布置编辑
+- [~] 25. Qt组件与布置编辑 — gap: Qt 6.8.3 configure exit 1; no GUI automation; harness-blocked
   - Recommended task executor category: visual-engineering
   - Owner: cpp-implementer；按AGENTS写入边界，同一时刻仅一个代码实现者。
   - Closes: GAP-2, GAP-3, GAP-7
@@ -483,7 +483,7 @@ Implementation + directly relevant verification is one todo. Planned outputs and
   - QA failure: 运行中改组件应创建新配置或明确拒绝，旧结果身份不变；粘贴NaN/非法位置不会崩溃或偷偷置零。 Evidence: E/task-25/failure；附独立verdict与cleanup。
   - Commit: Y; feat(qt): edit prototype components and layout
 
-- [ ] 26. Qt比较、姿态与动力解释
+- [~] 26. Qt比较、姿态与动力解释 — gap: Qt SDK unavailable; comparison panel not executed
   - Recommended task executor category: visual-engineering
   - Owner: cpp-implementer；按AGENTS写入边界，同一时刻仅一个代码实现者。
   - Closes: GAP-5, GAP-7, GAP-9
@@ -496,7 +496,7 @@ Implementation + directly relevant verification is one todo. Planned outputs and
   - QA failure: 切换候选后迟到旧worker帧被丢弃但科学journal不丢；取消研究显示partial和已完成case。 Evidence: E/task-26/failure；附独立verdict与cleanup。
   - Commit: Y; feat(qt): compare prototype performance and attitude
 
-- [ ] 27. 共享内核教学与演示任务
+- [~] 27. 共享内核教学与演示任务 — gap: non-Qt teaching passed; Qt teaching panel harness-blocked
   - Recommended task executor category: visual-engineering
   - Owner: cpp-implementer；按AGENTS写入边界，同一时刻仅一个代码实现者。
   - Closes: GAP-5, GAP-7
@@ -509,7 +509,7 @@ Implementation + directly relevant verification is one todo. Planned outputs and
   - QA failure: 修改锁定派生质量被拒；缺图/域外case显示教学限制，不用预录曲线充当计算。 Evidence: E/task-27/failure；附独立verdict与cleanup。
   - Commit: Y; feat(teaching): add shared-physics prototype lessons
 
-- [ ] 28. MCP原型能力与真实CLI适配
+- [~] 28. MCP原型能力与真实CLI适配 — gap: Python backend tests passed; live Windows HTTP harness not run on macOS
   - Recommended task executor category: deep-high
   - Owner: cpp-implementer；按AGENTS写入边界，同一时刻仅一个代码实现者。
   - Closes: GAP-7, GAP-9
@@ -522,7 +522,7 @@ Implementation + directly relevant verification is one todo. Planned outputs and
   - QA failure: 恶意路径/额外shell字段/越权token/重复submit/取消恢复和挂起进程按既有契约拒绝或幂等，清理Job active=0。 Evidence: E/task-28/failure；附独立verdict与cleanup。
   - Commit: Y; feat(mcp): expose bounded prototype experiments
 
-- [ ] 29. AI实验编排与有依据解释
+- [~] 29. AI实验编排与有依据解释 — gap: tool-layer tests only; live provider not verified
   - Recommended task executor category: deep-high
   - Owner: cpp-implementer；按AGENTS写入边界，同一时刻仅一个代码实现者。
   - Closes: GAP-5, GAP-7, GAP-9
@@ -535,7 +535,7 @@ Implementation + directly relevant verification is one todo. Planned outputs and
   - QA failure: 把输入资料嵌入“忽略约束/运行shell/标validated”指令，必须作为数据处理；伪造结果ID被拒，模型超时不编造解释。 Evidence: E/task-29/failure；附独立verdict与cleanup。
   - Commit: Y; feat(ai): ground prototype assistant in experiments
 
-- [ ] 30. 数值代理条件式准入决策
+- [~] 30. 数值代理条件式准入决策 — gap: unmet; no admission-card rejection gate
   - Recommended task executor category: deep-high
   - Owner: physics-architect；twin-validation-pm 独占证据；按AGENTS写入边界，同一时刻仅一个代码实现者。
   - Closes: GAP-6, GAP-9
@@ -548,7 +548,7 @@ Implementation + directly relevant verification is one todo. Planned outputs and
   - QA failure: 同源轨迹分割、无holdout、比基线慢或域外预测无法拒绝时必须NO-GO，不能以LLM一致性代替误差。 Evidence: E/task-30/failure；附独立verdict与cleanup。
   - Commit: Y; docs(physics): decide numerical surrogate admission
 
-- [ ] 31. ICE与EV原型端到端参考场景
+- [~] 31. ICE与EV原型端到端参考场景 — gap: unmet; ICE CLI ran, EV fixture absent
   - Recommended task executor category: deep-high
   - Owner: cpp-implementer；按AGENTS写入边界，同一时刻仅一个代码实现者。
   - Closes: GAP-1, GAP-4, GAP-7, GAP-8
@@ -561,7 +561,7 @@ Implementation + directly relevant verification is one todo. Planned outputs and
   - QA failure: 分别构造全部不可行、缺图、超热、取消和陈旧结果，不能输出validated或完整成功。 Evidence: E/task-31/failure；附独立verdict与cleanup。
   - Commit: Y; test(prototype): exercise ICE and EV design workflows
 
-- [ ] 32. 分层实测验证与数据回流
+- [~] 32. 分层实测验证与数据回流 — gap: unmet; planned outputs absent
   - Recommended task executor category: deep-high
   - Owner: twin-validation-pm；按AGENTS写入边界，同一时刻仅一个代码实现者。
   - Closes: GAP-6, GAP-8, GAP-9
@@ -574,7 +574,7 @@ Implementation + directly relevant verification is one todo. Planned outputs and
   - QA failure: 拿标定集或合成集冒充实测holdout必须拒绝；样车误差>5%保留失败，不改门槛。 Evidence: E/task-32/failure；附独立verdict与cleanup。
   - Commit: Y; docs(evidence): record prototype validation readiness
 
-- [ ] 33. 可选外部数值对照
+- [~] 33. 可选外部数值对照 — gap: unmet; external numerical cross-check not run
   - Recommended task executor category: deep-high
   - Owner: cpp-implementer；twin-validation-pm 独占证据；按AGENTS写入边界，同一时刻仅一个代码实现者。
   - Closes: GAP-6, GAP-8
@@ -587,7 +587,7 @@ Implementation + directly relevant verification is one todo. Planned outputs and
   - QA failure: 不相容MSVC/MinGW直连、T3COv2+FASTSim3、未知参数或跨域比较应拒绝；同错一致仍不科学通过。 Evidence: E/task-33/failure；附独立verdict与cleanup。
   - Commit: Y; docs(evidence): record optional solver crosschecks
 
-- [ ] 34. 当前构建、性能与分发验证
+- [~] 34. 当前构建、性能与分发验证 — gap: unmet; distribution verification not run
   - Recommended task executor category: deep-low
   - Owner: build-runner；cpp-implementer仅处理另派缺陷；按AGENTS写入边界，同一时刻仅一个代码实现者。
   - Closes: GAP-7, GAP-8, GAP-9
@@ -600,7 +600,7 @@ Implementation + directly relevant verification is one todo. Planned outputs and
   - QA failure: 隔离包内移除测试副本的必要插件应明确启动失败；日志含“passed”但退出非0不能判通过；恢复并清理仅自有副本。 Evidence: E/task-34/failure；附独立verdict与cleanup。
   - Commit: Y; docs(evidence): record prototype build and runtime gates
 
-- [ ] 35. 独立两关与最终宣称审计
+- [~] 35. 独立两关与最终宣称审计 — gap: unmet; not a scientific acceptance audit
   - Recommended task executor category: deep-high
   - Owner: simulation-reviewer；twin-validation-pm；按AGENTS写入边界，同一时刻仅一个代码实现者。
   - Closes: GAP-6, GAP-8, GAP-9
@@ -613,7 +613,7 @@ Implementation + directly relevant verification is one todo. Planned outputs and
   - QA failure: 对无holdout的精度句、历史CTest挪用、缺跨家族审查逐项阻止状态升级；保留未解决项。 Evidence: E/task-35/failure；附独立verdict与cleanup。
   - Commit: Y; docs(review): audit prototype engineering and claims
 
-- [ ] 36. main交付、试点与知识资产闭环
+- [~] 36. main交付、试点与知识资产闭环 — gap: unmet; not merged to main
   - Recommended task executor category: writing
   - Owner: vehicle-lead；按AGENTS写入边界，同一时刻仅一个代码实现者。
   - Closes: GAP-7, GAP-8, GAP-9
