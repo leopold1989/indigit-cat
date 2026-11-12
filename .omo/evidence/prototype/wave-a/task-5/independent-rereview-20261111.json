@@ -1,0 +1,176 @@
+{
+  "schema": "independent-rereview-20261111/1",
+  "source_plan_task": 5,
+  "review_type": "independent third-family current-byte document re-review; not scientific acceptance",
+  "reviewed_on_local": "2026-11-11",
+  "reviewed_at_utc": "2026-11-12T07:35:31Z",
+  "worktree": "/Users/wuray/Downloads/digit-cat/task14-mac",
+  "branch": "codex/prototype-powertrain-task14",
+  "head": "8d8d5e86e8e76bec0bde9a1989152920245616f4",
+  "head_tree": "59734831a58898f71e411ec83700ee919a7a7c80",
+  "requested_model": "not specified; user requested an independent third-family reviewer",
+  "requested_effort": null,
+  "actual_model": "ccs-opencode/hy4",
+  "actual_effort": "high",
+  "model_receipt": {
+    "session_id": "01a1ceaa-69a5-7ee3-9f76-11ed9080cc75",
+    "rollout_path": "/Users/wuray/.codex/sessions/2026/11/11/rollout-2026-11-11T23-30-37-01a1ceaa-69a5-7ee3-9f76-11ed9080cc75.jsonl",
+    "event": "thread_settings_applied",
+    "event_timestamp": "2026-11-12T07:30:38.945Z",
+    "provider": "openai",
+    "role_definition_model": "ccs-opencode/hy4",
+    "role_definition_effort": "high",
+    "role_definition_source": "/Users/wuray/Downloads/digit-cat/project/docs/OMO_ROUTING.md",
+    "role_definition_source_sha256": "609dfb218612a99e7348ebfb672d67e03ef9f21424c19acf8f6f2bdb7501dd89",
+    "third_family_attestation": "role-based and session-configured; not independently provider-attested"
+  },
+  "context": {
+    "agents_md_sha256": "b93ead05f490068493b2235c30fdae6d8362582ece29c334adccf3aa63e890ac",
+    "model_routing_sha256": "556f27aa85eece29d673a94891986fa86ea7da6ef7e0cd87e02f2b36dfaed2be",
+    "source_plan_path": ".omo/plans/automotive-prototype-design-20261023.md",
+    "source_plan_sha256": "a0cbfc21b0f80af80f54d97529d5de75d85bc733245b003ce20c6108edf128ee",
+    "source_plan_task_checkbox": "[~] 5.",
+    "remaining_plan_path": ".omo/plans/remaining-prototype-tasks-20261111.md",
+    "remaining_plan_sha256": "1a10f1275dfa0ce0f8ec436ac3bc37daa2ac9446af68aa35214805e17bcbf3d8",
+    "omo_routing_requested_path": "docs/OMO_ROUTING.md",
+    "omo_routing_requested_path_present_in_worktree": false,
+    "omo_routing_context_path": "/Users/wuray/Downloads/digit-cat/project/docs/OMO_ROUTING.md",
+    "omo_routing_context_sha256": "609dfb218612a99e7348ebfb672d67e03ef9f21424c19acf8f6f2bdb7501dd89"
+  },
+  "current_document": {
+    "path": "docs/design/DES-062.md",
+    "bytes": 37395,
+    "sha256": "e9a825dc558013675e9a99149da07b5417f3b4ade7c634108b734c465ab3ae53"
+  },
+  "current_document_sha256": "e9a825dc558013675e9a99149da07b5417f3b4ade7c634108b734c465ab3ae53",
+  "prior_verdict": "REJECTED",
+  "prior_review": {
+    "path": ".omo/evidence/prototype/wave-a/task-5/adversarial-review.json",
+    "sha256": "70d2e30e89e61a26a1fe72f1432ccb8ba44d9a9f4af1b5c1350c45d5efa116c2",
+    "document_sha256_in_prior_review": "c48ba8ea1838e9783061e4eb20d3280c86e4986ee6e24d66586a444013393add",
+    "recorded_verdict": "rejected",
+    "rereview_path": ".omo/evidence/prototype/wave-a/task-5/rereview-20261111.json",
+    "rereview_sha256": "fe7e5f813f926aff424a20544b0aa763d0b2af3b6f77abcf2f65920926862f87",
+    "rereview_verdict": "rejected_pending_document_revision",
+    "treated_as_approval": false
+  },
+  "current_verdict": "APPROVED_WITH_BOUNDED_LIMITATIONS",
+  "verdict_reason": "The current DES-062 bytes are bound by current-worktree happy, failure, cleanup, and independent sidecar artifacts. The design's general geometry, joint state, unique force/work ownership, same-stage RHS, atomic rollback, and unsupported capabilities are auditable, and key O1/O2/O3/F1 arithmetic was independently reconstructed. The prior rejection and coordinator re-review remain rejections. This approval is limited to current-byte design-document QA and does not establish implementation, runtime rollback, or scientific acceptance.",
+  "verdict_scope": "current-byte design-document re-review only; no plan checkbox closure, no product acceptance, and no scientific acceptance",
+  "scientific_acceptance": "EXCLUDED",
+  "criteria_checked": [
+    {
+      "criterion": "Read the requested AGENTS, routing, plans, current document, prior rejected review, coordinator re-review, and new happy/failure/cleanup files",
+      "status": "PASS",
+      "evidence": "AGENTS.md, routing files, both plans, DES-062, adversarial-review.json, rereview-20261111.json, happy.md, failure.md, and cleanup.json were read; hashes are recorded in this sidecar."
+    },
+    {
+      "criterion": "Happy, failure, and cleanup files exist and bind the current document bytes",
+      "status": "PASS",
+      "evidence": "All three files exist. happy.md and failure.md contain the exact current SHA-256 e9a825dc558013675e9a99149da07b5417f3b4ade7c634108b734c465ab3ae53. cleanup.json has no internal document hash; this sidecar binds its byte digest to the same document hash."
+    },
+    {
+      "criterion": "Prior rejected reviews are not treated as approvals",
+      "status": "PASS",
+      "evidence": "prior_verdict is REJECTED, recorded_verdict is rejected, rereview_verdict is rejected_pending_document_revision, and treated_as_approval is false. The current task-5 review file has SHA-256 70d2e30e... and is rejected, not the stale confirmed/APPROVE digest cited by EVD-038."
+    },
+    {
+      "criterion": "Source-plan task 5 acceptance contract is represented in the design",
+      "status": "PASS",
+      "evidence": "DES-062 sections 2-7 define general rigid-body placement, complete CG/inertia and legacy exact-expression conditions, 14q kinematics, force/work ownership, 50+n joint inventory, same-stage RHS, error/event control, and public-request atomic rollback. Sections 9-10 keep fuel chemical closure, mass variation, runtime, measured holdout, and science unsupported or NOT-RUN."
+    },
+    {
+      "criterion": "Independent arithmetic reconstruction of representative worked oracles",
+      "status": "PASS",
+      "evidence": "Direct reconstruction without production derivatives reproduced O1 I_G=[[12,2.4,1.2],[2.4,8.4,-2.4],[1.2,-2.4,15]] kg m^2 and G=(0.4,1.2,0.6) m; O2 sums [10000,5000,3000,-2000]; O3 Pshaft=1000 W, Pwheel=900 W, Lgear=100 W, PdcBattery=1190 W, Lbattery=10 W, Qboundary=30 W, Tdot=0.27 K/s, SOCdot=-0.001 s^-1; and F1 Cmass diagonal [1.5,1.5,-0.5], so diag(1,1,3) is correctly rejected."
+    },
+    {
+      "criterion": "Required negative cases remain explicit",
+      "status": "PASS",
+      "evidence": "failure.md and DES-062 F1-F3 reject lateral-CG rounding, duplicate mass ownership, non-PSD inertia, private SOC/Qout leakage after late mechanical failure, missing domains, and formula-only runtime claims."
+    },
+    {
+      "criterion": "Cleanup keeps scientific acceptance excluded and leaves review-owned resources clean",
+      "status": "PASS",
+      "evidence": "cleanup.json reports no processes, no temporary files, no QA product-file modifications, no solver started, and scientific_acceptance=EXCLUDED."
+    },
+    {
+      "criterion": "Source documents, plans, and code remain unedited by the reviewer",
+      "status": "PASS",
+      "evidence": "Only this new sidecar file was written by the review; git state guards are recorded below."
+    }
+  ],
+  "blocking_defects": [],
+  "limitations": [
+    "The requested docs/OMO_ROUTING.md is absent from this worktree and its git history; the sibling project copy was read as context only. Local docs/MODEL_ROUTING.md still says the third family is disabled/reserved, while the sibling OMO page says Hy4 is the third-family final gate. Actual model and effort come from the current session receipt; provider-family independence is not independently attested.",
+    "No separate independent-oracle artifact exists in the task-5 directory; the reconstruction recorded in criteria_checked is contained in this sidecar and covers representative O1/O2/O3/F1 checks, not every formula in DES-062.",
+    "EVD-038 still cites the older DES-062 SHA-256 c48ba8ea... and a stale task-5 approval digest. That contradiction is a blocking defect for task 6, not a mutation of the DES-062 bytes reviewed here.",
+    "cleanup.json does not internally carry the document SHA-256; its binding is supplied by this sidecar's artifact digests and current-document hash.",
+    "The source-plan checkbox remains [~] 5 and the current source plan hash differs from the source plan hash recorded in the prior rejected review. No plan edit or task closure is performed.",
+    "No product solver, joint rollback runtime, CTest, Qt, CFD, measured holdout, or scientific validation was run by this review."
+  ],
+  "artifact_binding": {
+    "current_document_sha256": "e9a825dc558013675e9a99149da07b5417f3b4ade7c634108b734c465ab3ae53",
+    "happy": {
+      "path": ".omo/evidence/prototype/wave-a/task-5/happy.md",
+      "exists": true,
+      "sha256": "ca2dace653a513d5518680ecde9c1986e01eb391dceeb95438e5a77d4b89522e",
+      "current_document_sha256_present": true
+    },
+    "failure": {
+      "path": ".omo/evidence/prototype/wave-a/task-5/failure.md",
+      "exists": true,
+      "sha256": "804fee46e2d9e6222bb53a22837d0e5f9f8074812642ff30112f5201c06f36c3",
+      "current_document_sha256_present": true
+    },
+    "cleanup": {
+      "path": ".omo/evidence/prototype/wave-a/task-5/cleanup.json",
+      "exists": true,
+      "sha256": "15fa46a2c22a3d932c12e567b6320602ce6da820a16be765d5fe71b7dde77283",
+      "current_document_sha256_present": false,
+      "binding": "sidecar"
+    },
+    "sidecar_binding": "All three artifact SHA-256 values and the current document SHA-256 are recorded here; no stale prior document hash is used."
+  },
+  "cleanup": {
+    "files_exist": {
+      "happy.md": true,
+      "failure.md": true,
+      "cleanup.json": true
+    },
+    "author_cleanup": {
+      "processes_left": [],
+      "temporary_files_left": [],
+      "product_files_modified_by_qa": false,
+      "solver_started": false,
+      "scientific_acceptance": "EXCLUDED"
+    },
+    "reviewer_cleanup": {
+      "processes_left": [],
+      "temporary_files_left": [],
+      "product_files_modified_by_review": false,
+      "only_new_file": ".omo/evidence/prototype/wave-a/task-5/independent-rereview-20261111.json"
+    },
+    "scientific_acceptance": "EXCLUDED"
+  },
+  "not_claimed": [
+    "scientific acceptance",
+    "source-plan task 5 completion or checkbox closure",
+    "runtime implementation or joint rollback verification",
+    "complete independent reconstruction of every DES-062 formula",
+    "cooling 0.1 percent precision or temperature-gate approval",
+    "independent provider-family attestation beyond the session receipt",
+    "commit, merge, or push",
+    "vehicle accuracy, calibration, or commercial evidence"
+  ],
+  "state_guards": {
+    "source_documents_edited": false,
+    "plans_edited": false,
+    "code_edited": false,
+    "preexisting_dirty_worktree_preserved": true,
+    "commit_performed": false,
+    "merge_performed": false,
+    "push_performed": false,
+    "scientific_acceptance_claimed": false
+  }
+}
