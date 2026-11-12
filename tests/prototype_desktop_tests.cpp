@@ -6,7 +6,9 @@
 #include <QApplication>
 #include <QComboBox>
 #include <QLabel>
+#include <QLineEdit>
 #include <QPushButton>
+#include <QSlider>
 #include <QString>
 #include <QTemporaryDir>
 
@@ -165,8 +167,27 @@ void comparisonAndStaleFrames() {
     }
     require(foundAccepted,
             "accepted candidate frame did not select its snapshot");
+    auto* slider = comparison.findChild<QSlider*>(
+        QStringLiteral("prototypeComparisonCursorSlider"));
+    auto* cursor = comparison.findChild<QLineEdit*>(
+        QStringLiteral("prototypeComparisonCursor"));
+    require(slider && cursor, "comparison time cursor controls are missing");
+    slider->setValue(slider->maximum());
+    require(comparison.timeCursor() > .001,
+            "time cursor slider did not move the committed snapshot selection");
+    require(!comparison.setStudyDisposition(QStringLiteral("complete"), 1, 1,
+                                            &error),
+            "unfinished study was marked complete");
+    require(comparison.setStudyDisposition(QStringLiteral("cancelled"), 1, 1,
+                                           &error),
+            error.toStdString());
+    require(comparison.diagnostic().contains(QStringLiteral("cancelled")) &&
+                comparison.diagnostic().contains(QStringLiteral("不伪装完整")) &&
+                comparison.rows().size() == 2,
+            "cancelled study hid completed comparison rows or claimed completeness");
     std::cout << "comparison=pass stale_dropped=1 journal_unchanged=true "
-                 "snapshot_identity=pass scientific_acceptance=EXCLUDED\n";
+                 "snapshot_identity=pass cursor=pass partial_not_complete=true "
+                 "scientific_acceptance=EXCLUDED\n";
 }
 
 void teachingFlow() {

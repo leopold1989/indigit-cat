@@ -483,7 +483,7 @@ Implementation + directly relevant verification is one todo. Planned outputs and
   - QA failure: 运行中改组件应创建新配置或明确拒绝，旧结果身份不变；粘贴NaN/非法位置不会崩溃或偷偷置零。 Evidence: E/task-25/failure；附独立verdict与cleanup。
   - Commit: Y; feat(qt): edit prototype components and layout
 
-- [~] 26. Qt比较、姿态与动力解释 — gap: comparison tab visible and empty of imported series; no import control; real time cursor not run
+- [~] 26. Qt比较、姿态与动力解释 — gap: time cursor selects committed snapshots and unfinished studies cannot be marked complete; journal import and OS drag not run
   - Recommended task executor category: visual-engineering
   - Owner: cpp-implementer；按AGENTS写入边界，同一时刻仅一个代码实现者。
   - Closes: GAP-5, GAP-7, GAP-9

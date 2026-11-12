@@ -2,8 +2,12 @@
 
 #include "desktop_prototype_support.hpp"
 
+#include <QHBoxLayout>
 #include <QHeaderView>
 #include <QLabel>
+#include <QLineEdit>
+#include <QSignalBlocker>
+#include <QSlider>
 #include <QTableWidget>
 #include <QVBoxLayout>
 
@@ -41,6 +45,28 @@ PrototypeComparisonPanel::PrototypeComparisonPanel(QWidget* parent)
         QStringLiteral("候选 / 时间 / 姿态 / 动力 / 能量库存 · 未验证"));
     title->setWordWrap(true);
     root->addWidget(title);
+    auto* cursorRow = new QHBoxLayout;
+    cursorEdit_ = new QLineEdit(QStringLiteral("0"));
+    cursorEdit_->setObjectName(QStringLiteral("prototypeComparisonCursor"));
+    cursorEdit_->setToolTip(QStringLiteral("时间游标，单位 s。只选择该时刻之前最近的已提交快照。"));
+    cursorSlider_ = new QSlider(Qt::Horizontal);
+    cursorSlider_->setObjectName(QStringLiteral("prototypeComparisonCursorSlider"));
+    cursorSlider_->setRange(0, 0);
+    cursorRow->addWidget(cursorEdit_);
+    cursorRow->addWidget(cursorSlider_, 1);
+    root->addLayout(cursorRow);
+    connect(cursorSlider_, &QSlider::valueChanged, this,
+            [this](int value) { applyCursorFromSlider(value); });
+    connect(cursorEdit_, &QLineEdit::editingFinished, this, [this] {
+        bool parsed = false;
+        const double timeS = cursorEdit_->text().trimmed().toDouble(&parsed);
+        if (!parsed || !std::isfinite(timeS)) {
+            diagnostic_->setText(QStringLiteral("时间游标必须是有限秒数；未移动。"));
+            cursorEdit_->setText(number(cursorS_, 9));
+            return;
+        }
+        setTimeCursor(timeS);
+    });
     table_ = new QTableWidget(0, 12);
     table_->setObjectName(QStringLiteral("prototypeComparisonTable"));
     table_->setHorizontalHeaderLabels(
@@ -108,6 +134,39 @@ void PrototypeComparisonPanel::setTimeCursor(double timeS) {
         return;
     cursorS_ = std::max(0., timeS);
     refresh();
+}
+
+void PrototypeComparisonPanel::applyCursorFromSlider(int value) {
+    const int span = std::max(1, cursorSlider_->maximum());
+    double latest = 0;
+    for (const auto& point : points_)
+        latest = std::max(latest, point.snapshot->timeS());
+    setTimeCursor(latest * static_cast<double>(value) / static_cast<double>(span));
+}
+
+bool PrototypeComparisonPanel::setStudyDisposition(const QString& status,
+                                                   int completedCases,
+                                                   int unfinishedCases,
+                                                   QString* error) {
+    const auto normalized = status.trimmed().toLower();
+    if (completedCases < 0 || unfinishedCases < 0 ||
+        (normalized != QStringLiteral("complete") &&
+         normalized != QStringLiteral("partial") &&
+         normalized != QStringLiteral("cancelled") &&
+         normalized != QStringLiteral("failed"))) {
+        diagnostic_->setText(QStringLiteral("研究状态无效；比较表未改写。"));
+        return rejectMessage(error, diagnostic_->text());
+    }
+    if (normalized == QStringLiteral("complete") && unfinishedCases != 0) {
+        diagnostic_->setText(
+            QStringLiteral("拒绝把仍有未完成 case 的研究标成 complete。"));
+        return rejectMessage(error, diagnostic_->text());
+    }
+    studyStatus_ = normalized;
+    completedCases_ = completedCases;
+    unfinishedCases_ = unfinishedCases;
+    refresh();
+    return true;
 }
 
 void PrototypeComparisonPanel::refresh() {
@@ -184,10 +243,33 @@ void PrototypeComparisonPanel::refresh() {
         table_->setItem(index, 10, item(loads(0, 1)));
         table_->setItem(index, 11, item(loads(2, 3)));
     }
+    if (cursorSlider_ && cursorEdit_) {
+        double latest = 0;
+        for (const auto& point : points_)
+            latest = std::max(latest, point.snapshot->timeS());
+        const int span = latest > 0 ? 10000 : 0;
+        const QSignalBlocker blockSlider(cursorSlider_);
+        const QSignalBlocker blockEdit(cursorEdit_);
+        cursorSlider_->setRange(0, span);
+        cursorSlider_->setValue(
+            span == 0 ? 0
+                      : static_cast<int>(std::llround(
+                            std::min(1., cursorS_ / latest) * span)));
+        cursorEdit_->setText(number(cursorS_, 9));
+    }
+    const auto statusText =
+        studyStatus_ == QStringLiteral("complete")
+            ? QStringLiteral("complete；已完成 %1；未完成 0")
+                  .arg(completedCases_)
+            : QStringLiteral("%1；已完成 %2；未完成 %3；不伪装完整")
+                  .arg(studyStatus_)
+                  .arg(completedCases_)
+                  .arg(unfinishedCases_);
     diagnostic_->setText(
-        QStringLiteral("游标 %1 s；每行来自一个真实接受快照；stale 丢弃 %2；未验证 / unvalidated。")
+        QStringLiteral("游标 %1 s；每行来自一个真实接受快照；stale 丢弃 %2；%3；未验证 / unvalidated。")
             .arg(number(cursorS_, 9))
-            .arg(static_cast<qulonglong>(staleFrames_)));
+            .arg(static_cast<qulonglong>(staleFrames_))
+            .arg(statusText));
 }
 
 } // namespace vehicle::desktop
