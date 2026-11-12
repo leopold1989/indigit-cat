@@ -1,0 +1,45 @@
+{
+  "recorded_at": "2026-11-11T22:16:00-0800",
+  "branch": "codex/prototype-powertrain-task14",
+  "worktree": "/Users/wuray/Downloads/digit-cat/task14-mac",
+  "scientific_acceptance": "excluded",
+  "merged_to_main": false,
+  "independent_review": "not_run",
+  "sdk": {
+    "sysroot": "/Library/Developer/CommandLineTools/SDKs/MacOSX26.5.sdk",
+    "note": "MacOSX15.4.sdk was not forced; it lacks floating-point std::from_chars."
+  },
+  "qt": "/Users/wuray/Downloads/digit-cat/.qt/6.8.3/macos",
+  "fixes": [
+    "desktop_prototype.hpp includes QLabel so diagnostic()->text() is not an incomplete-type access",
+    "localCgM.value is optional<Vector3>; editor dereferences it and rejects a missing value instead of writing zero",
+    "prototype desktop test uses vehicle::prototype_io and vehicle::component_suspension",
+    "CMake drops Qt 6.8.3's dead -framework AGL on Apple because the default SDK removed AGL and the Qt binaries do not reference it",
+    "desktop OpenGL includes use QtGui/qopengl.h so macOS finds OpenGL/gl.h"
+  ],
+  "ctest": {
+    "command": "ctest --test-dir build-mac-qt-default-sdk --output-on-failure -R ^prototype_desktop\\.",
+    "exit_code": 0,
+    "passed": [
+      "prototype_desktop.component_layout",
+      "prototype_desktop.snapshot_compare",
+      "prototype_desktop.teaching_flow"
+    ]
+  },
+  "vehicle_desktop": {
+    "link_exit_code": 0,
+    "launch_seen_by_system_events": true,
+    "process_name": "vehicle_desktop",
+    "window_capture": "not_completed",
+    "window_capture_blocker": "System Events accessibility denied (-25211); window-id enumeration via swift did not finish before it was stopped. A full-screen capture was discarded because it did not isolate the application window.",
+    "os_automation": "not_run",
+    "keyboard_zoom_screenshots": "not_run"
+  },
+  "still_open": [
+    "task 25 OS automation, keyboard/zoom screenshots, and save/reopen through the desktop button",
+    "task 26 real-window time cursor",
+    "task 27 Qt export versus CLI replay",
+    "scientific acceptance remains excluded",
+    "do not merge to main"
+  ]
+}
