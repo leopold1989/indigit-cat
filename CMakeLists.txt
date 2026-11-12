@@ -203,7 +203,7 @@ if(VEHICLE_DESKTOP)
         VEHICLE_PROTOTYPE_DATA="${CMAKE_CURRENT_SOURCE_DIR}/tests/data/prototype")
     target_link_libraries(vehicle_prototype_desktop PUBLIC Qt6::Widgets
         PRIVATE vehicle_teaching vehicle_prototype_import)
-    add_executable(vehicle_desktop WIN32 src/desktop.cpp src/model_studio.cpp src/card_panel_host.cpp src/paired_window.cpp src/vehicle_scene.cpp src/pressure_surface_import.cpp)
+    add_executable(vehicle_desktop WIN32 src/desktop.cpp src/desktop_prototype_qa.cpp src/model_studio.cpp src/card_panel_host.cpp src/paired_window.cpp src/vehicle_scene.cpp src/pressure_surface_import.cpp)
     target_link_libraries(vehicle_desktop PRIVATE vehicle_application vehicle_mean_flow_import vehicle_baseline_params vehicle_cfd_job_client vehicle_card_panel_bridge vehicle_prototype_desktop vehicle_ui_font_resources Qt6::Widgets Qt6::OpenGLWidgets Qt6::Qml Qt6::Quick Qt6::QuickWidgets OpenGL::GL)
     qt_add_resources(vehicle_desktop vehicle_card_panel
         PREFIX "/"

@@ -17,6 +17,10 @@
 #include "card_panel_host.hpp"
 
 #include <QApplication>
+#if defined(Q_OS_MACOS)
+#include <objc/message.h>
+#include <objc/runtime.h>
+#endif
 #include <QComboBox>
 #include <QCryptographicHash>
 #include <QCheckBox>
@@ -860,8 +864,10 @@ class MainWindow : public QMainWindow {
             "编辑组件位置并比较已提交快照；编辑生成新定义，不修改当前运行配置。"));
         brand->addWidget(prototypeDesign);
         connect(prototypeDesign, &QPushButton::clicked, this, [this] {
-            if (!prototypeDesktop_)
+            if (!prototypeDesktop_) {
                 prototypeDesktop_ = new vehicle::desktop::PrototypeDesktopWindow(this);
+                prototypeDesktop_->setWindowFlag(Qt::Window);
+            }
             prototypeDesktop_->editor()->setSolverRunning(
                 session_ && !session_->stable());
             prototypeDesktop_->show();
@@ -5619,6 +5625,11 @@ class MainWindow : public QMainWindow {
     qint64 previousWall_ = 0;
 };
 
+#if VEHICLE_DESKTOP_NATIVE_QA
+int runPrototypeDesktopQa(QWidget& mainWindow, const QString& directory,
+                          const QString& definitionPath);
+#endif
+
 int main(int argc, char** argv) {
     QQuickWindow::setGraphicsApi(QSGRendererInterface::OpenGL);
     QSurfaceFormat format;
@@ -5628,6 +5639,16 @@ int main(int argc, char** argv) {
     format.setDepthBufferSize(24);
     QSurfaceFormat::setDefaultFormat(format);
     QApplication app(argc, argv);
+#if defined(Q_OS_MACOS)
+    // A terminal-launched Qt process stays inaccessible to System Events until
+    // it adopts the regular activation policy. Regular is 0.
+    id nsApp = ((id(*)(Class, SEL))objc_msgSend)(
+        objc_getClass("NSApplication"), sel_registerName("sharedApplication"));
+    SEL policy = sel_registerName("setActivationPolicy:");
+    if (((BOOL(*)(id, SEL, SEL))objc_msgSend)(
+            nsApp, sel_registerName("respondsToSelector:"), policy))
+        ((void (*)(id, SEL, long))objc_msgSend)(nsApp, policy, 0);
+#endif
     app.setStyle("Fusion");
     auto palette = app.palette();
     palette.setColor(QPalette::Highlight, vehicle::desktop::tokens::accent.color());
@@ -5670,6 +5691,14 @@ int main(int argc, char** argv) {
         MainWindow window(classicQa, arguments.contains("--card-ui-fail-source"));
         window.show();
 #if VEHICLE_DESKTOP_NATIVE_QA
+        const int prototypeQa = arguments.indexOf(QStringLiteral("--prototype-qa-dir"));
+        if (prototypeQa >= 0) {
+            if (prototypeQa + 2 >= arguments.size())
+                throw std::invalid_argument(
+                    "--prototype-qa-dir requires a NEW directory and a definition");
+            return runPrototypeDesktopQa(window, arguments.at(prototypeQa + 1),
+                                         arguments.at(prototypeQa + 2));
+        }
         const int windowFit = arguments.indexOf("--window-fit-qa-dir");
         if (windowFit >= 0) {
             if (windowFit + 1 >= arguments.size())
