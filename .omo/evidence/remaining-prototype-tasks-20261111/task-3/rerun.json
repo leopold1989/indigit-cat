@@ -1,0 +1,126 @@
+{
+  "role": "lazycodex-qa-executor",
+  "worktree": "/Users/wuray/Downloads/digit-cat/task14-mac",
+  "branch": "codex/prototype-powertrain-task14",
+  "build_dir": "/Users/wuray/Downloads/digit-cat/task14-mac/build-mac-release",
+  "execution_order": [
+    "prototype_import.discovery",
+    "prototype_drive.discovery",
+    "prototype_import.execute",
+    "prototype_drive.execute"
+  ],
+  "commands": [
+    {
+      "id": "prototype_import.discovery",
+      "working_directory": "/Users/wuray/Downloads/digit-cat/task14-mac/build-mac-release",
+      "command": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/ctest -N -R '^prototype_import\\.'",
+      "exit_code": 0,
+      "registered_names": [
+        "prototype_import.roundtrip",
+        "prototype_import.reject_malformed"
+      ],
+      "total_tests": 2
+    },
+    {
+      "id": "prototype_drive.discovery",
+      "working_directory": "/Users/wuray/Downloads/digit-cat/task14-mac/build-mac-release",
+      "command": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/ctest -N -R '^prototype_drive\\.'",
+      "exit_code": 0,
+      "registered_names": [
+        "prototype_drive.general_static",
+        "prototype_drive.rotated_carrier",
+        "prototype_drive.prescribed_work",
+        "prototype_drive.coupled_pitch",
+        "prototype_drive.rejected_stage",
+        "prototype_drive.invalid_inputs"
+      ],
+      "total_tests": 6
+    },
+    {
+      "id": "prototype_import.execute",
+      "working_directory": "/Users/wuray/Downloads/digit-cat/task14-mac/build-mac-release",
+      "command": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/ctest --output-on-failure -R '^prototype_import\\.'",
+      "exit_code": 0,
+      "summary": "100% tests passed, 0 tests failed out of 2",
+      "total_test_time_seconds": 2.77,
+      "tests": [
+        {
+          "name": "prototype_import.roundtrip",
+          "result": "Passed",
+          "time_seconds": 0.48
+        },
+        {
+          "name": "prototype_import.reject_malformed",
+          "result": "Passed",
+          "time_seconds": 2.23
+        }
+      ]
+    },
+    {
+      "id": "prototype_drive.execute",
+      "working_directory": "/Users/wuray/Downloads/digit-cat/task14-mac/build-mac-release",
+      "command": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/ctest --output-on-failure -R '^prototype_drive\\.'",
+      "exit_code": 8,
+      "summary": "83% tests passed, 1 tests failed out of 6",
+      "total_test_time_seconds": 1503.13,
+      "tests": [
+        {
+          "name": "prototype_drive.coupled_pitch",
+          "result": "Timeout",
+          "time_seconds": 1500.02
+        },
+        {
+          "name": "prototype_drive.general_static",
+          "result": "Passed",
+          "time_seconds": 0.02
+        },
+        {
+          "name": "prototype_drive.rotated_carrier",
+          "result": "Passed",
+          "time_seconds": 0.02
+        },
+        {
+          "name": "prototype_drive.prescribed_work",
+          "result": "Passed",
+          "time_seconds": 1.62
+        },
+        {
+          "name": "prototype_drive.rejected_stage",
+          "result": "Passed",
+          "time_seconds": 1.37
+        },
+        {
+          "name": "prototype_drive.invalid_inputs",
+          "result": "Passed",
+          "time_seconds": 0.05
+        }
+      ]
+    }
+  ],
+  "suite_exit_codes": {
+    "prototype_import": 0,
+    "prototype_drive": 8
+  },
+  "required_names": {
+    "prototype_import.roundtrip": "registered_and_passed",
+    "prototype_import.reject_malformed": "registered_and_passed",
+    "prototype_drive.coupled_pitch": "registered_but_timeout",
+    "prototype_drive.rejected_stage": "registered_and_passed"
+  },
+  "missing_names": [],
+  "unmet": [
+    {
+      "name": "prototype_drive.coupled_pitch",
+      "reason": "CTest timeout after 1500.02 seconds",
+      "suite_exit_code": 8
+    }
+  ],
+  "mac_sequential_harness_required": true,
+  "mac_sequential_harness_evidence": "tests/prototype_drive_tests.cpp:478-479 marks coupledPitch main-thread only because macOS std::async workers die with SIGBUS before any physics assertion. These CTest commands ran sequentially without -j.",
+  "rebuild_required": false,
+  "rebuild_performed": false,
+  "product_source_edited": false,
+  "acceptance_claimed": false,
+  "scientific_acceptance": "EXCLUDED",
+  "checkbox_closed": false
+}

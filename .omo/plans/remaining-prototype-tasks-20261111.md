@@ -103,7 +103,7 @@ Your next move: execution is already authorized by ulw-execute. Full execution d
   - QA scenarios: happy = those three ctest regexes exit 0; failure = missing selector recorded as unmet. Evidence .omo/evidence/remaining-prototype-tasks-20261111/task-2/
   - Commit: Y | docs(evidence): audit landed layout constraints and space
 
-- [ ] 3. Close landed definition and dynamics evidence
+- [x] 3. Close landed definition and dynamics evidence
   - Recommended task executor category: deep-low
   - What to do / Must NOT do: Read-only audit of source-plan tasks 12 and 13. Do not edit product code and do not merge.
   - Closes: GAP-2

@@ -1,0 +1,29 @@
+{
+  "schema": "remaining-prototype-tasks-20261111/task-3-followup/1",
+  "acceptance_claimed": false,
+  "scientific_acceptance": "EXCLUDED",
+  "checkbox_scope": "remaining-plan todo 3 audit only",
+  "mac_sequential_harness_required": true,
+  "default_ctest_timeout_seconds": 1500,
+  "default_timeout_result": "prototype_drive.coupled_pitch timed out at 1500.02s; suite exit 8; not a pass",
+  "harness_repair": {
+    "command": "ctest --output-on-failure --timeout 7200 -R '^prototype_drive\\.coupled_pitch$'",
+    "exit_code": 0,
+    "elapsed_seconds": 6448.93,
+    "result": "passed",
+    "artifact": ".omo/evidence/remaining-prototype-tasks-20261111/task-3/timeout-rerun.json"
+  },
+  "prototype_import_exit_code": 0,
+  "required_names_registered": [
+    "prototype_import.roundtrip",
+    "prototype_import.reject_malformed",
+    "prototype_drive.coupled_pitch",
+    "prototype_drive.rejected_stage"
+  ],
+  "product_source_edited": false,
+  "grok_review": {
+    "status": "incomplete",
+    "reason": "ccs-xai/grok-4.7 auditor failed with 502 Bad Gateway. Grok was not replaced by another model.",
+    "not_a_substitute_review": true
+  }
+}
