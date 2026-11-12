@@ -12,11 +12,14 @@
 #include <QString>
 #include <QTemporaryDir>
 
+#include <charconv>
 #include <cmath>
 #include <filesystem>
+#include <fstream>
 #include <iostream>
 #include <stdexcept>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace {
@@ -57,6 +60,49 @@ snapshot(std::uint64_t step, double timeS, double speedMps, double rollRad,
     data.thermal.timeS = timeS;
     data.thermal.temperatureK = 301. + static_cast<double>(step);
     return std::make_shared<const app::PrototypeSnapshot>(std::move(data));
+}
+
+std::string exact(double value) {
+    char buffer[64];
+    const auto result = std::to_chars(buffer, buffer + sizeof buffer,
+                                      value == 0 ? 0 : value,
+                                      std::chars_format::general, 17);
+    require(result.ec == std::errc{}, "test number encoding failed");
+    return {buffer, result.ptr};
+}
+
+std::string hex(std::string_view bytes) {
+    static constexpr char digits[] = "0123456789abcdef";
+    std::string result(2 * bytes.size(), '0');
+    for (std::size_t i = 0; i < bytes.size(); ++i) {
+        const auto value = static_cast<unsigned char>(bytes[i]);
+        result[2 * i] = digits[value >> 4];
+        result[2 * i + 1] = digits[value & 15];
+    }
+    return result;
+}
+
+void writeJournal(const fs::path& path,
+                  const std::vector<std::shared_ptr<const app::PrototypeSnapshot>>& rows,
+                  bool corruptHash = false) {
+    std::ofstream stream(path, std::ios::binary | std::ios::trunc);
+    stream.exceptions(std::ios::failbit | std::ios::badbit);
+    stream << "# schema=prototype-session-journal-1\n"
+           << "# configuration_sha256=" << std::string(64, 'a') << "\n"
+           << "accepted_step,time_s,snapshot_sha256,drive_work_j,aero_work_j,"
+              "soc,temperature_k,state_hex\n";
+    for (const auto& row : rows) {
+        const auto work = row->workJ();
+        stream << row->acceptedSteps() << ',' << exact(row->timeS()) << ','
+               << (corruptHash ? std::string(64, '0') : row->sha256()) << ','
+               << exact(work[0]) << ',' << exact(work[1]) << ','
+               << (row->hasElectrical() ? exact(row->electrical().soc) : "")
+               << ','
+               << (row->hasThermal()
+                       ? exact(row->thermal().temperatureK)
+                       : "")
+               << ',' << hex(row->canonicalBytes()) << '\n';
+    }
 }
 
 void componentLayoutEditing() {
@@ -185,8 +231,47 @@ void comparisonAndStaleFrames() {
                 comparison.diagnostic().contains(QStringLiteral("不伪装完整")) &&
                 comparison.rows().size() == 2,
             "cancelled study hid completed comparison rows or claimed completeness");
+
+    const auto realJournal = qEnvironmentVariable("VEHICLE_PROTOTYPE_JOURNAL");
+    if (!realJournal.isEmpty()) {
+        desktop::PrototypeComparisonPanel realPanel;
+        require(realPanel.importJournal(realJournal, &error), error.toStdString());
+        require(!realPanel.rows().empty(),
+                "real prototype journal imported no candidate");
+    }
+
+    QTemporaryDir temporary;
+    require(temporary.isValid(), "journal temporary directory unavailable");
+    const auto journalPath =
+        fs::path(temporary.path().toStdString()) / "imported.csv";
+    writeJournal(journalPath, {snapshot(0, 0., 6.3, 0., 0., 80.),
+                               snapshot(1, .001, 6.6, .02, -.03, 120.)});
+    desktop::PrototypeComparisonPanel importedPanel;
+    require(importedPanel.importJournal(
+                QString::fromStdString(journalPath.string()), &error),
+            error.toStdString());
+    require(importedPanel.rows().size() == 1,
+            "journal import did not add a candidate");
+    importedPanel.setTimeCursor(.001);
+    require(importedPanel.rows().front().snapshotSha256 ==
+                snapshot(1, .001, 6.6, .02, -.03, 120.)->sha256(),
+            "journal import did not preserve snapshot identity");
+    require(importedPanel.diagnostic().contains(
+                QStringLiteral("source=imported.csv")),
+            "journal import source is not visible");
+    const auto badJournalPath =
+        fs::path(temporary.path().toStdString()) / "bad.csv";
+    writeJournal(badJournalPath,
+                 {snapshot(0, 0., 6.3, 0., 0., 80.)}, true);
+    desktop::PrototypeComparisonPanel badPanel;
+    require(!badPanel.importJournal(
+                QString::fromStdString(badJournalPath.string()), &error),
+            "tampered journal was accepted");
+    require(badPanel.rows().empty(),
+            "tampered journal left comparison rows behind");
     std::cout << "comparison=pass stale_dropped=1 journal_unchanged=true "
                  "snapshot_identity=pass cursor=pass partial_not_complete=true "
+                 "journal_import=pass tamper_atomic_reject=pass "
                  "scientific_acceptance=EXCLUDED\n";
 }
 

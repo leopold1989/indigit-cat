@@ -7,6 +7,7 @@
 #include <functional>
 #include <memory>
 #include <stdexcept>
+#include <string_view>
 
 namespace vehicle::app {
 inline constexpr std::string_view prototypeSessionSchema = "prototype-joint-session-1";
@@ -43,6 +44,10 @@ class PrototypeSnapshot final {
         bool operator==(const Data&) const = default;
     };
     explicit PrototypeSnapshot(Data);
+    // Parses the exact canonical snapshot bytes used by recorded journals. The
+    // reconstructed object must reproduce the same bytes and SHA-256.
+    static std::shared_ptr<const PrototypeSnapshot>
+    fromCanonicalBytes(std::string_view bytes);
     std::uint64_t acceptedSteps() const noexcept;
     double timeS() const noexcept;
     const component_suspension::FullState& mechanical() const noexcept;

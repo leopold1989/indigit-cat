@@ -218,6 +218,121 @@ struct PrototypeSnapshot::Impl {
     std::string canonical, hash;
 };
 PrototypeSnapshot::PrototypeSnapshot(Data data) : impl_(std::make_shared<const Impl>(std::move(data))) {}
+std::shared_ptr<const PrototypeSnapshot>
+PrototypeSnapshot::fromCanonicalBytes(std::string_view bytes) {
+    constexpr std::string_view schema = "prototype-snapshot-1";
+    require(bytes.starts_with(schema), "snapshot bytes have the wrong schema");
+    std::map<std::string, std::string> fields;
+    std::size_t offset = schema.size();
+    const auto length = [&](std::size_t start) {
+        const auto colon = bytes.find(':', start);
+        require(colon != std::string_view::npos, "snapshot field length is truncated");
+        std::size_t value = 0;
+        const auto parsed =
+            std::from_chars(bytes.data() + start, bytes.data() + colon, value);
+        require(parsed.ec == std::errc{} &&
+                    parsed.ptr == bytes.data() + colon &&
+                    colon > start,
+                "snapshot field length is invalid");
+        return std::pair{value, colon + 1};
+    };
+    while (offset < bytes.size()) {
+        const auto [keySize, keyStart] = length(offset);
+        require(keySize > 0 && keyStart <= bytes.size() &&
+                    keySize <= bytes.size() - keyStart,
+                "snapshot field key is truncated");
+        const std::string key(bytes.substr(keyStart, keySize));
+        offset = keyStart + keySize;
+        const auto [valueSize, valueStart] = length(offset);
+        require(valueStart <= bytes.size() &&
+                    valueSize <= bytes.size() - valueStart,
+                "snapshot field value is truncated");
+        const std::string value(bytes.substr(valueStart, valueSize));
+        require(fields.emplace(key, value).second,
+                "snapshot field is duplicated");
+        offset = valueStart + valueSize;
+    }
+    const auto text = [&](std::string_view key) -> const std::string& {
+        const auto found = fields.find(std::string(key));
+        require(found != fields.end(), "snapshot field is missing");
+        return found->second;
+    };
+    const auto number = [&](std::string_view key) {
+        const auto& value = text(key);
+        double parsed = 0;
+        const auto result = std::from_chars(
+            value.data(), value.data() + value.size(), parsed);
+        require(result.ec == std::errc{} &&
+                    result.ptr == value.data() + value.size() &&
+                    std::isfinite(parsed),
+                "snapshot number is invalid");
+        return parsed;
+    };
+    const auto integer = [&](std::string_view key) {
+        const auto& value = text(key);
+        std::uint64_t parsed = 0;
+        const auto result = std::from_chars(
+            value.data(), value.data() + value.size(), parsed);
+        require(result.ec == std::errc{} &&
+                    result.ptr == value.data() + value.size(),
+                "snapshot integer is invalid");
+        return parsed;
+    };
+    const auto present = [&](std::string_view key) {
+        const auto& value = text(key);
+        require(value == "0" || value == "1",
+                "snapshot presence flag is invalid");
+        return value == "1";
+    };
+
+    Data data;
+    data.acceptedSteps = integer("steps");
+    data.mechanical.configurationSha256 = text("configuration");
+    data.mechanical.initialStateSha256 = text("initial");
+    data.mechanical.timeS = number("time");
+    data.mechanical.E0J = number("E0");
+    data.mechanical.EstaticJ = number("Estatic");
+    data.mechanical.excitationScaleJ = number("excitation");
+    data.mechanical.anchor.time0S = number("anchor.time");
+    data.mechanical.anchor.excitationScale0J =
+        number("anchor.excitation");
+    for (std::size_t i = 0; i < data.mechanical.y.size(); ++i)
+        data.mechanical.y[i] = number("y" + std::to_string(i));
+    for (std::size_t i = 0; i < data.mechanical.anchor.q0.size(); ++i) {
+        data.mechanical.anchor.q0[i] = number("q0." + std::to_string(i));
+        data.mechanical.anchor.v0[i] = number("v0." + std::to_string(i));
+    }
+    data.hasElectrical = present("electrical.present");
+    data.electrical.timeS = number("battery.time");
+    data.electrical.soc = number("battery.soc");
+    data.electrical.chargeOutC = number("battery.charge");
+    data.electrical.dcNetJ = number("battery.net");
+    data.electrical.dcDrawJ = number("battery.draw");
+    data.electrical.dcReturnJ = number("battery.return");
+    data.electrical.ohmicLossJ = number("battery.ohmic");
+    data.hasThermal = present("thermal.present");
+    data.thermal.timeS = number("thermal.time");
+    data.thermal.temperatureK = number("thermal.temperature");
+    constexpr std::string_view heatPrefix = "thermal.port.";
+    for (const auto& [key, value] : fields) {
+        if (!key.starts_with(heatPrefix))
+            continue;
+        require(key.size() > heatPrefix.size(),
+                "snapshot thermal port owner is empty");
+        double heat = 0;
+        const auto result =
+            std::from_chars(value.data(), value.data() + value.size(), heat);
+        require(result.ec == std::errc{} &&
+                    result.ptr == value.data() + value.size() &&
+                    std::isfinite(heat),
+                "snapshot thermal port heat is invalid");
+        data.thermal.portHeatJ.emplace(key.substr(heatPrefix.size()), heat);
+    }
+    auto result = std::make_shared<const PrototypeSnapshot>(std::move(data));
+    require(result->canonicalBytes() == bytes,
+            "snapshot bytes are not canonical");
+    return result;
+}
 std::uint64_t PrototypeSnapshot::acceptedSteps() const noexcept { return impl_->data.acceptedSteps; }
 double PrototypeSnapshot::timeS() const noexcept { return impl_->data.mechanical.timeS; }
 const component_suspension::FullState& PrototypeSnapshot::mechanical() const noexcept { return impl_->data.mechanical; }

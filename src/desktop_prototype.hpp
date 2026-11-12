@@ -91,6 +91,7 @@ class PrototypeComparisonPanel final : public QWidget {
 
     bool setSeries(std::vector<PrototypeComparisonPoint> points,
                    QString* error = nullptr);
+    bool importJournal(const QString& path, QString* error = nullptr);
     bool applyWorkerFrame(const app::PrototypeStepToken& expected,
                           const app::PrototypeWorkerSnapshot& frame,
                           std::string candidateId, std::string label,
@@ -114,6 +115,7 @@ class PrototypeComparisonPanel final : public QWidget {
     double cursorS_ = 0;
     std::size_t staleFrames_ = 0;
     QString studyStatus_ = QStringLiteral("none");
+    QString journalSource_;
     int completedCases_ = 0;
     int unfinishedCases_ = 0;
     QTableWidget* table_ = nullptr;
