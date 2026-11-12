@@ -96,7 +96,7 @@ def publish_prototype(store, lease, attempt_id: str, folder: Path, record: JsonO
 
 def run_prototype(runner, data, folder: Path, attempt: str) -> str:
     started = backend._utc()
-    scenario = backend.parse_scenario(data["inputJson"].encode("utf-8"))
+    scenario = backend.parse_scenario(data["inputJson"])
     from .candidate import CLI_SHA256
     capability = backend.preflight(runner.candidate.cli, CLI_SHA256)
     seal(folder / "prototype-capability.json", backend.canonical(capability))
