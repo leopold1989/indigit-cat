@@ -1,0 +1,29 @@
+{
+  "schema": "prototype-teaching-1",
+  "id": "mass-position",
+  "title": "质量位置：同一组件质量沿车体 Y 轴移动",
+  "kind": "mass_position",
+  "availability": "runnable",
+  "prototypeConfig": "ice-assumed.json",
+  "prototypeConfigSha256": "9c164a9f594149a7b185d078b13ea1ef8d0d383464d3ff5f87c564a0859d0d51",
+  "assumption": "assumed",
+  "predictionPrompt": "预测横向质量移动后总质量、横摆惯量迹象和轮荷变化；预测不参与数值求解。",
+  "lockedFields": [
+    "totalMassKg",
+    "cgM",
+    "axleLoadsN"
+  ],
+  "variants": [
+    {
+      "id": "centered",
+      "label": "基准：组件局部 X/Y 为 0 m",
+      "delta": 0.0
+    },
+    {
+      "id": "shifted-left",
+      "label": "实验：组件局部 CG 向车体 +Y（左）移动 0.08 m",
+      "delta": 0.08
+    }
+  ],
+  "missingFigures": []
+}

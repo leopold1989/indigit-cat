@@ -4,8 +4,10 @@ from mcp.server.mcpserver import Context, MCPServer
 from mcp.types import CallToolResult, TextContent
 from pydantic import JsonValue, StrictInt
 
+from . import prototype_backend
 from .artifact_access import get_artifact as read_artifact, get_job as read_job
 from .assessments import submit_assessment as assess
+from .candidate import CLI_SHA256
 from .contracts import KINDS, canonical
 from .errors import LabError
 from .json_types import JsonObject
@@ -49,9 +51,16 @@ def build_server(store, campaign_id: str, candidate, backend_id: str, service_no
     @server.tool()
     def capabilities(ctx: Context) -> CallToolResult:
         def describe():
+            try:
+                prototype = prototype_backend.preflight(candidate.cli, CLI_SHA256)
+            except LabError as failure:
+                prototype = {"available": False, "reason": failure.message, "scientificStatus": "unvalidated"}
             return {"serverId": "vehicle-lab-req029", "backendId": backend_id, "serviceNonce": service_nonce, "activeCampaignId": campaign_id,
-                    "candidateId": candidate.digest, "schemaVersions": list(KINDS), "actualProtocolVersion": ctx.protocol_version,
-                    "models": ["electric", "combustion"], "modes": ["legacy", "extended", "dynamic"], "checks": CHECKS,
+                    "candidateId": candidate.digest, "schemaVersions": list(KINDS),
+                    "actualProtocolVersion": ctx.protocol_version,
+                    "models": ["electric", "combustion", "prototype"],
+                    "modes": ["legacy", "extended", "dynamic", "prototype"], "checks": CHECKS,
+                    "prototype": prototype, "prototypeChecks": list(prototype_backend.CHECKS),
                     "limits": DEFAULT_RESOURCES, "permissions": PRINCIPAL.get()["permissions"],
                     "hostCompatibility": {"sdkModern": "2026-07-28", "sdkLegacy": "separately tested",
                                           "codexHost": "not_run", "copilotHost": "not_run"}}
@@ -62,7 +71,11 @@ def build_server(store, campaign_id: str, candidate, backend_id: str, service_no
         def submit():
             if campaignId != campaign_id:
                 raise LabError("auth_forbidden", "campaign unavailable")
-            document = store.parse(canonical(scenario), "scenario-1")
+            kind = "scenario-1"
+            if scenario.get("schemaVersion") == prototype_backend.SCENARIO_KIND:
+                prototype_backend.preflight(candidate.cli, CLI_SHA256)
+                kind = prototype_backend.SCENARIO_KIND
+            document = store.parse(canonical(scenario), kind)
             submitted = store.submit(campaign_id, idempotencyKey, document)
             return {"jobId": submitted.job_id, "state": submitted.state, "requestHash": submitted.request_hash,
                     "deduplicated": submitted.deduplicated}

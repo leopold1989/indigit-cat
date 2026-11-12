@@ -60,6 +60,9 @@ class Runner:
                 seal(folder / 'generation-origin.json', canonical(generation_origin))
             seal(folder / "scenario.json", data["inputJson"])
             seal(folder / "candidate.json", self.candidate.identity)
+            if scenario.get("schemaVersion") == "prototype-scenario-1":
+                from .prototype_jobs import run_prototype
+                return run_prototype(self, data, folder, attempt)
             from .oracle_methods import registry
             seal(folder / "oracle-methods.json", canonical(registry()))
             params = {k: p["value"] for k, p in scenario["parameters"].items()}

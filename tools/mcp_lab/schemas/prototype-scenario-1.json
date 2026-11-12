@@ -1,0 +1,74 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:vehicle:lab:prototype-scenario-1",
+  "type": "object",
+  "properties": {
+    "schemaVersion": {
+      "const": "prototype-scenario-1"
+    },
+    "campaignId": {
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    },
+    "caseId": {
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    },
+    "seed": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "purpose": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 2048
+    },
+    "prototypeConfig": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+)*$",
+      "maxLength": 256
+    },
+    "prototypeConfigSha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "checks": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "manifest.schema",
+          "manifest.hash",
+          "native.replay"
+        ]
+      },
+      "prefixItems": [
+        {
+          "const": "manifest.schema"
+        },
+        {
+          "const": "manifest.hash"
+        },
+        {
+          "const": "native.replay"
+        }
+      ],
+      "minItems": 3,
+      "maxItems": 3,
+      "uniqueItems": true
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "campaignId",
+    "caseId",
+    "seed",
+    "purpose",
+    "prototypeConfig",
+    "prototypeConfigSha256",
+    "checks"
+  ],
+  "additionalProperties": false
+}

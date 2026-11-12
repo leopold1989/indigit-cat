@@ -1,0 +1,32 @@
+{
+  "schema": "prototype-teaching-1",
+  "id": "tire-grip",
+  "title": "轮胎附着：只改变纵向峰值的假设教学系数",
+  "kind": "tire_grip",
+  "availability": "runnable",
+  "prototypeConfig": "ice-assumed.json",
+  "prototypeConfigSha256": "9c164a9f594149a7b185d078b13ea1ef8d0d383464d3ff5f87c564a0859d0d51",
+  "assumption": "assumed",
+  "predictionPrompt": "预测峰值附着提高后轮端滑移与纵向响应的方向；这不是轮胎试验或实车标定。",
+  "lockedFields": [
+    "totalMassKg",
+    "cgM",
+    "axleLoadsN"
+  ],
+  "variants": [
+    {
+      "id": "baseline",
+      "label": "基准 LMUX=1.00 / PDX1=1.00",
+      "delta": 0.0
+    },
+    {
+      "id": "higher-grip",
+      "label": "教学实验 LMUX=1.12 / PDX1=1.12",
+      "delta": 0.12
+    }
+  ],
+  "missingFigures": [
+    "temperature-dependent tire test data",
+    "surface-specific measured friction curves"
+  ]
+}
