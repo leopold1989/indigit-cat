@@ -182,7 +182,7 @@ Implementation + directly relevant verification is one todo. Planned outputs and
   - QA failure: 用缺价格、缺电机负扭矩域、未知目标单位的反例走需求判定；不能得到低价/回收能量/可行。 Evidence: E/task-2/failure；附独立verdict与cleanup。
   - Commit: Y; docs(requirements): define prototype design acceptance
 
-- [~] 3. 上游复用与依赖矩阵 — gap: EVD-030 adversarial review rejected; upstream reuse evidence remains unaccepted
+- [x] 3. 上游复用与依赖矩阵
   - Recommended task executor category: writing
   - Owner: twin-validation-pm；reference-researcher 只读供证；按AGENTS写入边界，同一时刻仅一个代码实现者。
   - Closes: GAP-6, GAP-9
@@ -194,6 +194,7 @@ Implementation + directly relevant verification is one todo. Planned outputs and
   - QA happy: RD EVD.upstream；逐项打开固定 SHA 源码/manifest，对照 Source matrix，捕获访问结果与日期。 Evidence: E/task-3/happy。
   - QA failure: 针对 T3CO/FASTSim 版本组合和缺项目许可的 HolisticPowertrain 必须给出 no-go；README自述验证与本地验证分列。 Evidence: E/task-3/failure；附独立verdict与cleanup。
   - Commit: Y; docs(evidence): pin prototype reference projects
+  - Verified delivery: `.omo/evidence/prototype/wave-a/task-3/independent-rereview-remediation-20261112.json` approved with bounded limitations; 21 HTTP receipts and digest/byte sets match EVD-030 Appendix A, deleted EVD-033 hash is recorded and non-recomputable, upstream runtime remains NOT-RUN, science EXCLUDED.
 
 - [x] 4. 最低组件数据与来源家族
   - Recommended task executor category: deep-high
@@ -222,7 +223,7 @@ Implementation + directly relevant verification is one todo. Planned outputs and
   - QA failure: 横向偏置CG、非对称轮位不得被清零；负惯量/重复质量被拒；试步SOC变化后机械失败不得残留电荷。 Evidence: E/task-5/failure；附独立verdict与cleanup。
   - Commit: Y; docs(physics): define joint prototype state and geometry
 
-- [~] 6. 分级验证、误差预算和证据协议 — gap: EVD-038 adversarial review rejected; verification-ladder evidence remains unaccepted
+- [x] 6. 分级验证、误差预算和证据协议
   - Recommended task executor category: deep-high
   - Owner: twin-validation-pm；physics-architect 只读支持；按AGENTS写入边界，同一时刻仅一个代码实现者。
   - Closes: GAP-6, GAP-8, GAP-9
@@ -234,6 +235,7 @@ Implementation + directly relevant verification is one todo. Planned outputs and
   - QA happy: RD EVD.method；挑数学、整车、UI各一门核对 ACC 原文和预定证据。 Evidence: E/task-6/happy。
   - QA failure: 把CTests通过/两模型一致但无holdout的例子投入状态表，必须保持科学未验证；相关样本不生成置信区间。 Evidence: E/task-6/failure；附独立verdict与cleanup。
   - Commit: Y; docs(evidence): define prototype verification ladder
+  - Verified delivery: `.omo/evidence/prototype/wave-a/task-6/independent-rereview-remediation-20261112.json` approved with bounded limitations; current DES-062/task-5 bindings, DoneClaim artifact hashes, and preflight inputs match, while cooling applicability, runtime gates, holdout, and science remain explicitly unresolved/EXCLUDED.
 
 - [x] 7. 组件目录与有类型参数
   - Recommended task executor category: deep-low
