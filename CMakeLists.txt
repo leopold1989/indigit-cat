@@ -61,6 +61,8 @@ target_sources(vehicle_core PRIVATE src/prototype_layout.cpp)
 target_sources(vehicle_core PRIVATE src/prototype_constraints.cpp)
 target_sources(vehicle_core PRIVATE src/prototype_design_space.cpp)
 target_sources(vehicle_core PRIVATE src/prototype_study.cpp)
+target_sources(vehicle_core PRIVATE src/prototype_uncertainty.cpp)
+target_sources(vehicle_core PRIVATE src/prototype_measurement_plan.cpp)
 target_sources(vehicle_core PRIVATE src/prototype_definition.cpp)
 target_sources(vehicle_core PRIVATE src/prototype_dynamics.cpp)
 target_sources(vehicle_core PRIVATE src/prototype_stage_ports.cpp src/prototype_powertrain.cpp)
@@ -88,7 +90,8 @@ add_library(vehicle_recording src/manifest.cpp src/dynamic_application.cpp src/d
 target_sources(vehicle_recording PRIVATE src/prototype_application.cpp src/prototype_recording.cpp)
 target_link_libraries(vehicle_recording PUBLIC vehicle_common vehicle_aero_import vehicle_dynamic_config)
 # Compatibility entry point for existing CLI/Qt/application users.
-add_library(vehicle_application src/experiment_report.cpp src/paired_experiment.cpp src/workbench_session.cpp)
+add_library(vehicle_application src/experiment_report.cpp src/paired_experiment.cpp src/workbench_session.cpp
+    src/prototype_report.cpp)
 target_link_libraries(vehicle_application PUBLIC vehicle_recording)
 foreach(target vehicle_common vehicle_studio_assembly vehicle_studio_geometry vehicle_studio_display vehicle_json vehicle_mean_flow_import vehicle_dynamic_config vehicle_prototype_import vehicle_recording vehicle_application)
     if(MSVC)
@@ -407,6 +410,27 @@ if(BUILD_TESTING)
         add_test(NAME prototype_search.${name}
             COMMAND vehicle_prototype_search_tests ${name})
     endforeach()
+    add_executable(vehicle_prototype_uncertainty_tests tests/prototype_uncertainty_tests.cpp)
+    target_link_libraries(vehicle_prototype_uncertainty_tests PRIVATE vehicle_core)
+    foreach(name ranking_flip correlated_sources)
+        add_test(NAME prototype_uncertainty.${name}
+            COMMAND vehicle_prototype_uncertainty_tests ${name})
+    endforeach()
+    add_executable(vehicle_prototype_measurement_tests tests/prototype_measurement_tests.cpp)
+    target_link_libraries(vehicle_prototype_measurement_tests PRIVATE vehicle_core)
+    foreach(name traceable_priority no_evidence)
+        add_test(NAME prototype_measurement.${name}
+            COMMAND vehicle_prototype_measurement_tests ${name})
+    endforeach()
+    add_executable(vehicle_prototype_report_tests tests/prototype_report_tests.cpp)
+    target_link_libraries(vehicle_prototype_report_tests PRIVATE vehicle_application)
+    add_test(NAME prototype_report.tamper_and_escape
+        COMMAND vehicle_prototype_report_tests tamper_and_escape)
+    add_test(NAME prototype_report.cli_replay COMMAND "${CMAKE_COMMAND}"
+        "-DCLI=$<TARGET_FILE:vehicle_cli>"
+        "-DSTUDY=${CMAKE_CURRENT_SOURCE_DIR}/tests/data/prototype/study-small.json"
+        "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/prototype-report-cli"
+        -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/prototype_report_cli_test.cmake")
     target_link_libraries(vehicle_prototype_constraints_tests PRIVATE vehicle_core)
     foreach(name analytic_bounds unknown_required target_states invalid_inputs)
         add_test(NAME prototype_constraints.${name} COMMAND vehicle_prototype_constraints_tests ${name})

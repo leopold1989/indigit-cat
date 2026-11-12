@@ -9,6 +9,7 @@
 #include "vehicle/paired_experiment.hpp"
 #include "vehicle/prototype_powertrain.hpp"
 #include "vehicle/prototype_recording.hpp"
+#include "vehicle/prototype_report.hpp"
 #include "vehicle/prototype_study.hpp"
 #include <charconv>
 #include <chrono>
@@ -947,8 +948,8 @@ void runStudyCli(const fs::path& studyPath, const fs::path& outputDir) {
     limits.diskBytes = limitsJson.at("diskBytes").uint64();
     limits.wallTimeMilliseconds = limitsJson.at("wallTimeMilliseconds").uint64();
 
-    const prototype::PrototypeStudy study(matrix, charge, limits,
-                                         studyJson.at("seed").uint64());
+    const auto seed = studyJson.at("seed").uint64();
+    const prototype::PrototypeStudy study(matrix, charge, limits, seed);
     fs::create_directories(outputDir);
     std::map<std::string, std::pair<std::size_t, fs::path>, std::less<>> caseConfigs;
     std::map<std::string, fs::path, std::less<>> caseCsvPaths;
@@ -989,19 +990,54 @@ void runStudyCli(const fs::path& studyPath, const fs::path& outputDir) {
         throw std::runtime_error("prototype study did not complete all cases");
 
     std::map<std::string, std::string, std::less<>> index;
+    const auto packagePath = [&](const fs::path& path) {
+        const auto relative = fs::relative(path, outputDir).generic_u8string();
+        return std::string(reinterpret_cast<const char*>(relative.data()),
+                           relative.size());
+    };
     for (const auto& record : result.checkpoint.cases) {
         const auto& paths = caseConfigs.at(record.studyCase.id);
         index.emplace(record.studyCase.id,
                       zeroPadded(paths.first) + "," + record.studyCase.id + "," +
-                          common::pathUtf8(paths.second) + "," +
-                          common::pathUtf8(caseCsvPaths.at(record.studyCase.id)) + "," +
-                          common::pathUtf8(app::prototypeManifestPathFor(
+                          packagePath(paths.second) + "," +
+                          packagePath(caseCsvPaths.at(record.studyCase.id)) + "," +
+                          packagePath(app::prototypeManifestPathFor(
                               caseCsvPaths.at(record.studyCase.id))));
     }
     writePrototypeStudyIndex(outputDir / "study-index.csv", index);
+
+    prototype::PrototypeReportManifestInput package;
+    package.studyId = study.id();
+    package.seed = seed;
+    package.artifacts.push_back({"study-index", "study_index",
+                                 outputDir / "study-index.csv",
+                                 prototype::PrototypeArtifactLicense::ProjectGenerated});
+    for (const auto& record : result.checkpoint.cases) {
+        const auto& paths = caseConfigs.at(record.studyCase.id);
+        const auto suffix = zeroPadded(paths.first);
+        const auto configId = "case-" + suffix + "-config";
+        const auto csvId = "case-" + suffix + "-csv";
+        const auto manifestId = "case-" + suffix + "-manifest";
+        package.artifacts.push_back(
+            {configId, "prototype_config", paths.second,
+             prototype::PrototypeArtifactLicense::ProjectGenerated});
+        package.artifacts.push_back(
+            {csvId, "prototype_csv", caseCsvPaths.at(record.studyCase.id),
+             prototype::PrototypeArtifactLicense::ProjectGenerated});
+        package.artifacts.push_back(
+            {manifestId, "prototype_run_manifest",
+             app::prototypeManifestPathFor(caseCsvPaths.at(record.studyCase.id)),
+             prototype::PrototypeArtifactLicense::ProjectGenerated});
+        package.cases.push_back(
+            {record.studyCase.id, record.studyCase.candidateId, record.studyCase.scenarioId, record.studyCase.sampleId, {configId, csvId, manifestId}});
+    }
+    prototype::writePrototypeReportManifest(outputDir / "study.manifest.json",
+                                            package);
     std::cout << "Completed prototype study; scientific_acceptance=EXCLUDED; cases="
               << result.checkpoint.cases.size() << "; output_dir="
-              << common::pathUtf8(outputDir) << '\n';
+              << common::pathUtf8(outputDir)
+              << "; manifest=" << common::pathUtf8(outputDir / "study.manifest.json")
+              << '\n';
 }
 } // namespace
 
@@ -1053,7 +1089,8 @@ int run(int argc, Character** argv) {
             return i == token.size() && !value[i];
         };
         bool dynamicIntent = false, prototypeIntent = false, replayIntent = false,
-             reportIntent = false, pairedIntent = false, studyIntent = false;
+             reportIntent = false, pairedIntent = false, studyIntent = false,
+             prototypeReportIntent = false, prototypeBundleIntent = false;
         for (int i = 1; i < argc; ++i) {
             dynamicIntent |= is(argv[i], "--dynamic-config") ||
                              (is(argv[i], "--model") && i + 1 < argc && is(argv[i + 1], "dynamic"));
@@ -1062,9 +1099,57 @@ int run(int argc, Character** argv) {
                                 is(argv[i + 1], "prototype"));
             replayIntent |= is(argv[i], "--replay");
             studyIntent |= is(argv[i], "--prototype-study");
+            prototypeReportIntent |= is(argv[i], "--prototype-report");
+            prototypeBundleIntent |= is(argv[i], "--prototype-bundle");
             reportIntent |= is(argv[i], "--report-a") || is(argv[i], "--report-b") || is(argv[i], "--report-html");
             pairedIntent |= is(argv[i], "--compare-dir") || is(argv[i], "--cda-a-m2") || is(argv[i], "--cda-b-m2") ||
                             is(argv[i], "--body-a") || is(argv[i], "--body-b");
+        }
+        if (prototypeReportIntent || prototypeBundleIntent) {
+            reportMode = true;
+            if (prototypeReportIntent && prototypeBundleIntent)
+                throw std::invalid_argument(
+                    "--prototype-report and --prototype-bundle are mutually exclusive");
+            const std::string manifestOption =
+                prototypeReportIntent ? "--prototype-report" : "--prototype-bundle";
+            const std::string outputOption =
+                prototypeReportIntent ? "--report-output" : "--output-dir";
+            std::filesystem::path manifest, output;
+            bool haveManifest = false, haveOutput = false;
+            for (int i = 1; i < argc; ++i) {
+                const auto option = asciiArgument(argv[i]);
+                if (option != manifestOption && option != outputOption)
+                    throw std::invalid_argument("Prototype package mode forbids option " +
+                                                option);
+                if (++i >= argc || !*argv[i])
+                    throw std::invalid_argument("Missing prototype package value for " +
+                                                option);
+                if (option == manifestOption) {
+                    if (haveManifest)
+                        throw std::invalid_argument("Duplicate " + manifestOption);
+                    haveManifest = true;
+                    manifest = std::filesystem::path(argv[i]);
+                } else {
+                    if (haveOutput)
+                        throw std::invalid_argument("Duplicate " + outputOption);
+                    haveOutput = true;
+                    output = std::filesystem::path(argv[i]);
+                }
+            }
+            if (!haveManifest || !haveOutput)
+                throw std::invalid_argument(
+                    "Prototype package requires " + manifestOption +
+                    " path and " + outputOption + " path");
+            if (prototypeReportIntent) {
+                prototype::writePrototypeReport({manifest, output});
+                std::cout << "Prototype report published after manifest and artifact "
+                             "integrity checks; scientific_acceptance=EXCLUDED.\n";
+            } else {
+                prototype::writePrototypeReportBundle({manifest, output});
+                std::cout << "Prototype report bundle published; "
+                             "scientific_acceptance=EXCLUDED; replayable=integrity-bound.\n";
+            }
+            return 0;
         }
         if (studyIntent) {
             std::filesystem::path config, output;
@@ -1269,6 +1354,8 @@ int run(int argc, Character** argv) {
                              "vehicle_cli --model dynamic --dynamic-config synthetic.json --output new.csv\n"
                              "vehicle_cli --model prototype --prototype-config prototype.json --output new.csv\n"
                              "vehicle_cli --report-a A.csv.manifest.json [--report-b B.csv.manifest.json] --report-html new.html\n"
+                             "vehicle_cli --prototype-report study.manifest.json --report-output new.html\n"
+                             "vehicle_cli --prototype-bundle study.manifest.json --output-dir NEW_DIR\n"
                              "vehicle_cli --compare-dir NEW_DIR --model legacy|extended --cda-a-m2 A --cda-b-m2 B [--duration seconds] [--body-a coupe|fastback|track] [--body-b coupe|fastback|track]\n"
                              "  offline record display only; no recomputation or scientific validation; manifest1/2 only\n"
                              "  wheel-end energy, SI coefficients; no efficiency/regeneration/5-cycle adjustment;\n"
