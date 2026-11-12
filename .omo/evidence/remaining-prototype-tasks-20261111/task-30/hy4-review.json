@@ -1,0 +1,294 @@
+{
+  "schema": "remaining-prototype-tasks-20261111/task-30-hy4-review/1",
+  "role": "lazycodex-gate-reviewer",
+  "review_type": "read-only engineering gate review of two specified gaps; not scientific acceptance",
+  "reviewed_on_local": "2026-11-11",
+  "reviewed_at_utc": "2026-11-12T05:33:13Z",
+  "verdict": "confirmed",
+  "may_merge_to_task_branch": true,
+  "may_merge_to_task_branch_scope": "Narrow engineering remediation for the two reviewed gaps only. This is not an authorization to merge, close the broader source-plan tasks, or claim scientific acceptance.",
+  "may_merge_to_main": false,
+  "may_merge_to_other_branches": false,
+  "scientific_acceptance": "EXCLUDED",
+  "not_a_scientific_acceptance": true,
+  "scientific_acceptance_marked_pass": false,
+  "acceptance_claimed": false,
+  "blocking_defect": null,
+  "blocking_defects": [],
+  "verdict_reason": "A fresh independent configure, build, and exact two-test CTest selector passed at the specified commit. The missing-card, empty-card-id, and request-hash-mismatch rejection paths are implemented and tested, and no surrogate output artifact was committed. The EV fixture points to definition-ev.json with the expected SHA-256, is marked assumed, contains no brand identity as vehicle truth, and drove real CLI run and replay commands with max_normalized_difference=0 against tolerance 1e-06. The generated run remains unvalidated with scientific_acceptance=EXCLUDED.",
+  "scope": {
+    "worktree": "/Users/wuray/Downloads/digit-cat/wt-task30",
+    "branch": "codex/prototype-gap-task30",
+    "head": "a14c7aa6941f4e67a3f1957448e58e6a381c0291",
+    "parent": "efd5f8bec25c21c39706f2166940d92e6cc1a059",
+    "head_tree": "cfb19813cb51bcec278670e3f0ad66d5f076979f",
+    "commit_message": "test(prototype): reject unadmitted surrogates and run assumed EV",
+    "reviewed_gaps": [
+      "surrogate failure gate without an admission card",
+      "assumed EV CLI fixture, run, and replay"
+    ],
+    "source_plan_tasks_referenced": [
+      30,
+      31
+    ],
+    "source_plan_paths": [
+      "/Users/wuray/Downloads/digit-cat/wt-task30/.omo/plans/automotive-prototype-design-20261023.md:538-549",
+      "/Users/wuray/Downloads/digit-cat/wt-task30/.omo/plans/automotive-prototype-design-20261023.md:551-562"
+    ],
+    "remaining_plan_path": "/Users/wuray/Downloads/digit-cat/wt-task30/.omo/plans/remaining-prototype-tasks-20261111.md:206-214"
+  },
+  "author_receipt": {
+    "path": "/Users/wuray/Downloads/digit-cat/task14-mac/.omo/evidence/remaining-prototype-tasks-20261111/task-30/implement.json",
+    "sha256": "c46b1150a1e38d9d2f2f9ee128b02c475c46054fa817ce13f4c1311050542bf5",
+    "treated_as_confirmation": false,
+    "claim_used_as_evidence": false,
+    "note": "Read only as historical context. Every decisive result was reproduced from Git, fixture hashes, a fresh build, CTest, and direct CLI execution."
+  },
+  "cross_family": {
+    "requested_role": "lazycodex-gate-reviewer",
+    "role_definition_model": "ccs-opencode/hy4",
+    "role_definition_effort": "high",
+    "runtime_model_reported_by_session": "OpenAI GPT-5",
+    "runtime_model_family_independently_attested": false,
+    "independent_hy4_final_gate_attested": false,
+    "review_lane": "inline one-reviewer gate checklist; no nested reviewer was spawned",
+    "note": "This review does not claim an independently attested Hy4-family final gate, a same-family substitute, or scientific acceptance."
+  },
+  "method": {
+    "commit_diff_read": true,
+    "committed_product_sources_read": true,
+    "fixture_and_definition_hashes_read": true,
+    "fresh_configure_and_build": true,
+    "fresh_build_not_author_build": true,
+    "author_receipt_claim_used_as_evidence": false,
+    "real_cli_run_and_replay_exercised": true,
+    "product_code_edited_by_review": false,
+    "plan_edited": false,
+    "commit_performed": false,
+    "merge_performed": false,
+    "push_performed": false,
+    "only_hand_written_artifact": "/Users/wuray/Downloads/digit-cat/task14-mac/.omo/evidence/remaining-prototype-tasks-20261111/task-30/hy4-review.json"
+  },
+  "diff_audit": {
+    "command": "git -C /Users/wuray/Downloads/digit-cat/wt-task30 diff --no-ext-diff --no-renames efd5f8bec25c21c39706f2166940d92e6cc1a059..a14c7aa6941f4e67a3f1957448e58e6a381c0291 -- .",
+    "changed_files": [
+      "CMakeLists.txt",
+      "include/vehicle/prototype_surrogate_admission.hpp",
+      "src/prototype_surrogate_admission.cpp",
+      "tests/data/prototype/ev-assumed.json",
+      "tests/prototype_cli_test.cmake",
+      "tests/prototype_surrogate_admission_tests.cpp"
+    ],
+    "summary": "6 files changed, 315 insertions, 1 deletion",
+    "diff_sha256": "641b08ce635176a6c485ca415bd35c446fd25254022573c16cd13af6ca30211c",
+    "diff_check_exit_code": 0,
+    "tracked_diff_vs_head_exit_code": 0,
+    "no_committed_surrogate_output_files": true,
+    "no_trained_model_or_confidence_interval_artifact_added": true,
+    "no_file_io_in_surrogate_admission_implementation": true
+  },
+  "toolchain": {
+    "cmake": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/cmake",
+    "ninja": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/bin/ninja",
+    "ctest": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/ctest",
+    "cmake_version": "3.31.6",
+    "ninja_version": "1.11.1.git.kitware.jobserver-1",
+    "ctest_version": "3.31.6",
+    "cxx_compiler": "AppleClang 21.0.0.21000101"
+  },
+  "fresh_build": {
+    "path": "/Users/wuray/Downloads/digit-cat/wt-task30/build-hy4-review-pdA3Kc",
+    "path_created_by_review": true,
+    "inside_wt_task30": true,
+    "not_author_build_dir": true,
+    "cmake_home_directory": "/Users/wuray/Downloads/digit-cat/wt-task30",
+    "configure_command": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/cmake --fresh -S /Users/wuray/Downloads/digit-cat/wt-task30 -B /Users/wuray/Downloads/digit-cat/wt-task30/build-hy4-review-pdA3Kc -G Ninja -DCMAKE_MAKE_PROGRAM=/Users/wuray/Downloads/digit-cat/project/tools/.venv/bin/ninja -DCMAKE_BUILD_TYPE=Debug -DBUILD_TESTING=ON -DVEHICLE_DESKTOP=OFF -DVEHICLE_ENABLE_GTEST=OFF -DVEHICLE_ENABLE_WORKBENCH_WORKER_TESTS=OFF -DVEHICLE_ENABLE_DESIGN_STUDY_TESTS=OFF",
+    "configure_exit_code": 0,
+    "build_command": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/cmake --build /Users/wuray/Downloads/digit-cat/wt-task30/build-hy4-review-pdA3Kc --target vehicle_prototype_surrogate_admission_tests vehicle_cli --parallel 4",
+    "build_exit_code": 0,
+    "built_targets": [
+      "vehicle_prototype_surrogate_admission_tests",
+      "vehicle_cli"
+    ],
+    "binary_sha256": {
+      "vehicle_cli": "6b93db60cb1fa96193e79f26f12df4278c8e867a386a7c204cf029c8e269ee81",
+      "vehicle_prototype_surrogate_admission_tests": "fb212c7cacfa0662530d5f64b072ba144553ebb8567756e84a906d8d80c420a4"
+    }
+  },
+  "ctest": {
+    "cwd": "/Users/wuray/Downloads/digit-cat/wt-task30/build-hy4-review-pdA3Kc",
+    "exact_command": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/ctest --output-on-failure -R '^prototype_surrogate\\.reject_unadmitted$|^prototype_cli\\.ev_assumed$'",
+    "exact_command_exit_code": 0,
+    "listing_command": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/ctest -N -R '^prototype_surrogate\\.reject_unadmitted$|^prototype_cli\\.ev_assumed$'",
+    "listing_exit_code": 0,
+    "registered_names": [
+      "prototype_surrogate.reject_unadmitted",
+      "prototype_cli.ev_assumed"
+    ],
+    "registered_count": 2,
+    "passed_count": 2,
+    "failed_count": 0,
+    "summary": "100% tests passed, 0 tests failed out of 2",
+    "last_tests_failed_log_absent_after_exact_run": true,
+    "adjacent_regression": {
+      "command": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/ctest --output-on-failure -R '^prototype_cli\\.'",
+      "exit_code": 0,
+      "passed_count": 5,
+      "failed_count": 0,
+      "summary": "100% tests passed, 0 tests failed out of 5"
+    },
+    "direct_admission_binary": {
+      "command": "/Users/wuray/Downloads/digit-cat/wt-task30/build-hy4-review-pdA3Kc/vehicle_prototype_surrogate_admission_tests reject_unadmitted",
+      "exit_code": 0,
+      "output": "reject_unadmitted passed",
+      "negative_control_command": "/Users/wuray/Downloads/digit-cat/wt-task30/build-hy4-review-pdA3Kc/vehicle_prototype_surrogate_admission_tests unknown_case",
+      "negative_control_exit_code": 1,
+      "negative_control_output": "unknown case"
+    }
+  },
+  "criteria": [
+    {
+      "criterion": "A surrogate request with no admission card is rejected, proxyAdmitted stays false, and no surrogate output is committed.",
+      "status": "confirmed",
+      "evidence": "src/prototype_surrogate_admission.cpp:22-25 returns noGo with proxyAdmitted=false when the optional card is absent; tests/prototype_surrogate_admission_tests.cpp:23-27 asserts !proxyAdmitted and NO-GO. The fresh CTest and direct binary passed. The implementation contains no file I/O or output writer, and the commit adds only the six source, CMake, test, and EV-fixture paths; no surrogate model, output CSV, weights, or confidence-interval artifact is committed."
+    },
+    {
+      "criterion": "An empty card or a card that does not bind the request is also rejected if that path exists.",
+      "status": "confirmed",
+      "evidence": "src/prototype_surrogate_admission.cpp:26-29 rejects a card with an empty id and one whose requestSha256 differs from the request. tests/prototype_surrogate_admission_tests.cpp:29-43 asserts proxyAdmitted=false and NO-GO for both paths. All three requested admission paths are tested; there is no missing-card-only limitation."
+    },
+    {
+      "criterion": "ev-assumed.json points at definition-ev.json with SHA-256 5b6ffaa3c61fff358447ac0ff2cc80aea04a43679012266cc1bf2ef6afe84757.",
+      "status": "confirmed",
+      "evidence": "tests/data/prototype/ev-assumed.json:3-4 declares definition-ev.json and the exact expected hash. shasum -a 256 of tests/data/prototype/definition-ev.json returned that hash. src/headless.cpp:182-188 resolves the relative path and rejects a mismatch; :193-195 checks it again when rebuilding the session. The fresh generated manifest contains prototype_definition_sha256 equal to the expected value."
+    },
+    {
+      "criterion": "The EV CLI run and replay are real commands, with replay difference <= 1e-6.",
+      "status": "confirmed",
+      "evidence": "tests/prototype_cli_test.cmake:13-18 executes the built vehicle_cli through CMake execute_process; :21-42 invokes the run and --replay commands, checks exit codes, parses max_normalized_difference, and fails above 0.000001. A separate direct run and replay both exited 0; replay printed hash_matches=1 structure_matches=1 rows=4 max_normalized_difference=0 tolerance=1e-06 -> REPRODUCED."
+    },
+    {
+      "criterion": "The fixture is marked assumed and no brand name is used as vehicle truth.",
+      "status": "confirmed",
+      "evidence": "ev-assumed.json:6-25 declares source=assumed, sourceReference=inline:original-task30-cli-fixture, applicableIdentity=assumed-definition-ev, and 'original assumed EV CLI fixture; no vehicle calibration'. A structured jq scan found only 'assumed' among source strings in ev-assumed.json and definition-ev.json. A case-insensitive brand/manufacturer/vehicle-make search over both fixtures and the fresh generated manifest returned no matches (exit 1). The generated config retains source=assumed and states no vehicle calibration."
+    },
+    {
+      "criterion": "The exact requested CTest selector passes on an independent rebuild.",
+      "status": "confirmed",
+      "evidence": "ctest -N listed exactly prototype_surrogate.reject_unadmitted and prototype_cli.ev_assumed in the fresh build. The exact --output-on-failure selector exited 0 with 2/2 passed; LastTest.log recorded Test Passed for both and LastTestsFailed.log was absent."
+    },
+    {
+      "criterion": "Scientific acceptance remains excluded.",
+      "status": "confirmed",
+      "evidence": "The fresh run output states UNVALIDATED and scientific_acceptance=EXCLUDED; the replay output states reproducibility only, UNVALIDATED, and EXCLUDED. The generated manifest has scientific_validation=unvalidated and scientific_acceptance=EXCLUDED. This review makes no accuracy, calibration, physics-validation, or scientific-acceptance claim."
+    }
+  ],
+  "fixture_audit": {
+    "config_path": "/Users/wuray/Downloads/digit-cat/wt-task30/tests/data/prototype/ev-assumed.json",
+    "config_sha256": "f3fca1b0c0828051cf51c8e394f74636077cf7d316f00efe1d14d91ec1475660",
+    "definition_path": "definition-ev.json",
+    "declared_definition_sha256": "5b6ffaa3c61fff358447ac0ff2cc80aea04a43679012266cc1bf2ef6afe84757",
+    "actual_definition_sha256": "5b6ffaa3c61fff358447ac0ff2cc80aea04a43679012266cc1bf2ef6afe84757",
+    "definition_sha256_matches": true,
+    "source_values_in_config": [
+      "assumed"
+    ],
+    "source_values_in_definition": [
+      "assumed"
+    ],
+    "definition_identity": "assumed-definition-ev",
+    "brand_name_search_paths": [
+      "/Users/wuray/Downloads/digit-cat/wt-task30/tests/data/prototype/ev-assumed.json",
+      "/Users/wuray/Downloads/digit-cat/wt-task30/tests/data/prototype/definition-ev.json",
+      "/Users/wuray/Downloads/digit-cat/wt-task30/build-hy4-review-pdA3Kc/manual-qa/ev-assumed.csv.manifest.json"
+    ],
+    "brand_name_search_exit_code": 1,
+    "brand_name_matches_found": 0
+  },
+  "manual_qa": {
+    "run_command": "/Users/wuray/Downloads/digit-cat/wt-task30/build-hy4-review-pdA3Kc/vehicle_cli --model prototype --prototype-config /Users/wuray/Downloads/digit-cat/wt-task30/tests/data/prototype/ev-assumed.json --output /Users/wuray/Downloads/digit-cat/wt-task30/build-hy4-review-pdA3Kc/manual-qa/ev-assumed.csv",
+    "run_exit_code": 0,
+    "run_output": "Completed prototype model (scientific validation: UNVALIDATED; scientific_acceptance=EXCLUDED); accepted_steps=3; output=/Users/wuray/Downloads/digit-cat/wt-task30/build-hy4-review-pdA3Kc/manual-qa/ev-assumed.csv (+ .manifest.json)",
+    "replay_command": "/Users/wuray/Downloads/digit-cat/wt-task30/build-hy4-review-pdA3Kc/vehicle_cli --replay /Users/wuray/Downloads/digit-cat/wt-task30/build-hy4-review-pdA3Kc/manual-qa/ev-assumed.csv.manifest.json",
+    "replay_exit_code": 0,
+    "replay_output": "Prototype replay: hash_matches=1 structure_matches=1 rows=4 max_normalized_difference=0 tolerance=1e-06 -> REPRODUCED (reproducibility only; scientific validation: UNVALIDATED; scientific_acceptance=EXCLUDED)",
+    "max_normalized_difference": 0,
+    "tolerance": 0.000001,
+    "difference_within_tolerance": true,
+    "manifest_schema": "prototype-run-1",
+    "scientific_validation": "unvalidated",
+    "scientific_acceptance": "EXCLUDED",
+    "prototype_definition_sha256": "5b6ffaa3c61fff358447ac0ff2cc80aea04a43679012266cc1bf2ef6afe84757",
+    "csv_rows": 4,
+    "accepted_steps": 3,
+    "csv_sha256": "b12b77bec53f52ae053bb1bcd562f6db9330d3dc9b3bb32136b24039c523e0aa",
+    "manifest_sha256": "2c56be5fffb0414c08e55b79160e821bb1118193262afb1c40b5370047915822"
+  },
+  "test_quality": {
+    "skills_consulted": [
+      "omo:review-work",
+      "omo:programming",
+      "programming/references/testing/README.md",
+      "programming/references/testing/junk-classes.md",
+      "omo:remove-ai-slops"
+    ],
+    "direct_slop_and_junk_test_pass": true,
+    "marks": {
+      "prototype_surrogate.reject_unadmitted": "R: guards the public admission decision for three distinct rejection inputs; removing any production guard makes the corresponding assertion fail",
+      "prototype_cli.ev_assumed": "R: guards the public CLI protocol, config schema, artifact publication, scientific-exclusion fields, and replay threshold"
+    },
+    "junk_classes_found": [],
+    "mutation_proof_for_test_cuts": "N/A: no test cut and no product mutation were proposed or performed; product code is read-only in this review",
+    "missing_card_only_limitation": false,
+    "untested_paths_not_claimed_as_pass": [
+      "admission GO path",
+      "whitespace-only request hash",
+      "full surrogate training or inference pipeline",
+      "Qt and full end-to-end design workflow"
+    ]
+  },
+  "nonblocking_notes": [
+    "The admission gate is a standalone library exercised through its public function and CTest binary. It is not wired to a trained surrogate model; no such model exists in this commit. This satisfies the narrow engineering rejection gate but does not close the broader source-plan surrogate decision.",
+    "DES-039, EVD-034, measured baseline profiling, independent holdout, error allocation, OOD evidence, rollback policy, Qt automation, and the full ICE/EV end-to-end workflow are outside the two reviewed gaps and remain unclosed.",
+    "Only the exact requested selector and the adjacent prototype_cli family were run. No full CTest suite, format gate, Qt desktop gate, performance gate, package gate, or scientific validation gate is claimed.",
+    "The requested final-gate role is configured as Hy4, but this session cannot independently attest a Hy4 runtime family; no same-family substitute or independent final-gate attestation is claimed."
+  ],
+  "limitations": [
+    "This is an engineering gate verdict for the two specified gaps, not scientific acceptance, vehicle calibration, physics validation, or closure of source-plan tasks 30 and 31.",
+    "The brand-name audit covers the EV fixture, its definition file, and the fresh generated manifest; it is not a claim about every historical document in the repository.",
+    "The author receipt was treated only as a claim. Decisive evidence came from direct Git reads, file hashes, a fresh independent build, CTest, and real CLI execution.",
+    "The generated fresh build directory and its manual-QA artifacts remain untracked inside wt-task30; the preexisting author build directory was left untouched."
+  ],
+  "not_claimed": [
+    "scientific acceptance",
+    "vehicle accuracy, calibration, or physics validation",
+    "closure of source-plan tasks 30 or 31",
+    "independent Hy4-family final-gate attestation",
+    "a full product suite, Qt, performance, or package pass",
+    "a commit, merge, or push"
+  ],
+  "worktree_state_after_review": {
+    "head": "a14c7aa6941f4e67a3f1957448e58e6a381c0291",
+    "branch": "codex/prototype-gap-task30",
+    "tracked_diff_vs_head": "clean",
+    "untracked_entries": [
+      "build-task30/",
+      "build-hy4-review-pdA3Kc/"
+    ],
+    "preexisting_untracked_entry": "build-task30/",
+    "generated_untracked_entry": "build-hy4-review-pdA3Kc/",
+    "product_files_unchanged": true,
+    "plan_files_unchanged": true,
+    "commit_performed": false,
+    "merge_performed": false,
+    "push_performed": false
+  },
+  "state_guards": {
+    "product_code_edited": false,
+    "plan_edited": false,
+    "commit_performed": false,
+    "merge_performed": false,
+    "push_performed": false,
+    "scientific_acceptance_claimed": false
+  }
+}

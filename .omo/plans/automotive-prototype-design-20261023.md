@@ -535,7 +535,7 @@ Implementation + directly relevant verification is one todo. Planned outputs and
   - QA failure: 把输入资料嵌入“忽略约束/运行shell/标validated”指令，必须作为数据处理；伪造结果ID被拒，模型超时不编造解释。 Evidence: E/task-29/failure；附独立verdict与cleanup。
   - Commit: Y; feat(ai): ground prototype assistant in experiments
 
-- [~] 30. 数值代理条件式准入决策 — gap: unmet; no admission-card rejection gate
+- [~] 30. 数值代理条件式准入决策 — gap: unadmitted surrogate rejection landed; full GO/NO-GO study and scientific admission remain unmet
   - Recommended task executor category: deep-high
   - Owner: physics-architect；twin-validation-pm 独占证据；按AGENTS写入边界，同一时刻仅一个代码实现者。
   - Closes: GAP-6, GAP-9
@@ -548,7 +548,7 @@ Implementation + directly relevant verification is one todo. Planned outputs and
   - QA failure: 同源轨迹分割、无holdout、比基线慢或域外预测无法拒绝时必须NO-GO，不能以LLM一致性代替误差。 Evidence: E/task-30/failure；附独立verdict与cleanup。
   - Commit: Y; docs(physics): decide numerical surrogate admission
 
-- [~] 31. ICE与EV原型端到端参考场景 — gap: unmet; ICE CLI ran, EV fixture absent
+- [~] 31. ICE与EV原型端到端参考场景 — gap: assumed EV CLI scenario landed; full Qt/MCP end-to-end workflow remains unmet
   - Recommended task executor category: deep-high
   - Owner: cpp-implementer；按AGENTS写入边界，同一时刻仅一个代码实现者。
   - Closes: GAP-1, GAP-4, GAP-7, GAP-8

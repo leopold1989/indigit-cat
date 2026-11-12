@@ -1,0 +1,53 @@
+{
+  "schema": "cpp-implementer-task-receipt-1",
+  "task": 30,
+  "scope": "source-plan task 30 surrogate failure gate and assumed EV CLI fixture",
+  "worktree": "/Users/wuray/Downloads/digit-cat/wt-task30",
+  "branch": "codex/prototype-gap-task30",
+  "base": "efd5f8bec25c21c39706f2166940d92e6cc1a059",
+  "commit": "a14c7aa6941f4e67a3f1957448e58e6a381c0291",
+  "merged_to_main": false,
+  "pushed": false,
+  "commands": [
+    {
+      "command": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/cmake -S . -B build-task30 -G Ninja -DVEHICLE_DESKTOP=OFF -DVEHICLE_ENABLE_GTEST=OFF -DVEHICLE_ENABLE_WORKBENCH_WORKER_TESTS=OFF -DVEHICLE_ENABLE_DESIGN_STUDY_TESTS=OFF -DCMAKE_BUILD_TYPE=Debug -DCMAKE_MAKE_PROGRAM=/Users/wuray/Downloads/digit-cat/project/tools/.venv/bin/ninja",
+      "exit_code": 0
+    },
+    {
+      "command": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/bin/ninja -C build-task30 vehicle_prototype_surrogate_admission_tests vehicle_cli",
+      "exit_code": 0
+    },
+    {
+      "command": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/ctest --test-dir build-task30 --output-on-failure -R '^prototype_(surrogate|cli)\\.'",
+      "exit_code": 0,
+      "tests_passed": 6,
+      "tests_failed": 0
+    }
+  ],
+  "required_tests": {
+    "prototype_surrogate.reject_unadmitted": {
+      "exit_code": 0
+    },
+    "prototype_cli.ev_assumed": {
+      "exit_code": 0
+    }
+  },
+  "ev_replay": {
+    "run_exit_code": 0,
+    "replay_exit_code": 0,
+    "max_normalized_difference": 0,
+    "tolerance": 1e-6,
+    "scientific_validation": "UNVALIDATED"
+  },
+  "surrogate_rejection_case": {
+    "admission_card": "missing",
+    "proxy_admitted": false,
+    "verdict": "NO-GO",
+    "surrogate_output_committed": false
+  },
+  "scientific_acceptance": "EXCLUDED",
+  "acceptance_claimed": false,
+  "surrogate_model_created": false,
+  "training_data_created": false,
+  "confidence_interval_created": false
+}
