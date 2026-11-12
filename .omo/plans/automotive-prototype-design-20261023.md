@@ -561,7 +561,7 @@ Implementation + directly relevant verification is one todo. Planned outputs and
   - QA failure: 分别构造全部不可行、缺图、超热、取消和陈旧结果，不能输出validated或完整成功。 Evidence: E/task-31/failure；附独立verdict与cleanup。
   - Commit: Y; test(prototype): exercise ICE and EV design workflows
 
-- [~] 32. 分层实测验证与数据回流 — gap: unmet; planned outputs absent
+- [~] 32. 分层实测验证与数据回流 — gap: fake-holdout rejection landed; real measured holdout still absent and scientific acceptance stays blocked
   - Recommended task executor category: deep-high
   - Owner: twin-validation-pm；按AGENTS写入边界，同一时刻仅一个代码实现者。
   - Closes: GAP-6, GAP-8, GAP-9

@@ -1,0 +1,52 @@
+{
+  "schema": "cpp-implementer-task-receipt-1",
+  "task": 32,
+  "scope": "source-plan task 32 validation readiness engineering rejection gate and blocked evidence draft",
+  "worktree": "/Users/wuray/Downloads/digit-cat/wt-task32",
+  "branch": "codex/prototype-gap-task32",
+  "base": "122cf7f640886b98084967b471ee1524e5dfce33",
+  "commit": "23af7caf51d97bb8e705a2c70b67352e3bc7b43f",
+  "commit_message": "test(validation): reject fake holdout and keep the five percent failure",
+  "merged_to_main": false,
+  "pushed": false,
+  "commands": [
+    {
+      "command": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/cmake -S . -B build-task32 -G Ninja -DVEHICLE_DESKTOP=OFF -DVEHICLE_ENABLE_GTEST=OFF -DVEHICLE_ENABLE_WORKBENCH_WORKER_TESTS=OFF -DVEHICLE_ENABLE_DESIGN_STUDY_TESTS=OFF -DCMAKE_BUILD_TYPE=Debug -DCMAKE_MAKE_PROGRAM=/Users/wuray/Downloads/digit-cat/project/tools/.venv/bin/ninja",
+      "exit_code": 0
+    },
+    {
+      "command": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/cmake --build build-task32 --target vehicle_prototype_validation_gate vehicle_prototype_validation_gate_tests",
+      "exit_code": 0
+    },
+    {
+      "command": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/ctest --output-on-failure -R '^prototype_validation\\.'",
+      "cwd": "/Users/wuray/Downloads/digit-cat/wt-task32/build-task32",
+      "exit_code": 0,
+      "tests_passed": 3,
+      "tests_failed": 0
+    }
+  ],
+  "required_tests": {
+    "prototype_validation.reject_fake_holdout": {
+      "exit_code": 0
+    },
+    "prototype_validation.retain_over_threshold": {
+      "exit_code": 0
+    },
+    "prototype_validation.missing_holdout_blocked": {
+      "exit_code": 0
+    }
+  },
+  "draft": {
+    "path": "docs/evidence/status-change-drafts/EVD-PD-validation-draft.md",
+    "type": "status-change-draft",
+    "accepted_evidence_card": false
+  },
+  "scientific_acceptance": "blocked",
+  "acceptance_claimed": false,
+  "vehicle_validation_passed": false,
+  "five_percent_gate_passed": false,
+  "real_measured_holdout_supplied": false,
+  "responsible_measurement_source": "absent",
+  "frozen_vehicle_error_fraction_threshold": 0.05
+}

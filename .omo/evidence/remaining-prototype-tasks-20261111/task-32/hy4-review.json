@@ -1,0 +1,262 @@
+{
+  "schema": "remaining-prototype-tasks-20261111/task-32-hy4-review/1",
+  "role": "lazycodex-gate-reviewer",
+  "review_type": "read-only engineering validation-readiness gate review; not scientific acceptance or vehicle validation",
+  "reviewed_on_local": "2026-11-11",
+  "reviewed_at_utc": "2026-11-12T05:52:46Z",
+  "verdict": "confirmed",
+  "confidence": "HIGH",
+  "may_merge_to_task_branch": true,
+  "may_merge_to_task_branch_scope": "Narrow engineering remediation for the reviewed validation-readiness gate only. This is not authorization to merge to main, close source-plan task 32, or claim scientific acceptance.",
+  "may_merge_to_main": false,
+  "may_merge_to_other_branches": false,
+  "scientific_acceptance": "blocked",
+  "not_a_scientific_acceptance": true,
+  "scientific_acceptance_marked_pass": false,
+  "acceptance_claimed": false,
+  "vehicle_validation_passed": false,
+  "five_percent_gate_passed": false,
+  "real_measured_holdout_supplied": false,
+  "responsible_measurement_source": "absent",
+  "frozen_vehicle_error_fraction_threshold": 0.05,
+  "blocking_defect": null,
+  "blocking_defects": [],
+  "any_blocking_defect": false,
+  "verdict_reason": "The exact commit diff was read from Git, not trusted from the author receipt. A fresh configure and target build in a newly created directory inside wt-task32 used the pinned CMake, Ninja, and CTest tools; the exact prototype_validation selector registered three tests and passed 3/3. Calibration and synthetic data presented as measured holdouts are rejected with validationCommitted=false, an error of 0.0501 remains Failed against the frozen 0.05 gate, missing measured holdout remains Blocked, and the status-change draft records scientificAcceptance=blocked without the forbidden vehicle-validation-passed phrase. No measured vehicle comparison or accepted evidence card was supplied.",
+  "scope": {
+    "worktree": "/Users/wuray/Downloads/digit-cat/wt-task32",
+    "branch": "codex/prototype-gap-task32",
+    "head": "23af7caf51d97bb8e705a2c70b67352e3bc7b43f",
+    "parent": "122cf7f640886b98084967b471ee1524e5dfce33",
+    "head_tree": "ba63bdfb0eecff105f6bd7befbaa97ea16e4eaf2",
+    "commit_message": "test(validation): reject fake holdout and keep the five percent failure",
+    "source_plan_paths": [
+      "/Users/wuray/Downloads/digit-cat/task14-mac/.omo/plans/automotive-prototype-design-20261023.md:568-575",
+      "/Users/wuray/Downloads/digit-cat/wt-task32/docs/requirements/REQ-038.md:62",
+      "/Users/wuray/Downloads/digit-cat/wt-task32/docs/ACCEPTANCE_CONDITIONS.md:96"
+    ],
+    "source_plan_task": 32
+  },
+  "author_receipt": {
+    "path": "/Users/wuray/Downloads/digit-cat/task14-mac/.omo/evidence/remaining-prototype-tasks-20261111/task-32/implement.json",
+    "sha256": "6f6153257608cda0dc7068484d8f3fe8622f10ffc4d54e35657e11efce703d4d",
+    "treated_as_confirmation": false,
+    "claim_used_as_evidence": false,
+    "note": "Read only as historical context. Decisive evidence came from direct Git reads, line-level source inspection, a fresh independent build, CTest, direct binary execution, and the committed draft."
+  },
+  "cross_family": {
+    "requested_role": "lazycodex-gate-reviewer",
+    "role_definition_model": "ccs-opencode/hy4",
+    "role_definition_effort": "high",
+    "runtime_model_reported_by_session": "OpenAI GPT-5",
+    "runtime_model_family_independently_attested": false,
+    "independent_hy4_final_gate_attested": false,
+    "project_independent_final_gate_status": "not claimed; retained as unreviewed rather than presented as an independent Hy4-family pass",
+    "review_lane": "inline one-reviewer gate checklist; no nested reviewer was spawned",
+    "note": "This is an engineering evidence verdict. It does not claim a same-family substitute, an independently attested Hy4-family final gate, scientific acceptance, or vehicle validation."
+  },
+  "method": {
+    "commit_diff_read": true,
+    "committed_product_sources_read": true,
+    "draft_card_read": true,
+    "governing_requirements_read": true,
+    "fresh_configure_and_build": true,
+    "fresh_build_not_author_build": true,
+    "author_receipt_claim_used_as_evidence": false,
+    "exact_ctest_selector_run": true,
+    "direct_test_binary_exercised": true,
+    "product_code_edited_by_review": false,
+    "commit_performed": false,
+    "merge_performed": false,
+    "push_performed": false,
+    "only_hand_written_artifact": "/Users/wuray/Downloads/digit-cat/task14-mac/.omo/evidence/remaining-prototype-tasks-20261111/task-32/hy4-review.json"
+  },
+  "diff_audit": {
+    "command": "git -C /Users/wuray/Downloads/digit-cat/wt-task32 diff --no-ext-diff --no-renames 122cf7f640886b98084967b471ee1524e5dfce33..23af7caf51d97bb8e705a2c70b67352e3bc7b43f -- .",
+    "changed_files": [
+      "CMakeLists.txt",
+      "docs/evidence/status-change-drafts/EVD-PD-validation-draft.md",
+      "include/vehicle/prototype_validation_gate.hpp",
+      "src/prototype_validation_gate.cpp",
+      "tests/prototype_validation_gate_tests.cpp"
+    ],
+    "summary": "5 files changed, 319 insertions",
+    "diff_sha256": "08db9db5c5d08d4489076fb24bfc9f18129e065b31b4ea5c51bae99b2a9419b2",
+    "diff_check_exit_code": 0,
+    "tracked_diff_vs_head_exit_code": 0,
+    "frozen_acceptance_documents_changed": false,
+    "forbidden_diff_patterns": [
+      "Chinese vehicle-validation-passed phrase",
+      "scientificAcceptance=passed",
+      "validationCommitted = true",
+      "vehicleErrorFractionGate assigned a value other than 0.05"
+    ],
+    "forbidden_diff_pattern_search_exit_code": 1
+  },
+  "toolchain": {
+    "cmake": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/cmake",
+    "ninja": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/bin/ninja",
+    "ctest": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/ctest",
+    "cmake_version": "3.31.6",
+    "ninja_version": "1.11.1.git.kitware.jobserver-1",
+    "ctest_version": "3.31.6",
+    "cxx_compiler": "AppleClang 21.0.0.21000101"
+  },
+  "fresh_build": {
+    "path": "/Users/wuray/Downloads/digit-cat/wt-task32/build-hy4-review-Z7E634",
+    "path_created_by_review": true,
+    "inside_wt_task32": true,
+    "not_author_build_dir": true,
+    "cmake_home_directory": "/Users/wuray/Downloads/digit-cat/wt-task32",
+    "configure_command": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/cmake --fresh -S /Users/wuray/Downloads/digit-cat/wt-task32 -B /Users/wuray/Downloads/digit-cat/wt-task32/build-hy4-review-Z7E634 -G Ninja -DCMAKE_MAKE_PROGRAM=/Users/wuray/Downloads/digit-cat/project/tools/.venv/bin/ninja -DCMAKE_BUILD_TYPE=Debug -DBUILD_TESTING=ON -DVEHICLE_DESKTOP=OFF -DVEHICLE_ENABLE_GTEST=OFF -DVEHICLE_ENABLE_WORKBENCH_WORKER_TESTS=OFF -DVEHICLE_ENABLE_DESIGN_STUDY_TESTS=OFF",
+    "configure_exit_code": 0,
+    "build_command": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/cmake --build /Users/wuray/Downloads/digit-cat/wt-task32/build-hy4-review-Z7E634 --target vehicle_prototype_validation_gate vehicle_prototype_validation_gate_tests --parallel 4",
+    "build_exit_code": 0,
+    "built_targets": [
+      "vehicle_prototype_validation_gate",
+      "vehicle_prototype_validation_gate_tests"
+    ],
+    "binary_sha256": {
+      "vehicle_prototype_validation_gate_tests": "c4a95da6b5495bdf1d0fc803b23155e49a68609f465108ec1e6eb22927777136",
+      "libvehicle_prototype_validation_gate.a": "714105df14c6bbcd9f918cbe17f872985b5ca8d3eebba84c82a9185c3fed6c7a"
+    }
+  },
+  "ctest": {
+    "cwd": "/Users/wuray/Downloads/digit-cat/wt-task32/build-hy4-review-Z7E634",
+    "exact_command": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/ctest --output-on-failure -R '^prototype_validation\\.'",
+    "exact_command_exit_code": 0,
+    "listing_command": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/ctest -N -R '^prototype_validation\\.'",
+    "listing_exit_code": 0,
+    "registered_names": [
+      "prototype_validation.reject_fake_holdout",
+      "prototype_validation.retain_over_threshold",
+      "prototype_validation.missing_holdout_blocked"
+    ],
+    "registered_count": 3,
+    "passed_count": 3,
+    "failed_count": 0,
+    "summary": "100% tests passed, 0 tests failed out of 3",
+    "last_tests_failed_log_absent_after_exact_run": true,
+    "last_test_log_records_test_passed_for_all_three": true,
+    "direct_binary": {
+      "reject_fake_holdout_exit_code": 0,
+      "retain_over_threshold_exit_code": 0,
+      "missing_holdout_blocked_exit_code": 0,
+      "unknown_case_exit_code": 2,
+      "unknown_case_returns_failure": true
+    }
+  },
+  "criteria": [
+    {
+      "criterion": "Calibration or synthetic data presented as a measured holdout is rejected and does not commit a validation pass.",
+      "status": "confirmed",
+      "evidence": "src/prototype_validation_gate.cpp:43-48 rejects any declaredRole other than MeasuredVehicle; makeResult at :14-18 always sets validationCommitted=false. tests/prototype_validation_gate_tests.cpp:36-63 exercises Calibration and Synthetic candidates and asserts Rejected, Blocked acceptance, no validation commit, and a diagnostic. The fresh CTest case passed."
+    },
+    {
+      "criterion": "Vehicle error greater than 0.05 stays failed and the 0.05 threshold is not rewritten.",
+      "status": "confirmed",
+      "evidence": "include/vehicle/prototype_validation_gate.hpp:23 defines vehicleErrorFractionGate=0.05; src/prototype_validation_gate.cpp:66-71 compares with > and returns Failed with ScientificAcceptance::Failed. tests/prototype_validation_gate_tests.cpp:65-82 uses 0.0501, asserts the constant remains 0.05, and asserts Failed plus no validation commit. The changed-file list does not include docs/ACCEPTANCE_CONDITIONS.md or docs/PRD.md."
+    },
+    {
+      "criterion": "Missing measured holdout sets scientific acceptance blocked, not passed.",
+      "status": "confirmed",
+      "evidence": "src/prototype_validation_gate.cpp:37-42 returns Blocked status and ScientificAcceptance::Blocked for no candidate or NotPresented; :49-64 preserves Blocked for missing traceability, missing error, or non-finite error. The ScientificAcceptance enum at include/vehicle/prototype_validation_gate.hpp:48-52 has no Passed state, and HoldoutGateResult defaults to Blocked with validationCommitted=false at :54-59. tests/prototype_validation_gate_tests.cpp:84-96 asserts the missing-candidate result. The fresh CTest case passed."
+    },
+    {
+      "criterion": "The draft card does not say the Chinese vehicle-validation-passed phrase.",
+      "status": "confirmed",
+      "evidence": "A targeted search of docs/evidence/status-change-drafts/EVD-PD-validation-draft.md for the exact phrase returned exit code 1. The draft says scientificAcceptance=blocked at :5, is explicitly not an accepted evidence card at :7-10, lists missing measured holdout inputs at :12-27, keeps the 0.05 threshold at :29-30, and states that passing CTest proves gate behavior only at :38-39."
+    },
+    {
+      "criterion": "The exact requested CTest selector passes on an independent rebuild.",
+      "status": "confirmed",
+      "evidence": "The fresh build directory was created inside wt-task32 and is distinct from build-task32. ctest -N listed exactly three prototype_validation tests, and the exact --output-on-failure selector exited 0 with 3/3 passed and no LastTestsFailed.log."
+    }
+  ],
+  "draft_card": {
+    "path": "/Users/wuray/Downloads/digit-cat/wt-task32/docs/evidence/status-change-drafts/EVD-PD-validation-draft.md",
+    "type": "status-change-draft",
+    "accepted_evidence_card": false,
+    "scientific_acceptance": "blocked",
+    "forbidden_phrase": "\u6574\u8f66\u9a8c\u8bc1\u901a\u8fc7",
+    "forbidden_phrase_search_exit_code": 1,
+    "forbidden_phrase_absent": true,
+    "frozen_threshold_stated": 0.05,
+    "no_measured_comparison_made": true,
+    "recheck_command": "ctest --output-on-failure -R '^prototype_validation\\.'",
+    "recheck_command_scope": "engineering gate tests only"
+  },
+  "test_quality": {
+    "skills_consulted": [
+      "omo:review-work",
+      "omo:programming",
+      "programming/references/testing/README.md",
+      "programming/references/testing/junk-classes.md",
+      "omo:remove-ai-slops"
+    ],
+    "direct_slop_and_junk_test_pass": true,
+    "marks": {
+      "prototype_validation.reject_fake_holdout": "R: guards the public rejection decision and no-validation-commit result for two distinct invalid dataset roles",
+      "prototype_validation.retain_over_threshold": "R: guards the frozen public threshold and failure result for an over-threshold error",
+      "prototype_validation.missing_holdout_blocked": "R: guards the blocked scientific-acceptance result and no-validation-commit result when no holdout is supplied"
+    },
+    "junk_classes_found": [],
+    "mutation_proof_for_test_cuts": "N/A: no test cut and no product mutation were proposed or performed; product code was read-only in this review",
+    "task_specific_code_review_report_present": false,
+    "evidence_directory_files_before_review": [
+      "implement.json"
+    ],
+    "parent_wave_code_review_skill_perspective": {
+      "remove_ai_slops": "consulted",
+      "programming": "consulted",
+      "covers_current_commit": false
+    },
+    "missing_report_not_blocking": "The task-32 evidence directory was read. The independent diff review, test-quality criteria pass, fresh build, CTest, and direct binary runs supply coverage without treating the author receipt as proof."
+  },
+  "nonblocking_notes": [
+    "The gate is a standalone engineering admission library. It is not connected to an authorized measured holdout dataset and does not perform a vehicle comparison.",
+    "The status-change draft is not the allocated EVD-035 accepted evidence card. Missing measured inputs, accountable source, instrument traceability, conditions, synchronization, uncertainty, frozen method version, and source-family isolation remain unresolved.",
+    "Only the exact requested CTest selector and the three direct test-binary cases were run. No full CTest suite, format gate, Qt desktop gate, performance gate, package gate, or scientific validation gate is claimed.",
+    "The requested final-gate role is configured as Hy4, but this session cannot independently attest a Hy4 runtime family. No same-family substitute or independent Hy4-family final-gate attestation is claimed."
+  ],
+  "limitations": [
+    "This is a read-only engineering gate verdict for the specified validation-readiness behavior, not scientific acceptance, vehicle calibration, physics validation, or closure of source-plan task 32.",
+    "The author receipt was treated only as a claim. Decisive evidence came from Git, committed source and draft text, a fresh independent build, CTest, and direct binary execution.",
+    "The generated fresh build directory remains untracked inside wt-task32; the preexisting author build directory was left untouched.",
+    "No commit, merge, push, or product-code edit was performed."
+  ],
+  "not_claimed": [
+    "scientific acceptance",
+    "vehicle validation",
+    "vehicle accuracy, calibration, or physics validation",
+    "a five percent vehicle-error gate pass",
+    "an accepted EVD-035 evidence card",
+    "closure of source-plan task 32",
+    "independent Hy4-family final-gate attestation",
+    "a full product suite, Qt, performance, or package pass",
+    "a commit, merge, or push"
+  ],
+  "worktree_state_after_review": {
+    "head": "23af7caf51d97bb8e705a2c70b67352e3bc7b43f",
+    "branch": "codex/prototype-gap-task32",
+    "tracked_diff_vs_head": "clean",
+    "untracked_entries": [
+      "build-task32/",
+      "build-hy4-review-Z7E634/"
+    ],
+    "preexisting_untracked_entry": "build-task32/",
+    "generated_untracked_entry": "build-hy4-review-Z7E634/",
+    "product_files_unchanged": true,
+    "commit_performed": false,
+    "merge_performed": false,
+    "push_performed": false
+  },
+  "state_guards": {
+    "product_code_edited": false,
+    "commit_performed": false,
+    "merge_performed": false,
+    "push_performed": false,
+    "scientific_acceptance_claimed": false,
+    "vehicle_validation_claimed": false
+  }
+}
