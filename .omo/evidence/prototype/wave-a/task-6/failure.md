@@ -1,6 +1,6 @@
 # task-6 failure: EVD-038 rejection cases
 
-- Reviewed SHA-256: `d915f8f88345ae16dc9b1ad8eaa8b2ac1d1b5578c9a16153a6b0ba1ef9ed656a`
+- Reviewed SHA-256: `94d1c1714a5b3acbe8b08ec7ea426b044d01b384e03d662070affe3ee9d1b111`
 - Scientific acceptance: EXCLUDED
 
 ## Required failure behavior
@@ -12,5 +12,16 @@
 5. An external or stale review hash cannot approve the current EVD-038 bytes.
 6. Product build, Qt, CFD and real holdout remain NOT RUN until actual artifacts exist.
 
-The current document remains a method candidate. Independent review must bind
-the current hash before source-plan task 6 can close.
+## Manual judgments
+
+| Case | Expected judgment | Current outcome |
+|---|---|---|
+| CTest passes but independent holdout is absent | scientific state remains blocked | blocked; no holdout |
+| Two models agree or replay succeeds | does not replace the frozen gate | not accepted as science |
+| Cooling error is small | does not settle the unresolved temperature threshold | `pass=null` |
+| Stale external review hash | reject for current bytes | must be replaced by current sidecar |
+| Runtime/rollback raw is absent | keep `NOT_RUN` | absent |
+
+The current document remains a method candidate. A new independent sidecar must
+bind the final current hash and the completed `DoneClaim.json` before
+source-plan task 6 can close.
