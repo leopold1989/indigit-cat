@@ -93,7 +93,12 @@ target_link_libraries(vehicle_recording PUBLIC vehicle_common vehicle_aero_impor
 add_library(vehicle_application src/experiment_report.cpp src/paired_experiment.cpp src/workbench_session.cpp
     src/prototype_report.cpp)
 target_link_libraries(vehicle_application PUBLIC vehicle_recording)
-foreach(target vehicle_common vehicle_studio_assembly vehicle_studio_geometry vehicle_studio_display vehicle_json vehicle_mean_flow_import vehicle_dynamic_config vehicle_prototype_import vehicle_recording vehicle_application)
+add_library(vehicle_teaching
+    src/prototype_teaching.cpp
+    src/prototype_teaching_config.cpp
+    src/prototype_teaching_lesson.cpp)
+target_link_libraries(vehicle_teaching PUBLIC vehicle_application vehicle_prototype_import PRIVATE vehicle_json)
+foreach(target vehicle_common vehicle_studio_assembly vehicle_studio_geometry vehicle_studio_display vehicle_json vehicle_mean_flow_import vehicle_dynamic_config vehicle_prototype_import vehicle_recording vehicle_application vehicle_teaching)
     if(MSVC)
         target_compile_options(${target} PRIVATE /W4 /utf-8)
     else()
@@ -153,8 +158,18 @@ if(VEHICLE_DESKTOP)
     set_target_properties(vehicle_card_panel_bridge PROPERTIES AUTOMOC ON)
     target_include_directories(vehicle_card_panel_bridge PUBLIC src)
     target_link_libraries(vehicle_card_panel_bridge PUBLIC Qt6::Widgets)
+    add_library(vehicle_prototype_desktop
+        src/desktop_prototype.cpp
+        src/desktop_prototype_editor.cpp
+        src/desktop_prototype_comparison.cpp
+        src/desktop_prototype_teaching.cpp)
+    target_include_directories(vehicle_prototype_desktop PUBLIC src)
+    target_compile_definitions(vehicle_prototype_desktop PRIVATE
+        VEHICLE_PROTOTYPE_DATA="${CMAKE_CURRENT_SOURCE_DIR}/tests/data/prototype")
+    target_link_libraries(vehicle_prototype_desktop PUBLIC Qt6::Widgets
+        PRIVATE vehicle_teaching vehicle_prototype_import)
     add_executable(vehicle_desktop WIN32 src/desktop.cpp src/model_studio.cpp src/card_panel_host.cpp src/paired_window.cpp src/vehicle_scene.cpp src/pressure_surface_import.cpp)
-    target_link_libraries(vehicle_desktop PRIVATE vehicle_application vehicle_mean_flow_import vehicle_baseline_params vehicle_cfd_job_client vehicle_card_panel_bridge vehicle_ui_font_resources Qt6::Widgets Qt6::OpenGLWidgets Qt6::Qml Qt6::Quick Qt6::QuickWidgets OpenGL::GL)
+    target_link_libraries(vehicle_desktop PRIVATE vehicle_application vehicle_mean_flow_import vehicle_baseline_params vehicle_cfd_job_client vehicle_card_panel_bridge vehicle_prototype_desktop vehicle_ui_font_resources Qt6::Widgets Qt6::OpenGLWidgets Qt6::Qml Qt6::Quick Qt6::QuickWidgets OpenGL::GL)
     qt_add_resources(vehicle_desktop vehicle_card_panel
         PREFIX "/"
         FILES
@@ -404,6 +419,22 @@ if(BUILD_TESTING)
     target_link_libraries(vehicle_prototype_study_tests PRIVATE vehicle_core)
     add_test(NAME prototype_study.budget_cancel_resume
         COMMAND vehicle_prototype_study_tests budget_cancel_resume)
+    add_executable(vehicle_prototype_teaching_tests tests/prototype_teaching_tests.cpp)
+    target_link_libraries(vehicle_prototype_teaching_tests PRIVATE vehicle_teaching vehicle_json)
+    target_compile_definitions(vehicle_prototype_teaching_tests PRIVATE
+        VEHICLE_PROTOTYPE_DATA="${CMAKE_CURRENT_SOURCE_DIR}/tests/data/prototype")
+    foreach(name mass_position drive_ratio tire_grip cooling_limited)
+        add_test(NAME prototype_teaching.${name} COMMAND vehicle_prototype_teaching_tests ${name}
+            "${CMAKE_CURRENT_BINARY_DIR}/prototype-teaching-${name}")
+    endforeach()
+    foreach(lesson mass-position drive-ratio tire-grip)
+        add_test(NAME prototype_teaching.${lesson}.cli_replay COMMAND "${CMAKE_COMMAND}"
+            "-DTEACHING_TESTS=$<TARGET_FILE:vehicle_prototype_teaching_tests>"
+            "-DCLI=$<TARGET_FILE:vehicle_cli>"
+            "-DLESSON=${CMAKE_CURRENT_SOURCE_DIR}/tests/data/prototype/teaching-${lesson}.json"
+            "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/prototype-teaching-cli-${lesson}"
+            -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/prototype_teaching_cli_test.cmake")
+    endforeach()
     add_executable(vehicle_prototype_search_tests tests/prototype_search_tests.cpp)
     target_link_libraries(vehicle_prototype_search_tests PRIVATE vehicle_core)
     foreach(name known_front all_infeasible)
@@ -758,6 +789,24 @@ if(BUILD_TESTING)
         target_link_libraries(vehicle_desktop PRIVATE Qt6::Test)
         target_compile_definitions(vehicle_desktop PRIVATE
             VEHICLE_CARD_QA_DYNAMIC_CONFIG="${CMAKE_CURRENT_SOURCE_DIR}/tests/data/dynamic-d1.json")
+        add_executable(vehicle_prototype_desktop_tests tests/prototype_desktop_tests.cpp)
+        target_link_libraries(vehicle_prototype_desktop_tests PRIVATE
+            vehicle_prototype_desktop vehicle_prototype_import)
+        target_compile_definitions(vehicle_prototype_desktop_tests PRIVATE
+            VEHICLE_PROTOTYPE_DATA="${CMAKE_CURRENT_SOURCE_DIR}/tests/data/prototype")
+        foreach(name component_layout snapshot_compare teaching_flow)
+            add_test(NAME prototype_desktop.${name}
+                COMMAND vehicle_prototype_desktop_tests ${name})
+            set_tests_properties(prototype_desktop.${name} PROPERTIES
+                LABELS "qt-widgets;prototype" TIMEOUT 30)
+            if(WIN32)
+                set_tests_properties(prototype_desktop.${name} PROPERTIES
+                    ENVIRONMENT "QT_QPA_PLATFORM=windows")
+            else()
+                set_tests_properties(prototype_desktop.${name} PROPERTIES
+                    ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+            endif()
+        endforeach()
         add_executable(vehicle_card_ui_native_tests tests/card_ui_native_tests.cpp src/card_panel_host.cpp)
         set_target_properties(vehicle_card_ui_native_tests PROPERTIES AUTOMOC ON)
         target_include_directories(vehicle_card_ui_native_tests PRIVATE src)

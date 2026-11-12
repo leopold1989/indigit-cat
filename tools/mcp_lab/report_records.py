@@ -39,6 +39,25 @@ def job_fact(store, row):
     fact['recordingStatus'] = 'complete'
     fact['artifacts'] = record['artifacts']
     fact['recordHash'] = row['recordHash']
+    if original.get('schemaVersion') == 'prototype-scenario-1':
+        if (record.get('schemaVersion') != 'prototype-record-1' or
+                record.get('executionStatus') != 'succeeded' or
+                record.get('recordingStatus') != 'complete' or
+                record.get('scientificAcceptance') != 'EXCLUDED'):
+            raise LabError('artifact_corrupt', 'prototype record status differs')
+        if (sha256(folder / 'trajectory.csv') != record.get('csvSha256') or
+                sha256(folder / 'trajectory.csv.manifest.json') != record.get('manifestSha256')):
+            raise LabError('artifact_corrupt', 'prototype record hash differs')
+        expected = {item['artifactId']: item['sha256'] for item in record['artifacts']}
+        if any(ref.get('artifactId') not in expected or expected[ref['artifactId']] != ref.get('sha256')
+               for check in record.get('qualityResults', []) for ref in check.get('artifactRefs', [])):
+            raise LabError('artifact_corrupt', 'prototype quality references differ')
+        fact['qualityResults'] = record['qualityResults']
+        fact['computed'] = {'kind': 'prototype_native_manifest_replay',
+            'rows': record['rows'], 'manifestSha256': record['manifestSha256'],
+            'csvSha256': record['csvSha256'], 'nativeReplayExitCode': record['nativeReplayExitCode'],
+            'scientificAcceptance': 'EXCLUDED'}
+        return fact
     if row['operation'] == 'replay_case':
         if record['nativeExitCode'] != 0:
             raise LabError('artifact_corrupt', 'replay success differs from native result')

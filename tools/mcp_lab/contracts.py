@@ -16,7 +16,7 @@ from .json_types import Json, JsonObject
 from .sources import SourceCatalog
 
 SCHEMA_ROOT = Path(__file__).parent / "schemas"
-KINDS = ("campaign-1", "scenario-1", "challenge-1", "assessment-1", "record-1")
+KINDS = ("campaign-1", "scenario-1", "prototype-scenario-1", "challenge-1", "assessment-1", "record-1")
 
 
 @dataclass(frozen=True, slots=True)
@@ -161,6 +161,10 @@ def _utc_time(value: str) -> tuple[datetime, Decimal]:
 def parse(raw: bytes, kind: str, *, catalog: SourceCatalog | None = None, input_hash: str | None = None, max_bytes: int = 262144) -> Document:
     if kind not in KINDS:
         raise LabError("version_unsupported", kind)
+    if kind == "prototype-scenario-1":
+        from .prototype_backend import parse_scenario
+        parsed = parse_scenario(raw)
+        return Document(kind, parsed.canonical, parsed.raw_sha256)
     data = decode(raw, max_bytes=max_bytes)
     schema = json.loads((SCHEMA_ROOT / f"{kind}.json").read_bytes())
     validator = Draft202012Validator(schema, format_checker=FormatChecker())

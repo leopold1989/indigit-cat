@@ -9,6 +9,7 @@
 #include "vehicle/road.hpp"
 #include "baseline_params.hpp"
 #include "desktop_font.hpp"
+#include "desktop_prototype.hpp"
 #include "desktop_theme.hpp"
 #include "desktop_workbench.hpp"
 #include "cfd_job_client.hpp"
@@ -852,6 +853,20 @@ class MainWindow : public QMainWindow {
             modelStudio_->show();
             modelStudio_->raise();
             modelStudio_->activateWindow();
+        });
+        auto* prototypeDesign = new QPushButton(QStringLiteral("原型设计"));
+        prototypeDesign->setObjectName("openPrototypeDesign");
+        prototypeDesign->setToolTip(QStringLiteral(
+            "编辑组件位置并比较已提交快照；编辑生成新定义，不修改当前运行配置。"));
+        brand->addWidget(prototypeDesign);
+        connect(prototypeDesign, &QPushButton::clicked, this, [this] {
+            if (!prototypeDesktop_)
+                prototypeDesktop_ = new vehicle::desktop::PrototypeDesktopWindow(this);
+            prototypeDesktop_->editor()->setSolverRunning(
+                session_ && !session_->stable());
+            prototypeDesktop_->show();
+            prototypeDesktop_->raise();
+            prototypeDesktop_->activateWindow();
         });
         overviewButton_ = new QPushButton(QStringLiteral("实验概览"));
         overviewButton_->setObjectName("toggleCardPanel");
@@ -5540,6 +5555,7 @@ class MainWindow : public QMainWindow {
         }
     }
     QPointer<QWidget> modelStudio_;
+    QPointer<vehicle::desktop::PrototypeDesktopWindow> prototypeDesktop_;
     QTabWidget* sidePanel_ = nullptr;
     QWidget* sidePanelHost_ = nullptr;
     QStackedLayout* panelStack_ = nullptr;

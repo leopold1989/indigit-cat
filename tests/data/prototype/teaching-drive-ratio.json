@@ -1,0 +1,29 @@
+{
+  "schema": "prototype-teaching-1",
+  "id": "drive-ratio",
+  "title": "传动比：固定输入端请求下比较轮端驱动",
+  "kind": "drive_ratio",
+  "availability": "runnable",
+  "prototypeConfig": "ice-assumed.json",
+  "prototypeConfigSha256": "9c164a9f594149a7b185d078b13ea1ef8d0d383464d3ff5f87c564a0859d0d51",
+  "assumption": "assumed",
+  "predictionPrompt": "预测传动比提高后轮端扭矩、转速与短时姿态方向；输运效率仍是假设值。",
+  "lockedFields": [
+    "totalMassKg",
+    "cgM",
+    "axleLoadsN"
+  ],
+  "variants": [
+    {
+      "id": "baseline",
+      "label": "基准传动比 2.00",
+      "delta": 0.0
+    },
+    {
+      "id": "higher-ratio",
+      "label": "实验传动比 2.40",
+      "delta": 0.4
+    }
+  ],
+  "missingFigures": []
+}

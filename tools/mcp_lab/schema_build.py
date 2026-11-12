@@ -36,6 +36,7 @@ DEFAULT_RESOURCES = {"solverConcurrency": 1, "queueLimit": 128, "maxCasesPerBatc
                      "csvBytes": 67108864, "campaignBytes": 2147483648, "jobMemoryBytes": 2147483648,
                      "cancelGraceS": 5, "maxReductionAttempts": 10, "pauseAfterNoNewBatches": 3,
                      "pauseAfterFailures": 3}
+PROTOTYPE_CHECKS = ["manifest.schema", "manifest.hash", "native.replay"]
 PARAMETERS = {
     "massKg": ("kg", 500, 5000, 1600), "dragAreaM2": ("m^2", 0, 3, .65),
     "rollingCoefficient": ("1", 0, .05, .012), "frictionCoefficient": ("1", .05, 2, .9),
@@ -126,10 +127,24 @@ def schemas() -> dict[str, JsonObject]:
                   "modelCallIds": array(UUID, uniqueItems=True), "startedAt": TIME, "finishedAt": TIME,
                   "error": {"anyOf": [ref("Error"), NULL]}})
     result = {}
+    prototype = obj({"schemaVersion": {"const": "prototype-scenario-1"}, "campaignId": UUID,
+                     "caseId": UUID, "seed": SEED, "purpose": TEXT,
+                     "prototypeConfig": {"type": "string", "pattern": "^[A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+)*$",
+                                         "maxLength": 256},
+                     "prototypeConfigSha256": HASH,
+                     "checks": {"type": "array", "items": {"enum": PROTOTYPE_CHECKS},
+                                "prefixItems": [{"const": value} for value in PROTOTYPE_CHECKS],
+                                "minItems": 3, "maxItems": 3, "uniqueItems": True}})
     for kind, body in {"campaign-1": campaign, "scenario-1": scenario, "challenge-1": challenge,
-                       "assessment-1": assessment, "record-1": record}.items():
+                       "assessment-1": assessment, "record-1": record,
+                       "prototype-scenario-1": prototype}.items():
         body["properties"]["schemaVersion"] = {"const": kind}
-        body["required"].append("schemaVersion")
+        if "schemaVersion" not in body["required"]:
+            body["required"].append("schemaVersion")
+        if kind == "prototype-scenario-1":
+            result[kind] = {"$schema": "https://json-schema.org/draft/2020-12/schema",
+                            "$id": "urn:vehicle:lab:prototype-scenario-1", **body}
+            continue
         result[kind] = {"$schema": "https://json-schema.org/draft/2020-12/schema", "$id": f"urn:vehicle:lab:{kind}",
                         **body, "$defs": definitions()}
     return result

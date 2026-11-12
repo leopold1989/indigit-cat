@@ -1,0 +1,23 @@
+{
+  "schema": "prototype-teaching-1",
+  "id": "cooling",
+  "title": "冷却：当前原型 CLI 配置没有可运行的冷却边界",
+  "kind": "cooling",
+  "availability": "limited",
+  "prototypeConfig": "ice-assumed.json",
+  "prototypeConfigSha256": "9c164a9f594149a7b185d078b13ea1ef8d0d383464d3ff5f87c564a0859d0d51",
+  "assumption": "assumed",
+  "predictionPrompt": "请先预测需要的冷却介质、流量、入口温度和部件热容；当前流程不会生成替代曲线。",
+  "lockedFields": [
+    "totalMassKg",
+    "cgM",
+    "axleLoadsN",
+    "coolingPowerW"
+  ],
+  "variants": [],
+  "missingFigures": [
+    "measured coolant flow and inlet temperature",
+    "component heat capacity and heat-transfer map",
+    "validated cooling boundary for this prototype"
+  ]
+}

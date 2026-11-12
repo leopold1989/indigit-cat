@@ -77,9 +77,10 @@ class Store:
     def submit(self, campaign_id: str, key: str, document: Document) -> Submission:
         if not re.fullmatch(r"[\x21-\x7e]{1,128}", key):
             raise LabError("config_invalid", "idempotencyKey must be 1..128 printable ASCII")
-        document = self.parse(document.canonical, "scenario-1")
+        document = self.parse(document.canonical, document.kind)
         data = document.data()
-        require_runnable(document)
+        if document.kind != "prototype-scenario-1":
+            require_runnable(document)
         if data["campaignId"] != campaign_id:
             raise LabError("config_invalid", "campaign mismatch")
         with self.connect(transaction=True) as db:
