@@ -1,0 +1,502 @@
+{
+  "prior_clean": 39,
+  "prior_priority": [
+    "vx_mps",
+    "yaw_radps",
+    "z_u_fr_m",
+    "z_u_rl_m",
+    "z_u_rr_m"
+  ],
+  "prior_secondary": [
+    "pitch_rad",
+    "roll_rad",
+    "vy_mps",
+    "wheel_angle_rl_rad",
+    "wheel_angle_rr_rad",
+    "x_m",
+    "y_m",
+    "yaw_rad",
+    "z_s_m"
+  ],
+  "new_clean": [
+    "vx_mps",
+    "vy_mps",
+    "wheel_angle_rl_rad",
+    "wheel_angle_rr_rad",
+    "x_m",
+    "yaw_radps",
+    "z_u_fr_m",
+    "z_u_rl_m",
+    "z_u_rr_m"
+  ],
+  "new_priority": [
+    "vx_mps",
+    "yaw_radps",
+    "z_u_fr_m",
+    "z_u_rl_m",
+    "z_u_rr_m"
+  ],
+  "new_secondary": [
+    "vy_mps",
+    "wheel_angle_rl_rad",
+    "wheel_angle_rr_rad",
+    "x_m"
+  ],
+  "remaining_priority": [],
+  "remaining_secondary": [
+    "pitch_rad",
+    "roll_rad",
+    "y_m",
+    "yaw_rad",
+    "z_s_m"
+  ],
+  "combined_clean": 48,
+  "structural_constant": "dc_return_J",
+  "formal_clean_witnesses": {
+    "vx_mps": [
+      "formal-116"
+    ],
+    "yaw_radps": [
+      "formal-96",
+      "formal-116"
+    ],
+    "z_u_fr_m": [
+      "formal-151",
+      "formal-152"
+    ],
+    "z_u_rl_m": [
+      "formal-81",
+      "formal-96",
+      "formal-152"
+    ],
+    "z_u_rr_m": [
+      "formal-96",
+      "formal-151"
+    ],
+    "pitch_rad": [],
+    "roll_rad": [],
+    "vy_mps": [
+      "formal-96",
+      "formal-116"
+    ],
+    "wheel_angle_rl_rad": [
+      "formal-116"
+    ],
+    "wheel_angle_rr_rad": [
+      "formal-116"
+    ],
+    "x_m": [
+      "formal-116"
+    ],
+    "y_m": [],
+    "yaw_rad": [],
+    "z_s_m": []
+  },
+  "cases": {
+    "formal-81": {
+      "grid_s": [
+        0.0,
+        0.008,
+        0.016,
+        0.024,
+        0.032
+      ],
+      "accepted": [
+        71,
+        129,
+        248
+      ],
+      "rejected": [
+        13,
+        7,
+        6
+      ],
+      "max_accepted_step_s": [
+        0.0005566544415282975,
+        0.00027841705143690767,
+        0.00013925274598886495
+      ],
+      "classes": {
+        "exact_constant": 1,
+        "resolved_decreasing_maxima": 30,
+        "varying_both_pairs_at_floor": 9,
+        "varying_one_pair_at_floor": 14
+      },
+      "worst_finest": {
+        "coarse": "h2",
+        "fine": "h4",
+        "component": "absolute_external_J",
+        "max_abs": "5.013032478018431e-08",
+        "max_abs_time_s": "0.032",
+        "max_scaled": "1.2911055302867694e-10",
+        "max_scaled_time_s": "0.024",
+        "roundoff_only": "False"
+      },
+      "outside_frozen_limit": [],
+      "resolved_increase_columns": [],
+      "resolved_sign_reversal_columns": [
+        "absolute_external_J"
+      ],
+      "new_clean": [
+        "z_u_rl_m"
+      ]
+    },
+    "formal-96": {
+      "grid_s": [
+        0.0,
+        0.008,
+        0.016,
+        0.024,
+        0.032
+      ],
+      "accepted": [
+        70,
+        118,
+        228
+      ],
+      "rejected": [
+        10,
+        8,
+        4
+      ],
+      "max_accepted_step_s": [
+        0.0006296056883762933,
+        0.0003168134137522945,
+        0.00015840690464298939
+      ],
+      "classes": {
+        "exact_constant": 1,
+        "resolved_decreasing_maxima": 36,
+        "varying_both_pairs_at_floor": 8,
+        "varying_one_pair_at_floor": 9
+      },
+      "worst_finest": {
+        "coarse": "h2",
+        "fine": "h4",
+        "component": "absolute_external_J",
+        "max_abs": "9.816915280680405e-09",
+        "max_abs_time_s": "0.032",
+        "max_scaled": "1.9207511399803275e-11",
+        "max_scaled_time_s": "0.032",
+        "roundoff_only": "False"
+      },
+      "outside_frozen_limit": [],
+      "resolved_increase_columns": [],
+      "resolved_sign_reversal_columns": [
+        "brake_J",
+        "slip_J"
+      ],
+      "new_clean": [
+        "yaw_radps",
+        "z_u_rl_m",
+        "z_u_rr_m",
+        "vy_mps"
+      ]
+    },
+    "formal-113": {
+      "grid_s": [
+        0.0,
+        0.008,
+        0.016,
+        0.024,
+        0.032
+      ],
+      "accepted": [
+        184,
+        360,
+        715
+      ],
+      "rejected": [
+        6,
+        4,
+        1
+      ],
+      "max_accepted_step_s": [
+        0.00019004038043434515,
+        9.504233734282092e-05,
+        4.753220182710477e-05
+      ],
+      "classes": {
+        "exact_constant": 1,
+        "resolved_maximum_does_not_shrink": 38,
+        "varying_both_pairs_at_floor": 5,
+        "varying_one_pair_at_floor": 10
+      },
+      "worst_finest": {
+        "coarse": "h2",
+        "fine": "h4",
+        "component": "road_tangent_J",
+        "max_abs": "3.35548202556879e-08",
+        "max_abs_time_s": "0.016",
+        "max_scaled": "5.583030603368064e-09",
+        "max_scaled_time_s": "0.016",
+        "roundoff_only": "False"
+      },
+      "outside_frozen_limit": [],
+      "resolved_increase_columns": [
+        "absolute_external_J",
+        "aero_J",
+        "brake_J",
+        "dc_draw_J",
+        "dc_net_J",
+        "drive_J",
+        "heat_battery-ohmic_J",
+        "heat_powertrain-source_J",
+        "heat_transmission_J",
+        "mechanical_delta_energy_J",
+        "normal_fl_N",
+        "normal_fr_N",
+        "normal_rl_N",
+        "normal_rr_N",
+        "ohmic_J",
+        "pitch_rad",
+        "pitch_radps",
+        "radial_J",
+        "road_normal_J",
+        "road_tangent_J",
+        "roll_rad",
+        "roll_radps",
+        "slip_J",
+        "steer_J",
+        "suspension_J",
+        "vx_mps",
+        "vy_mps",
+        "vz_s_mps",
+        "vz_u_fl_mps",
+        "vz_u_fr_mps",
+        "vz_u_rl_mps",
+        "vz_u_rr_mps",
+        "wheel_angle_fl_rad",
+        "wheel_angle_fr_rad",
+        "wheel_angle_rl_rad",
+        "wheel_angle_rr_rad",
+        "wheel_spin_fl_radps",
+        "wheel_spin_fr_radps",
+        "wheel_spin_rl_radps",
+        "wheel_spin_rr_radps",
+        "x_m",
+        "y_m",
+        "yaw_rad",
+        "yaw_radps",
+        "z_u_fr_m",
+        "z_u_rl_m"
+      ],
+      "resolved_sign_reversal_columns": [
+        "absolute_external_J",
+        "aero_J",
+        "brake_J",
+        "dc_draw_J",
+        "dc_net_J",
+        "drive_J",
+        "heat_powertrain-source_J",
+        "heat_transmission_J",
+        "mechanical_delta_energy_J",
+        "normal_fl_N",
+        "normal_fr_N",
+        "normal_rl_N",
+        "normal_rr_N",
+        "pitch_radps",
+        "radial_J",
+        "road_normal_J",
+        "road_tangent_J",
+        "roll_radps",
+        "slip_J",
+        "steer_J",
+        "suspension_J",
+        "vx_mps",
+        "vy_mps",
+        "vz_u_fl_mps",
+        "vz_u_fr_mps",
+        "vz_u_rl_mps",
+        "vz_u_rr_mps",
+        "wheel_angle_fl_rad",
+        "wheel_angle_fr_rad",
+        "wheel_angle_rl_rad",
+        "wheel_angle_rr_rad",
+        "wheel_spin_fl_radps",
+        "wheel_spin_fr_radps",
+        "wheel_spin_rl_radps",
+        "wheel_spin_rr_radps",
+        "x_m",
+        "yaw_rad",
+        "yaw_radps"
+      ],
+      "new_clean": []
+    },
+    "formal-116": {
+      "grid_s": [
+        0.0,
+        0.008,
+        0.016,
+        0.024,
+        0.032
+      ],
+      "accepted": [
+        184,
+        364,
+        722
+      ],
+      "rejected": [
+        6,
+        4,
+        0
+      ],
+      "max_accepted_step_s": [
+        0.00018935347225694542,
+        9.471801885771069e-05,
+        4.7364195842791124e-05
+      ],
+      "classes": {
+        "exact_constant": 1,
+        "resolved_decreasing_maxima": 31,
+        "resolved_maximum_does_not_shrink": 1,
+        "varying_both_pairs_at_floor": 18,
+        "varying_one_pair_at_floor": 3
+      },
+      "worst_finest": {
+        "coarse": "h2",
+        "fine": "h4",
+        "component": "road_tangent_J",
+        "max_abs": "1.931830695411918e-09",
+        "max_abs_time_s": "0.024",
+        "max_scaled": "2.1759168842924955e-10",
+        "max_scaled_time_s": "0.024",
+        "roundoff_only": "False"
+      },
+      "outside_frozen_limit": [],
+      "resolved_increase_columns": [
+        "suspension_J",
+        "thermal_boundary_J"
+      ],
+      "resolved_sign_reversal_columns": [
+        "absolute_external_J",
+        "road_normal_J",
+        "thermal_boundary_J",
+        "vz_u_fl_mps"
+      ],
+      "new_clean": [
+        "vx_mps",
+        "yaw_radps",
+        "vy_mps",
+        "wheel_angle_rl_rad",
+        "wheel_angle_rr_rad",
+        "x_m"
+      ]
+    },
+    "formal-151": {
+      "grid_s": [
+        0.0,
+        0.008,
+        0.016,
+        0.024,
+        0.032
+      ],
+      "accepted": [
+        58,
+        101,
+        198
+      ],
+      "rejected": [
+        2,
+        0,
+        0
+      ],
+      "max_accepted_step_s": [
+        0.0006613170248571658,
+        0.0003528508066045063,
+        0.00017642641356505615
+      ],
+      "classes": {
+        "exact_constant": 1,
+        "resolved_decreasing_maxima": 30,
+        "varying_both_pairs_at_floor": 7,
+        "varying_one_pair_at_floor": 16
+      },
+      "worst_finest": {
+        "coarse": "h2",
+        "fine": "h4",
+        "component": "radial_J",
+        "max_abs": "5.940026248651975e-12",
+        "max_abs_time_s": "0.032",
+        "max_scaled": "5.940026248651975e-12",
+        "max_scaled_time_s": "0.032",
+        "roundoff_only": "False"
+      },
+      "outside_frozen_limit": [],
+      "resolved_increase_columns": [
+        "absolute_external_J"
+      ],
+      "resolved_sign_reversal_columns": [
+        "absolute_external_J",
+        "drive_J",
+        "slip_J",
+        "wheel_angle_fl_rad",
+        "wheel_spin_fr_radps"
+      ],
+      "new_clean": [
+        "z_u_fr_m",
+        "z_u_rr_m"
+      ]
+    },
+    "formal-152": {
+      "grid_s": [
+        0.0,
+        0.008,
+        0.016,
+        0.024,
+        0.032
+      ],
+      "accepted": [
+        68,
+        110,
+        214
+      ],
+      "rejected": [
+        15,
+        5,
+        4
+      ],
+      "max_accepted_step_s": [
+        0.000690422915252961,
+        0.0003528542431392572,
+        0.00017642811794842673
+      ],
+      "classes": {
+        "exact_constant": 1,
+        "resolved_decreasing_maxima": 28,
+        "resolved_maximum_does_not_shrink": 1,
+        "varying_both_pairs_at_floor": 9,
+        "varying_one_pair_at_floor": 15
+      },
+      "worst_finest": {
+        "coarse": "h2",
+        "fine": "h4",
+        "component": "absolute_external_J",
+        "max_abs": "8.43988345877733e-09",
+        "max_abs_time_s": "0.024",
+        "max_scaled": "2.4545113258607448e-11",
+        "max_scaled_time_s": "0.016",
+        "roundoff_only": "False"
+      },
+      "outside_frozen_limit": [],
+      "resolved_increase_columns": [
+        "brake_J",
+        "slip_J",
+        "wheel_angle_fl_rad"
+      ],
+      "resolved_sign_reversal_columns": [
+        "brake_J",
+        "heat_battery-ohmic_J",
+        "ohmic_J",
+        "slip_J",
+        "thermal_boundary_J",
+        "wheel_angle_fl_rad",
+        "wheel_angle_fr_rad"
+      ],
+      "new_clean": [
+        "z_u_fr_m",
+        "z_u_rl_m"
+      ]
+    }
+  }
+}

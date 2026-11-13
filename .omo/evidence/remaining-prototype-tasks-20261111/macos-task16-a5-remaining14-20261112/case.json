@@ -1,0 +1,19 @@
+{
+  "scope": "Assumed EV numerical witnesses for 14 previously unresolved quantities; left-rear unsprung displacement first. No production source, tolerance, budget, domain, admission, or threshold change.",
+  "formal_cases": {
+    "formal-81": {"mode":81,"pilot":"p81","focus":"left-rear initial displacement and smooth prescribed vertical road input"},
+    "formal-96": {"mode":96,"pilot":"p96","focus":"right-rear vertical input, yaw bias and lateral response"},
+    "formal-113": {"mode":113,"pilot":"r113","focus":"low-speed right-front moving contact, conservative nonmonotonic comparison retained"},
+    "formal-116": {"mode":116,"pilot":"r116","focus":"low-speed right-front moving contact and assumed smaller tire slopes for longitudinal and yaw response"},
+    "formal-151": {"mode":151,"pilot":"u151","focus":"right-front bump and independent initial wheel spin and road velocity"},
+    "formal-152": {"mode":152,"pilot":"u152","focus":"paired right-front bump with opposite direction and asymmetric body/road forcing"}
+  },
+  "grid_s": [0,0.008,0.016,0.024,0.032],
+  "initial_and_max_steps_s": [0.004,0.002,0.001],
+  "rate_divisors": [1,2,4],
+  "comparison": "Same physical initial state and forcing across each triple. Exact common public samples, no interpolation. Three pair comparisons of original 54 quantities using abs(coarser-finer)/max(abs(finer),1 SI). Finest-pair limit <=0.01; temperature rise is a 55th diagnostic.",
+  "screen": "Original 32 ULP diagnostic and inherited derived energy/load screens. Count a column witness only when both adjacent maxima are resolved and decrease with no above-screen pointwise increase or resolved sign reversal.",
+  "events": "No interior declared time knots or accepted terminal events; road contact transport vx may pass through the admitted 0.5 m/s denominator branch. Endpoint contact speeds document the piecewise case; no smooth order or interpolation is inferred.",
+  "temperature_gate": {"applicability":"UNRESOLVED","thresholdApproval":"missing","pass":null},
+  "scientific_acceptance": "EXCLUDED"
+}
