@@ -1,0 +1,63 @@
+{
+  "event": "macos-source-plan-task16-a5-single-vector",
+  "task": 16,
+  "continuation_todo": 7,
+  "recorded_at": "2026-11-12T23:27:53-08:00",
+  "tested_base": "ebe8c298f0a55ab7337b2ecedd749fb58fbf9b3a",
+  "tested_tree": "aa08fea112e2f5c2513b5b675ce7babbfd80006b",
+  "plan": ".omo/plans/automotive-prototype-design-20261023.md",
+  "source_plan_before_sha256": "9a44ecd7e839ea2f5bf9a7ba8d44dad53d8fda03adf098aa564cca29eca0b81e",
+  "source_plan_sha256": "4f388b61d07b1f8c1a944af74d0a73c7b5225e2078c81bbb900aad7eec9f39b3",
+  "source_plan_status": "partial",
+  "source_plan_counts": {
+    "closed": 21,
+    "partial": 15,
+    "open": 0
+  },
+  "joint_thermal_A5": "RUN_SINGLE_VECTOR_COUNTEREXAMPLES",
+  "temperature_gate": {
+    "applicability": "UNRESOLVED",
+    "thresholdApproval": "missing",
+    "pass": null
+  },
+  "scientific_acceptance": "EXCLUDED",
+  "evidence": ".omo/evidence/remaining-prototype-tasks-20261111/macos-task16-a5-single-vector-20261112/status.json",
+  "evidence_manifest_sha256": "11f6a7496fac8a3ceddfaa124a0005da6483dbe1b21354e73c6b63b5f429004c",
+  "verification": {
+    "formal_case": "formal-417",
+    "case_summary": ".omo/evidence/remaining-prototype-tasks-20261111/macos-task16-a5-single-vector-20261112/single-summary.json",
+    "historical_cross_case_active_coverage": 53,
+    "single_case_clean_active": 14,
+    "active_columns": 53,
+    "structural_constant": "dc_return_J",
+    "pointwise_rows": 689,
+    "above_screen_increase_columns": 21,
+    "resolved_sign_reversal_columns": 34,
+    "worst_finest_pair_scaled_difference": 4.170109622502491e-09,
+    "frozen_finest_pair_limit": 0.01,
+    "full_vector_convergence": "NOT_ESTABLISHED",
+    "ctest_passed": 21,
+    "repeat": "BYTE_IDENTICAL",
+    "cli_replay": "REPRODUCED"
+  },
+  "review": {
+    "session_id": "01a1d3c5-4985-7fd1-b6c0-abd3c76dbfcf",
+    "model": "ccs-opencode/hy4",
+    "effort": "high",
+    "role": "lazycodex-gate-reviewer",
+    "verdict": "APPROVE",
+    "blockers": [],
+    "scope": "Task 16 single macOS A5 fixture 417 and pointwise counterexamples",
+    "joint_thermal_A5": "RUN_SINGLE_VECTOR_COUNTEREXAMPLES",
+    "temperature_gate": {
+      "applicability": "UNRESOLVED",
+      "thresholdApproval": "missing",
+      "pass": null
+    },
+    "scientific_acceptance": "EXCLUDED",
+    "report": ".omo/evidence/remaining-prototype-tasks-20261111/macos-task16-a5-single-vector-20261112/hy4-review.md",
+    "report_sha256": "a81cea02358fe34ab889d6f744311a9ff18b1fc503c8fdcad0ad0be588d24167",
+    "evidence_manifest_sha256": "11f6a7496fac8a3ceddfaa124a0005da6483dbe1b21354e73c6b63b5f429004c",
+    "qa_sha256": "fc7c302de031124fd1e3c008c0b708883eac11028cdf50d32803b0e4d902f8be"
+  }
+}

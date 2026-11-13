@@ -1,0 +1,19 @@
+{
+  "scope": "Single-fixture Task 16 A5 test, not a cross-case coverage claim",
+  "formal_case": "formal-417",
+  "mode": 417,
+  "pilot": "combined/p417",
+  "selection": "Test a single case with both adjacent maxima distinguishable for all five target quantities and prioritized absence of pointwise counterexamples in those targets. The selected group-2 fixture exercises common and differential road displacement, absolute camber, longitudinal/lateral forces, and the electrical/thermal states together. It retains the observed pitch and full-vector counterexamples.",
+  "physical_inputs": "Assumed only. Case 289 backbone plus group 2 of combined.inc; all three resolutions share the same construction and numeric initial state. No production solver, tolerance, budget, domain, admission or threshold change.",
+  "public_step_s": 0.0078125,
+  "public_intervals": 12,
+  "end_s": 0.09375,
+  "step_caps_s": [0.004, 0.002, 0.001],
+  "rate_divisors": [1,2,4],
+  "events": "All declared physical time joins lie beyond the sampled window. Camber sign can change inside a public interval; endpoint diagnostics do not localize the crossing. No smooth order claim.",
+  "limit": 0.01,
+  "comparison": "54 original quantities, abs(coarser-finer)/max(abs(finer),1 SI) for all three pairs; limit on finest pair. The 55th temperature rise is diagnostic only. Use the unchanged local 32 ULP/upstream screen and retain every point, separating raw increases, above-screen increases and resolved sign reversals. No aggregation across cases for formal verdict.",
+  "regeneration": "dc_return_J kept as structural zero under the admitted positive DC EDU configuration.",
+  "temperature_gate": {"applicability":"UNRESOLVED","thresholdApproval":"missing","pass":null},
+  "scientific_acceptance": "EXCLUDED"
+}

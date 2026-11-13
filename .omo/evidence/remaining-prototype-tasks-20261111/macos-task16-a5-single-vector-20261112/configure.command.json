@@ -1,0 +1,26 @@
+{
+  "label": "configure",
+  "argv": [
+    "/Users/wuray/Downloads/digit-cat/project/tools/.venv/bin/cmake",
+    "-S",
+    "/Users/wuray/.codex/worktrees/task16-a5-merge/project",
+    "-B",
+    "/private/tmp/task16-single.CX15nW/build",
+    "-G",
+    "Ninja",
+    "-DCMAKE_MAKE_PROGRAM=/Users/wuray/Downloads/digit-cat/project/tools/.venv/bin/ninja",
+    "-DCMAKE_BUILD_TYPE=Release",
+    "-DCMAKE_OSX_SYSROOT=/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk",
+    "-DVEHICLE_DESKTOP=ON",
+    "-DCMAKE_PREFIX_PATH=/Users/wuray/Downloads/digit-cat/.qt/6.8.3/macos",
+    "-DCMAKE_EXPORT_COMPILE_COMMANDS=ON"
+  ],
+  "cwd": "/Users/wuray/.codex/worktrees/task16-a5-merge/project",
+  "startUtc": "2026-11-13T07:08:49.963813+00:00",
+  "endUtc": "2026-11-13T07:08:52.076503+00:00",
+  "exitCode": 0,
+  "stdout": "configure.stdout.log",
+  "stdoutSha256": "072937c34dfc12b692ba3eae2925981766a5969f8fd2a7d4435cd1f964ebbc58",
+  "stderr": "configure.stderr.log",
+  "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+}

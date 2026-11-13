@@ -363,7 +363,7 @@ Implementation + directly relevant verification is one todo. Planned outputs and
   - Commit: Y; feat(electrical): integrate battery and regen limits
   - Verified delivery: remaining audited evidence task 5 and Hy4 rereview confirmed. Science EXCLUDED.
 
-- [~] 16. 集总热与持续动力能力 — macOS 联合 A5 的 53 个可变量已有跨工况逐列细化证据，回充能量单列；全向量收敛仍未建立，0.1% 温度门未批准。
+- [~] 16. 集总热与持续动力能力 — macOS 联合 A5 单工况 417 的 54 个量满足 1% 数值比较，逐点反例仍在；全向量收敛未建立，0.1% 温度门未批准。
   - Recommended task executor category: deep-high
   - Owner: cpp-implementer；按AGENTS写入边界，同一时刻仅一个代码实现者。
   - Closes: GAP-4
@@ -382,6 +382,7 @@ Implementation + directly relevant verification is one todo. Planned outputs and
   - macOS 联合 A5 优先列补测：五个新假设 EV 工况各自固定初态和公共网格，实测 h、h/2、h/4 并保留接受/拒绝步；每个工况 54 列的末两档均满足冻结 1%（最差归一化差 4.71e-09）。此前仅有一对档间差可分辨的 14 列中新增 9 列有可分辨且无逐点反例的细化；另外 5 个优先列及原来两对都在舍入筛查线内的 9 列仍缺证据。累计覆盖 39/54；回充能量另列为 EDU 未准入电池再生的结构性零值。第 7 工况逐字节复现；只改起始试步便使绝对外功的相邻最大差由增大改为缩小，同时收紧上限的对照仍有符号翻转，表明对实际内部步安排敏感，未确定唯一成因。状态 `RUN_PRIORITY_COLUMNS_PARTIAL`；21/21 CTest、跨进程复算及旧 CLI 重放通过。见[实测](../evidence/remaining-prototype-tasks-20261111/macos-task16-a5-priority-columns-20261112/qa.md)及[Hy4 复核](../evidence/remaining-prototype-tasks-20261111/macos-task16-a5-priority-columns-20261112/hy4-review.md)。0.1% 温度门仍未批准，科学验收 EXCLUDED。
   - macOS 联合 A5 剩余 14 个可变量补测：六个新假设 EV 工况均在同初态、0/8/16/24/32 ms 公共网格实测 h、h/2、h/4，每组 54 个量的末两档均满足冻结 1%（最差归一化差 5.58e-09）；保存实际接受和拒绝步。左后专项的相邻最大差 2.60e-13→8.66e-15 m；纵向速度、横摆角速度和右前、左后、右后非簧载垂向位移均新增可分辨且无逐点反例的逐列证据，另覆盖横向速度、两后轮转角和纵向位置，累计 48/54。低速接触分段工况保留符号翻转与差异增大的反例；不推断平滑收敛阶。俯仰角、侧倾角、横向位置、横摆角及簧载车身垂向位置仍缺证据；EDU 回充仍为未准入再生的结构性零值。状态 `RUN_REMAINING14_PARTIAL`；21/21 CTest、跨进程复算及旧 CLI 重放通过。见[实测](../evidence/remaining-prototype-tasks-20261111/macos-task16-a5-remaining14-20261112/qa.md)及[Hy4 复核](../evidence/remaining-prototype-tasks-20261111/macos-task16-a5-remaining14-20261112/hy4-review.md)。0.1% 温度门仍未批准，科学验收 EXCLUDED。
   - macOS 联合 A5 最后五个可变量：上一轮横摆角末对最接近筛查线（工况 116 为 0.579 倍）。六个新假设 EV 工况各自固定初态、采样网格和物理输入，实测 h、h/2、h/4 及实际接受与拒绝步。六组 54 个量均满足冻结 1%（最差归一化差 1.42e-08）。横摆角、侧倾角、横向位置、俯仰角和簧载车身垂向位置均新增可分辨且无逐点反例的逐列证据，累计 53/54（全部 53 个可变量）。回充能量仍为 EDU 未准入再生的结构性零值；外倾分段工况仍有非单调反例，不外推平滑收敛阶或单工况全向量通过。状态 `RUN_ACTIVE53_CROSS_CASE_WITNESSES`；21/21 CTest、跨进程复算及旧 CLI 重放通过。见[实测](../evidence/remaining-prototype-tasks-20261111/macos-task16-a5-body5-20261112/qa.md)及[Hy4 复核](../evidence/remaining-prototype-tasks-20261111/macos-task16-a5-body5-20261112/hy4-review.md)。0.1% 温度门仍未批准，科学验收 EXCLUDED。
+  - macOS 联合 A5 单工况补测：对比 289 与 311/315 后，组合四轮共同起伏、前后/左右差动道路和外倾、姿态及横向激励。新假设 EV 工况 417 用同初态和 0–93.75 ms 公共网格实测 h、h/2、h/4，接受 143/181/347 步、拒绝 23/9/11 步。54 个量均满足冻结 1%（最差归一化差 4.17e-09），53 个可变量逐点核对，共 689 行。50 列相邻最大差可分辨且缩小，但计入逐点增大和可分辨符号翻转后仅 14/53 列无反例；重点五列中四列无反例，俯仰仍有符号翻转，右前轮转角最大差增大，SOC 与温度仍在筛查线内。此前跨工况 53/53 证据保留，不能拼接成单工况全向量收敛；回充能量仍为未准入再生的结构性零值。状态 `RUN_SINGLE_VECTOR_COUNTEREXAMPLES`；21/21 CTest、跨进程复算与旧 CLI 重放通过。见[实测](../evidence/remaining-prototype-tasks-20261111/macos-task16-a5-single-vector-20261112/qa.md)及[Hy4 复核](../evidence/remaining-prototype-tasks-20261111/macos-task16-a5-single-vector-20261112/hy4-review.md)。0.1% 温度门仍未批准，科学验收 EXCLUDED。
 
 - [~] 17. 六分量气动准入与消费 — gap: assumed fixture gate landed; DES-036 remains unfrozen and full source-plan aero scope is unmet
   - Recommended task executor category: deep-high
