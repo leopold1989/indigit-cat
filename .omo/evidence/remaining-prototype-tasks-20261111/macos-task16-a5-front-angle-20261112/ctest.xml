@@ -1,0 +1,128 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="Darwin-c++"
+	tests="21"
+	failures="0"
+	disabled="0"
+	skipped="0"
+	hostname="WudeMacBook-Pro.local"
+	time="11"
+	timestamp="2026-11-12T20:16:41"
+	>
+	<testcase name="prototype_electrical.energy_cycle" classname="prototype_electrical.energy_cycle" time="0.559002" status="run">
+		<properties/>
+		<system-out>energy_cycle I_discharge_A=10 I_regen_A=-10 delta_soc=-0.0010000000000000009 Qout_C=10 WdcNet_J=1170 Lbattery_J=30 Ebat_J=-1200.0000000000011 closure_W=1.1368683772161603e-12 assumed_engineering_only=true science=unvalidated battery_dc_is_not_wheel_work=true
+prototype_electrical.energy_cycle PASS assumed_engineering_only=true science=unvalidated
+</system-out>
+	</testcase>
+	<testcase name="prototype_electrical.reject_infeasible" classname="prototype_electrical.reject_infeasible" time="0.00602799" status="run">
+		<properties/>
+		<system-out>reject_infeasible no_real_root=true full_soc_recharge_rejected=true temperature_rejected=true power_not_clamped=true soc_not_clamped=true regen_without_map_rejected=true disabled_recovery_J=0 rollback_exact=true retry_independent=true assumed_engineering_only=true science=unvalidated
+prototype_electrical.reject_infeasible PASS assumed_engineering_only=true science=unvalidated
+</system-out>
+	</testcase>
+	<testcase name="prototype_electrical.reject_unmapped_negative_dc" classname="prototype_electrical.reject_unmapped_negative_dc" time="0.00461398" status="run">
+		<properties/>
+		<system-out>reject_unmapped_negative_dc plain_negative_dc_rejected=true dc_return_J=0 soc_unchanged=true assumed_engineering_only=true science=unvalidated
+prototype_electrical.reject_unmapped_negative_dc PASS assumed_engineering_only=true science=unvalidated
+</system-out>
+	</testcase>
+	<testcase name="prototype_thermal.continuous_limit" classname="prototype_thermal.continuous_limit" time="0.573997" status="run">
+		<properties/>
+		<system-out>continuous_limit peak_W=2000 continuous_cold_W=100 continuous_warm_W=120 closure_cold_J=1.4551915228366852e-11 closure_warm_J=5.0931703299283981e-11 temperature_0_1_percent=unresolved thresholdApproval=missing scientific_acceptance=EXCLUDED assumed_engineering_only=true science=unvalidated
+prototype_thermal.continuous_limit PASS assumed_engineering_only=true science=unvalidated temperature_0_1_percent=unresolved
+</system-out>
+	</testcase>
+	<testcase name="prototype_thermal.rollback" classname="prototype_thermal.rollback" time="0.00736164" status="run">
+		<properties/>
+		<system-out>rollback negative_capacity_rejected=true no_endpoint_fill_in=true failed_stage_prefix_isolated=true accepted_state_unchanged=true retry_independent=true temperature_0_1_percent=unresolved thresholdApproval=missing scientific_acceptance=EXCLUDED assumed_engineering_only=true science=unvalidated
+prototype_thermal.rollback PASS assumed_engineering_only=true science=unvalidated temperature_0_1_percent=unresolved
+</system-out>
+	</testcase>
+	<testcase name="prototype_session.run_replay" classname="prototype_session.run_replay" time="0.921639" status="run">
+		<properties/>
+		<system-out>PASS prototype_session.run_replay scientific_acceptance=EXCLUDED
+</system-out>
+	</testcase>
+	<testcase name="prototype_session.cancel_atomic" classname="prototype_session.cancel_atomic" time="0.275854" status="run">
+		<properties/>
+		<system-out>PASS prototype_session.cancel_atomic scientific_acceptance=EXCLUDED
+</system-out>
+	</testcase>
+	<testcase name="prototype_session.joint_quadrature" classname="prototype_session.joint_quadrature" time="0.17799" status="run">
+		<properties/>
+		<system-out>PASS prototype_session.joint_quadrature scientific_acceptance=EXCLUDED
+</system-out>
+	</testcase>
+	<testcase name="prototype_session.joint_auxiliary_rejection" classname="prototype_session.joint_auxiliary_rejection" time="2.7229" status="run">
+		<properties/>
+		<system-out>aux-fixture h=2.83578e-06 rate=63474.6 mechanical=1.19175e-09 auxiliary=14.2258
+aux-reject t=0 h=2.83578e-06 mechanical=1.19175e-09 auxiliary=14.2258
+PASS prototype_session.joint_auxiliary_rejection scientific_acceptance=EXCLUDED
+</system-out>
+	</testcase>
+	<testcase name="prototype_session.joint_late_mechanical_rollback" classname="prototype_session.joint_late_mechanical_rollback" time="2.13682" status="run">
+		<properties/>
+		<system-out>mechanical-failure stage=public-step-2/trial6/3 time=0.00545 private-time=0.00525 private-accepted=5
+PASS prototype_session.joint_late_mechanical_rollback scientific_acceptance=EXCLUDED
+</system-out>
+	</testcase>
+	<testcase name="prototype_session.joint_stage_limits" classname="prototype_session.joint_stage_limits" time="0.072523" status="run">
+		<properties/>
+		<system-out>PASS prototype_session.joint_stage_limits scientific_acceptance=EXCLUDED
+</system-out>
+	</testcase>
+	<testcase name="prototype_session.joint_snapshot_compatibility" classname="prototype_session.joint_snapshot_compatibility" time="0.16685" status="run">
+		<properties/>
+		<system-out>PASS prototype_session.joint_snapshot_compatibility scientific_acceptance=EXCLUDED
+</system-out>
+	</testcase>
+	<testcase name="prototype_recording.write_failure" classname="prototype_recording.write_failure" time="0.174352" status="run">
+		<properties/>
+		<system-out>PASS prototype_recording.write_failure scientific_acceptance=EXCLUDED
+</system-out>
+	</testcase>
+	<testcase name="prototype_cli.happy" classname="prototype_cli.happy" time="1.07031" status="run">
+		<properties/>
+		<system-out></system-out>
+	</testcase>
+	<testcase name="prototype_cli.unknown_field" classname="prototype_cli.unknown_field" time="0.058168" status="run">
+		<properties/>
+		<system-out></system-out>
+	</testcase>
+	<testcase name="prototype_cli.existing_output" classname="prototype_cli.existing_output" time="0.414412" status="run">
+		<properties/>
+		<system-out></system-out>
+	</testcase>
+	<testcase name="prototype_cli.old_manifest" classname="prototype_cli.old_manifest" time="0.425394" status="run">
+		<properties/>
+		<system-out></system-out>
+	</testcase>
+	<testcase name="prototype_cli.ev_assumed" classname="prototype_cli.ev_assumed" time="0.409941" status="run">
+		<properties/>
+		<system-out></system-out>
+	</testcase>
+	<testcase name="prototype_desktop.component_layout" classname="prototype_desktop.component_layout" time="0.982363" status="run">
+		<properties>
+			<property name="cmake_labels" value="prototype;qt-widgets"/>
+		</properties>
+		<system-out>qt.qpa.fonts: Populating font family aliases took 81 ms. Replace uses of missing font family "Sans Serif" with one that exists to avoid this cost. 
+component_layout=pass mass_unchanged=true cg_changed=true nan_rejected=true running_commit_rejected=true new_definition=pass
+</system-out>
+	</testcase>
+	<testcase name="prototype_desktop.snapshot_compare" classname="prototype_desktop.snapshot_compare" time="0.341368" status="run">
+		<properties>
+			<property name="cmake_labels" value="prototype;qt-widgets"/>
+		</properties>
+		<system-out>qt.qpa.fonts: Populating font family aliases took 84 ms. Replace uses of missing font family "Sans Serif" with one that exists to avoid this cost. 
+comparison=pass stale_dropped=1 journal_unchanged=true snapshot_identity=pass cursor=pass partial_not_complete=true journal_import=pass tamper_atomic_reject=pass scientific_acceptance=EXCLUDED
+</system-out>
+	</testcase>
+	<testcase name="prototype_desktop.teaching_flow" classname="prototype_desktop.teaching_flow" time="0.261857" status="run">
+		<properties>
+			<property name="cmake_labels" value="prototype;qt-widgets"/>
+		</properties>
+		<system-out>qt.qpa.fonts: Populating font family aliases took 85 ms. Replace uses of missing font family "Sans Serif" with one that exists to avoid this cost. 
+teaching_flow=pass limited_curve=false assumptions=assumed scientific_acceptance=EXCLUDED
+</system-out>
+	</testcase>
+</testsuite>

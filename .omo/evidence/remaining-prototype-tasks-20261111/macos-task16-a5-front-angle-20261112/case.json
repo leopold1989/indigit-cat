@@ -1,0 +1,15 @@
+{
+  "case":"Task 16 assumed EV front-wheel angle refinement",
+  "base":"previous coupled A5 fixture, tests/prototype_session_tests.cpp definition()",
+  "physical_changes":{"front_external_torque":"700/570 N*m times sin^2(pi*t/0.021s)","initial_front_spin_rad_per_s":[20.4,20.6],"initial_pitch_rate_rad_per_s":0.22},
+  "retained":{"thermal_C_J_per_K":12,"thermal_H_W_per_K":2500,"thermal_initial_K":322,"ambient_K":300,"battery_capacity_C":0.62,"battery_R_ohm":[0.03,0.03,0.75,0.75],"battery_temperature_axis_K":[300,330]},
+  "public_grid_s":[0,0.004,0.008,0.012,0.016],
+  "nominal_internal_initial_and_max_h_s":[0.004,0.002,0.001],
+  "rate_divisors":[1,2,4],
+  "controls":"Same numeric initial state and physical inputs at all levels, no interpolation, no interior input joins. No production or tolerance changes; front torque external to rear EDU/battery.",
+  "selected_comparison":"Same 54 selected components as previous EVD-038 H case. abs(coarse-finer)/max(abs(finer),1 SI), frozen finest-pair limit 0.01; retain all three pairs and nonmonotonic and floor flags. Temperature rise separately diagnostic.",
+  "diagnostic_screen":"For two front angles, both adjacent-pair max absolute differences must exceed 32 ULP at max(abs(coarse),abs(finer),1 rad) and decrease. Same operand and prior noise screen for seven prior targets as previous case. Report pointwise increases and resolved sign reversals separately. Screening does not amend frozen acceptance.",
+  "classification_rule":"If nine requested channels resolve and decrease without resolved sign reversal, report nine-target evidence. Constant/floor channels and pointwise nonmonotonicity remain documented; do not claim a convergence order or universal whole-vector proof.",
+  "temperature_gate":{"applicability":"UNRESOLVED","thresholdApproval":"missing","pass":null},
+  "scientific_acceptance":"EXCLUDED"
+}

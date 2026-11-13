@@ -1,0 +1,80 @@
+{
+  "event": "macos-source-plan-task16-a5-front-angle",
+  "task": 16,
+  "continuation_todo": 7,
+  "recorded_at": "2026-11-12T20:30:50-08:00",
+  "tested_base": "98468249cc685c8d3dbfc00112f68437bdc71db8",
+  "tested_tree": "e18ccdbb6fe314d0b7de9ff5fe9bbe8b66f39c0e",
+  "plan": ".omo/plans/automotive-prototype-design-20261023.md",
+  "source_plan_before_sha256": "e46901f0cc101144f9f11685ffe07b5dd6b3d79cfcd8a972dcbfebff49a31563",
+  "source_plan_sha256": "6ff32f3bb251c1fb75c8cf71c62d3ddfd9749f9714f9f8deb8e107e5d82b383d",
+  "source_plan_status": "partial",
+  "source_plan_counts": {
+    "closed": 21,
+    "partial": 15,
+    "open": 0
+  },
+  "joint_thermal_A5": "RUN_NINE_TARGETS_RESOLVED_FULL_VECTOR_LIMITED",
+  "temperature_gate": {
+    "applicability": "UNRESOLVED",
+    "thresholdApproval": "missing",
+    "pass": null
+  },
+  "scientific_acceptance": "EXCLUDED",
+  "evidence": ".omo/evidence/remaining-prototype-tasks-20261111/macos-task16-a5-front-angle-20261112/status.json",
+  "evidence_manifest_sha256": "60e6262866076659d7d4bd9805360e0c51a69285c673d387bb1d2cede64931a1",
+  "prior_case": {
+    "exact_recompute": true,
+    "public_grid_aligned": true,
+    "adaptive_internal_meshes_differ": true,
+    "nested_finer_control": "fine-pair differences below screen; size and nesting not isolated"
+  },
+  "verification": {
+    "accepted": [
+      52,
+      58,
+      108
+    ],
+    "rejected": [
+      4,
+      1,
+      0
+    ],
+    "target_channels_resolved_and_decreasing": [
+      "normal_fl_N",
+      "normal_fr_N",
+      "normal_rl_N",
+      "normal_rr_N",
+      "mechanical_delta_energy_J",
+      "soc",
+      "temperature_K",
+      "wheel_angle_fl_rad",
+      "wheel_angle_fr_rad"
+    ],
+    "worst_finest_pair_scaled_difference": 9.414464612134422e-11,
+    "full_vector_nonmonotonic_maxima": [],
+    "roundoff_or_invariant_comparison_columns": 30,
+    "ctest_passed": 21,
+    "repeat": "BYTE_IDENTICAL"
+  },
+  "review": {
+    "session_id": "01a1d321-0063-71e0-bf1f-154d63513377",
+    "model": "ccs-opencode/hy4",
+    "effort": "high",
+    "role": "lazycodex-gate-reviewer",
+    "verdict": "APPROVE",
+    "blockers": [],
+    "scope": "Front angle and nine-target macOS A5 evidence, bounded status and scoped remote main delivery",
+    "joint_thermal_A5": "RUN_NINE_TARGETS_RESOLVED_FULL_VECTOR_LIMITED",
+    "temperature_gate": {
+      "applicability": "UNRESOLVED",
+      "thresholdApproval": "missing",
+      "pass": null
+    },
+    "scientific_acceptance": "EXCLUDED",
+    "report": ".omo/evidence/remaining-prototype-tasks-20261111/macos-task16-a5-front-angle-20261112/hy4-review.md",
+    "report_sha256": "d470067e9e3d34431bf225898ae30e5bee99ad87470703b2a52ee5ee883569d2",
+    "evidence_manifest_sha256": "60e6262866076659d7d4bd9805360e0c51a69285c673d387bb1d2cede64931a1",
+    "qa_sha256": "4ac906ba1c11577f3009981355c06d4364d0e63dbaf846d282bc633848f94306"
+  }
+}
