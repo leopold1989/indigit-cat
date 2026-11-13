@@ -7,9 +7,33 @@
 #include <functional>
 #include <memory>
 #include <stdexcept>
+#include <string_view>
 
 namespace vehicle::app {
 inline constexpr std::string_view prototypeSessionSchema = "prototype-joint-session-1";
+inline constexpr std::string_view prototypeJointIntegrator = "dormand-prince-54-prototype-joint-1";
+
+// Engineering error budgets, not temperature/scientific acceptance thresholds.
+struct PrototypeJointSettings {
+    double relativeTolerance = 1e-8;
+    double socAbsoluteTolerance = 1e-10;
+    double temperatureAbsoluteToleranceK = 1e-7;
+    double chargeAbsoluteToleranceC = 1e-6;
+    double electricalWorkAbsoluteToleranceJ = 1e-6;
+    double thermalWorkAbsoluteToleranceJ = 1e-6;
+    double socRateScale = 1;
+    double temperatureRateScaleK = 1;
+};
+enum class PrototypeTrialReason { Accepted, EmbeddedError, RateLimit, Failed };
+struct PrototypeStepTrace {
+    std::string trialId;
+    double startTimeS{}, timeS{}, stepS{};
+    double mechanicalErrorNorm{}, auxiliaryErrorNorm{}, errorNorm{}, ratePerS{};
+    PrototypeTrialReason reason = PrototypeTrialReason::Failed;
+    std::array<double, 7> stageTimesS{};
+    unsigned completedStages{};
+    bool operator==(const PrototypeStepTrace&) const = default;
+};
 
 struct PrototypeSessionDefinition {
     prototype::PrototypeDefinition declaration;
@@ -21,6 +45,7 @@ struct PrototypeSessionDefinition {
     double batteryTemperatureK{};
     std::optional<prototype::ThermalDefinition> thermal;
     prototype::ThermalState thermalInitial;
+    PrototypeJointSettings jointSolver;
 };
 
 struct PrototypeFrozenIdentity {
@@ -40,9 +65,16 @@ class PrototypeSnapshot final {
         prototype::ElectricalInventory electrical;
         prototype::ThermalState thermal;
         bool hasElectrical = false, hasThermal = false;
+        bool jointIntegrated = false; // false only for archival snapshot-1 playback
+        double thermalBoundaryHeatJ{}; // signed outward heat, integrated at the same stages
+        std::vector<PrototypeStepTrace> solverTrace;
         bool operator==(const Data&) const = default;
     };
     explicit PrototypeSnapshot(Data);
+    // Parses the exact canonical snapshot bytes used by recorded journals. The
+    // reconstructed object must reproduce the same bytes and SHA-256.
+    static std::shared_ptr<const PrototypeSnapshot>
+    fromCanonicalBytes(std::string_view bytes);
     std::uint64_t acceptedSteps() const noexcept;
     double timeS() const noexcept;
     const component_suspension::FullState& mechanical() const noexcept;
@@ -50,6 +82,8 @@ class PrototypeSnapshot final {
     const prototype::ThermalState& thermal() const noexcept;
     bool hasElectrical() const noexcept;
     bool hasThermal() const noexcept;
+    double thermalBoundaryHeatJ() const noexcept;
+    const std::vector<PrototypeStepTrace>& solverTrace() const noexcept;
     std::array<double, 10> workJ() const noexcept;
     const std::string& canonicalBytes() const noexcept;
     const std::string& sha256() const noexcept;
@@ -83,6 +117,13 @@ class PreparedPrototypeRun final {
 };
 
 enum class PrototypeSessionPhase { Prepared, Running, Paused, Completed, Failed, Cancelled };
+struct PrototypeJointFailure {
+    std::string code, path, stageId;
+    double timeS{};
+    unsigned acceptedInternalSteps{};
+    std::shared_ptr<const PrototypeSnapshot> privatePrefix; // uncommitted diagnostic only
+    std::vector<PrototypeStepTrace> trace;
+};
 enum class PrototypeSessionErrorCode { InvalidState, StaleSnapshot, SolverFailure, RecordingFailure, IncompleteRecording };
 class PrototypeSessionError final : public std::runtime_error {
   public:
@@ -99,6 +140,7 @@ struct PrototypeSessionState {
     std::uint64_t sessionId{}, epoch{};
     bool recordingFailed = false, recordingComplete = false;
     std::string diagnostic;
+    std::shared_ptr<const PrototypeJointFailure> jointFailure;
 };
 struct PrototypeStepToken {
     std::uint64_t sessionId{}, epoch{}, acceptedSteps{};

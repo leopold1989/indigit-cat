@@ -1,4 +1,5 @@
 #include "prototype_import.hpp"
+#include "prototype_session_fixture.hpp"
 // allow: SIZE_OK - original assumed joint fixture data plus the three required acceptance selectors.
 #include "strict_json.hpp"
 #include "vehicle/common/io.hpp"
@@ -10,7 +11,7 @@
 #include <iostream>
 #include <sstream>
 
-namespace {
+namespace prototype_session_test {
 namespace app = vehicle::app;
 namespace c = vehicle::component;
 namespace f = vehicle::component_suspension;
@@ -102,6 +103,7 @@ void attachPowertrain(f::FullDefinition& d) {
     power.map = std::make_shared<const p::PowerMap>(map);
     power.transmission = {"equivalent-massless-fixed-share-1", 2, .9, {0, 0, .5, .5}, "external-gear"};
     power.requestedTorqueNm = {{0, 1}, {25, 25}};
+    power.speedGainNmPerRadS = 0;
     power.referenceSpeedRadS = 40;
     power.sourceLossMultiplier = 1;
     power.voltageV = p::PortTimeCurve{{0, 1}, {350, 350}};
@@ -429,6 +431,7 @@ void writeFailure() {
 }
 } // namespace
 int main(int argc, char** argv) {
+    using namespace prototype_session_test;
     try {
         require(argc == 2, "selector required");
         const std::string selector = argv[1];
@@ -438,6 +441,16 @@ int main(int argc, char** argv) {
             cancelAtomic();
         else if (selector == "write_failure")
             writeFailure();
+        else if (selector == "joint_quadrature")
+            jointQuadrature();
+        else if (selector == "joint_auxiliary_rejection")
+            jointAuxiliaryRejection();
+        else if (selector == "joint_late_mechanical_rollback")
+            jointLateMechanicalRollback();
+        else if (selector == "joint_stage_limits")
+            jointStageLimits();
+        else if (selector == "joint_snapshot_compatibility")
+            jointSnapshotCompatibility();
         else
             throw std::runtime_error("unknown selector");
         std::cout << "PASS " << (selector == "write_failure" ? "prototype_recording." : "prototype_session.")

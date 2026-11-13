@@ -263,6 +263,31 @@ CurrentSolution BatteryModel::solveCurrent(double soc, double temperatureK, doub
     }
     return solution;
 }
+CurrentSensitivityBounds BatteryModel::sensitivityBounds(const CurrentSolution& root) const {
+    if (!(root.discriminant > 0))
+        fail(ElectricalErrorCode::SingularPowerBoundary, "battery.current", "smooth low-current branch required");
+    const auto& d = definition_;
+    double voltageSlope = 0;
+    for (std::size_t i = 1; i < d.openCircuitVoltageV.x.size(); ++i)
+        voltageSlope = std::max(voltageSlope, std::abs((d.openCircuitVoltageV.y[i] - d.openCircuitVoltageV.y[i - 1]) /
+                                                      (d.openCircuitVoltageV.x[i] - d.openCircuitVoltageV.x[i - 1])));
+    CurrentSensitivityBounds bounds;
+    const auto n = d.resistanceSoc.size();
+    for (std::size_t t = 0; t < d.resistanceTemperatureK.size(); ++t)
+        for (std::size_t s = 0; s < n; ++s) {
+            if (s)
+                bounds.resistancePerSoc = std::max(bounds.resistancePerSoc,
+                    std::abs((d.resistanceOhm[t * n + s] - d.resistanceOhm[t * n + s - 1]) / (d.resistanceSoc[s] - d.resistanceSoc[s - 1])));
+            if (t)
+                bounds.resistancePerK = std::max(bounds.resistancePerK,
+                    std::abs((d.resistanceOhm[t * n + s] - d.resistanceOhm[(t - 1) * n + s]) / (d.resistanceTemperatureK[t] - d.resistanceTemperatureK[t - 1])));
+        }
+    // Bounds cover both one-sided slopes at every piecewise-linear grid join.
+    bounds.currentPerW = 1 / std::sqrt(root.discriminant);
+    bounds.currentPerSoc = (std::abs(root.currentA) * voltageSlope + root.currentA * root.currentA * bounds.resistancePerSoc) * bounds.currentPerW;
+    bounds.currentPerK = root.currentA * root.currentA * bounds.resistancePerK * bounds.currentPerW;
+    return bounds;
+}
 ElectricalInventory BatteryModel::integrateConstantPower(const ElectricalInventory& accepted, double temperatureK, double dcPowerW, double durationS) const {
     finite(durationS, "battery.duration");
     if (!(durationS > 0))

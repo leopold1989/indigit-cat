@@ -353,7 +353,7 @@ Implementation + directly relevant verification is one todo. Planned outputs and
   - QA failure: TC '^prototype_electrical\.reject_infeasible$'：无实根电流、满SOC回充/温度域外不能产生免费能量或越界夹值假成功。 Evidence: E/task-15/failure；附独立verdict与cleanup。
   - Commit: Y; feat(electrical): integrate battery and regen limits
 
-- [ ] 16. 集总热与持续动力能力
+- [~] 16. 集总热与持续动力能力 — macOS 联合 A5 已实测到可分辨的 SOC/温度步长效应；末两档低于 1%，全向量收敛仍受舍入限制；0.1% 温度门未批准。
   - Recommended task executor category: deep-high
   - Owner: cpp-implementer；按AGENTS写入边界，同一时刻仅一个代码实现者。
   - Closes: GAP-4
@@ -365,6 +365,7 @@ Implementation + directly relevant verification is one todo. Planned outputs and
   - QA happy: TC '^prototype_thermal\.continuous_limit$'：同峰值两冷却条件得到不同持续能力，能量账闭合。 Evidence: E/task-16/happy。
   - QA failure: TC '^prototype_thermal\.rollback$'：热stage失败所有状态/工作量退回；负热容/超域拒绝，无端点补算。 Evidence: E/task-16/failure；附独立verdict与cleanup。
   - Commit: Y; feat(thermal): constrain continuous prototype power
+  - macOS 联合 A5：假设 EV 热瞬态，固定 0/0.25/0.50/0.75/1 ms 公共网格。三档实际接受 33/64/125 步，拒绝 1/0/0 步。SOC 最大绝对档间差由 2.66e-13 降为 1.24e-14，温度由 1.46e-7 K 降为 7.22e-9 K；两量的末两档最大差均高于事前舍入筛查线。54 个选定量均低于冻结 1%，最大归一化差 4.59e-10；四轮轮载和机械能差仍有近舍入的非单调项，不建立完整联合收敛或收敛阶。18/18 CTest、旧 CLI 重算和跨进程逐字节复算通过。见[实测](../evidence/remaining-prototype-tasks-20261111/macos-task16-a5-transient-20261112/qa.md)及[Hy4 复核](../evidence/remaining-prototype-tasks-20261111/macos-task16-a5-transient-20261112/hy4-review.md)。0.1% 温度门仍未批准；科学验收 EXCLUDED。
 
 - [~] 17. 六分量气动准入与消费 — gap: assumed fixture gate landed; DES-036 remains unfrozen and full source-plan aero scope is unmet
   - Recommended task executor category: deep-high

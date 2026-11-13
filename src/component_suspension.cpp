@@ -2536,6 +2536,18 @@ FullStage SevenVerticalVehicle::evaluate(const FullState& s, std::string stageId
     validateState(s, c);
     return evaluateAt(s, c, true);
 }
+FullStage SevenVerticalVehicle::evaluateCoupled(const FullState& s, ErrorContext c,
+                                               const std::array<int, 4>& side) const {
+    validateState(s, c);
+    return evaluateAt(s, std::move(c), true, &side);
+}
+std::size_t SevenVerticalVehicle::evaluationScratchBytes() noexcept {
+    return sizeof(Mechanics<WideDual>) + sizeof(Mechanics<Dual>) * 2 + sizeof(Mechanics<double>) + sizeof(FullStage);
+}
+double SevenVerticalVehicle::nextTimeBoundary(double t, double target) const {
+    double boundary = nextBoundary(*definition_.program, t, target);
+    return definition_.stagePorts ? definition_.stagePorts->nextTimeBoundary(t, boundary) : boundary;
+}
 FullKinematics SevenVerticalVehicle::deriveKinematics(const FullState& s, std::string stageId) const {
     ErrorContext c{hash_, {}, {}, std::move(stageId), s.timeS};
     need(c.stageId, "stageId");
@@ -2579,6 +2591,10 @@ void energyCheck(const FullState& s, const FullStage& stage, const ErrorContext&
         fail(ErrorCode::EnergyBudget, "energyResidualJ", "0.1 percent full mechanical budget", c);
 }
 } // namespace
+void SevenVerticalVehicle::checkAccepted(const FullState& s, const FullStage& stage, const ErrorContext& c) const {
+    validateState(s, c);
+    energyCheck(s, stage, c);
+}
 std::unique_ptr<FullTrial> SevenVerticalVehicle::trialAt(const FullState& s, double h, const std::string& trialId,
                                                          const std::string& requestId, const std::array<int, 4>* forcedSide,
                                                          StepProgress progress, const FullStage* leftStage) const try {

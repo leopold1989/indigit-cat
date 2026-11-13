@@ -82,6 +82,9 @@ struct ThermalStageResult {
     double finalTemperatureK{};
     ThermalEnergyLedger energy;
 };
+struct ThermalRate {
+    double temperatureKPerS{}, environmentPowerW{}, heatPowerW{};
+};
 class ThermalModel final {
   public:
     explicit ThermalModel(ThermalDefinition);
@@ -89,6 +92,7 @@ class ThermalModel final {
     const std::string& canonicalBytes() const noexcept { return canonical_; }
     const std::string& configurationSha256() const noexcept { return hash_; }
     ThermalCapability capability() const;
+    ThermalRate evaluateRate(const ThermalState&, const std::vector<ThermalHeatPort>&, bool continuousOnly) const;
     ThermalStageResult integrateStage(const ThermalState&, const ThermalInterval&) const;
     ThermalState commit(const ThermalState&, const std::vector<ThermalInterval>&) const;
 

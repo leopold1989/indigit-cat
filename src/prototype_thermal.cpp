@@ -144,6 +144,24 @@ ThermalCapability ThermalModel::capability() const {
     return result;
 }
 
+ThermalRate ThermalModel::evaluateRate(const ThermalState& state, const std::vector<ThermalHeatPort>& ports,
+                                     bool continuousOnly) const {
+    validateState(state, definition_.timeS, definition_.temperatureK);
+    if (!ports.empty())
+        validatePorts(ports);
+    ThermalRate rate;
+    for (const auto& port : ports)
+        rate.heatPowerW += port.heatPowerW;
+    finite(rate.heatPowerW, "thermal.heatPowerW");
+    if (rate.heatPowerW > definition_.peakPowerW)
+        fail(ThermalErrorCode::PowerDomain, "thermal.peakPowerW", "requested heat exceeds the declared peak");
+    if (continuousOnly && rate.heatPowerW > capability().continuousPowerW)
+        fail(ThermalErrorCode::PowerDomain, "thermal.continuousLimit", "requested heat exceeds the continuous derating limit");
+    rate.environmentPowerW = definition_.heatTransferCoefficientWPerK * (state.temperatureK - definition_.boundaryTemperatureK);
+    rate.temperatureKPerS = (rate.heatPowerW - rate.environmentPowerW) / definition_.heatCapacityJPerK;
+    finite(rate.temperatureKPerS, "thermal.temperatureRate");
+    return rate;
+}
 ThermalStageResult ThermalModel::integrateStage(const ThermalState& accepted,
                                                 const ThermalInterval& interval) const {
     finite(interval.durationS, "thermal.interval.duration");

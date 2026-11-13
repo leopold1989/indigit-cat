@@ -33,6 +33,12 @@ class PrototypeDynamics final {
     auto initialize(const component_suspension::FullInitial& s) const { return mechanics_.initialize(s); }
     auto deriveKinematics(const component_suspension::FullState& s, std::string id) const { return mechanics_.deriveKinematics(s, std::move(id)); }
     auto evaluate(const component_suspension::FullState& s, std::string id) const { return mechanics_.evaluate(s, std::move(id)); }
+    auto evaluateCoupled(const component_suspension::FullState& s, component_suspension::ErrorContext c,
+                         const std::array<int, 4>& side) const { return mechanics_.evaluateCoupled(s, std::move(c), side); }
+    double nextTimeBoundary(double t, double target) const { return mechanics_.nextTimeBoundary(t, target); }
+    void checkAccepted(const component_suspension::FullState& s, const component_suspension::FullStage& stage,
+                       const component_suspension::ErrorContext& c) const { mechanics_.checkAccepted(s, stage, c); }
+    static std::size_t evaluationScratchBytes() noexcept { return component_suspension::SevenVerticalVehicle::evaluationScratchBytes(); }
     auto trial(const component_suspension::FullState& s, double h, std::string id) const { return mechanics_.trial(s, h, std::move(id)); }
     auto advance(const component_suspension::FullState& s, component_suspension::FullAdvanceRequest r) const { return mechanics_.advance(s, std::move(r)); }
 

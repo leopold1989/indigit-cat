@@ -2,6 +2,7 @@
 // allow: SIZE_OK - one atomic joint-solver/session ownership boundary; the task fixes this translation unit.
 #include "vehicle/common/sha256.hpp"
 #include "vehicle/prototype_recording.hpp"
+#include "prototype_joint_internal.hpp"
 #include <atomic>
 #include <charconv>
 #include <cmath>
@@ -61,7 +62,30 @@ std::string snapshotBytes(const PrototypeSnapshot::Data& data) {
     e.number("thermal.temperature", data.thermal.temperatureK);
     for (const auto& [owner, heat] : data.thermal.portHeatJ)
         e.number("thermal.port." + owner, heat);
-    return e.bytes("prototype-snapshot-1");
+    if (data.jointIntegrated) {
+        require(data.solverTrace.size() <= 4096, "joint trace exceeds trial budget");
+        e.text("anchor.sources", m.anchor.initialSourcesCanonicalBytes);
+        e.number("thermal.boundary", data.thermalBoundaryHeatJ);
+        e.text("trace.count", std::to_string(data.solverTrace.size()));
+        for (std::size_t i = 0; i < data.solverTrace.size(); ++i) {
+            const auto& t = data.solverTrace[i];
+            const std::string key = "trace." + std::to_string(i) + ".";
+            require(t.trialId.size() <= 128 && t.completedStages <= 7, "invalid joint trace identity/stages");
+            e.text(key + "id", t.trialId);
+            e.number(key + "start", t.startTimeS);
+            e.number(key + "time", t.timeS);
+            e.number(key + "h", t.stepS);
+            e.number(key + "mechanical", t.mechanicalErrorNorm);
+            e.number(key + "auxiliary", t.auxiliaryErrorNorm);
+            e.number(key + "error", t.errorNorm);
+            e.number(key + "rate", t.ratePerS);
+            e.text(key + "reason", std::to_string(static_cast<unsigned>(t.reason)));
+            e.text(key + "stages", std::to_string(t.completedStages));
+            for (std::size_t k = 0; k < 7; ++k)
+                e.number(key + "t" + std::to_string(k), t.stageTimesS[k]);
+        }
+    }
+    return e.bytes(data.jointIntegrated ? "prototype-snapshot-2" : "prototype-snapshot-1");
 }
 class JointSolver final {
   public:
@@ -82,6 +106,7 @@ class JointSolver final {
         initial.thermal = definition_.thermalInitial;
         initial.hasElectrical = battery_.has_value();
         initial.hasThermal = thermal_.has_value();
+        initial.jointIntegrated = battery_.has_value() || thermal_.has_value();
         validate(initial);
         initial_ = std::make_shared<const PrototypeSnapshot>(std::move(initial));
         freezeIdentity();
@@ -90,61 +115,28 @@ class JointSolver final {
     const PrototypeFrozenIdentity& identity() const noexcept { return identity_; }
     std::shared_ptr<const PrototypeSnapshot> initial() const noexcept { return initial_; }
     std::shared_ptr<const PrototypeSnapshot> advance(const PrototypeSnapshot& accepted, double target) const {
-        auto result = mechanical_.advance(accepted.mechanical(), {"public-step-" + std::to_string(accepted.acceptedSteps() + 1), target});
-        require(result.outcome == component_suspension::Outcome::TargetReached && result.finalState.timeS == target,
-                "mechanical stop boundary is not a completed public step");
-        PrototypeSnapshot::Data next;
-        next.acceptedSteps = accepted.acceptedSteps() + 1;
-        next.mechanical = result.finalState;
-        next.electrical = accepted.electrical();
-        next.thermal = accepted.thermal();
-        next.hasElectrical = accepted.hasElectrical();
-        next.hasThermal = accepted.hasThermal();
-        const auto& evaluation = result.endpointStage.inputs.stagePorts;
-        const auto* shaft = evaluation && evaluation->shaft ? &*evaluation->shaft : nullptr;
-        const double duration = target - accepted.timeS();
-        double batteryHeatW = 0;
-        if (battery_) {
-            require(shaft && shaft->dcPowerW, "battery requires a same-stage DC port");
-            const double dc = shaft->dcPowerW->value;
-            const double temperature = thermal_ ? accepted.thermal().temperatureK : definition_.batteryTemperatureK;
-            prototype::ElectricalInterval interval{temperature, duration, dc, std::nullopt};
-            if (dc < 0) {
-                require(shaft->batteryRegenerationSupported, "negative DC without admitted regeneration");
-                prototype::RegenCommand regen;
-                regen.negativeTorqueMapAdmitted = regen.regenRequired = true;
-                regen.requestedAbsorptionPowerW = std::max(0., -shaft->wheelPowerW.value);
-                regen.batteryPortPowerW = dc;
-                interval.regen = regen;
-            }
-            batteryHeatW = battery_->solveCurrent(accepted.electrical().soc, temperature, dc).ohmicLossW;
-            next.electrical = battery_->commit(accepted.electrical(), {interval});
+        if (!battery_ && !thermal_) {
+            const auto result = mechanical_.advance(accepted.mechanical(),
+                {"public-step-" + std::to_string(accepted.acceptedSteps() + 1), target});
+            require(result.outcome == component_suspension::Outcome::TargetReached && result.finalState.timeS == target,
+                    "mechanical stop boundary is not a completed public step");
+            PrototypeSnapshot::Data next;
+            next.acceptedSteps = accepted.acceptedSteps() + 1;
+            next.mechanical = result.finalState;
+            next.electrical = accepted.electrical();
+            next.thermal = accepted.thermal();
+            return std::make_shared<const PrototypeSnapshot>(std::move(next));
         }
-        if (thermal_) {
-            std::vector<prototype::ThermalHeatPort> heat;
-            auto add = [&](std::string owner, double power) {
-                require(std::isfinite(power) && power >= 0, owner + " heat must be finite and nonnegative");
-                heat.push_back({std::move(owner), power});
-            };
-            if (shaft) {
-                if (shaft->sourceLossW)
-                    add("powertrain-source", shaft->sourceLossW->value);
-                add("transmission", shaft->gearLossW.value);
-            }
-            if (battery_)
-                add("battery-ohmic", batteryHeatW);
-            // Public-endpoint port coupling is explicit and unvalidated; no internal-stage accuracy claim.
-            next.thermal = thermal_->commit(accepted.thermal(), {{duration, heat, true}});
-        }
-        if (battery_)
-            require(next.electrical.timeS == target, "electrical/mechanical commit time mismatch");
-        if (thermal_)
-            require(next.thermal.timeS == target, "thermal/mechanical commit time mismatch");
-        return std::make_shared<const PrototypeSnapshot>(std::move(next));
+        return joint::advance({definition_, mechanical_, battery_, thermal_}, accepted, target);
     }
 
   private:
     void validate(const PrototypeSnapshot::Data& initial) const {
+        const auto& settings = definition_.jointSolver;
+        for (double value : {settings.relativeTolerance, settings.socAbsoluteTolerance, settings.temperatureAbsoluteToleranceK,
+                             settings.chargeAbsoluteToleranceC, settings.electricalWorkAbsoluteToleranceJ,
+                             settings.thermalWorkAbsoluteToleranceJ, settings.socRateScale, settings.temperatureRateScaleK})
+            require(std::isfinite(value) && value > 0, "joint error/rate scales must be finite and positive");
         const double time = initial.mechanical.timeS;
         require(std::isfinite(definition_.stepS) && definition_.stepS > 0 && std::isfinite(definition_.endTimeS) &&
                     definition_.endTimeS > time && definition_.endTimeS <= definition_.mechanical.domain->timeS->hi &&
@@ -190,10 +182,34 @@ class JointSolver final {
         identity_.electricalSha256 = battery_ ? battery_->configurationSha256() : "";
         identity_.thermalSha256 = thermal_ ? thermal_->configurationSha256() : "";
         identity_.initialSnapshotSha256 = initial_->sha256();
-        identity_.integrator = definition_.mechanical.solver->integratorContract;
+        identity_.integrator = battery_ || thermal_ ? std::string(prototypeJointIntegrator) : definition_.mechanical.solver->integratorContract;
         identity_.stepS = definition_.stepS;
         identity_.endTimeS = definition_.endTimeS;
         frozen.text("sources", identity_.sourceSha256);
+        if (battery_ || thermal_) {
+            frozen.text("integrator", identity_.integrator);
+            const auto& settings = definition_.jointSolver;
+            frozen.number("joint.rtol", settings.relativeTolerance);
+            frozen.number("joint.soc.atol", settings.socAbsoluteTolerance);
+            frozen.number("joint.temperature.atol.K", settings.temperatureAbsoluteToleranceK);
+            frozen.number("joint.charge.atol.C", settings.chargeAbsoluteToleranceC);
+            frozen.number("joint.electricalWork.atol.J", settings.electricalWorkAbsoluteToleranceJ);
+            frozen.number("joint.thermalWork.atol.J", settings.thermalWorkAbsoluteToleranceJ);
+            frozen.number("joint.soc.rateScale", settings.socRateScale);
+            frozen.number("joint.temperature.rateScale.K", settings.temperatureRateScaleK);
+            const std::array<const char*, 11> auxiliarySlots{
+                "soc", "charge.C", "dcNet.J", "dcDraw.J", "dcReturn.J", "ohmic.J", "temperature.K",
+                "heat.source.J", "heat.gear.J", "heat.battery.J", "heat.boundary.J"};
+            for (std::size_t i = 0; i < auxiliarySlots.size(); ++i) {
+                const std::string key = "joint.slot." + std::string(auxiliarySlots[i]);
+                frozen.number(key + ".atol", joint::errorScale({definition_, mechanical_, battery_, thermal_}, 38 + i, 0, 0));
+                frozen.number(key + ".rtol", settings.relativeTolerance);
+            }
+            frozen.text("joint.mechanical.errorScale", "origin-invariant-full-guided-1");
+            frozen.text("joint.auxiliary.errorScale", "atol+rtol*max(abs(old),abs(fifth))");
+            frozen.text("joint.thermal.ownership", "source+gear+battery-to-node;mechanical-losses-external");
+            frozen.text("joint.events", "known-time-splits;domain-and-stop-boundary-fail-atomic");
+        }
         frozen.text("initial", identity_.initialSnapshotSha256);
         frozen.number("step", identity_.stepS);
         frozen.number("end", identity_.endTimeS);
@@ -218,6 +234,172 @@ struct PrototypeSnapshot::Impl {
     std::string canonical, hash;
 };
 PrototypeSnapshot::PrototypeSnapshot(Data data) : impl_(std::make_shared<const Impl>(std::move(data))) {}
+std::shared_ptr<const PrototypeSnapshot>
+PrototypeSnapshot::fromCanonicalBytes(std::string_view bytes) {
+    require(bytes.size() <= 8 * 1024 * 1024, "snapshot byte budget exceeded");
+    const bool joint = bytes.starts_with("prototype-snapshot-2");
+    const std::string_view schema = joint ? "prototype-snapshot-2" : "prototype-snapshot-1";
+    require(bytes.starts_with(schema), "snapshot bytes have the wrong schema");
+    std::map<std::string, std::string> fields;
+    std::size_t offset = schema.size();
+    const auto length = [&](std::size_t start) {
+        const auto colon = bytes.find(':', start);
+        require(colon != std::string_view::npos, "snapshot field length is truncated");
+        std::size_t value = 0;
+        const auto parsed =
+            std::from_chars(bytes.data() + start, bytes.data() + colon, value);
+        require(parsed.ec == std::errc{} &&
+                    parsed.ptr == bytes.data() + colon &&
+                    colon > start,
+                "snapshot field length is invalid");
+        return std::pair{value, colon + 1};
+    };
+    while (offset < bytes.size()) {
+        const auto [keySize, keyStart] = length(offset);
+        require(keySize > 0 && keyStart <= bytes.size() &&
+                    keySize <= bytes.size() - keyStart,
+                "snapshot field key is truncated");
+        const std::string key(bytes.substr(keyStart, keySize));
+        offset = keyStart + keySize;
+        const auto [valueSize, valueStart] = length(offset);
+        require(valueStart <= bytes.size() &&
+                    valueSize <= bytes.size() - valueStart,
+                "snapshot field value is truncated");
+        const std::string value(bytes.substr(valueStart, valueSize));
+        require(fields.emplace(key, value).second,
+                "snapshot field is duplicated");
+        require(fields.size() <= 256 + 4096 * 18, "snapshot field budget exceeded");
+        offset = valueStart + valueSize;
+    }
+    const auto text = [&](std::string_view key) -> const std::string& {
+        const auto found = fields.find(std::string(key));
+        require(found != fields.end(), "snapshot field is missing");
+        return found->second;
+    };
+    const auto number = [&](std::string_view key) {
+        const auto& value = text(key);
+        double parsed = 0;
+        const auto result = std::from_chars(
+            value.data(), value.data() + value.size(), parsed);
+        require(result.ec == std::errc{} &&
+                    result.ptr == value.data() + value.size() &&
+                    std::isfinite(parsed),
+                "snapshot number is invalid");
+        return parsed;
+    };
+    const auto integer = [&](std::string_view key) {
+        const auto& value = text(key);
+        std::uint64_t parsed = 0;
+        const auto result = std::from_chars(
+            value.data(), value.data() + value.size(), parsed);
+        require(result.ec == std::errc{} &&
+                    result.ptr == value.data() + value.size(),
+                "snapshot integer is invalid");
+        return parsed;
+    };
+    const auto present = [&](std::string_view key) {
+        const auto& value = text(key);
+        require(value == "0" || value == "1",
+                "snapshot presence flag is invalid");
+        return value == "1";
+    };
+
+    Data data;
+    data.acceptedSteps = integer("steps");
+    data.mechanical.configurationSha256 = text("configuration");
+    data.mechanical.initialStateSha256 = text("initial");
+    data.mechanical.timeS = number("time");
+    data.mechanical.E0J = number("E0");
+    data.mechanical.EstaticJ = number("Estatic");
+    data.mechanical.excitationScaleJ = number("excitation");
+    data.mechanical.anchor.time0S = number("anchor.time");
+    data.mechanical.anchor.excitationScale0J =
+        number("anchor.excitation");
+    for (std::size_t i = 0; i < data.mechanical.y.size(); ++i)
+        data.mechanical.y[i] = number("y" + std::to_string(i));
+    for (std::size_t i = 0; i < data.mechanical.anchor.q0.size(); ++i) {
+        data.mechanical.anchor.q0[i] = number("q0." + std::to_string(i));
+        data.mechanical.anchor.v0[i] = number("v0." + std::to_string(i));
+    }
+    data.hasElectrical = present("electrical.present");
+    data.electrical.timeS = number("battery.time");
+    data.electrical.soc = number("battery.soc");
+    data.electrical.chargeOutC = number("battery.charge");
+    data.electrical.dcNetJ = number("battery.net");
+    data.electrical.dcDrawJ = number("battery.draw");
+    data.electrical.dcReturnJ = number("battery.return");
+    data.electrical.ohmicLossJ = number("battery.ohmic");
+    data.hasThermal = present("thermal.present");
+    data.thermal.timeS = number("thermal.time");
+    data.thermal.temperatureK = number("thermal.temperature");
+    constexpr std::string_view heatPrefix = "thermal.port.";
+    for (const auto& [key, value] : fields) {
+        if (!key.starts_with(heatPrefix))
+            continue;
+        require(key.size() > heatPrefix.size(),
+                "snapshot thermal port owner is empty");
+        double heat = 0;
+        const auto result =
+            std::from_chars(value.data(), value.data() + value.size(), heat);
+        require(result.ec == std::errc{} &&
+                    result.ptr == value.data() + value.size() &&
+                    std::isfinite(heat),
+                "snapshot thermal port heat is invalid");
+        data.thermal.portHeatJ.emplace(key.substr(heatPrefix.size()), heat);
+    }
+    data.jointIntegrated = joint;
+    if (joint) {
+        data.mechanical.anchor.initialSourcesCanonicalBytes = text("anchor.sources");
+        data.thermalBoundaryHeatJ = number("thermal.boundary");
+        const auto count = integer("trace.count");
+        require(count <= 4096, "snapshot trace budget exceeded");
+        data.solverTrace.reserve(static_cast<std::size_t>(count));
+        double acceptedTime = 0;
+        constexpr std::array<double, 7> stageFraction{0, 1. / 5, 3. / 10, 4. / 5, 8. / 9, 1, 1};
+        for (std::size_t i = 0; i < count; ++i) {
+            const std::string key = "trace." + std::to_string(i) + ".";
+            PrototypeStepTrace t;
+            t.trialId = text(key + "id");
+            t.startTimeS = number(key + "start");
+            t.timeS = number(key + "time");
+            t.stepS = number(key + "h");
+            t.mechanicalErrorNorm = number(key + "mechanical");
+            t.auxiliaryErrorNorm = number(key + "auxiliary");
+            t.errorNorm = number(key + "error");
+            t.ratePerS = number(key + "rate");
+            const auto reason = integer(key + "reason"), stages = integer(key + "stages");
+            require(reason <= static_cast<unsigned>(PrototypeTrialReason::RateLimit) && stages >= 1 && stages <= 7,
+                    "snapshot trace reason/stages invalid");
+            t.reason = static_cast<PrototypeTrialReason>(reason);
+            t.completedStages = static_cast<unsigned>(stages);
+            for (std::size_t k = 0; k < 7; ++k)
+                t.stageTimesS[k] = number(key + "t" + std::to_string(k));
+            require(!t.trialId.empty() && t.trialId.size() <= 128 && t.stepS > 0 && t.timeS > t.startTimeS &&
+                        t.timeS == t.startTimeS + t.stepS && t.ratePerS > 0 &&
+                        t.mechanicalErrorNorm >= 0 && t.auxiliaryErrorNorm >= 0 &&
+                        t.errorNorm == std::max(t.mechanicalErrorNorm, t.auxiliaryErrorNorm), "snapshot trace values invalid");
+            require(t.reason == PrototypeTrialReason::RateLimit || t.completedStages == 7,
+                    "embedded decision without seven stages");
+            require(t.reason != PrototypeTrialReason::Accepted || t.errorNorm <= 1, "accepted error exceeds budget");
+            require(t.reason != PrototypeTrialReason::EmbeddedError || t.errorNorm > 1, "rejection without embedded error");
+            if (i == 0)
+                acceptedTime = t.startTimeS;
+            require(t.startTimeS == acceptedTime, "snapshot trace skipped its accepted prefix");
+            for (std::size_t k = 0; k < 7; ++k) {
+                const double expected = k >= t.completedStages ? 0 : k >= 5 ? t.timeS : t.startTimeS + stageFraction[k] * t.stepS;
+                require(t.stageTimesS[k] == expected, "snapshot stage time differs from its joint trial");
+            }
+            if (t.reason == PrototypeTrialReason::Accepted)
+                acceptedTime = t.timeS;
+            data.solverTrace.push_back(std::move(t));
+        }
+        require(count == 0 || acceptedTime == data.mechanical.timeS, "snapshot trace endpoint differs from state");
+    }
+    auto result = std::make_shared<const PrototypeSnapshot>(std::move(data));
+    require(result->canonicalBytes() == bytes,
+            "snapshot bytes are not canonical");
+    return result;
+}
 std::uint64_t PrototypeSnapshot::acceptedSteps() const noexcept { return impl_->data.acceptedSteps; }
 double PrototypeSnapshot::timeS() const noexcept { return impl_->data.mechanical.timeS; }
 const component_suspension::FullState& PrototypeSnapshot::mechanical() const noexcept { return impl_->data.mechanical; }
@@ -225,6 +407,8 @@ const prototype::ElectricalInventory& PrototypeSnapshot::electrical() const noex
 const prototype::ThermalState& PrototypeSnapshot::thermal() const noexcept { return impl_->data.thermal; }
 bool PrototypeSnapshot::hasElectrical() const noexcept { return impl_->data.hasElectrical; }
 bool PrototypeSnapshot::hasThermal() const noexcept { return impl_->data.hasThermal; }
+double PrototypeSnapshot::thermalBoundaryHeatJ() const noexcept { return impl_->data.thermalBoundaryHeatJ; }
+const std::vector<PrototypeStepTrace>& PrototypeSnapshot::solverTrace() const noexcept { return impl_->data.solverTrace; }
 std::array<double, 10> PrototypeSnapshot::workJ() const noexcept {
     std::array<double, 10> result{};
     std::copy_n(impl_->data.mechanical.y.begin() + 28, 10, result.begin());
@@ -298,6 +482,7 @@ struct PrototypeInteractiveSession::Impl {
     PrototypeSessionPhase phase = PrototypeSessionPhase::Prepared;
     bool recordingFailed = false;
     std::string diagnostic;
+    std::shared_ptr<const PrototypeJointFailure> jointFailure;
 };
 PrototypeInteractiveSession::PrototypeInteractiveSession(PreparedPrototypeRun&& p, std::size_t c)
     : PrototypeInteractiveSession(std::move(p), c, {}) {}
@@ -314,7 +499,7 @@ PrototypeSessionState PrototypeInteractiveSession::state() const {
             impl_->recordingFailed,
             impl_->phase == PrototypeSessionPhase::Completed && impl_->journal->sealed() &&
                 samples.size() == impl_->accepted->acceptedSteps() + 1,
-            impl_->diagnostic};
+            impl_->diagnostic, impl_->jointFailure};
 }
 void PrototypeInteractiveSession::start() {
     if (impl_->phase == PrototypeSessionPhase::Completed)
@@ -339,6 +524,10 @@ PrototypeWorkerSnapshot PrototypeInteractiveSession::evaluateStep(const Prototyp
     impl_->current(token);
     try {
         return {token, impl_->solver.advance(*impl_->accepted, token.targetTimeS)};
+    } catch (const joint::Failure& e) {
+        impl_->jointFailure = e.diagnostic;
+        impl_->fail(e, false);
+        throw PrototypeSessionError(PrototypeSessionErrorCode::SolverFailure, e.what());
     } catch (const std::exception& e) {
         impl_->fail(e, false);
         throw PrototypeSessionError(PrototypeSessionErrorCode::SolverFailure, e.what());
@@ -382,6 +571,7 @@ void PrototypeInteractiveSession::reset() {
         impl_->phase = PrototypeSessionPhase::Prepared;
         impl_->recordingFailed = false;
         impl_->diagnostic.clear();
+        impl_->jointFailure.reset();
     } catch (const std::exception& e) {
         impl_->fail(e, true);
         throw PrototypeSessionError(PrototypeSessionErrorCode::RecordingFailure, e.what());

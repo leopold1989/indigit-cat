@@ -79,6 +79,10 @@ struct CurrentSolution {
     double storedPowerW{}; // Voc*I = -dEbat/dt
     bool singularBoundary = false;
 };
+struct CurrentSensitivityBounds {
+    double currentPerSoc{}, currentPerK{}, currentPerW{};
+    double resistancePerSoc{}, resistancePerK{};
+};
 struct RegenCommand {
     bool negativeTorqueMapAdmitted = false;
     bool regenDisabled = false;
@@ -112,6 +116,7 @@ class BatteryModel final {
     double resistance(double soc, double temperatureK) const;
     double storedEnergyJ(double soc) const;
     CurrentSolution solveCurrent(double soc, double temperatureK, double dcPowerW) const;
+    CurrentSensitivityBounds sensitivityBounds(const CurrentSolution&) const;
     ElectricalInventory integrateConstantPower(const ElectricalInventory&, double temperatureK, double dcPowerW, double durationS) const;
     RegenResult applyRegeneration(const ElectricalInventory&, double temperatureK, double durationS, const RegenCommand&) const;
     ElectricalInventory commit(const ElectricalInventory&, const std::vector<ElectricalInterval>&) const;

@@ -348,6 +348,11 @@ class SevenVerticalVehicle final {
     FullState initialize(const FullInitial&) const;
     FullKinematics deriveKinematics(const FullState&, std::string stageId) const;
     FullStage evaluate(const FullState&, std::string stageId) const;
+    // Pure validated mechanical RHS for an application-owned joint integrator.
+    FullStage evaluateCoupled(const FullState&, ErrorContext, const std::array<int, 4>& brakeSide) const;
+    double nextTimeBoundary(double timeS, double targetS) const;
+    void checkAccepted(const FullState&, const FullStage&, const ErrorContext&) const;
+    static std::size_t evaluationScratchBytes() noexcept;
     FullTrial trial(const FullState&, double hS, std::string trialId) const;
     FullAdvance advance(const FullState&, FullAdvanceRequest) const;
 
