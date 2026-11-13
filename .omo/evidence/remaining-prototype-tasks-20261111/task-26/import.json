@@ -1,0 +1,24 @@
+{
+  "task": 26,
+  "result": "journal-import-landed",
+  "scientific_acceptance": "EXCLUDED",
+  "merged_to_main": false,
+  "source_commit_before_import": "6f18d48",
+  "journal_schema": "prototype-session-journal-1",
+  "checks": {
+    "canonical_snapshot_round_trip": "pass",
+    "snapshot_sha256_matches_journal_row": "pass",
+    "accepted_steps_contiguous": "pass",
+    "time_and_work_columns_match_state": "pass",
+    "soc_and_temperature_presence_match_state": "pass",
+    "tampered_journal_atomic_reject": "pass",
+    "real_cli_journal_import": "pass",
+    "default_prototype_desktop_tests": "3/3 pass"
+  },
+  "real_journal": "/Users/wuray/Downloads/digit-cat/task14-mac/.omo/evidence/remaining-prototype-tasks-20261111/task-25/widget-qa-cli2/teaching/centered/run-a.csv",
+  "remaining": [
+    "study-manifest grouping and candidate labels",
+    "OS drag of the time cursor",
+    "curves and body rendering tied to the selected snapshot"
+  ]
+}

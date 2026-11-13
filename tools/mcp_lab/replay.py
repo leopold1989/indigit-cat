@@ -2,6 +2,7 @@ import hashlib
 import json
 import re
 import time
+from pathlib import Path
 
 from .artifact_access import published
 from .candidate import CLI_SHA256
@@ -52,19 +53,69 @@ def run_replay(runner, data: JsonObject, folder, attempt: str) -> str:
     if source["recordHash"] != payload["sourceRecordHash"]:
         raise LabError("artifact_corrupt", "replay source record changed")
     for artifact in original["artifacts"]:
-        if sha256(source_folder / artifact["relativeName"]) != artifact["sha256"]:
+        source_path = source_folder / artifact["relativeName"]
+        source_artifact = source_path.resolve()
+        if (
+            not source_artifact.is_relative_to(source_folder)
+            or source_path.is_symlink()
+            or sha256(source_artifact) != artifact["sha256"]
+        ):
             raise LabError("artifact_corrupt", "replay source artifact changed")
-    receipt = runner.execute([str(runner.candidate.cli), "--replay", str(source_folder / "trajectory.csv.manifest.json")],
-                             folder, "replay", attempt, data["jobId"])
-    if receipt["nativeExitCode"] != 0:
-        raise LabError("replay_mismatch", f"native replay exit {receipt['nativeExitCode']}")
-    artifacts = [{"artifactId": uid(), "relativeName": p.name, "sha256": sha256(p), "bytes": p.stat().st_size,
-                  "kind": p.name, "mediaType": "application/json" if p.suffix == ".json" else "text/plain", "complete": True}
-                 for p in sorted(folder.iterdir()) if p.is_file()]
+    if original.get("schemaVersion") == "prototype-study-record-1":
+        case_replays = []
+        for index, manifest in enumerate(_study_case_manifests(source_folder)):
+            receipt = runner.execute(
+                [str(runner.candidate.cli), "--replay", str(manifest)],
+                folder,
+                f"replay-{index:04d}",
+                attempt,
+                data["jobId"],
+            )
+            case_replays.append({
+                "caseIndex": index,
+                "manifest": manifest.relative_to(source_folder).as_posix(),
+                "nativeExitCode": receipt["nativeExitCode"],
+            })
+        native_exit = 0 if all(
+            item["nativeExitCode"] == 0 for item in case_replays) else 1
+    else:
+        receipt = runner.execute(
+            [
+                str(runner.candidate.cli),
+                "--replay",
+                str(source_folder / "trajectory.csv.manifest.json"),
+            ],
+            folder,
+            "replay",
+            attempt,
+            data["jobId"],
+        )
+        case_replays = []
+        native_exit = receipt["nativeExitCode"]
+    if native_exit != 0:
+        raise LabError("replay_mismatch", f"native replay exit {native_exit}")
+    artifacts = [{
+        "artifactId": uid(),
+        "relativeName": p.relative_to(folder).as_posix(),
+        "sha256": sha256(p),
+        "bytes": p.stat().st_size,
+        "kind": p.relative_to(folder).as_posix(),
+        "mediaType": (
+            "text/csv"
+            if p.suffix == ".csv"
+            else "application/json"
+            if p.suffix == ".json"
+            else "text/plain"
+        ),
+        "complete": True,
+    } for p in sorted(folder.rglob("*")) if p.is_file()]
     result = {"schemaVersion": "native-replay-result-1", "jobId": data["jobId"], "attemptId": attempt,
               "sourceJobId": source["jobId"], "sourceRecordHash": source["recordHash"],
               "sourceArtifactHashes": payload["sourceArtifactHashes"], "nativeBinarySha256": CLI_SHA256,
-              "nativeExitCode": receipt["nativeExitCode"], "scientificStatus": "unvalidated", "artifacts": artifacts,
+              "nativeExitCode": native_exit, "caseReplays": case_replays,
+              "scientificStatus": "unvalidated",
+              "scientificAcceptance": "EXCLUDED",
+              "artifacts": artifacts,
               "completedAt": utc()}
     seal(folder / "replay-result.json", canonical(result))
     with runner.store.connect(transaction=True) as db:
@@ -82,3 +133,27 @@ def run_replay(runner, data: JsonObject, folder, attempt: str) -> str:
         db.execute("UPDATE attempts SET state=? WHERE attemptId=?", (state, attempt))
         runner.store._event(db, data["jobId"], "replay_completed", {"state": state, "sourceRecordHash": source["recordHash"]})
     return state
+
+
+def _study_case_manifests(source_folder: Path) -> list[Path]:
+    manifest_path = source_folder / "study" / "study.manifest.json"
+    manifest = json.loads(manifest_path.read_bytes())
+    artifacts = {item["id"]: item["path"] for item in manifest["artifacts"]}
+    study_folder = (source_folder / "study").resolve()
+    result = []
+    for case in manifest["cases"]:
+        matches = [
+            artifacts[item]
+            for item in case["artifacts"]
+            if artifacts[item].endswith(".csv.manifest.json")
+        ]
+        if len(matches) != 1:
+            raise LabError("artifact_corrupt", "study case replay manifest differs")
+        candidate = study_folder / matches[0]
+        path = candidate.resolve()
+        if not path.is_relative_to(study_folder) or candidate.is_symlink():
+            raise LabError("path_forbidden", "study replay manifest escaped its package")
+        result.append(path)
+    if not result:
+        raise LabError("artifact_corrupt", "study has no replayable cases")
+    return result

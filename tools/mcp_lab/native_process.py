@@ -1,28 +1,33 @@
-import ctypes
 import os
+import sys
 import time
 from collections.abc import Callable
-from ctypes import wintypes
 from pathlib import Path
-from stat import S_ISDIR, S_ISLNK, S_ISREG
 
-import pywintypes
-import win32api
-import win32con
-import win32event
-import win32file
-import win32job
-import win32process
+if os.name == "nt":  # noqa: IF_VARIANT_OK
+    import ctypes
+    from ctypes import wintypes
+
+    import pywintypes
+    import win32api
+    import win32con
+    import win32event
+    import win32file
+    import win32job
+    import win32process
 
 from .contracts import canonical
 from .errors import LabError
 from .files import seal
 from .json_types import JsonObject
-from .process_identity import process_identity
+from .native_process_storage import _scan_bytes, stored_bytes
 from .store_types import uid
-from .windows_security import security_attributes
-from .windows_spawn import create_suspended
-from .model_stdin import open_stdin
+
+if os.name == "nt":
+    from .model_stdin import open_stdin
+    from .process_identity import process_identity
+    from .windows_security import security_attributes
+    from .windows_spawn import create_suspended
 
 
 def wait_empty(job, seconds: float = 5) -> bool:
@@ -74,35 +79,6 @@ def observe(job, identities: dict) -> None:
         except (OSError, LabError, win32api.error):
             handle.Close()
             raise
-
-
-def _scan_bytes(root: Path) -> int:
-    total = 0
-    pending = [os.fspath(root)]
-    while pending:
-        with os.scandir(pending.pop()) as entries:
-            for entry in entries:
-                st = os.stat(entry.path)
-                if S_ISREG(st.st_mode):
-                    total += st.st_size
-                elif S_ISDIR(st.st_mode):
-                    # Directory symlinks are skipped; inconsistent live types retry the scan.
-                    link_mode = os.lstat(entry.path).st_mode
-                    if S_ISDIR(link_mode):
-                        pending.append(entry.path)
-                    elif not S_ISLNK(link_mode):
-                        raise FileNotFoundError('storage entry changed type during scan', entry.path)
-    return total
-
-
-def stored_bytes(root: Path) -> int:
-    for _ in range(3):
-        try:
-            return _scan_bytes(root)
-        except FileNotFoundError:
-            continue
-    raise LabError('resource_exhausted',
-                   'storage accounting scan did not settle: path missing or entry changed during scan')
 
 
 def run_managed(argv: list[str], directory: Path, label: str, on_created: Callable[[JsonObject], None],
@@ -226,3 +202,7 @@ def run_managed(argv: list[str], directory: Path, label: str, on_created: Callab
         seal(directory / f"{label}.process.json", canonical(receipt))
         if not cleanup_confirmed:
             raise LabError("process_exit_unconfirmed", "owned process cleanup not confirmed")
+
+
+if os.name != "nt":  # noqa: IF_VARIANT_OK
+    from .posix_native_process import observe, run_managed, wait_empty

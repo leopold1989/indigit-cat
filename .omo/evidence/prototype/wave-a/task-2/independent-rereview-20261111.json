@@ -1,0 +1,170 @@
+{
+  "schema": "independent-rereview-20261111/1",
+  "source_plan_task": 2,
+  "review_type": "independent third-family current-byte document re-review; not scientific acceptance",
+  "reviewed_on_local": "2026-11-11",
+  "reviewed_at_utc": "2026-11-12T07:35:31Z",
+  "worktree": "/Users/wuray/Downloads/digit-cat/task14-mac",
+  "branch": "codex/prototype-powertrain-task14",
+  "head": "8d8d5e86e8e76bec0bde9a1989152920245616f4",
+  "head_tree": "59734831a58898f71e411ec83700ee919a7a7c80",
+  "requested_model": "not specified; user requested an independent third-family reviewer",
+  "requested_effort": null,
+  "actual_model": "ccs-opencode/hy4",
+  "actual_effort": "high",
+  "model_receipt": {
+    "session_id": "01a1ceaa-69a5-7ee3-9f76-11ed9080cc75",
+    "rollout_path": "/Users/wuray/.codex/sessions/2026/11/11/rollout-2026-11-11T23-30-37-01a1ceaa-69a5-7ee3-9f76-11ed9080cc75.jsonl",
+    "event": "thread_settings_applied",
+    "event_timestamp": "2026-11-12T07:30:38.945Z",
+    "provider": "openai",
+    "role_definition_model": "ccs-opencode/hy4",
+    "role_definition_effort": "high",
+    "role_definition_source": "/Users/wuray/Downloads/digit-cat/project/docs/OMO_ROUTING.md",
+    "role_definition_source_sha256": "609dfb218612a99e7348ebfb672d67e03ef9f21424c19acf8f6f2bdb7501dd89",
+    "third_family_attestation": "role-based and session-configured; not independently provider-attested"
+  },
+  "context": {
+    "agents_md_sha256": "b93ead05f490068493b2235c30fdae6d8362582ece29c334adccf3aa63e890ac",
+    "model_routing_sha256": "556f27aa85eece29d673a94891986fa86ea7da6ef7e0cd87e02f2b36dfaed2be",
+    "source_plan_path": ".omo/plans/automotive-prototype-design-20261023.md",
+    "source_plan_sha256": "a0cbfc21b0f80af80f54d97529d5de75d85bc733245b003ce20c6108edf128ee",
+    "source_plan_task_checkbox": "[~] 2.",
+    "remaining_plan_path": ".omo/plans/remaining-prototype-tasks-20261111.md",
+    "remaining_plan_sha256": "1a10f1275dfa0ce0f8ec436ac3bc37daa2ac9446af68aa35214805e17bcbf3d8",
+    "omo_routing_requested_path": "docs/OMO_ROUTING.md",
+    "omo_routing_requested_path_present_in_worktree": false,
+    "omo_routing_context_path": "/Users/wuray/Downloads/digit-cat/project/docs/OMO_ROUTING.md",
+    "omo_routing_context_sha256": "609dfb218612a99e7348ebfb672d67e03ef9f21424c19acf8f6f2bdb7501dd89"
+  },
+  "current_document": {
+    "path": "docs/requirements/REQ-038.md",
+    "bytes": 41145,
+    "sha256": "45d5365711aaae14e6edf4e4d6a3e967dbc8575ae320fac42c1cca005cb896f9"
+  },
+  "current_document_sha256": "45d5365711aaae14e6edf4e4d6a3e967dbc8575ae320fac42c1cca005cb896f9",
+  "prior_verdict": "REJECTED",
+  "prior_review": {
+    "path": ".omo/evidence/prototype/wave-a/task-2/adversarial-review.json",
+    "sha256": "e8d0439be4718cc779a77e83a17699ce654b5b73be7ef8744003f045d06af4ca",
+    "document_sha256_in_prior_review": "31e4d7e9f63a38c4a9b2a655884d5a041943c5df01d4bdfd67cc2cd3fb9b32d3",
+    "recorded_verdict": "rejected",
+    "rereview_path": ".omo/evidence/prototype/wave-a/task-2/rereview-20261111.json",
+    "rereview_sha256": "a77a1c44bb8e9dfa48deea121f7a0a07ab2c8f61e6f365091a2cccc7d8bf5b1f",
+    "rereview_verdict": "rejected_pending_document_revision",
+    "treated_as_approval": false
+  },
+  "current_verdict": "APPROVED_WITH_BOUNDED_LIMITATIONS",
+  "verdict_reason": "The current REQ-038 bytes correct the stale DES-062/EVD-038 availability statements, retain the historical approval as non-current, and are now bound by current-worktree happy, failure, cleanup, and independent sidecar artifacts. The prior rejection and coordinator re-review remain rejections. This approval is limited to current-byte document QA and does not close source-plan task 2 or claim runtime or scientific acceptance.",
+  "verdict_scope": "current-byte requirements-document re-review only; no plan checkbox closure, no product acceptance, and no scientific acceptance",
+  "scientific_acceptance": "EXCLUDED",
+  "criteria_checked": [
+    {
+      "criterion": "Read the requested AGENTS, routing, plans, current document, prior rejected review, coordinator re-review, and new happy/failure/cleanup files",
+      "status": "PASS",
+      "evidence": "AGENTS.md, routing files, both plans, REQ-038, adversarial-review.json, rereview-20261111.json, happy.md, failure.md, and cleanup.json were read; hashes are recorded in this sidecar."
+    },
+    {
+      "criterion": "Happy, failure, and cleanup files exist and bind the current document bytes",
+      "status": "PASS",
+      "evidence": "All three files exist. happy.md and failure.md contain the exact current SHA-256 45d5365711aaae14e6edf4e4d6a3e967dbc8575ae320fac42c1cca005cb896f9. cleanup.json has no internal document hash; this sidecar binds its byte digest to the same document hash."
+    },
+    {
+      "criterion": "Prior rejected reviews are not treated as approvals",
+      "status": "PASS",
+      "evidence": "prior_verdict is REJECTED, recorded_verdict is rejected, rereview_verdict is rejected_pending_document_revision, and treated_as_approval is false."
+    },
+    {
+      "criterion": "Source-plan task 2 acceptance contract is represented in the document",
+      "status": "PASS",
+      "evidence": "REQ-038 sections 1.1, 1.2, 2, 2.1, 2.2, and 2.3 cover IS-1 through IS-10, task 7-36 mapping, frozen-threshold preservation, four-state constraints, and separation of missing data, calculation failure, physical infeasibility, engineering, science, and commercial states."
+    },
+    {
+      "criterion": "Required negative cases remain explicit",
+      "status": "PASS",
+      "evidence": "REQ-038 section 2.3 and failure.md cover missing price, missing motor negative-torque domain, unknown target unit, unknown required input, and no frozen-threshold or scientific-state promotion."
+    },
+    {
+      "criterion": "Cleanup keeps scientific acceptance excluded and leaves review-owned resources clean",
+      "status": "PASS",
+      "evidence": "cleanup.json reports no processes, no temporary files, no QA product-file modifications, and scientific_acceptance=EXCLUDED."
+    },
+    {
+      "criterion": "Source documents, plans, and code remain unedited by the reviewer",
+      "status": "PASS",
+      "evidence": "Only this new sidecar file was written by the review; git state guards are recorded below."
+    }
+  ],
+  "blocking_defects": [],
+  "limitations": [
+    "The requested docs/OMO_ROUTING.md is absent from this worktree and its git history; the sibling project copy was read as context only. Local docs/MODEL_ROUTING.md still says the third family is disabled/reserved, while the sibling OMO page says Hy4 is the third-family final gate. Actual model and effort come from the current session receipt; provider-family independence is not independently attested.",
+    "No separate coverage.json exists. The requirements document section 2.1 contains the IS-to-requirement-to-task coverage table and happy.md records row counts; strict source-plan closure requiring a machine-readable coverage.json remains unmet.",
+    "The historical initial-draft approval is not re-bound to the current bytes. This sidecar supplies an independent current-byte verdict without changing the document's approval metadata.",
+    "cleanup.json does not internally carry the document SHA-256; its binding is supplied by this sidecar's artifact digests and current-document hash.",
+    "The source-plan checkbox remains [~] 2 and the current source plan hash differs from the source plan hash recorded in the prior rejected review. No plan edit or task closure is performed.",
+    "No build, CTest, parser, solver, Qt, replay, upstream fetch, measured holdout, or scientific validation was run by this review."
+  ],
+  "artifact_binding": {
+    "current_document_sha256": "45d5365711aaae14e6edf4e4d6a3e967dbc8575ae320fac42c1cca005cb896f9",
+    "happy": {
+      "path": ".omo/evidence/prototype/wave-a/task-2/happy.md",
+      "exists": true,
+      "sha256": "edeb394e8975de9db8c1a2da732694730785520088ac5b725424c72d62a91c44",
+      "current_document_sha256_present": true
+    },
+    "failure": {
+      "path": ".omo/evidence/prototype/wave-a/task-2/failure.md",
+      "exists": true,
+      "sha256": "d020fa957c38b7e53c1928de1a5419dc2fb90bb9205213e24cc1814fde84d0a5",
+      "current_document_sha256_present": true
+    },
+    "cleanup": {
+      "path": ".omo/evidence/prototype/wave-a/task-2/cleanup.json",
+      "exists": true,
+      "sha256": "08a6376aa2ba35535a60470548c451d93e78006f6d8f1e3eb744d8a8ee88c173",
+      "current_document_sha256_present": false,
+      "binding": "sidecar"
+    },
+    "sidecar_binding": "All three artifact SHA-256 values and the current document SHA-256 are recorded here; no stale prior document hash is used."
+  },
+  "cleanup": {
+    "files_exist": {
+      "happy.md": true,
+      "failure.md": true,
+      "cleanup.json": true
+    },
+    "author_cleanup": {
+      "processes_left": [],
+      "temporary_files_left": [],
+      "product_files_modified_by_qa": false,
+      "scientific_acceptance": "EXCLUDED"
+    },
+    "reviewer_cleanup": {
+      "processes_left": [],
+      "temporary_files_left": [],
+      "product_files_modified_by_review": false,
+      "only_new_file": ".omo/evidence/prototype/wave-a/task-2/independent-rereview-20261111.json"
+    },
+    "scientific_acceptance": "EXCLUDED"
+  },
+  "not_claimed": [
+    "scientific acceptance",
+    "current-revision historical approval",
+    "source-plan task 2 completion or checkbox closure",
+    "coverage.json creation",
+    "runtime parser or solver verification",
+    "independent provider-family attestation beyond the session receipt",
+    "commit, merge, or push",
+    "vehicle accuracy, calibration, or commercial evidence"
+  ],
+  "state_guards": {
+    "source_documents_edited": false,
+    "plans_edited": false,
+    "code_edited": false,
+    "preexisting_dirty_worktree_preserved": true,
+    "commit_performed": false,
+    "merge_performed": false,
+    "push_performed": false,
+    "scientific_acceptance_claimed": false
+  }
+}

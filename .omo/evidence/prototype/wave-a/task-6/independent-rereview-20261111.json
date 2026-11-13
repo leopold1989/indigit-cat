@@ -1,0 +1,213 @@
+{
+  "schema": "independent-rereview-20261111/1",
+  "source_plan_task": 6,
+  "review_type": "independent third-family current-byte document re-review; not scientific acceptance",
+  "reviewed_on_local": "2026-11-11",
+  "reviewed_at_utc": "2026-11-12T07:35:31Z",
+  "worktree": "/Users/wuray/Downloads/digit-cat/task14-mac",
+  "branch": "codex/prototype-powertrain-task14",
+  "head": "8d8d5e86e8e76bec0bde9a1989152920245616f4",
+  "head_tree": "59734831a58898f71e411ec83700ee919a7a7c80",
+  "requested_model": "not specified; user requested an independent third-family reviewer",
+  "requested_effort": null,
+  "actual_model": "ccs-opencode/hy4",
+  "actual_effort": "high",
+  "model_receipt": {
+    "session_id": "01a1ceaa-69a5-7ee3-9f76-11ed9080cc75",
+    "rollout_path": "/Users/wuray/.codex/sessions/2026/11/11/rollout-2026-11-11T23-30-37-01a1ceaa-69a5-7ee3-9f76-11ed9080cc75.jsonl",
+    "event": "thread_settings_applied",
+    "event_timestamp": "2026-11-12T07:30:38.945Z",
+    "provider": "openai",
+    "role_definition_model": "ccs-opencode/hy4",
+    "role_definition_effort": "high",
+    "role_definition_source": "/Users/wuray/Downloads/digit-cat/project/docs/OMO_ROUTING.md",
+    "role_definition_source_sha256": "609dfb218612a99e7348ebfb672d67e03ef9f21424c19acf8f6f2bdb7501dd89",
+    "third_family_attestation": "role-based and session-configured; not independently provider-attested"
+  },
+  "context": {
+    "agents_md_sha256": "b93ead05f490068493b2235c30fdae6d8362582ece29c334adccf3aa63e890ac",
+    "model_routing_sha256": "556f27aa85eece29d673a94891986fa86ea7da6ef7e0cd87e02f2b36dfaed2be",
+    "source_plan_path": ".omo/plans/automotive-prototype-design-20261023.md",
+    "source_plan_sha256": "a0cbfc21b0f80af80f54d97529d5de75d85bc733245b003ce20c6108edf128ee",
+    "source_plan_task_checkbox": "[~] 6.",
+    "remaining_plan_path": ".omo/plans/remaining-prototype-tasks-20261111.md",
+    "remaining_plan_sha256": "1a10f1275dfa0ce0f8ec436ac3bc37daa2ac9446af68aa35214805e17bcbf3d8",
+    "omo_routing_requested_path": "docs/OMO_ROUTING.md",
+    "omo_routing_requested_path_present_in_worktree": false,
+    "omo_routing_context_path": "/Users/wuray/Downloads/digit-cat/project/docs/OMO_ROUTING.md",
+    "omo_routing_context_sha256": "609dfb218612a99e7348ebfb672d67e03ef9f21424c19acf8f6f2bdb7501dd89"
+  },
+  "current_document": {
+    "path": "docs/evidence/EVD-038.md",
+    "bytes": 25482,
+    "sha256": "d915f8f88345ae16dc9b1ad8eaa8b2ac1d1b5578c9a16153a6b0ba1ef9ed656a"
+  },
+  "current_document_sha256": "d915f8f88345ae16dc9b1ad8eaa8b2ac1d1b5578c9a16153a6b0ba1ef9ed656a",
+  "prior_verdict": "REJECTED",
+  "prior_review": {
+    "path": ".omo/evidence/prototype/wave-a/task-6/adversarial-review.json",
+    "sha256": "a8626e37fc0c2db63ffa9d17916adc2d39925335ce8ad8dbc28ce0c1468857a3",
+    "document_sha256_in_prior_review": "fbf895c87449779376f0942a6064dbe35b5df77b3428afd4c3f1f5669d2ba88f",
+    "recorded_verdict": "rejected",
+    "rereview_path": ".omo/evidence/prototype/wave-a/task-6/rereview-20261111.json",
+    "rereview_sha256": "2783ba34f7025a6d8a2f7912a930f97a028bfb2bcd8205334e6618eb9ccc6bf7",
+    "rereview_verdict": "rejected_pending_document_revision",
+    "treated_as_approval": false
+  },
+  "current_verdict": "REJECTED",
+  "verdict_reason": "The current-byte happy, failure, and cleanup files exist and are hash-bound, but EVD-038 still binds DES-062 to stale bytes, cites a task-5 review digest whose current file is rejected as a confirmed/APPROVE record, and claims a DoneClaim.json plus detailed QA receipts that are absent. These are the same stale-binding defects named in the prior rejection; the new failure.md itself says stale review hashes cannot approve current bytes. Prior rejected reviews remain rejections, so task 6 cannot be approved.",
+  "verdict_scope": "current-byte method-document re-review only; no plan checkbox closure, no product acceptance, and no scientific acceptance",
+  "scientific_acceptance": "EXCLUDED",
+  "criteria_checked": [
+    {
+      "criterion": "Read the requested AGENTS, routing, plans, current document, prior rejected review, coordinator re-review, and new happy/failure/cleanup files",
+      "status": "PASS",
+      "evidence": "AGENTS.md, routing files, both plans, EVD-038, adversarial-review.json, rereview-20261111.json, happy.md, failure.md, and cleanup.json were read; hashes are recorded in this sidecar."
+    },
+    {
+      "criterion": "Happy, failure, and cleanup files exist and bind the current document bytes",
+      "status": "PASS",
+      "evidence": "All three files exist. happy.md and failure.md contain the exact current SHA-256 d915f8f88345ae16dc9b1ad8eaa8b2ac1d1b5578c9a16153a6b0ba1ef9ed656a. cleanup.json has no internal document hash; this sidecar binds its byte digest to the same document hash."
+    },
+    {
+      "criterion": "Prior rejected reviews are not treated as approvals",
+      "status": "PASS",
+      "evidence": "prior_verdict is REJECTED, recorded_verdict is rejected, rereview_verdict is rejected_pending_document_revision, and treated_as_approval is false. The current task-5 review file rejects the design and is not an approval."
+    },
+    {
+      "criterion": "Current dependency identities bind actual current-worktree bytes",
+      "status": "FAIL",
+      "evidence": "EVD-038:10 binds DES-062 to 37430 bytes and c48ba8ea1838e9783061e4eb20d3280c86e4986ee6e24d66586a444013393add; the actual DES-062 is 37395 bytes and e9a825dc558013675e9a99149da07b5417f3b4ade7c634108b734c465ab3ae53."
+    },
+    {
+      "criterion": "Cited task-5 acceptance record resolves to a current approval",
+      "status": "FAIL",
+      "evidence": "EVD-038:11 cites review SHA-256 37b365a33b76d74bd3cf008196125a215b1229c9136b976674e34b18e4c46377 as confirmed/APPROVE. The current task-5/adversarial-review.json has SHA-256 70d2e30e89e61a26a1fe72f1432ccb8ba44d9a9f4af1b5c1350c45d5efa116c2 and verdict rejected."
+    },
+    {
+      "criterion": "Current task-6 QA artifact claims match actual files",
+      "status": "FAIL",
+      "evidence": "EVD-038:110 says DoneClaim.json binds current files/hashes/commands and that happy.md records precise math/vehicle/UI traces. DoneClaim.json is absent; happy.md contains five summary bullets and no raw trace; failure.md contains expectations only."
+    },
+    {
+      "criterion": "Cooling 0.1 percent applicability and scientific state remain unresolved",
+      "status": "PASS",
+      "evidence": "EVD-038:72 keeps applicability=UNRESOLVED, thresholdApproval=missing, and pass=null; failure.md forbids inferring the temperature gate from a small error or stale review hash."
+    },
+    {
+      "criterion": "Cleanup keeps scientific acceptance excluded and leaves review-owned resources clean",
+      "status": "PASS",
+      "evidence": "cleanup.json reports no processes, no temporary files, no QA product-file modifications, no runtime gate started, and scientific_acceptance=EXCLUDED."
+    },
+    {
+      "criterion": "Source documents, plans, and code remain unedited by the reviewer",
+      "status": "PASS",
+      "evidence": "Only this new sidecar file was written by the review; git state guards are recorded below."
+    }
+  ],
+  "blocking_defects": [
+    {
+      "id": "T6-B1",
+      "requirement": "Every input identity and dependency hash must bind current bytes; stale identity must be recorded as unmet.",
+      "observation": "The direct design input still cites the stale DES-062 hash and byte count.",
+      "evidence": [
+        "docs/evidence/EVD-038.md:10",
+        "docs/design/DES-062.md current SHA-256 e9a825dc558013675e9a99149da07b5417f3b4ade7c634108b734c465ab3ae53"
+      ],
+      "required_action": "Rebind EVD-038 to the current DES-062 bytes or state that the design dependency is unresolved, then obtain a fresh current-byte independent review."
+    },
+    {
+      "id": "T6-B2",
+      "requirement": "Prior rejected reviews must not be treated as approvals, and cited review digests must resolve to current files.",
+      "observation": "The document cites a stale task-5 review hash as confirmed/APPROVE while the current task-5 review is REJECTED.",
+      "evidence": [
+        "docs/evidence/EVD-038.md:11",
+        ".omo/evidence/prototype/wave-a/task-5/adversarial-review.json",
+        ".omo/evidence/prototype/wave-a/task-6/adversarial-review.json:78-99"
+      ],
+      "required_action": "Remove the stale approval claim or replace it with a current independent verdict bound to both current DES-062 and EVD-038 bytes; do not use the earlier rejected review as confirmation."
+    },
+    {
+      "id": "T6-B3",
+      "requirement": "Task-6 QA claims must have matching artifacts under the specified evidence directory.",
+      "observation": "The document claims a DoneClaim.json and precise QA traces that are absent from the current task-6 directory.",
+      "evidence": [
+        "docs/evidence/EVD-038.md:110",
+        ".omo/evidence/prototype/wave-a/task-6/happy.md",
+        ".omo/evidence/prototype/wave-a/task-6/failure.md"
+      ],
+      "required_action": "Create the actual hash-bound DoneClaim and precise QA receipts, or correct the document to describe only the artifacts that exist, then re-review the new bytes."
+    }
+  ],
+  "limitations": [
+    "The requested docs/OMO_ROUTING.md is absent from this worktree and its git history; the sibling project copy was read as context only. Local docs/MODEL_ROUTING.md still says the third family is disabled/reserved, while the sibling OMO page says Hy4 is the third-family final gate. Actual model and effort come from the current session receipt; provider-family independence is not independently attested.",
+    "EVD-038:15 and :91 still describe a pending DeepSeek/max review and a disabled third family. The current session receipt instead shows Hy4/high. The routing conflict is retained as a limitation, not used to approve the current bytes.",
+    "cleanup.json does not internally carry the document SHA-256; its binding is supplied by this sidecar's artifact digests and current-document hash.",
+    "The source-plan checkbox remains [~] 6 and the current source plan hash differs from the source plan hash recorded in the prior rejected review. No plan edit or task closure is performed.",
+    "No build, CTest, Qt, CLI replay, joint solver, CFD, measured holdout, cooling-gate execution, or scientific validation was run by this review."
+  ],
+  "artifact_binding": {
+    "current_document_sha256": "d915f8f88345ae16dc9b1ad8eaa8b2ac1d1b5578c9a16153a6b0ba1ef9ed656a",
+    "happy": {
+      "path": ".omo/evidence/prototype/wave-a/task-6/happy.md",
+      "exists": true,
+      "sha256": "0a37b6f98d93f784812cac2ace115c257166844bd7d3369ae8263653a5e0b5d3",
+      "current_document_sha256_present": true
+    },
+    "failure": {
+      "path": ".omo/evidence/prototype/wave-a/task-6/failure.md",
+      "exists": true,
+      "sha256": "28fc2bff06b1fa311c3d8e7ffde564f6ff0c1b15af01577bbcf5b25fdcd816c3",
+      "current_document_sha256_present": true
+    },
+    "cleanup": {
+      "path": ".omo/evidence/prototype/wave-a/task-6/cleanup.json",
+      "exists": true,
+      "sha256": "3972aafad7f2f594d29686f579dd396bb2b610d2684b495b419d8763fda01940",
+      "current_document_sha256_present": false,
+      "binding": "sidecar"
+    },
+    "sidecar_binding": "All three artifact SHA-256 values and the current document SHA-256 are recorded here; no stale prior document hash is used."
+  },
+  "cleanup": {
+    "files_exist": {
+      "happy.md": true,
+      "failure.md": true,
+      "cleanup.json": true
+    },
+    "author_cleanup": {
+      "processes_left": [],
+      "temporary_files_left": [],
+      "product_files_modified_by_qa": false,
+      "runtime_gate_started": false,
+      "scientific_acceptance": "EXCLUDED"
+    },
+    "reviewer_cleanup": {
+      "processes_left": [],
+      "temporary_files_left": [],
+      "product_files_modified_by_review": false,
+      "only_new_file": ".omo/evidence/prototype/wave-a/task-6/independent-rereview-20261111.json"
+    },
+    "scientific_acceptance": "EXCLUDED"
+  },
+  "not_claimed": [
+    "scientific acceptance",
+    "source-plan task 6 completion or checkbox closure",
+    "current task-5 approval",
+    "runtime or numeric gate execution",
+    "cooling 0.1 percent precision",
+    "independent provider-family attestation beyond the session receipt",
+    "commit, merge, or push",
+    "vehicle accuracy, calibration, or commercial evidence"
+  ],
+  "state_guards": {
+    "source_documents_edited": false,
+    "plans_edited": false,
+    "code_edited": false,
+    "preexisting_dirty_worktree_preserved": true,
+    "commit_performed": false,
+    "merge_performed": false,
+    "push_performed": false,
+    "scientific_acceptance_claimed": false
+  }
+}

@@ -1,0 +1,126 @@
+{
+  "baseline_replay": "original columns, full journals and trace byte-identical",
+  "findings": {
+    "normal_fl_N": [
+      {
+        "pair": [
+          "h",
+          "h2"
+        ],
+        "absolute_difference": 2.2282620193436742e-11,
+        "time_s": 0.00075,
+        "output_ulps": 49.0,
+        "operand_quantum_estimate": 4.440892098500626e-11,
+        "operand_quantum_units": 0.50176
+      },
+      {
+        "pair": [
+          "h2",
+          "h4"
+        ],
+        "absolute_difference": 6.684786058031023e-11,
+        "time_s": 0.00075,
+        "output_ulps": 147.0,
+        "operand_quantum_estimate": 4.440892098500626e-11,
+        "operand_quantum_units": 1.50528
+      }
+    ],
+    "normal_fr_N": [
+      {
+        "pair": [
+          "h",
+          "h2"
+        ],
+        "absolute_difference": 2.2282620193436742e-11,
+        "time_s": 0.00075,
+        "output_ulps": 49.0,
+        "operand_quantum_estimate": 4.440892098500626e-11,
+        "operand_quantum_units": 0.50176
+      },
+      {
+        "pair": [
+          "h2",
+          "h4"
+        ],
+        "absolute_difference": 6.684786058031023e-11,
+        "time_s": 0.00075,
+        "output_ulps": 147.0,
+        "operand_quantum_estimate": 4.440892098500626e-11,
+        "operand_quantum_units": 1.50528
+      }
+    ],
+    "normal_rl_N": [
+      {
+        "pair": [
+          "h",
+          "h2"
+        ],
+        "absolute_difference": 1.1368683772161603e-11,
+        "time_s": 0.00075,
+        "output_ulps": 25.0,
+        "operand_quantum_estimate": 4.440892098500626e-11,
+        "operand_quantum_units": 0.256
+      },
+      {
+        "pair": [
+          "h2",
+          "h4"
+        ],
+        "absolute_difference": 3.319655661471188e-11,
+        "time_s": 0.001,
+        "output_ulps": 73.0,
+        "operand_quantum_estimate": 4.440892098500626e-11,
+        "operand_quantum_units": 0.74752
+      }
+    ],
+    "normal_rr_N": [
+      {
+        "pair": [
+          "h",
+          "h2"
+        ],
+        "absolute_difference": 1.1368683772161603e-11,
+        "time_s": 0.00075,
+        "output_ulps": 25.0,
+        "operand_quantum_estimate": 4.440892098500626e-11,
+        "operand_quantum_units": 0.256
+      },
+      {
+        "pair": [
+          "h2",
+          "h4"
+        ],
+        "absolute_difference": 3.319655661471188e-11,
+        "time_s": 0.001,
+        "output_ulps": 73.0,
+        "operand_quantum_estimate": 4.440892098500626e-11,
+        "operand_quantum_units": 0.74752
+      }
+    ],
+    "mechanical_delta_energy_J": [
+      {
+        "pair": [
+          "h",
+          "h2"
+        ],
+        "absolute_difference": 1.4551915228366852e-11,
+        "time_s": 0.001,
+        "output_ulps": 65536.0,
+        "operand_quantum_estimate": 7.275957614183426e-12,
+        "operand_quantum_units": 2.0
+      },
+      {
+        "pair": [
+          "h2",
+          "h4"
+        ],
+        "absolute_difference": 6.548361852765083e-11,
+        "time_s": 0.001,
+        "output_ulps": 294912.0,
+        "operand_quantum_estimate": 7.275957614183426e-12,
+        "operand_quantum_units": 9.0
+      }
+    ]
+  },
+  "classification": "Roundoff-compatible at upstream operand scales; deterministic replay and scale comparisons do not prove every discrepancy is roundoff."
+}

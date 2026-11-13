@@ -1,0 +1,46 @@
+{
+  "schema": "document-rereview/20261111/1",
+  "source_plan_task": 3,
+  "review_type": "coordinator read-only re-audit; not an independent third-family verdict",
+  "worktree": "/Users/wuray/Downloads/digit-cat/task14-mac",
+  "branch": "codex/prototype-powertrain-task14",
+  "reviewed_on": "2026-11-11",
+  "document": "docs/evidence/EVD-030.md",
+  "document_sha256": "8b9b77632d6a5fed41d34d3dcc756d97d0426d63777a367860917318612d27e0",
+  "prior_review": ".omo/evidence/prototype/wave-a/task-3/adversarial-review.json",
+  "prior_verdict": "rejected",
+  "verdict": "rejected_pending_document_revision",
+  "independent_review": false,
+  "scientific_acceptance": "EXCLUDED",
+  "blocking_defects": [
+    {
+      "id": "R3-1",
+      "observation": "EVD-030 lines 7, 150, 155, and 241 still state that independent cross-family review is not complete.",
+      "required_action": "Bind a current independent verdict to the current bytes before changing the conclusion."
+    },
+    {
+      "id": "R3-2",
+      "observation": "The source-plan task-3 happy and failure QA artifacts are absent from this worktree.",
+      "required_action": "Create current-worktree task-3 happy/failure evidence with fixed source hashes and cleanup."
+    },
+    {
+      "id": "R3-3",
+      "observation": "The deleted EVD-033 artifact is represented only by a recorded hash and cannot be recomputed.",
+      "required_action": "Keep the deletion/hash history explicit and do not treat it as a current artifact."
+    }
+  ],
+  "missing_evidence": [
+    ".omo/evidence/prototype/wave-a/task-3/happy.md",
+    ".omo/evidence/prototype/wave-a/task-3/failure.md"
+  ],
+  "not_claimed": [
+    "source-plan task 3 completion",
+    "independent review",
+    "upstream runtime",
+    "scientific acceptance"
+  ],
+  "state_guards": {
+    "document_edited": false,
+    "plan_edited": false
+  }
+}

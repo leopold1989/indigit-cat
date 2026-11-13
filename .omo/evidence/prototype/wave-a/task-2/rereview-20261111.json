@@ -1,0 +1,46 @@
+{
+  "schema": "document-rereview/20261111/1",
+  "source_plan_task": 2,
+  "review_type": "coordinator read-only re-audit; not an independent third-family verdict",
+  "worktree": "/Users/wuray/Downloads/digit-cat/task14-mac",
+  "branch": "codex/prototype-powertrain-task14",
+  "reviewed_on": "2026-11-11",
+  "document": "docs/requirements/REQ-038.md",
+  "document_sha256": "31e4d7e9f63a38c4a9b2a655884d5a041943c5df01d4bdfd67cc2cd3fb9b32d3",
+  "prior_review": ".omo/evidence/prototype/wave-a/task-2/adversarial-review.json",
+  "prior_verdict": "rejected",
+  "verdict": "rejected_pending_document_revision",
+  "independent_review": false,
+  "scientific_acceptance": "EXCLUDED",
+  "blocking_defects": [
+    {
+      "id": "R2-1",
+      "observation": "REQ-038 line 8 still says the historical approval applies only to an older draft and does not approve the current revision.",
+      "required_action": "Rebind approval to the current bytes or retain the document as unapproved."
+    },
+    {
+      "id": "R2-2",
+      "observation": "REQ-038 lines 167 and 169 still say DES-062 and EVD-038 are currently missing, although both files exist in this worktree.",
+      "required_action": "Correct the dependency status and hashes against current files."
+    },
+    {
+      "id": "R2-3",
+      "observation": "The source-plan task-2 happy/failure QA artifacts are absent.",
+      "required_action": "Create current-worktree task-2 happy and failure evidence, then run an independent review."
+    }
+  ],
+  "missing_evidence": [
+    ".omo/evidence/prototype/wave-a/task-2/happy.md",
+    ".omo/evidence/prototype/wave-a/task-2/failure.md"
+  ],
+  "not_claimed": [
+    "current-revision approval",
+    "source-plan task 2 completion",
+    "independent review",
+    "scientific acceptance"
+  ],
+  "state_guards": {
+    "document_edited": false,
+    "plan_edited": false
+  }
+}

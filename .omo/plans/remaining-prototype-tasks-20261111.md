@@ -215,9 +215,9 @@ Your next move: execution is already authorized by ulw-execute. Full execution d
 
 ## Final verification wave
 > Runs in parallel after ALL todos. ALL must APPROVE. Surface results and wait for the user's explicit okay before declaring complete.
-- [~] F1. Plan compliance audit — gap: compliance unmet; tasks 30-36, Qt, and rejected document reviews remain visible
+- [~] F1. Plan compliance audit — gap: source-plan status audit completed; tasks 30-36, Qt automation, and rejected document reviews remain visible
 - [x] F2. Code quality review
-- [~] F3. Real manual QA — gap: ICE CLI exited 0; EV fixture and Qt automation remain unmet
+- [~] F3. Real manual QA — gap: ICE/EV assumed CLI and in-process Qt checks passed; external AX, full MCP flow, and deployment remain unmet
 - [~] F4. Ideal-state fidelity — gap: ideal state unmet; scientific acceptance excluded
 
 ## Commit strategy

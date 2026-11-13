@@ -16,6 +16,7 @@
 
 class QLineEdit;
 class QPushButton;
+class QSlider;
 class QTableWidget;
 class QComboBox;
 class QTemporaryDir;
@@ -90,12 +91,16 @@ class PrototypeComparisonPanel final : public QWidget {
 
     bool setSeries(std::vector<PrototypeComparisonPoint> points,
                    QString* error = nullptr);
+    bool importJournal(const QString& path, QString* error = nullptr);
     bool applyWorkerFrame(const app::PrototypeStepToken& expected,
                           const app::PrototypeWorkerSnapshot& frame,
                           std::string candidateId, std::string label,
                           std::optional<component_suspension::FullStage> stage,
                           QString* error = nullptr);
     void setTimeCursor(double timeS);
+    bool setStudyDisposition(const QString& status, int completedCases,
+                             int unfinishedCases, QString* error = nullptr);
+    double timeCursor() const noexcept { return cursorS_; }
     std::size_t staleFrames() const noexcept { return staleFrames_; }
     const std::vector<PrototypeComparisonRow>& rows() const noexcept {
         return rows_;
@@ -104,12 +109,19 @@ class PrototypeComparisonPanel final : public QWidget {
 
   private:
     void refresh();
+    void applyCursorFromSlider(int value);
     std::vector<PrototypeComparisonPoint> points_;
     std::vector<PrototypeComparisonRow> rows_;
     double cursorS_ = 0;
     std::size_t staleFrames_ = 0;
+    QString studyStatus_ = QStringLiteral("none");
+    QString journalSource_;
+    int completedCases_ = 0;
+    int unfinishedCases_ = 0;
     QTableWidget* table_ = nullptr;
     QLabel* diagnostic_ = nullptr;
+    QSlider* cursorSlider_ = nullptr;
+    QLineEdit* cursorEdit_ = nullptr;
 };
 
 class PrototypeTeachingPanel final : public QWidget {

@@ -17,6 +17,7 @@ ROOT: Final = Path(__file__).resolve().parents[2]
 SCENARIO_KIND: Final = "prototype-scenario-1"
 CONFIG_ROOT: Final = ROOT / "tests/data/prototype"
 CHECKS: Final = ("manifest.schema", "manifest.hash", "native.replay")
+CAPABILITIES: Final = ("--model prototype", "--prototype-config", "--replay")
 MAX_BYTES: Final = 262144
 PathRunner = Callable[[list[str], Path, str], int]
 
@@ -44,7 +45,7 @@ class PreparedInput:
     definition_sha256: str
 
 
-def _pairs(pairs: list[tuple[str, object]]) -> JsonObject:
+def _pairs(pairs: list[tuple[str, object]]) -> JsonObject:  # noqa: OBJECT_OK
     result: JsonObject = {}
     for key, value in pairs:
         if key in result:
@@ -57,8 +58,8 @@ def _constant(value: str) -> None:
     raise LabError("schema_invalid", f"nonfinite number: {value}")
 
 
-def _normal(value: object) -> object:
-    match value:
+def _normal(value: object) -> object:  # noqa: OBJECT_OK
+    match value:  # noqa: MATCH_OK
         case float() if not math.isfinite(value):
             raise LabError("schema_invalid", "nonfinite number")
         case float() if value == 0:
@@ -71,7 +72,7 @@ def _normal(value: object) -> object:
             return value
 
 
-def canonical(value: object) -> bytes:
+def canonical(value: object) -> bytes:  # noqa: OBJECT_OK
     return (json.dumps(_normal(value), sort_keys=True, ensure_ascii=True, separators=(",", ":"),
                        allow_nan=False) + "\n").encode("ascii")
 
@@ -141,10 +142,11 @@ def _write_new(path: Path, raw: bytes) -> None:
         stream.flush()
 
 
-def materialize(scenario: PrototypeScenario, folder: Path, root: Path = CONFIG_ROOT) -> PreparedInput:
-    source = _inside(root, scenario.config_relative)
+def materialize_config(config_relative: str, config_sha256: str, folder: Path,
+                       root: Path = CONFIG_ROOT) -> PreparedInput:
+    source = _inside(root, config_relative)
     raw = source.read_bytes()
-    if hashlib.sha256(raw).hexdigest() != scenario.config_sha256:
+    if hashlib.sha256(raw).hexdigest() != config_sha256:
         raise LabError("artifact_corrupt", "prototype source config hash differs")
     config = decode(raw)
     if config.get("schema") != "prototype-joint-session-1":
@@ -172,12 +174,21 @@ def materialize(scenario: PrototypeScenario, folder: Path, root: Path = CONFIG_R
                          hashlib.sha256(definition_bytes).hexdigest())
 
 
+def materialize(scenario: PrototypeScenario, folder: Path, root: Path = CONFIG_ROOT) -> PreparedInput:
+    return materialize_config(
+        scenario.config_relative, scenario.config_sha256, folder, root)
+
+
 def _require(condition: bool, code: str, message: str) -> None:
     if not condition:
         raise LabError(code, message)
 
 
-def preflight(cli: Path, expected_sha256: str) -> JsonObject:
+def preflight(
+    cli: Path,
+    expected_sha256: str,
+    required: tuple[str, ...] = CAPABILITIES,
+) -> JsonObject:
     _require(cli.is_file() and not cli.is_symlink(), "dependency_missing", "prototype CLI missing")
     actual = sha256(cli)
     _require(actual == expected_sha256, "identity_mismatch", "prototype CLI hash differs")
@@ -187,7 +198,6 @@ def preflight(cli: Path, expected_sha256: str) -> JsonObject:
     except (OSError, subprocess.SubprocessError) as error:
         raise LabError("dependency_missing", "prototype CLI preflight could not execute") from error
     output = receipt.stdout + receipt.stderr
-    required = ("--model prototype", "--prototype-config", "--replay")
     _require(receipt.returncode == 0, "dependency_missing",
              f"prototype CLI help exit {receipt.returncode}")
     _require(all(token in output for token in required), "version_unsupported",

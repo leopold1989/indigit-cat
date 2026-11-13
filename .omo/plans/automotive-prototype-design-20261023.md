@@ -169,7 +169,7 @@ Implementation + directly relevant verification is one todo. Planned outputs and
   - Commit: Y; docs(plan): record prototype execution baseline
   - Verified delivery: .omo/evidence/prototype/wave-a/task-1/adversarial-review.json，confirmed；13项元数据核验通过。当前参考工具缺失，build/test/format均NOT-RUN；不构成科学验收。预留编号经核验后仍须在各写入者使用前检查占号。
 
-- [ ] 2. 编号原型设计需求
+- [~] 2. 编号原型设计需求 — gap: REQ-038 adversarial review rejected; requirements document remains unaccepted
   - Recommended task executor category: deep-high
   - Owner: requirements-analyst；按AGENTS写入边界，同一时刻仅一个代码实现者。
   - Closes: GAP-2, GAP-3, GAP-7, GAP-9
@@ -182,7 +182,7 @@ Implementation + directly relevant verification is one todo. Planned outputs and
   - QA failure: 用缺价格、缺电机负扭矩域、未知目标单位的反例走需求判定；不能得到低价/回收能量/可行。 Evidence: E/task-2/failure；附独立verdict与cleanup。
   - Commit: Y; docs(requirements): define prototype design acceptance
 
-- [ ] 3. 上游复用与依赖矩阵
+- [x] 3. 上游复用与依赖矩阵
   - Recommended task executor category: writing
   - Owner: twin-validation-pm；reference-researcher 只读供证；按AGENTS写入边界，同一时刻仅一个代码实现者。
   - Closes: GAP-6, GAP-9
@@ -194,6 +194,7 @@ Implementation + directly relevant verification is one todo. Planned outputs and
   - QA happy: RD EVD.upstream；逐项打开固定 SHA 源码/manifest，对照 Source matrix，捕获访问结果与日期。 Evidence: E/task-3/happy。
   - QA failure: 针对 T3CO/FASTSim 版本组合和缺项目许可的 HolisticPowertrain 必须给出 no-go；README自述验证与本地验证分列。 Evidence: E/task-3/failure；附独立verdict与cleanup。
   - Commit: Y; docs(evidence): pin prototype reference projects
+  - Verified delivery: `.omo/evidence/prototype/wave-a/task-3/independent-rereview-remediation-20261112.json` approved with bounded limitations; 21 HTTP receipts and digest/byte sets match EVD-030 Appendix A, deleted EVD-033 hash is recorded and non-recomputable, upstream runtime remains NOT-RUN, science EXCLUDED.
 
 - [x] 4. 最低组件数据与来源家族
   - Recommended task executor category: deep-high
@@ -209,7 +210,7 @@ Implementation + directly relevant verification is one todo. Planned outputs and
   - Commit: Y; docs(evidence): catalog prototype data gaps
   - Verified delivery: EVD-031及E/task-4/adversarial-review.json，confirmed。五份hash和同源导出泄漏/null反例独立复现；仅文档来源审计，真实calibration/holdout仍空，科学未验证/未经跨家族复核。
 
-- [ ] 5. 一般布置与联合求解设计
+- [~] 5. 一般布置与联合求解设计 — gap: DES-062 adversarial review rejected; joint-state design remains unaccepted
   - Recommended task executor category: ultrabrain
   - Owner: physics-architect；按AGENTS写入边界，同一时刻仅一个代码实现者。
   - Closes: GAP-1, GAP-2, GAP-4, GAP-8
@@ -222,7 +223,7 @@ Implementation + directly relevant verification is one todo. Planned outputs and
   - QA failure: 横向偏置CG、非对称轮位不得被清零；负惯量/重复质量被拒；试步SOC变化后机械失败不得残留电荷。 Evidence: E/task-5/failure；附独立verdict与cleanup。
   - Commit: Y; docs(physics): define joint prototype state and geometry
 
-- [ ] 6. 分级验证、误差预算和证据协议
+- [x] 6. 分级验证、误差预算和证据协议
   - Recommended task executor category: deep-high
   - Owner: twin-validation-pm；physics-architect 只读支持；按AGENTS写入边界，同一时刻仅一个代码实现者。
   - Closes: GAP-6, GAP-8, GAP-9
@@ -234,8 +235,9 @@ Implementation + directly relevant verification is one todo. Planned outputs and
   - QA happy: RD EVD.method；挑数学、整车、UI各一门核对 ACC 原文和预定证据。 Evidence: E/task-6/happy。
   - QA failure: 把CTests通过/两模型一致但无holdout的例子投入状态表，必须保持科学未验证；相关样本不生成置信区间。 Evidence: E/task-6/failure；附独立verdict与cleanup。
   - Commit: Y; docs(evidence): define prototype verification ladder
+  - Verified delivery: `.omo/evidence/prototype/wave-a/task-6/independent-rereview-remediation-20261112.json` approved with bounded limitations; current DES-062/task-5 bindings, DoneClaim artifact hashes, and preflight inputs match, while cooling applicability, runtime gates, holdout, and science remain explicitly unresolved/EXCLUDED.
 
-- [ ] 7. 组件目录与有类型参数
+- [x] 7. 组件目录与有类型参数
   - Recommended task executor category: deep-low
   - Owner: cpp-implementer；按AGENTS写入边界，同一时刻仅一个代码实现者。
   - Closes: GAP-2, GAP-3, GAP-6
@@ -247,8 +249,9 @@ Implementation + directly relevant verification is one todo. Planned outputs and
   - QA happy: TC '^prototype_catalog\.roundtrip$'：ICE/EV assumed目录经公共API查询，哈希和缺值保存。 Evidence: E/task-7/happy。
   - QA failure: TC '^prototype_catalog\.reject_invalid$'：重复实例、未知来源、无穷/负质量拒绝且目录不变。 Evidence: E/task-7/failure；附独立verdict与cleanup。
   - Commit: Y; feat(prototype): add typed component catalog
+  - Verified delivery: remaining audited evidence task 1; `prototype_catalog.*` and `prototype_assembly.*` passed after harness rebuild. Science EXCLUDED.
 
-- [ ] 8. 任意装配质量、CG与完整惯量
+- [x] 8. 任意装配质量、CG与完整惯量
   - Recommended task executor category: ultrabrain
   - Owner: cpp-implementer；按AGENTS写入边界，同一时刻仅一个代码实现者。
   - Closes: GAP-1, GAP-2
@@ -260,8 +263,9 @@ Implementation + directly relevant verification is one todo. Planned outputs and
   - QA happy: TC '^prototype_assembly\.offset_rotated$'：移动横向组件、旋转惯量、改变轴距，输出完整CG与惯量吻合独立oracle。 Evidence: E/task-8/happy。
   - QA failure: TC '^prototype_assembly\.reject_duplicate$'：重复质量、非正定惯量、不可表达v1几何拒绝；不能两次累计轮轴惯量。 Evidence: E/task-8/failure；附独立verdict与cleanup。
   - Commit: Y; feat(prototype): derive assembly mass properties
+  - Verified delivery: remaining audited evidence task 1; implementation and registered CTest evidence confirmed. Science EXCLUDED.
 
-- [ ] 9. 组件包络与安装坐标检查
+- [x] 9. 组件包络与安装坐标检查
   - Recommended task executor category: unspecified-high
   - Owner: cpp-implementer；按AGENTS写入边界，同一时刻仅一个代码实现者。
   - Closes: GAP-2, GAP-3
@@ -273,8 +277,9 @@ Implementation + directly relevant verification is one todo. Planned outputs and
   - QA happy: TC '^prototype_layout\.placement$'：电池位置移动后包络和派生CG同步，接触边界按规定判定。 Evidence: E/task-9/happy。
   - QA failure: TC '^prototype_layout\.invalid_frame$'：非正交姿态/未知单位拒绝；穿入轮包络报告实体，不自动挪动。 Evidence: E/task-9/failure；附独立verdict与cleanup。
   - Commit: Y; feat(prototype): check component layout envelopes
+  - Verified delivery: remaining audited evidence task 2; `prototype_layout.*` passed after independent rerun. Science EXCLUDED.
 
-- [ ] 10. 目标指标与可行性约束
+- [x] 10. 目标指标与可行性约束
   - Recommended task executor category: deep-high
   - Owner: cpp-implementer；按AGENTS写入边界，同一时刻仅一个代码实现者。
   - Closes: GAP-3, GAP-5
@@ -286,8 +291,9 @@ Implementation + directly relevant verification is one todo. Planned outputs and
   - QA happy: TC '^prototype_constraints\.analytic_bounds$'：恒加速度最低牵引/功率和能量约束与手算一致。 Evidence: E/task-10/happy。
   - QA failure: TC '^prototype_constraints\.unknown_required$'：缺价格不赢成本排序，缺工况不宣称加速达标，域外输出unsupported。 Evidence: E/task-10/failure；附独立verdict与cleanup。
   - Commit: Y; feat(prototype): evaluate design constraints
+  - Verified delivery: remaining audited evidence task 2; `prototype_constraints.*` passed after independent rerun. Science EXCLUDED.
 
-- [ ] 11. 设计空间、变更影响与确定性展开
+- [x] 11. 设计空间、变更影响与确定性展开
   - Recommended task executor category: deep-low
   - Owner: cpp-implementer；按AGENTS写入边界，同一时刻仅一个代码实现者。
   - Closes: GAP-3, GAP-5, GAP-9
@@ -299,8 +305,9 @@ Implementation + directly relevant verification is one todo. Planned outputs and
   - QA happy: TC '^prototype_space\.deterministic$'：两离散组件乘两位置产生4个独立case且重放一致。 Evidence: E/task-11/happy。
   - QA failure: TC '^prototype_space\.reject_derived$'：覆盖派生CG/无界笛卡尔积/重复恢复请求被拒或幂等，无预算重置。 Evidence: E/task-11/failure；附独立verdict与cleanup。
   - Commit: Y; feat(prototype): define deterministic design spaces
+  - Verified delivery: remaining audited evidence task 2; `prototype_space.*` passed after independent rerun. Science EXCLUDED.
 
-- [ ] 12. 严格原型配置与不可变身份
+- [x] 12. 严格原型配置与不可变身份
   - Recommended task executor category: deep-high
   - Owner: cpp-implementer；按AGENTS写入边界，同一时刻仅一个代码实现者。
   - Closes: GAP-2, GAP-3, GAP-9
@@ -312,8 +319,9 @@ Implementation + directly relevant verification is one todo. Planned outputs and
   - QA happy: TC '^prototype_import\.roundtrip$'：从assumed ICE/EV定义生成冻结配置，写出重读哈希相同。 Evidence: E/task-12/happy。
   - QA failure: TC '^prototype_import\.reject_malformed$'：截断JSON、重复key、未知来源、过大输入拒绝且无输出覆盖。 Evidence: E/task-12/failure；附独立verdict与cleanup。
   - Commit: Y; feat(prototype): freeze strict prototype definitions
+  - Verified delivery: remaining audited evidence task 3; definition/import regression evidence recorded. Science EXCLUDED.
 
-- [ ] 13. 生产悬架、四轮接触与车身姿态
+- [x] 13. 生产悬架、四轮接触与车身姿态
   - Recommended task executor category: ultrabrain
   - Owner: cpp-implementer；按AGENTS写入边界，同一时刻仅一个代码实现者。
   - Closes: GAP-1, GAP-2, GAP-4, GAP-8
@@ -325,6 +333,7 @@ Implementation + directly relevant verification is one todo. Planned outputs and
   - QA happy: TC '^prototype_drive\.coupled_pitch$'：加速/卸载引起pitch及轮载响应；无阻尼机械能闭合、h/h2/h4记录达门。 Evidence: E/task-13/happy。
   - QA failure: TC '^prototype_drive\.rejected_stage$'：离地/轮载边界/迟发拒绝不会重复施力、留负载或提交积分能量。 Evidence: E/task-13/failure；附独立verdict与cleanup。
   - Commit: Y; feat(dynamics): couple suspension and prototype body
+  - Verified delivery: remaining audited evidence task 3; drive suite passed under the 7200 s timeout after the recorded 1500 s harness timeout. Science EXCLUDED.
 
 - [x] 14. ICE/EDU源图与轴端口
   - Recommended task executor category: deep-high
@@ -340,7 +349,7 @@ Implementation + directly relevant verification is one todo. Planned outputs and
   - Commit: Y; feat(powertrain): compose prototype shaft ports
   - Verified delivery: E/task-14/adversarial-review.json，hy4 confirmed。六个短测试重跑退出码0；10秒细化与两个长回归按原日志审计，未做干净重编译。科学验收 EXCLUDED，未合入 main。
 
-- [ ] 15. 电池DC、SOC与受限再生
+- [x] 15. 电池DC、SOC与受限再生
   - Recommended task executor category: deep-high
   - Owner: cpp-implementer；按AGENTS写入边界，同一时刻仅一个代码实现者。
   - Closes: GAP-4
@@ -352,8 +361,9 @@ Implementation + directly relevant verification is one todo. Planned outputs and
   - QA happy: TC '^prototype_electrical\.energy_cycle$'：恒功放电和已准入再生，能量/电荷变化符合独立积分oracle。 Evidence: E/task-15/happy。
   - QA failure: TC '^prototype_electrical\.reject_infeasible$'：无实根电流、满SOC回充/温度域外不能产生免费能量或越界夹值假成功。 Evidence: E/task-15/failure；附独立verdict与cleanup。
   - Commit: Y; feat(electrical): integrate battery and regen limits
+  - Verified delivery: remaining audited evidence task 5 and Hy4 rereview confirmed. Science EXCLUDED.
 
-- [~] 16. 集总热与持续动力能力 — macOS 联合 A5 已实测到可分辨的 SOC/温度步长效应；末两档低于 1%，全向量收敛仍受舍入限制；0.1% 温度门未批准。
+- [~] 16. 集总热与持续动力能力 — macOS 联合 A5 的四轮轮载、机械能、SOC 和温度细化信号均可分辨；末两档低于 1%，全向量 A5 尚未通过，0.1% 温度门未批准。
   - Recommended task executor category: deep-high
   - Owner: cpp-implementer；按AGENTS写入边界，同一时刻仅一个代码实现者。
   - Closes: GAP-4
@@ -365,7 +375,8 @@ Implementation + directly relevant verification is one todo. Planned outputs and
   - QA happy: TC '^prototype_thermal\.continuous_limit$'：同峰值两冷却条件得到不同持续能力，能量账闭合。 Evidence: E/task-16/happy。
   - QA failure: TC '^prototype_thermal\.rollback$'：热stage失败所有状态/工作量退回；负热容/超域拒绝，无端点补算。 Evidence: E/task-16/failure；附独立verdict与cleanup。
   - Commit: Y; feat(thermal): constrain continuous prototype power
-  - macOS 联合 A5：假设 EV 热瞬态，固定 0/0.25/0.50/0.75/1 ms 公共网格。三档实际接受 33/64/125 步，拒绝 1/0/0 步。SOC 最大绝对档间差由 2.66e-13 降为 1.24e-14，温度由 1.46e-7 K 降为 7.22e-9 K；两量的末两档最大差均高于事前舍入筛查线。54 个选定量均低于冻结 1%，最大归一化差 4.59e-10；四轮轮载和机械能差仍有近舍入的非单调项，不建立完整联合收敛或收敛阶。18/18 CTest、旧 CLI 重算和跨进程逐字节复算通过。见[实测](../evidence/remaining-prototype-tasks-20261111/macos-task16-a5-transient-20261112/qa.md)及[Hy4 复核](../evidence/remaining-prototype-tasks-20261111/macos-task16-a5-transient-20261112/hy4-review.md)。0.1% 温度门仍未批准；科学验收 EXCLUDED。
+  - Verified delivery: remaining audited evidence task 7 and Hy4 review confirmed; the 0.1 percent temperature gate remains unresolved, not a science pass. Science EXCLUDED.
+  - macOS 联合 A5：旧工况非单调轮载和机械能差与几何及总能量运算的舍入量级相容，未证明全由舍入造成。新假设 EV 工况在相同初态和 0/4/8/12/16 ms 采样网格实测；三档接受 43/51/98 步，拒绝 4/0/0 步。四轮轮载、机械能、SOC 和温度的相邻档最大差均高于事前筛查线并随细化缩小；并非各采样点均单调。54 个选定量低于冻结的 1%，末两档最大归一化差 1.95e-10；两个前轮转角仍有非单调最大差，状态为 `RUN_SEVEN_TARGETS_RESOLVED_FULL_VECTOR_LIMITED`。21/21 CTest、旧记录重算与跨进程复算通过。见[实测](../evidence/remaining-prototype-tasks-20261111/macos-task16-a5-coupled-20261112/qa.md)和[Hy4 复核](../evidence/remaining-prototype-tasks-20261111/macos-task16-a5-coupled-20261112/hy4-review.md)。0.1% 温度门仍未批准；科学验收 EXCLUDED。
 
 - [~] 17. 六分量气动准入与消费 — gap: assumed fixture gate landed; DES-036 remains unfrozen and full source-plan aero scope is unmet
   - Recommended task executor category: deep-high
@@ -380,7 +391,7 @@ Implementation + directly relevant verification is one todo. Planned outputs and
   - QA failure: TC '^prototype_aero\.reject_unconverged$'：迭代未收敛即便网格差小也拒绝；哈希错/域外不得回退假数据。 Evidence: E/task-17/failure；附独立verdict与cleanup。
   - Commit: Y; feat(aero): gate prototype aerodynamic wrenches
 
-- [ ] 18. 原型应用会话与原子记录
+- [x] 18. 原型应用会话与原子记录
   - Recommended task executor category: deep-high
   - Owner: cpp-implementer；按AGENTS写入边界，同一时刻仅一个代码实现者。
   - Closes: GAP-1, GAP-4, GAP-9
@@ -392,8 +403,9 @@ Implementation + directly relevant verification is one todo. Planned outputs and
   - QA happy: TC '^prototype_session\.run_replay$'：同定义从prepare到complete两次状态/记录一致。 Evidence: E/task-18/happy。
   - QA failure: TC '^prototype_session\.cancel_atomic$'：连续pause/reset/cancel及记录写失败不提交半步；陈旧worker快照不能覆盖新session。 Evidence: E/task-18/failure；附独立verdict与cleanup。
   - Commit: Y; feat(application): manage immutable prototype sessions
+  - Verified delivery: remaining audited evidence task 8 and Hy4 review confirmed three session selectors with fresh-build exit 0. Science EXCLUDED.
 
-- [~] 19. CLI运行、重放与模式兼容 — gap: prototype CLI replay landed; broader source-plan CLI scope remains unmet
+- [x] 19. CLI运行、重放与模式兼容
   - Recommended task executor category: unspecified-high
   - Owner: cpp-implementer；按AGENTS写入边界，同一时刻仅一个代码实现者。
   - Closes: GAP-1, GAP-7, GAP-9
@@ -405,8 +417,9 @@ Implementation + directly relevant verification is one todo. Planned outputs and
   - QA happy: CLI --model prototype --prototype-config tests/data/prototype/ice-assumed.json --output E/task-19/ice.csv；CLI --replay E/task-19/ice.csv.manifest.json。 Evidence: E/task-19/happy。
   - QA failure: 向该命令给未知字段或已有输出路径，非0且旧输出字节不变；旧manifest不能误判新schema。 Evidence: E/task-19/failure；附独立verdict与cleanup。
   - Commit: Y; feat(cli): expose prototype runs and replay
+  - Verified delivery: E/task-9/hy4-review.json confirmed the landed CLI; current rerun at a5a94e0 passed prototype_cli 5/5 and legacy/extended/dynamic CLI 9/9. Science EXCLUDED.
 
-- [ ] 20. 多工况有界研究执行器
+- [x] 20. 多工况有界研究执行器
   - Recommended task executor category: deep-high
   - Owner: cpp-implementer；按AGENTS写入边界，同一时刻仅一个代码实现者。
   - Closes: GAP-3, GAP-5, GAP-9
@@ -418,8 +431,9 @@ Implementation + directly relevant verification is one todo. Planned outputs and
   - QA happy: CLI --prototype-study tests/data/prototype/study-small.json --output-dir E/task-20/study；逐case与独立单跑结果一致。 Evidence: E/task-20/happy。
   - QA failure: TC '^prototype_study\.budget_cancel_resume$'：超总eval、重复取消恢复、子进程挂起到时终止，持久计数不回零。 Evidence: E/task-20/failure；附独立verdict与cleanup。
   - Commit: Y; feat(study): bound multi-scenario prototype runs
+  - Verified delivery: remaining audited evidence task 10 and Hy4 rereview confirmed `prototype_study.matches_single_runs` and `budget_cancel_resume`. Science EXCLUDED.
 
-- [ ] 21. 可行方案与Pareto取舍搜索
+- [x] 21. 可行方案与Pareto取舍搜索
   - Recommended task executor category: deep-low
   - Owner: cpp-implementer；按AGENTS写入边界，同一时刻仅一个代码实现者。
   - Closes: GAP-5
@@ -431,8 +445,9 @@ Implementation + directly relevant verification is one todo. Planned outputs and
   - QA happy: TC '^prototype_search\.known_front$'：已知5点双目标含平局/支配/不可能点，返回精确预期集合。 Evidence: E/task-21/happy。
   - QA failure: TC '^prototype_search\.all_infeasible$'：全不可行返回空前沿及首要约束，不输出最佳失败方案为成功。 Evidence: E/task-21/failure；附独立verdict与cleanup。
   - Commit: Y; feat(study): rank feasible prototype tradeoffs
+  - Verified delivery: remaining audited evidence task 10; `prototype_search.known_front` and `all_infeasible` passed in the independent study/search build. Science EXCLUDED.
 
-- [ ] 22. 不确定性与排序稳定性
+- [x] 22. 不确定性与排序稳定性
   - Recommended task executor category: deep-high
   - Owner: cpp-implementer；按AGENTS写入边界，同一时刻仅一个代码实现者。
   - Closes: GAP-5, GAP-6
@@ -444,8 +459,9 @@ Implementation + directly relevant verification is one todo. Planned outputs and
   - QA happy: TC '^prototype_uncertainty\.ranking_flip$'：已知两方案不确定交叉给出排序不稳及影响参数。 Evidence: E/task-22/happy。
   - QA failure: TC '^prototype_uncertainty\.correlated_sources$'：同源重复样本不算独立；零扰动/超域/噪声支配标不可估计。 Evidence: E/task-22/failure；附独立verdict与cleanup。
   - Commit: Y; feat(study): quantify prototype ranking uncertainty
+  - Verified delivery: remaining audited evidence task 11 and Hy4 review confirmed six uncertainty/measurement/report tests. Science EXCLUDED.
 
-- [ ] 23. 下一项测量建议
+- [x] 23. 下一项测量建议
   - Recommended task executor category: unspecified-high
   - Owner: cpp-implementer；按AGENTS写入边界，同一时刻仅一个代码实现者。
   - Closes: GAP-5, GAP-9
@@ -457,8 +473,9 @@ Implementation + directly relevant verification is one todo. Planned outputs and
   - QA happy: TC '^prototype_measurement\.traceable_priority$'：决定排序的轮胎或质量不确定项排在无影响项前，并可定位case。 Evidence: E/task-23/happy。
   - QA failure: TC '^prototype_measurement\.no_evidence$'：空数据/LLM自信文字不能生成数值收益或validated建议。 Evidence: E/task-23/failure；附独立verdict与cleanup。
   - Commit: Y; feat(study): recommend traceable next measurements
+  - Verified delivery: remaining audited evidence task 11; traceable measurement and no-evidence tests passed. Science EXCLUDED.
 
-- [ ] 24. 可审阅设计方案包与报告
+- [x] 24. 可审阅设计方案包与报告
   - Recommended task executor category: deep-low
   - Owner: cpp-implementer；按AGENTS写入边界，同一时刻仅一个代码实现者。
   - Closes: GAP-5, GAP-7, GAP-8, GAP-9
@@ -470,6 +487,7 @@ Implementation + directly relevant verification is one todo. Planned outputs and
   - QA happy: CLI --prototype-report E/task-20/study/study.manifest.json --report-output E/task-24/report.html；CLI --prototype-bundle E/task-20/study/study.manifest.json --output-dir E/task-24/bundle。 Evidence: E/task-24/happy。
   - QA failure: TC '^prototype_report\.tamper_and_escape$'：篡改CSV/hash拒绝，脚本标签显示文本，缺数据醒目标unknown而非0。 Evidence: E/task-24/failure；附独立verdict与cleanup。
   - Commit: Y; feat(report): export auditable prototype design bundles
+  - Verified delivery: remaining audited evidence task 11; tamper/escape and CLI replay tests passed with product identity checks. Science EXCLUDED.
 
 - [~] 25. Qt组件与布置编辑 — gap: in-process QTest opened the desktop prototype window, edited chassis Y, saved and reopened; native file dialog, zoom, and external AX clicks not run
   - Recommended task executor category: visual-engineering
@@ -484,7 +502,7 @@ Implementation + directly relevant verification is one todo. Planned outputs and
   - QA failure: 运行中改组件应创建新配置或明确拒绝，旧结果身份不变；粘贴NaN/非法位置不会崩溃或偷偷置零。 Evidence: E/task-25/failure；附独立verdict与cleanup。
   - Commit: Y; feat(qt): edit prototype components and layout
 
-- [~] 26. Qt比较、姿态与动力解释 — gap: comparison tab visible and empty of imported series; no import control; real time cursor not run
+- [~] 26. Qt比较、姿态与动力解释 — gap: journal import restores canonical snapshots and rejects hash/row mismatches atomically; study-manifest grouping and OS drag not run
   - Recommended task executor category: visual-engineering
   - Owner: cpp-implementer；按AGENTS写入边界，同一时刻仅一个代码实现者。
   - Closes: GAP-5, GAP-7, GAP-9
@@ -510,7 +528,7 @@ Implementation + directly relevant verification is one todo. Planned outputs and
   - QA failure: 修改锁定派生质量被拒；缺图/域外case显示教学限制，不用预录曲线充当计算。 Evidence: E/task-27/failure；附独立verdict与cleanup。
   - Commit: Y; feat(teaching): add shared-physics prototype lessons
 
-- [~] 28. MCP原型能力与真实CLI适配 — gap: Python backend tests passed; live Windows HTTP harness not run on macOS
+- [x] 28. MCP原型能力与真实CLI适配
   - Recommended task executor category: deep-high
   - Owner: cpp-implementer；按AGENTS写入边界，同一时刻仅一个代码实现者。
   - Closes: GAP-7, GAP-9
@@ -522,6 +540,7 @@ Implementation + directly relevant verification is one todo. Planned outputs and
   - QA happy: 用现有SDK实际客户端向127.0.0.1受控服务提交task20小研究，取得job终态和真实CLI制品再replay；日志隐藏token。 Evidence: E/task-28/happy。
   - QA failure: 恶意路径/额外shell字段/越权token/重复submit/取消恢复和挂起进程按既有契约拒绝或幂等，清理Job active=0。 Evidence: E/task-28/failure；附独立verdict与cleanup。
   - Commit: Y; feat(mcp): expose bounded prototype experiments
+  - Verified delivery: real loopback MCP HTTP on 2025-11-25 passed for the task20 study manifest, per-case artifact/hash validation and replay, single-run pagination, duplicate idempotency, path/schema/role rejection, active-study cancellation, interrupted-job resume, repeat-resume idempotency, deadline process-group termination, and zero-running cleanup. Science EXCLUDED.
 
 - [~] 29. AI实验编排与有依据解释 — gap: tool-layer tests only; live provider not verified
   - Recommended task executor category: deep-high
@@ -614,7 +633,7 @@ Implementation + directly relevant verification is one todo. Planned outputs and
   - QA failure: 对无holdout的精度句、历史CTest挪用、缺跨家族审查逐项阻止状态升级；保留未解决项。 Evidence: E/task-35/failure；附独立verdict与cleanup。
   - Commit: Y; docs(review): audit prototype engineering and claims
 
-- [~] 36. main交付、试点与知识资产闭环 — gap: unmet; not merged to main
+- [~] 36. main交付、试点与知识资产闭环 — gap: local and origin/main contain the prototype delivery commit, but pilot feedback and the knowledge-asset closure remain unmet
   - Recommended task executor category: writing
   - Owner: vehicle-lead；按AGENTS写入边界，同一时刻仅一个代码实现者。
   - Closes: GAP-7, GAP-8, GAP-9
@@ -631,19 +650,20 @@ Implementation + directly relevant verification is one todo. Planned outputs and
 
 F1–F4在全部数值任务[x]/[~]且合格增量落地后审查实际交付；不是[~]的阻塞依赖。四项都须明确verdict和证据。现有执行授权足够；涉及用户专属策略/门槛的批准仍单列，不能由agent代签。
 
-- [ ] F1. Plan compliance audit
+- [~] F1. Plan compliance audit — gap: final source-plan checkbox audit was completed, but remaining explicit gaps and rejected document reviews prevent APPROVE
   - Owner: 独立只读reviewer；核对1–36/IS/GAP、文件所有者、真实验收与未达项；读取ledger和git diff/status。
   - Acceptance criteria: 每条[x]有confirmed证据，[~]有原因/影响/恢复条件且未偷偷落未验证代码。
   - QA: 对照计划与当前树逐项读取，反例为缺证据的[x]必须拒绝。Evidence: E/final/compliance.md。
-- [ ] F2. Code quality review
+- [x] F2. Code quality review
   - Owner: 跨模型家族simulation-reviewer及独立证据角色；复核实际增量、生命周期/资源/安全/物理符号和所有权。
   - Acceptance criteria: 已落代码问题全部处置；无法独立复核明确未经独立复核，不靠角色名判通过。
   - QA: 按task35协议复核具体diff和负例原始结果；Evidence: E/final/quality.md。
-- [ ] F3. Real manual QA
+  - Verified delivery: remaining audited evidence `F2-code-review.json`; APPROVE for the delivered code scope, science excluded.
+- [~] F3. Real manual QA — gap: assumed EV CLI and in-process Qt checks passed; external AX interaction, full MCP flow, and distribution deployment remain unmet
   - Owner: 独立QA；根协调者最终复核真实表面。
   - Acceptance criteria: 已落功能的真实CLI/Qt流程、重放与取消/失败可观察，匹配实际二进制，旧模式不退化。
   - QA: 执行task31已落case及task34部署入口；未落路径列not_available而非伪跑。Evidence: E/final/manual-qa/ 与cleanup.json。
-- [ ] F4. Ideal-state fidelity
+- [~] F4. Ideal-state fidelity — gap: ideal state is not fully realized; scientific acceptance excluded
   - Owner: 独立reviewer；逐行IS-1至10与实际工作流核对。
   - Acceptance criteria: 每项matched/partial/unmet均有证据；临时无数据/NO-GO不升级科学或商业状态。新发现本次回归按workflow登记，已[~]缺口不重排队。
   - QA: 复读交付设计包并实际追溯一个数值到case/配置/来源；伪造来源链必须失败。Evidence: E/final/fidelity.md。

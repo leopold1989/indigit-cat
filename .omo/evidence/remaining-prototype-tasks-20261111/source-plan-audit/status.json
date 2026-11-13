@@ -1,0 +1,107 @@
+{
+  "schema": "remaining-prototype-tasks-20261111/source-plan-status-audit/1",
+  "recorded_at": "2026-11-11T23:10:00-0800",
+  "branch": "codex/prototype-powertrain-task14",
+  "head_before_status_commit": "938daabaf7b2be16e39304028332b206acd9641b",
+  "status_commit": "4255879",
+  "document_closure_commit": "c48aed43187d042c40077d5c6217fba3cf91d2da",
+  "source_plan": ".omo/plans/automotive-prototype-design-20261023.md",
+  "source_plan_sha256": "4379d48f11c436cab9f5f7f3153d237f10a50aea16fcd53bb0487e5595a67ae1",
+  "remaining_plan": ".omo/plans/remaining-prototype-tasks-20261111.md",
+  "remaining_plan_sha256": "1a10f1275dfa0ce0f8ec436ac3bc37daa2ac9446af68aa35214805e17bcbf3d8",
+  "scientific_acceptance": "EXCLUDED",
+  "task_28_evidence": ".omo/evidence/remaining-prototype-tasks-20261111/task-28/audit.json",
+  "main_merge": "main was merged and pushed earlier by explicit user request; this audit does not revert it",
+  "document_tasks": [
+    {
+      "task": 2,
+      "status": "approved_with_bounded_limitations",
+      "document": "docs/requirements/REQ-038.md",
+      "review": ".omo/evidence/prototype/wave-a/task-2/adversarial-review.json",
+      "verdict": "rejected",
+      "independent_rereview": ".omo/evidence/prototype/wave-a/task-2/independent-rereview-20261111.json",
+      "current_verdict": "APPROVED_WITH_BOUNDED_LIMITATIONS"
+    },
+    {
+      "task": 3,
+      "status": "closed_with_bounded_limitations",
+      "source_plan_checkbox": "[x]",
+      "document": "docs/evidence/EVD-030.md",
+      "review": ".omo/evidence/prototype/wave-a/task-3/adversarial-review.json",
+      "verdict": "rejected",
+      "independent_rereview": ".omo/evidence/prototype/wave-a/task-3/independent-rereview-remediation-20261112.json",
+      "current_verdict": "APPROVED_WITH_BOUNDED_LIMITATIONS"
+    },
+    {
+      "task": 5,
+      "status": "approved_with_bounded_limitations",
+      "document": "docs/design/DES-062.md",
+      "review": ".omo/evidence/prototype/wave-a/task-5/adversarial-review.json",
+      "verdict": "rejected",
+      "independent_rereview": ".omo/evidence/prototype/wave-a/task-5/independent-rereview-20261111.json",
+      "current_verdict": "APPROVED_WITH_BOUNDED_LIMITATIONS"
+    },
+    {
+      "task": 6,
+      "status": "closed_with_bounded_limitations",
+      "source_plan_checkbox": "[x]",
+      "document": "docs/evidence/EVD-038.md",
+      "review": ".omo/evidence/prototype/wave-a/task-6/adversarial-review.json",
+      "verdict": "rejected",
+      "independent_rereview": ".omo/evidence/prototype/wave-a/task-6/independent-rereview-remediation-20261112.json",
+      "current_verdict": "APPROVED_WITH_BOUNDED_LIMITATIONS"
+    }
+  ],
+  "landed_source_tasks": [
+    {"task": 7, "status": "implemented", "evidence": ".omo/evidence/remaining-prototype-tasks-20261111/task-1/rerun.json"},
+    {"task": 8, "status": "implemented", "evidence": ".omo/evidence/remaining-prototype-tasks-20261111/task-1/rerun.json"},
+    {"task": 9, "status": "implemented", "evidence": ".omo/evidence/remaining-prototype-tasks-20261111/task-2/rerun.json"},
+    {"task": 10, "status": "implemented", "evidence": ".omo/evidence/remaining-prototype-tasks-20261111/task-2/rerun.json"},
+    {"task": 11, "status": "implemented", "evidence": ".omo/evidence/remaining-prototype-tasks-20261111/task-2/rerun.json"},
+    {"task": 12, "status": "implemented", "evidence": ".omo/evidence/remaining-prototype-tasks-20261111/task-3/rerun.json"},
+    {"task": 13, "status": "implemented", "evidence": ".omo/evidence/remaining-prototype-tasks-20261111/task-3/timeout-rerun.json"},
+    {"task": 15, "status": "implemented", "evidence": ".omo/evidence/remaining-prototype-tasks-20261111/task-5/hy4-rereview.json"},
+    {"task": 16, "status": "implemented", "evidence": ".omo/evidence/remaining-prototype-tasks-20261111/task-7/hy4-review.json"},
+    {"task": 18, "status": "implemented", "evidence": ".omo/evidence/remaining-prototype-tasks-20261111/task-8/hy4-review.json"},
+    {"task": 19, "status": "implemented", "evidence": ".omo/evidence/remaining-prototype-tasks-20261111/task-19/audit.json"},
+    {"task": 20, "status": "implemented", "evidence": ".omo/evidence/remaining-prototype-tasks-20261111/task-10/hy4-rereview.json"},
+    {"task": 21, "status": "implemented", "evidence": ".omo/evidence/remaining-prototype-tasks-20261111/task-10/hy4-rereview.json"},
+    {"task": 22, "status": "implemented", "evidence": ".omo/evidence/remaining-prototype-tasks-20261111/task-11/hy4-review.json"},
+    {"task": 23, "status": "implemented", "evidence": ".omo/evidence/remaining-prototype-tasks-20261111/task-11/hy4-review.json"},
+    {"task": 24, "status": "implemented", "evidence": ".omo/evidence/remaining-prototype-tasks-20261111/task-11/hy4-review.json"}
+  ],
+  "explicit_source_gaps": {
+    "17": "DES-036 unfrozen; full source-plan aero scope unmet",
+    "25": "native file dialog, zoom, and external AX clicks not run",
+    "26": "journal import landed; study-manifest grouping and OS drag not run",
+    "27": "OS automation not run",
+    "29": "live provider not verified",
+    "30": "full GO/NO-GO study and scientific admission remain unmet",
+    "31": "full Qt/MCP end-to-end workflow unmet",
+    "32": "real measured holdout absent; scientific acceptance blocked",
+    "33": "external numerical cross-check not run",
+    "34": "distribution, performance, and deployment verification not run",
+    "35": "independent two-gate final audit not complete",
+    "36": "merged to main, but pilot feedback and knowledge-asset closure unmet"
+  },
+  "final_wave": {
+    "F1": "recorded unmet",
+    "F2": "approved for delivered code scope",
+    "F3": "recorded unmet",
+    "F4": "recorded unmet"
+  },
+  "verification": {
+    "no_open_top_level_source_or_remaining_checkboxes": true,
+    "prototype_desktop_tests": "3/3 pass",
+    "prototype_session_tests": "2/2 pass",
+    "combined_prototype_desktop_session_tests": "5/5 pass",
+    "real_cli_journal_import": "pass",
+    "tampered_journal_atomic_reject": "pass"
+  },
+  "subsequent_macos_task16_a5_coupled": {
+    "status": ".omo/evidence/remaining-prototype-tasks-20261111/macos-task16-a5-coupled-20261112/status.json",
+    "summary": ".omo/evidence/remaining-prototype-tasks-20261111/macos-task16-a5-coupled-20261112/qa.md",
+    "source_plan_sha256": "e46901f0cc101144f9f11685ffe07b5dd6b3d79cfcd8a972dcbfebff49a31563",
+    "recorded_at": "2026-11-12T20:03:16-08:00"
+  }
+}

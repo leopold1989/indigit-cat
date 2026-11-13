@@ -1,0 +1,70 @@
+{
+  "schema": "remaining-prototype-tasks-20261111/macos-native-process/1",
+  "recordedAt": "2026-11-12T08:57:12Z",
+  "branch": "codex/prototype-powertrain-task14",
+  "codeCommit": "7e90f19e4ac2b95e85f361c1003a81afe8cc8f0d",
+  "platform": {
+    "os": "macOS",
+    "version": "26.7.3",
+    "machine": "x86_64",
+    "python": "3.12.6"
+  },
+  "implementation": {
+    "platformDispatch": true,
+    "windowsPath": "unchanged Job Object implementation",
+    "macosProcessGroup": "POSIX start_new_session process group",
+    "descendantObservation": "libproc.proc_listpgrppids",
+    "processIdentity": "libproc PID start time + executable SHA-256",
+    "memoryEnforcement": "observed_resident",
+    "stdinEnforcement": "hash checked and anonymous snapshot",
+    "outputPolicy": "exclusive create, never overwrite"
+  },
+  "commands": [
+    {
+      "label": "native-process-regression",
+      "command": "python -m unittest test_native_process_bytes test_native_process_posix test_runner test_guard_slot test_oracles -v",
+      "exitCode": 0,
+      "testsPassed": 26,
+      "testsFailed": 0
+    },
+    {
+      "label": "process-cleanup-audit",
+      "command": "jq -r .activeAfterCleanup over 60 retained *.process.json receipts",
+      "exitCode": 0,
+      "receipts": 60,
+      "nonzeroActiveAfterCleanup": 0
+    },
+    {
+      "label": "programming-rule-audit",
+      "command": "check-no-excuse-rules.py on 11 changed Python files",
+      "exitCode": 0,
+      "violations": 0
+    },
+    {
+      "label": "syntax",
+      "command": "python -m py_compile changed native_process modules and tests",
+      "exitCode": 0
+    }
+  ],
+  "sourceHashes": {
+    "tests/mcp_lab/dependencies.py": "9fa6bace2c499a2bc32e941fb08a27815381ce76631e7cc04e810de81f9c6bde",
+    "tests/mcp_lab/test_native_process_bytes.py": "f8b3464338aed0e3e63341afe03ee95706d6b03ce558f51d557ba15e36edd2a5",
+    "tests/mcp_lab/test_native_process_posix.py": "a7b6cfd0384cb1753efe10aa9418c5e88da5356abd02c9e5885deded7c85c0e1",
+    "tools/mcp_lab/macos_process_group.py": "fa164fc87d2ed86496ba3e36c9b8a9b5cd8215374491c05cc6776b10b15cd87f",
+    "tools/mcp_lab/native_process.py": "8ddc8667559b6b1c34e47082cf93e6e7b5d458967de69ef289f8ffd39b2a5450",
+    "tools/mcp_lab/native_process_storage.py": "7daecfaf667c0fed6b574cd71d1f529849cdf74d5d9d0f216666b8b40caddb64",
+    "tools/mcp_lab/posix_native_process.py": "e0fa2f626d518037c02d024f932d72d053404fe269d85a6fabc8fdda2913f437",
+    "tools/mcp_lab/posix_process_group.py": "6a56ac61f2cef4d6757b6b33330e1d3d4ff9eafede66c8073e3e1ff59d89abd8",
+    "tools/mcp_lab/posix_process_input.py": "8f5202283b0b103da119eac165db56b539b4fcecda467e928129fc9683ba4426",
+    "tools/mcp_lab/posix_process_io.py": "682a6f05dd4d1703cb0ae9294f86c8e78436cb9286b0f918f26ec4c6d2c204fa",
+    "tools/mcp_lab/posix_process_limits.py": "f1ab8c4ff3449f2e15b8dcc368ddf1e39bf20884580ce335eb45bf87d00b4b84"
+  },
+  "notCovered": {
+    "recovery": "legacy recovery.py remains Windows-only",
+    "guardIdentity": "legacy Windows socket-owner identity remains Windows-only",
+    "nativeRpc": "legacy Windows named-pipe RPC remains Windows-only",
+    "scientificAcceptance": "EXCLUDED"
+  },
+  "mergedToMain": false,
+  "pushed": false
+}

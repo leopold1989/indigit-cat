@@ -1,0 +1,334 @@
+{
+  "schema": "independent-rereview-remediation-20261112/1",
+  "source_plan_task": 6,
+  "review_type": "independent third-family current-byte remediation re-review; not scientific acceptance",
+  "role": "twin-validation-pm / lazycodex-gate-reviewer session-configured third-family gate",
+  "review_lane": "single inline third-family review; no second gate reviewer or ledger was used because the user restricted output to exactly two new files",
+  "reviewed_on_local": "2026-11-11",
+  "reviewed_at_utc": "2026-11-12T07:50:00Z",
+  "worktree": "/Users/wuray/Downloads/digit-cat/task14-mac",
+  "branch": "codex/prototype-powertrain-task14",
+  "head": "b2d120bd58ee58dd4c4176b7f97e7c86fc40ddbd",
+  "head_tree": "09ea49a4829cecef868c52be6639baa7cc903ce2",
+  "requested_model": "ccs-opencode/hy4",
+  "requested_effort": "high",
+  "request_specification": "The user requested an independent third-family reviewer without naming a model or effort; the sibling OMO routing page designates ccs-opencode/hy4 at high for the third-family final gate.",
+  "requested_model_user_explicit": false,
+  "requested_effort_user_explicit": false,
+  "actual_model": "ccs-opencode/hy4",
+  "actual_effort": "high",
+  "model_receipt": {
+    "session_id": "01a1ceb6-c135-7ea0-b5fe-df33012d51d1",
+    "rollout_path": "/Users/wuray/.codex/sessions/2026/11/11/rollout-2026-11-11T23-44-05-01a1ceb6-c135-7ea0-b5fe-df33012d51d1.jsonl",
+    "event": "turn_context",
+    "event_timestamp": "2026-11-12T07:44:07.809Z",
+    "provider": "openai",
+    "model": "ccs-opencode/hy4",
+    "effort": "high",
+    "role_definition_model": "ccs-opencode/hy4",
+    "role_definition_effort": "high",
+    "role_definition_source": "/Users/wuray/Downloads/digit-cat/project/docs/OMO_ROUTING.md",
+    "role_definition_source_sha256": "609dfb218612a99e7348ebfb672d67e03ef9f21424c19acf8f6f2bdb7501dd89",
+    "third_family_attestation": "role-based and session-configured; not independently provider-attested"
+  },
+  "context": {
+    "agents_md_sha256": "b93ead05f490068493b2235c30fdae6d8362582ece29c334adccf3aa63e890ac",
+    "source_plan_path": ".omo/plans/automotive-prototype-design-20261023.md",
+    "source_plan_sha256": "a0cbfc21b0f80af80f54d97529d5de75d85bc733245b003ce20c6108edf128ee",
+    "source_plan_task_checkbox": "[~] 6.",
+    "remaining_plan_path": ".omo/plans/remaining-prototype-tasks-20261111.md",
+    "remaining_plan_sha256": "1a10f1275dfa0ce0f8ec436ac3bc37daa2ac9446af68aa35214805e17bcbf3d8",
+    "omo_routing_requested_worktree_path": "docs/OMO_ROUTING.md",
+    "omo_routing_requested_worktree_path_present": false,
+    "omo_routing_requested_worktree_path_in_git_history": false,
+    "omo_routing_context_path": "/Users/wuray/Downloads/digit-cat/project/docs/OMO_ROUTING.md",
+    "omo_routing_context_sha256": "609dfb218612a99e7348ebfb672d67e03ef9f21424c19acf8f6f2bdb7501dd89",
+    "local_model_routing_sha256": "556f27aa85eece29d673a94891986fa86ea7da6ef7e0cd87e02f2b36dfaed2be"
+  },
+  "documents_read": [
+    "AGENTS.md",
+    "/Users/wuray/Downloads/digit-cat/project/docs/OMO_ROUTING.md",
+    ".omo/plans/automotive-prototype-design-20261023.md",
+    ".omo/plans/remaining-prototype-tasks-20261111.md",
+    "docs/evidence/EVD-030.md",
+    "docs/evidence/EVD-038.md",
+    "docs/design/DES-062.md",
+    ".omo/evidence/prototype/wave-a/task-3/adversarial-review.json",
+    ".omo/evidence/prototype/wave-a/task-3/independent-rereview-20261111.json",
+    ".omo/evidence/prototype/wave-a/task-3/rereview-20261111.json",
+    ".omo/evidence/prototype/wave-a/task-3/happy.md",
+    ".omo/evidence/prototype/wave-a/task-3/failure.md",
+    ".omo/evidence/prototype/wave-a/task-3/cleanup.json",
+    ".omo/evidence/prototype/wave-a/task-5/adversarial-review.json",
+    ".omo/evidence/prototype/wave-a/task-5/independent-rereview-20261111.json",
+    ".omo/evidence/prototype/wave-a/task-6/adversarial-review.json",
+    ".omo/evidence/prototype/wave-a/task-6/independent-rereview-20261111.json",
+    ".omo/evidence/prototype/wave-a/task-6/rereview-20261111.json",
+    ".omo/evidence/prototype/wave-a/task-6/happy.md",
+    ".omo/evidence/prototype/wave-a/task-6/failure.md",
+    ".omo/evidence/prototype/wave-a/task-6/cleanup.json",
+    ".omo/evidence/prototype/wave-a/task-6/preflight.json",
+    ".omo/evidence/prototype/wave-a/task-6/discovery-receipts.json",
+    ".omo/evidence/prototype/wave-a/task-6/DoneClaim.json"
+  ],
+  "current_document": {
+    "path": "docs/evidence/EVD-038.md",
+    "bytes": 25242,
+    "sha256": "94d1c1714a5b3acbe8b08ec7ea426b044d01b384e03d662070affe3ee9d1b111"
+  },
+  "current_document_sha256": "94d1c1714a5b3acbe8b08ec7ea426b044d01b384e03d662070affe3ee9d1b111",
+  "prior_verdict": "REJECTED",
+  "prior_reviews": [
+    {
+      "path": ".omo/evidence/prototype/wave-a/task-6/adversarial-review.json",
+      "sha256": "a8626e37fc0c2db63ffa9d17916adc2d39925335ce8ad8dbc28ce0c1468857a3",
+      "document_sha256_in_review": "fbf895c87449779376f0942a6064dbe35b5df77b3428afd4c3f1f5669d2ba88f",
+      "verdict": "rejected",
+      "treated_as_approval": false
+    },
+    {
+      "path": ".omo/evidence/prototype/wave-a/task-6/rereview-20261111.json",
+      "sha256": "2783ba34f7025a6d8a2f7912a930f97a028bfb2bcd8205334e6618eb9ccc6bf7",
+      "document_sha256_in_review": "fbf895c87449779376f0942a6064dbe35b5df77b3428afd4c3f1f5669d2ba88f",
+      "verdict": "rejected_pending_document_revision",
+      "treated_as_approval": false
+    },
+    {
+      "path": ".omo/evidence/prototype/wave-a/task-6/independent-rereview-20261111.json",
+      "sha256": "066ded15a6af85309912b348f2952781d4fa60df7149c65b267391de96c8ba6d",
+      "document_sha256_in_review": "d915f8f88345ae16dc9b1ad8eaa8b2ac1d1b5578c9a16153a6b0ba1ef9ed656a",
+      "verdict": "REJECTED",
+      "treated_as_approval": false
+    }
+  ],
+  "remediation_delta": {
+    "current_document_changed_since_prior_independent_rereview": true,
+    "prior_independent_sidecar_document_sha256": "d915f8f88345ae16dc9b1ad8eaa8b2ac1d1b5578c9a16153a6b0ba1ef9ed656a",
+    "current_document_sha256": "94d1c1714a5b3acbe8b08ec7ea426b044d01b384e03d662070affe3ee9d1b111",
+    "prior_independent_sidecar_happy_sha256": "0a37b6f98d93f784812cac2ace115c257166844bd7d3369ae8263653a5e0b5d3",
+    "current_happy_sha256": "c9c95e638b8c6f9a30200bb87daed183b9da906ed458ae6f01e6699247f29744",
+    "prior_independent_sidecar_failure_sha256": "28fc2bff06b1fa311c3d8e7ffde564f6ff0c1b15af01577bbcf5b25fdcd816c3",
+    "current_failure_sha256": "d6431a428e58368ccc2e273b8549e982fa42adfc9f6d210a2cfe3bc72dab60ec",
+    "cleanup_sha256_unchanged": true,
+    "new_artifacts": [
+      ".omo/evidence/prototype/wave-a/task-6/preflight.json",
+      ".omo/evidence/prototype/wave-a/task-6/discovery-receipts.json",
+      ".omo/evidence/prototype/wave-a/task-6/DoneClaim.json"
+    ],
+    "basis": "EVD-038 was rebound to current DES-062 and task-5 review bytes, and the missing DoneClaim/preflight/discovery artifacts were created."
+  },
+  "current_verdict": "APPROVED_WITH_BOUNDED_LIMITATIONS",
+  "verdict_reason": "The stale-binding blockers are repaired within the task-6 method-document QA scope: EVD-038 now binds current DES-062 bytes e9a825dc... and the current approved-with-limitations task-5 independent sidecar b6a73b3c..., stale c48ba8ea... and 37b365a3... citations are gone from EVD-038, and preflight, discovery, happy, failure, cleanup, and DoneClaim artifacts all bind the current EVD-038 hash 94d1c171.... All nine preflight input hashes, two dependency bindings, and five DoneClaim artifact hashes match current files. Prior rejected reviews remain rejections. Approval is bounded to current-byte documentation and evidence handoff; no runtime gate, cooling threshold, checkbox closure, or scientific acceptance is claimed.",
+  "verdict_scope": "current-byte method-document remediation re-review only; no plan checkbox closure, no product acceptance, and no scientific acceptance",
+  "scientific_acceptance": "EXCLUDED",
+  "criteria_checked": [
+    {
+      "criterion": "Read the requested AGENTS, sibling routing, both plans, evidence/design documents, prior reviews, task-5 review records, and remediated task-6 artifacts",
+      "status": "PASS",
+      "evidence": "All paths are enumerated in documents_read; current context hashes and artifact digests are recorded in context and artifact_binding."
+    },
+    {
+      "criterion": "Current EVD-038 bytes are bound by every current task-6 handoff artifact that claims a document hash",
+      "status": "PASS",
+      "evidence": "EVD-038 is 25242 bytes at 94d1c171.... happy.md, failure.md, preflight.json, discovery-receipts.json, and DoneClaim.json carry that exact digest. cleanup.json is bound by this sidecar."
+    },
+    {
+      "criterion": "EVD-038 current DES-062 identity matches actual current bytes",
+      "status": "PASS",
+      "evidence": "EVD-038:10 cites 37395 bytes and e9a825dc558013675e9a99149da07b5417f3b4ade7c634108b734c465ab3ae53; actual docs/design/DES-062.md has those bytes and digest. The same digest appears in preflight.json:17 and DoneClaim.json:45."
+    },
+    {
+      "criterion": "EVD-038 current task-5 review identity resolves to a current approved-with-limitations sidecar, not a prior rejected review",
+      "status": "PASS",
+      "evidence": "EVD-038:11, preflight.json:25, and DoneClaim.json:49 cite b6a73b3cb721c9b9311263ff86278f5e6f9cbdb702b7f82e61621ea6316a3555. That is the current task-5 independent rereview with verdict APPROVED_WITH_BOUNDED_LIMITATIONS and DES-062 SHA-256 e9a825dc.... The current task-5 adversarial-review.json is 70d2e30e... with verdict rejected and is not used as approval. The stale 37b365a3... and c48ba8ea... digests no longer occur in EVD-038."
+    },
+    {
+      "criterion": "All preflight input SHA-256 bindings and the task-5 review binding match current files",
+      "status": "PASS",
+      "evidence": "A jq/shasum loop verified all nine entries in preflight.json input_sha256: AGENTS.md, both plans, REQ-038, DES-062, EVD-030, EVD-031, PRD, and ACCEPTANCE_CONDITIONS.md. It also verified the b6a73b3c... task-5 binding and its APPROVED_WITH_BOUNDED_LIMITATIONS verdict."
+    },
+    {
+      "criterion": "Discovery receipts bind the current document and keep runtime/scientific absences explicit",
+      "status": "PASS",
+      "evidence": "discovery-receipts.json target_document_sha256 is 94d1c171.... Its present list consists of files whose hashes were verified; its absent list and observations keep measured holdout, product gates, cooling approval, build, CTest, joint solver, Qt, CFD, and scientific data unavailable or NOT_RUN."
+    },
+    {
+      "criterion": "DoneClaim artifact hashes and dependency bindings match actual files",
+      "status": "PASS",
+      "evidence": "DoneClaim.json current document is 25242 bytes at 94d1c171.... All five artifact hashes match: preflight c56a4072..., discovery 2232308f..., happy c9c95e63..., failure d6431a42..., cleanup 3972aafad.... Both dependency bindings match DES-062 e9a825dc... and task-5 sidecar b6a73b3c.... The DoneClaim file's own digest 45d85dd7... is bound by this sidecar."
+    },
+    {
+      "criterion": "Source-plan task 6 happy and failure contracts remain explicit and do not alter frozen gates",
+      "status": "PASS",
+      "evidence": "happy.md traces Math, Vehicle, and Qt gates to ACC/PRD and NOT_RUN raw artifacts; ACC lines 88-97 and PRD lines 194-203 retain the frozen thresholds. failure.md rejects CTest/two-model agreement without holdout, fabricated confidence intervals, cooling inference from a small error, stale external review hashes, and missing runtime raw artifacts as NOT_RUN. EVD-038:72 keeps applicability=UNRESOLVED, thresholdApproval=missing, and pass=null."
+    },
+    {
+      "criterion": "Prior rejected reviews are not treated as approvals",
+      "status": "PASS",
+      "evidence": "prior_verdict is REJECTED; task-6 adversarial, coordinator, and 20261111 independent records all have treated_as_approval=false. The task-5 rejected adversarial review is also retained as rejected. The only approval used is the separate current task-5 independent sidecar's APPROVED_WITH_BOUNDED_LIMITATIONS verdict."
+    },
+    {
+      "criterion": "Third-family model and effort are observable and recorded with their attestation limit",
+      "status": "PASS",
+      "evidence": "Sibling routing SHA-256 609dfb21... designates ccs-opencode/hy4 at high. Current rollout turn_context at 2026-11-12T07:44:07.809Z records ccs-opencode/hy4 and high with provider openai. Provider-family independence is not independently attested."
+    },
+    {
+      "criterion": "Cleanup and state guards preserve the read-only review boundary and scientific exclusion",
+      "status": "PASS",
+      "evidence": "All task-6 JSON artifacts and QA markdown state scientific acceptance EXCLUDED. cleanup.json reports no processes, no temporary files, no QA product-file changes, and no runtime gate started. No source document, plan, or code was edited by this reviewer; only the two requested sidecars were created in this session."
+    }
+  ],
+  "blocking_defects": [],
+  "limitations": [
+    "The source-plan checkbox remains [~] 6 and its gap text is not edited; this sidecar does not close the task or authorize a status change.",
+    "The task-5 dependency is APPROVED_WITH_BOUNDED_LIMITATIONS, not an unqualified approval. Its prior rejection and the task-6 prior rejections remain rejections.",
+    "All runtime gates, product build, CTest, Qt, CFD, joint solver, replay, rollback, authorized measured holdout, and scientific validation remain NOT_RUN or absent. The cooling 0.1 percent applicability remains unresolved and pass is null.",
+    "DoneClaim.json does not and cannot hash its own bytes; this sidecar binds that file at 45d85dd76396f7941c2f316002a72e725b6d1e22f40050801195cbc8db481718. cleanup.json does not internally carry the document SHA-256; this sidecar binds it.",
+    "The worktree docs/OMO_ROUTING.md path is absent and has no git history. Local docs/MODEL_ROUTING.md SHA-256 556f27aa... still says the third audit family is disabled/reserved, and .codex/agents/twin-validation-pm.toml still names deepseek/deepseek-v4-flash/high. The sibling routing page supersedes that routing, but provider-family independence is only session-configured, not independently attested.",
+    "The task-5 independent sidecar's point-in-time note that EVD-038 cited stale hashes is superseded by the current EVD-038 bytes; the current document no longer contains those stale digests.",
+    "This verdict is limited to current-byte method documentation and evidence handoff. It is not a precision, calibration, commercial, or scientific acceptance claim."
+  ],
+  "artifact_binding": {
+    "current_document_sha256": "94d1c1714a5b3acbe8b08ec7ea426b044d01b384e03d662070affe3ee9d1b111",
+    "happy": {
+      "path": ".omo/evidence/prototype/wave-a/task-6/happy.md",
+      "exists": true,
+      "sha256": "c9c95e638b8c6f9a30200bb87daed183b9da906ed458ae6f01e6699247f29744",
+      "current_document_sha256_present": true
+    },
+    "failure": {
+      "path": ".omo/evidence/prototype/wave-a/task-6/failure.md",
+      "exists": true,
+      "sha256": "d6431a428e58368ccc2e273b8549e982fa42adfc9f6d210a2cfe3bc72dab60ec",
+      "current_document_sha256_present": true
+    },
+    "cleanup": {
+      "path": ".omo/evidence/prototype/wave-a/task-6/cleanup.json",
+      "exists": true,
+      "sha256": "3972aafad7f2f594d29686f579dd396bb2b610d2684b495b419d8763fda01940",
+      "current_document_sha256_present": false,
+      "binding": "this sidecar"
+    },
+    "preflight": {
+      "path": ".omo/evidence/prototype/wave-a/task-6/preflight.json",
+      "exists": true,
+      "sha256": "c56a4072242c914f8a7c80a7790122d15a792672ff4798cbee437bd673352137",
+      "current_document_sha256_present": true,
+      "all_nine_input_hashes_match": true
+    },
+    "discovery_receipts": {
+      "path": ".omo/evidence/prototype/wave-a/task-6/discovery-receipts.json",
+      "exists": true,
+      "sha256": "2232308ff6f6f56a42a4f698b55ff62bcca05d20814b6a72405ff6d1135eaf85",
+      "current_document_sha256_present": true
+    },
+    "done_claim": {
+      "path": ".omo/evidence/prototype/wave-a/task-6/DoneClaim.json",
+      "exists": true,
+      "sha256": "45d85dd76396f7941c2f316002a72e725b6d1e22f40050801195cbc8db481718",
+      "current_document_sha256_present": true,
+      "five_artifact_hashes_match": true,
+      "two_dependency_bindings_match": true,
+      "self_hash_binding": "this sidecar"
+    },
+    "current_des_062": {
+      "path": "docs/design/DES-062.md",
+      "bytes": 37395,
+      "sha256": "e9a825dc558013675e9a99149da07b5417f3b4ade7c634108b734c465ab3ae53"
+    },
+    "current_task5_independent_review": {
+      "path": ".omo/evidence/prototype/wave-a/task-5/independent-rereview-20261111.json",
+      "sha256": "b6a73b3cb721c9b9311263ff86278f5e6f9cbdb702b7f82e61621ea6316a3555",
+      "verdict": "APPROVED_WITH_BOUNDED_LIMITATIONS",
+      "bound_des_062_sha256": "e9a825dc558013675e9a99149da07b5417f3b4ade7c634108b734c465ab3ae53"
+    },
+    "prior_rejected_task5_adversarial_review": {
+      "path": ".omo/evidence/prototype/wave-a/task-5/adversarial-review.json",
+      "sha256": "70d2e30e89e61a26a1fe72f1432ccb8ba44d9a9f4af1b5c1350c45d5efa116c2",
+      "verdict": "rejected",
+      "treated_as_approval": false
+    },
+    "prior_reviews": {
+      "adversarial_review_sha256": "a8626e37fc0c2db63ffa9d17916adc2d39925335ce8ad8dbc28ce0c1468857a3",
+      "coordinator_rereview_sha256": "2783ba34f7025a6d8a2f7912a930f97a028bfb2bcd8205334e6618eb9ccc6bf7",
+      "independent_rereview_20261111_sha256": "066ded15a6af85309912b348f2952781d4fa60df7149c65b267391de96c8ba6d"
+    }
+  },
+  "preflight_input_sha256_verified": {
+    "AGENTS.md": "b93ead05f490068493b2235c30fdae6d8362582ece29c334adccf3aa63e890ac",
+    ".omo/plans/automotive-prototype-design-20261023.md": "a0cbfc21b0f80af80f54d97529d5de75d85bc733245b003ce20c6108edf128ee",
+    ".omo/plans/remaining-prototype-tasks-20261111.md": "1a10f1275dfa0ce0f8ec436ac3bc37daa2ac9446af68aa35214805e17bcbf3d8",
+    "docs/requirements/REQ-038.md": "45d5365711aaae14e6edf4e4d6a3e967dbc8575ae320fac42c1cca005cb896f9",
+    "docs/design/DES-062.md": "e9a825dc558013675e9a99149da07b5417f3b4ade7c634108b734c465ab3ae53",
+    "docs/evidence/EVD-030.md": "85e1ee6c44f145a133a43a60c68e16e9dabf4af01e9b77bc81633b6cf43b4e74",
+    "docs/evidence/EVD-031.md": "5c255056fa937770385f4fdf20ee62fa1ee8be10510127749816f3fc3004831f",
+    "docs/PRD.md": "3de5268d4ceea7e71084b12f7a603de5dbcf16925efe6e32a485ad620ac4845a",
+    "docs/ACCEPTANCE_CONDITIONS.md": "5bcbcea9c9d080ef9b2300beaf667bd6d501562c75f1543effc583984c11a074"
+  },
+  "done_claim_artifact_hashes_verified": {
+    "preflight": "c56a4072242c914f8a7c80a7790122d15a792672ff4798cbee437bd673352137",
+    "discovery_receipts": "2232308ff6f6f56a42a4f698b55ff62bcca05d20814b6a72405ff6d1135eaf85",
+    "happy": "c9c95e638b8c6f9a30200bb87daed183b9da906ed458ae6f01e6699247f29744",
+    "failure": "d6431a428e58368ccc2e273b8549e982fa42adfc9f6d210a2cfe3bc72dab60ec",
+    "cleanup": "3972aafad7f2f594d29686f579dd396bb2b610d2684b495b419d8763fda01940"
+  },
+  "verification_commands": [
+    "shasum -a 256 on EVD-038, DES-062, task-5 reviews, prior task-6 reviews, and all current task-6 artifacts",
+    "jq/shasum loop comparing every DoneClaim artifact hash, dependency hash, and preflight input hash to current files",
+    "rg for current and stale DES-062/task-5 digests in EVD-038 and task-6 evidence",
+    "jq inspection of scientific_acceptance and current_document fields in preflight, discovery, cleanup, and DoneClaim",
+    "rg frozen thresholds in docs/ACCEPTANCE_CONDITIONS.md and docs/PRD.md",
+    "git rev-parse HEAD HEAD^{tree}, git branch --show-current, and scoped git status"
+  ],
+  "cleanup": {
+    "files_exist": {
+      "happy.md": true,
+      "failure.md": true,
+      "cleanup.json": true,
+      "preflight.json": true,
+      "discovery-receipts.json": true,
+      "DoneClaim.json": true
+    },
+    "author_cleanup": {
+      "processes_left": [],
+      "temporary_files_left": [],
+      "product_files_modified_by_qa": false,
+      "runtime_gate_started": false,
+      "scientific_acceptance": "EXCLUDED"
+    },
+    "reviewer_cleanup": {
+      "processes_left": [],
+      "temporary_files_left": [],
+      "product_files_modified_by_review": false,
+      "task_local_new_file": ".omo/evidence/prototype/wave-a/task-6/independent-rereview-remediation-20261112.json",
+      "new_files_written_by_review_session": [
+        ".omo/evidence/prototype/wave-a/task-3/independent-rereview-remediation-20261112.json",
+        ".omo/evidence/prototype/wave-a/task-6/independent-rereview-remediation-20261112.json"
+      ]
+    },
+    "scientific_acceptance": "EXCLUDED"
+  },
+  "not_claimed": [
+    "scientific acceptance",
+    "source-plan task 6 completion or checkbox closure",
+    "conversion of any prior rejected review into approval",
+    "unqualified task-5 approval",
+    "runtime or numeric gate execution",
+    "cooling 0.1 percent precision or threshold approval",
+    "independent measured holdout or confidence intervals",
+    "independent provider-family attestation beyond the session receipt",
+    "commit, merge, or push",
+    "vehicle accuracy, calibration, or commercial evidence"
+  ],
+  "state_guards": {
+    "source_documents_edited": false,
+    "plans_edited": false,
+    "code_edited": false,
+    "preexisting_dirty_worktree_preserved": true,
+    "exactly_two_new_files_written_by_review_session": true,
+    "commit_performed": false,
+    "merge_performed": false,
+    "push_performed": false,
+    "scientific_acceptance_claimed": false
+  }
+}

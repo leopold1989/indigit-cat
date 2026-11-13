@@ -1,0 +1,12 @@
+{
+  "case": "Task16 assumed EV with explicit external front-wheel torque excitation and temperature-dependent rear EDU battery",
+  "physical_input": {"fixture":"tests/prototype_session_tests.cpp definition()", "front_torque_Nm":"500/400 times sin^2(pi*t/.024); explicit external actuation, not counted as battery power", "thermal":{"capacity_J_per_K":12,"conductance_W_per_K":2500,"initial_K":322,"ambient_K":300,"continuous_K":340,"peak_W":2500}, "battery":{"capacity_C":0.62,"initial_SOC":0.5,"Voc_V":120,"temperature_K":[300,330],"R_ohm":[0.03,0.03,0.75,0.75]}},
+  "grid_s":[0,0.004,0.008,0.012,0.016],
+  "initial_and_max_h_s":[0.004,0.002,0.001],
+  "rate_divisors":[1,2,4],
+  "settings":"Same physical inputs and numeric initial state for all levels; no solver tolerances, limits, or budgets changed. No interior prescribed joins or terminal events; no interpolation.",
+  "frozen_comparison":{"limit":0.01,"scope":"same 54 selected components as prior A5; max(abs(finer),1 SI); all three pairs; delta-T and raw operand columns diagnostic only"},
+  "target_signal_screen":{"scope":["normal_fl_N","normal_fr_N","normal_rl_N","normal_rr_N","mechanical_delta_energy_J","soc","temperature_K"], "maxima":"Require both adjacent-pair maxima above floor and strictly decreasing. Report resolved sign reversals and pointwise increases separately.", "floor":"max(32 output ULP at max(abs(coarse),abs(fine),1), 2x prior observed mechanical pair maximum for each corresponding channel, 4*200000*ULP(1m) for wheel loads, 32*max(ULP(E0),ULP(Ecoarse),ULP(Efine)) for delta E). This diagnostic screen is not a replacement for EVD-038 H or an acceptance threshold."},
+  "temperature_gate":{"applicability":"UNRESOLVED","thresholdApproval":"missing","pass":null},
+  "scientific_acceptance":"EXCLUDED"
+}

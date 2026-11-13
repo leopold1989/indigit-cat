@@ -8,7 +8,7 @@ from pathlib import Path
 from unittest.mock import patch
 from uuid import uuid4
 
-from tools.mcp_lab import prototype_backend
+from tools.mcp_lab import prototype_backend, prototype_study
 from tools.mcp_lab.errors import LabError
 
 
@@ -61,6 +61,31 @@ class PrototypeBackendTests(unittest.TestCase):
                 with self.assertRaises(LabError) as timeout:
                     prototype_backend.preflight(cli, digest)
             self.assertEqual(timeout.exception.code, "dependency_missing")
+
+    def test_preflight_rejects_cli_without_prototype_study_capability(self):
+        with tempfile.TemporaryDirectory() as directory:
+            cli = Path(directory) / "vehicle_cli"
+            cli.write_bytes(b"verified fixture")
+            digest = hashlib.sha256(cli.read_bytes()).hexdigest()
+            base = subprocess.CompletedProcess(
+                [str(cli), "--help"],
+                0,
+                stdout="--model prototype --prototype-config --replay\n",
+                stderr="",
+            )
+            unsupported = subprocess.CompletedProcess(
+                [str(cli), "--prototype-study"],
+                2,
+                stdout="",
+                stderr="Unknown option --prototype-study\n",
+            )
+            with patch(
+                "tools.mcp_lab.prototype_study.subprocess.run",
+                side_effect=[base, unsupported],
+            ):
+                with self.assertRaises(LabError) as caught:
+                    prototype_study.preflight(cli, digest)
+            self.assertEqual(caught.exception.code, "version_unsupported")
 
     def test_materialize_rejects_symlink_escape(self):
         if os.name == "nt":

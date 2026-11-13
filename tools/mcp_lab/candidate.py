@@ -1,3 +1,4 @@
+import os
 import subprocess
 from dataclasses import dataclass
 from pathlib import Path
@@ -9,7 +10,8 @@ from .json_types import JsonObject
 
 ROOT = Path(__file__).resolve().parents[2]
 NATIVE_BUILD = decode((ROOT / "tools/mcp_lab/csv-layouts.json").read_bytes())
-CLI_SHA256 = NATIVE_BUILD["binarySha256"]
+CLI = Path(os.environ.get("VEHICLE_CLI_BINARY", str(ROOT / "build/vehicle_cli.exe")))
+CLI_SHA256 = os.environ.get("VEHICLE_CLI_SHA256", NATIVE_BUILD["binarySha256"])
 
 
 @dataclass(frozen=True, slots=True)
@@ -21,7 +23,7 @@ class Candidate:
     @classmethod
     def capture(cls):
         import hashlib
-        cli = ROOT / "build/vehicle_cli.exe"
+        cli = CLI
         if sha256(cli) != CLI_SHA256:
             raise LabError("dependency_missing", "vehicle_cli hash differs from frozen native layout build")
         head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, check=True).stdout.decode().strip()

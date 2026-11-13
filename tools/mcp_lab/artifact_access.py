@@ -49,7 +49,7 @@ def get_artifact(store: Store, job_id: str, artifact_id: str, offset: int, limit
     if artifact is None:
         raise LabError("auth_forbidden", "artifact unavailable")
     path = folder / artifact["relativeName"]
-    if path.is_symlink() or path.resolve().parent != folder.resolve():
+    if path.is_symlink() or not path.resolve().is_relative_to(folder.resolve()):
         raise LabError("path_forbidden", "artifact escaped owned attempt")
     if path.stat().st_size != artifact["bytes"] or sha256(path) != artifact["sha256"]:
         raise LabError("artifact_corrupt", "sealed artifact differs from publication")

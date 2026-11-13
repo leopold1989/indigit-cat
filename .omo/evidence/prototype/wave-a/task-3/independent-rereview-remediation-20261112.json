@@ -1,0 +1,280 @@
+{
+  "schema": "independent-rereview-remediation-20261112/1",
+  "source_plan_task": 3,
+  "review_type": "independent third-family current-byte remediation re-review; not scientific acceptance",
+  "role": "twin-validation-pm / lazycodex-gate-reviewer session-configured third-family gate",
+  "review_lane": "single inline third-family review; no second gate reviewer or ledger was used because the user restricted output to exactly two new files",
+  "reviewed_on_local": "2026-11-11",
+  "reviewed_at_utc": "2026-11-12T07:50:00Z",
+  "worktree": "/Users/wuray/Downloads/digit-cat/task14-mac",
+  "branch": "codex/prototype-powertrain-task14",
+  "head": "b2d120bd58ee58dd4c4176b7f97e7c86fc40ddbd",
+  "head_tree": "09ea49a4829cecef868c52be6639baa7cc903ce2",
+  "requested_model": "ccs-opencode/hy4",
+  "requested_effort": "high",
+  "request_specification": "The user requested an independent third-family reviewer without naming a model or effort; the sibling OMO routing page designates ccs-opencode/hy4 at high for the third-family final gate.",
+  "requested_model_user_explicit": false,
+  "requested_effort_user_explicit": false,
+  "actual_model": "ccs-opencode/hy4",
+  "actual_effort": "high",
+  "model_receipt": {
+    "session_id": "01a1ceb6-c135-7ea0-b5fe-df33012d51d1",
+    "rollout_path": "/Users/wuray/.codex/sessions/2026/11/11/rollout-2026-11-11T23-44-05-01a1ceb6-c135-7ea0-b5fe-df33012d51d1.jsonl",
+    "event": "turn_context",
+    "event_timestamp": "2026-11-12T07:44:07.809Z",
+    "provider": "openai",
+    "model": "ccs-opencode/hy4",
+    "effort": "high",
+    "role_definition_model": "ccs-opencode/hy4",
+    "role_definition_effort": "high",
+    "role_definition_source": "/Users/wuray/Downloads/digit-cat/project/docs/OMO_ROUTING.md",
+    "role_definition_source_sha256": "609dfb218612a99e7348ebfb672d67e03ef9f21424c19acf8f6f2bdb7501dd89",
+    "third_family_attestation": "role-based and session-configured; not independently provider-attested"
+  },
+  "context": {
+    "agents_md_sha256": "b93ead05f490068493b2235c30fdae6d8362582ece29c334adccf3aa63e890ac",
+    "source_plan_path": ".omo/plans/automotive-prototype-design-20261023.md",
+    "source_plan_sha256": "a0cbfc21b0f80af80f54d97529d5de75d85bc733245b003ce20c6108edf128ee",
+    "source_plan_task_checkbox": "[~] 3.",
+    "remaining_plan_path": ".omo/plans/remaining-prototype-tasks-20261111.md",
+    "remaining_plan_sha256": "1a10f1275dfa0ce0f8ec436ac3bc37daa2ac9446af68aa35214805e17bcbf3d8",
+    "omo_routing_requested_worktree_path": "docs/OMO_ROUTING.md",
+    "omo_routing_requested_worktree_path_present": false,
+    "omo_routing_requested_worktree_path_in_git_history": false,
+    "omo_routing_context_path": "/Users/wuray/Downloads/digit-cat/project/docs/OMO_ROUTING.md",
+    "omo_routing_context_sha256": "609dfb218612a99e7348ebfb672d67e03ef9f21424c19acf8f6f2bdb7501dd89",
+    "local_model_routing_sha256": "556f27aa85eece29d673a94891986fa86ea7da6ef7e0cd87e02f2b36dfaed2be"
+  },
+  "documents_read": [
+    "AGENTS.md",
+    "/Users/wuray/Downloads/digit-cat/project/docs/OMO_ROUTING.md",
+    ".omo/plans/automotive-prototype-design-20261023.md",
+    ".omo/plans/remaining-prototype-tasks-20261111.md",
+    "docs/evidence/EVD-030.md",
+    "docs/evidence/EVD-038.md",
+    "docs/design/DES-062.md",
+    ".omo/evidence/prototype/wave-a/task-3/adversarial-review.json",
+    ".omo/evidence/prototype/wave-a/task-3/independent-rereview-20261111.json",
+    ".omo/evidence/prototype/wave-a/task-3/rereview-20261111.json",
+    ".omo/evidence/prototype/wave-a/task-3/happy.md",
+    ".omo/evidence/prototype/wave-a/task-3/failure.md",
+    ".omo/evidence/prototype/wave-a/task-3/cleanup.json",
+    ".omo/evidence/prototype/wave-a/task-6/adversarial-review.json",
+    ".omo/evidence/prototype/wave-a/task-6/independent-rereview-20261111.json",
+    ".omo/evidence/prototype/wave-a/task-6/rereview-20261111.json",
+    ".omo/evidence/prototype/wave-a/task-6/happy.md",
+    ".omo/evidence/prototype/wave-a/task-6/failure.md",
+    ".omo/evidence/prototype/wave-a/task-6/cleanup.json",
+    ".omo/evidence/prototype/wave-a/task-6/preflight.json",
+    ".omo/evidence/prototype/wave-a/task-6/discovery-receipts.json",
+    ".omo/evidence/prototype/wave-a/task-6/DoneClaim.json",
+    ".omo/evidence/prototype/wave-a/task-5/independent-rereview-20261111.json",
+    ".omo/evidence/prototype/wave-a/task-5/adversarial-review.json"
+  ],
+  "current_document": {
+    "path": "docs/evidence/EVD-030.md",
+    "bytes": 35674,
+    "sha256": "85e1ee6c44f145a133a43a60c68e16e9dabf4af01e9b77bc81633b6cf43b4e74"
+  },
+  "current_document_sha256": "85e1ee6c44f145a133a43a60c68e16e9dabf4af01e9b77bc81633b6cf43b4e74",
+  "prior_verdict": "REJECTED",
+  "prior_reviews": [
+    {
+      "path": ".omo/evidence/prototype/wave-a/task-3/adversarial-review.json",
+      "sha256": "e4be3fd68654f4c53b81a6a32ec8433659b9e187b5f87df34adfb52c68abd68f",
+      "document_sha256_in_review": "8b9b77632d6a5fed41d34d3dcc756d97d0426d63777a367860917318612d27e0",
+      "verdict": "rejected",
+      "treated_as_approval": false
+    },
+    {
+      "path": ".omo/evidence/prototype/wave-a/task-3/rereview-20261111.json",
+      "sha256": "6fa868bbd61efb2e9077cc13decb5fe2df816be500db961d5fa01a9963808af0",
+      "document_sha256_in_review": "8b9b77632d6a5fed41d34d3dcc756d97d0426d63777a367860917318612d27e0",
+      "verdict": "rejected_pending_document_revision",
+      "treated_as_approval": false
+    },
+    {
+      "path": ".omo/evidence/prototype/wave-a/task-3/independent-rereview-20261111.json",
+      "sha256": "705ad1cbde4738b9ef3f887344add9d1d8a9e083fb6525fdf0a7623f8445b1f9",
+      "document_sha256_in_review": "85e1ee6c44f145a133a43a60c68e16e9dabf4af01e9b77bc81633b6cf43b4e74",
+      "verdict": "REJECTED",
+      "treated_as_approval": false
+    }
+  ],
+  "remediation_delta": {
+    "current_document_changed_since_prior_independent_rereview": false,
+    "prior_independent_sidecar_document_sha256": "85e1ee6c44f145a133a43a60c68e16e9dabf4af01e9b77bc81633b6cf43b4e74",
+    "prior_independent_sidecar_happy_sha256": "acedfd46066abc4bf70f91edf0f8f8db46deb61b126564ec3d707a3465e218ce",
+    "current_happy_sha256": "6b62c8f9d82e900d96866aad57dc9cb5a103109c965cedaabbad24a022ac03b6",
+    "prior_independent_sidecar_failure_sha256": "a9dc97e9db16ddb8e798840c24175aba66384a54067b4ce60dbc7bcdf3ce63cb",
+    "current_failure_sha256": "ac0d8fbc9fed81f7881d08ae03c19dbcfd4ea5924b753d256807910d3aadcffb",
+    "cleanup_sha256_unchanged": true,
+    "basis": "The document bytes stayed fixed; the cited QA artifacts were remediated and this fresh sidecar reviews the combined current state."
+  },
+  "current_verdict": "APPROVED_WITH_BOUNDED_LIMITATIONS",
+  "verdict_reason": "The prior blocking mismatches are repaired within the task-3 document QA scope: happy.md now contains the 21-row HTTP/SHA receipt table, both happy.md and failure.md explicitly record the deleted EVD-033 digest as a non-recomputable historical identity, required no-go cases remain explicit, and all current artifacts are bound to EVD-030 SHA-256 85e1ee6c44f145a133a43a60c68e16e9dabf4af01e9b77bc81633b6cf43b4e74. Prior rejected reviews remain rejections. Approval is bounded to current-byte evidence-document QA; no plan checkbox, runtime, legal clearance, or scientific acceptance is claimed.",
+  "verdict_scope": "current-byte evidence-document remediation re-review only; no plan checkbox closure, no product acceptance, and no scientific acceptance",
+  "scientific_acceptance": "EXCLUDED",
+  "criteria_checked": [
+    {
+      "criterion": "Read the requested AGENTS, sibling routing, both plans, evidence/design documents, prior reviews, and remediated QA artifacts",
+      "status": "PASS",
+      "evidence": "All paths are enumerated in documents_read; current context hashes are recorded in context and artifact_binding."
+    },
+    {
+      "criterion": "Current document and task-3 QA artifacts have fresh SHA-256 bindings",
+      "status": "PASS",
+      "evidence": "EVD-030 is 35674 bytes at 85e1ee6c...; happy.md and failure.md carry that exact digest; cleanup.json is bound by this sidecar at 09f91e01...."
+    },
+    {
+      "criterion": "EVD-030 21-row HTTP receipt table is present and internally consistent",
+      "status": "PASS",
+      "evidence": "happy.md lines 25-45 have exactly 21 numbered rows, 21 unique 64-hex SHA-256 values, fixed commit identities, paths, byte counts, and HTTP 200 for every row. Its digest and byte-count sets exactly match EVD-030 Appendix A lines 177-197. Access time is recorded as 2026-11-09 11:01:24 UTC."
+    },
+    {
+      "criterion": "Deleted EVD-033 hash evidence is explicit and correctly limited",
+      "status": "PASS",
+      "evidence": "Digest 20afb92cb23fc3493f00fa7acebcd19bcbfe78230e5004cf223e6c57a51109e3 appears at EVD-030:22, happy.md:51, and failure.md:21. docs/evidence/EVD-033.md is absent; no worktree file has this SHA-256; git log --all -- for that path and git rev-list --objects -- for that path return no records. Both QA files state that the deleted bytes are not recomputable."
+    },
+    {
+      "criterion": "EVD-030's references to happy.md and failure.md match current artifact content",
+      "status": "PASS",
+      "evidence": "EVD-030:22 'also see happy.md' now resolves to the exact deleted-card digest in happy.md; EVD-030:41's 21-item table is now present in happy.md, and failure.md contains the required no-go and deletion judgments."
+    },
+    {
+      "criterion": "Source-plan task 3 QA failure contract is represented without scientific overclaim",
+      "status": "PASS",
+      "evidence": "failure.md:8-12 records T3CO/FASTSim incompatibility, HolisticPowertrain missing root license, OCD generic-parameter limits, deleted-card non-recomputability, and README/source identity not being vehicle accuracy. EVD-030 sections 4, 4.1, and Appendix D separate README statements, local NOT_RUN items, and no-go decisions."
+    },
+    {
+      "criterion": "Prior rejected reviews are not treated as approvals",
+      "status": "PASS",
+      "evidence": "prior_verdict is REJECTED; all three prior review records have treated_as_approval=false. This verdict is a fresh current-byte sidecar, not a reinterpretation of an older rejection."
+    },
+    {
+      "criterion": "Third-family model and effort are observable and recorded with their attestation limit",
+      "status": "PASS",
+      "evidence": "Sibling routing SHA-256 609dfb21... designates ccs-opencode/hy4 at high. Current rollout turn_context at 2026-11-12T07:44:07.809Z records ccs-opencode/hy4 and high with provider openai. Provider-family independence is not independently attested."
+    },
+    {
+      "criterion": "Cleanup and state guards preserve the read-only review boundary",
+      "status": "PASS",
+      "evidence": "cleanup.json reports no processes, no temporary files, no QA product-file changes, no upstream runtime, and EXCLUDED science. No source document, plan, or code was edited by this reviewer; only the two requested sidecars were created in this session."
+    }
+  ],
+  "blocking_defects": [],
+  "limitations": [
+    "The current EVD-030 bytes are unchanged from the prior rejected independent sidecar; the remediation is in the cited QA artifacts. The source-plan checkbox remains [~] 3 and its gap text is not edited.",
+    "The 21 HTTP receipts are historical 2026-11-09 records copied from EVD-030 Appendix A. No new upstream HTTP refetch, upstream solver, MATLAB, Simulink, Rust build, Chrono process, or vehicle comparison was run by this review.",
+    "failure.md records document-level no-go judgments and the deleted-card judgment; it does not add a fresh raw HTTP 404 or license-API capture. The historical 404 and root-license no-go remain in EVD-030 sections 3, 4.1, and Appendix D.",
+    "The deleted EVD-033 card remains non-recomputable from this worktree; its digest is a historical literal, not a current artifact.",
+    "cleanup.json does not internally carry the document SHA-256; this sidecar binds its byte digest to the current EVD-030 hash.",
+    "The worktree docs/OMO_ROUTING.md path is absent and has no git history. Local docs/MODEL_ROUTING.md SHA-256 556f27aa... still says the third audit family is disabled/reserved, and .codex/agents/twin-validation-pm.toml still names deepseek/deepseek-v4-flash/high. The sibling routing page supersedes that routing, but provider-family independence is only session-configured, not independently attested.",
+    "No legal clearance, independent measured holdout, calibration, numerical runtime, or scientific validation exists. This verdict cannot be used as a product or scientific approval."
+  ],
+  "artifact_binding": {
+    "current_document_sha256": "85e1ee6c44f145a133a43a60c68e16e9dabf4af01e9b77bc81633b6cf43b4e74",
+    "happy": {
+      "path": ".omo/evidence/prototype/wave-a/task-3/happy.md",
+      "exists": true,
+      "sha256": "6b62c8f9d82e900d96866aad57dc9cb5a103109c965cedaabbad24a022ac03b6",
+      "current_document_sha256_present": true
+    },
+    "failure": {
+      "path": ".omo/evidence/prototype/wave-a/task-3/failure.md",
+      "exists": true,
+      "sha256": "ac0d8fbc9fed81f7881d08ae03c19dbcfd4ea5924b753d256807910d3aadcffb",
+      "current_document_sha256_present": true
+    },
+    "cleanup": {
+      "path": ".omo/evidence/prototype/wave-a/task-3/cleanup.json",
+      "exists": true,
+      "sha256": "09f91e01a6f03bf4f39faf8cab5b08ae5ffbe349bc6ea121e199bf7cd8a27b82",
+      "current_document_sha256_present": false,
+      "binding": "this sidecar"
+    },
+    "receipt_table": {
+      "path": ".omo/evidence/prototype/wave-a/task-3/happy.md",
+      "row_count": 21,
+      "all_http_status_200": true,
+      "unique_sha256_count": 21,
+      "digest_set_matches_evd030_appendix_a": true,
+      "byte_count_set_matches_evd030_appendix_a": true,
+      "access_time_utc": "2026-11-09 11:01:24 UTC",
+      "fresh_http_refetch": false
+    },
+    "deleted_evd_033": {
+      "path": "docs/evidence/EVD-033.md",
+      "exists": false,
+      "recorded_sha256": "20afb92cb23fc3493f00fa7acebcd19bcbfe78230e5004cf223e6c57a51109e3",
+      "cited_in": [
+        "docs/evidence/EVD-030.md:22",
+        ".omo/evidence/prototype/wave-a/task-3/happy.md:51",
+        ".omo/evidence/prototype/wave-a/task-3/failure.md:21"
+      ],
+      "current_worktree_file_with_digest": false,
+      "recomputable_in_this_worktree": false
+    },
+    "prior_reviews": {
+      "adversarial_review_sha256": "e4be3fd68654f4c53b81a6a32ec8433659b9e187b5f87df34adfb52c68abd68f",
+      "coordinator_rereview_sha256": "6fa868bbd61efb2e9077cc13decb5fe2df816be500db961d5fa01a9963808af0",
+      "independent_rereview_20261111_sha256": "705ad1cbde4738b9ef3f887344add9d1d8a9e083fb6525fdf0a7623f8445b1f9"
+    }
+  },
+  "verification_commands": [
+    "shasum -a 256 on current document, context, prior reviews, and task-3 QA artifacts",
+    "awk count and HTTP column check on happy.md lines 25-45",
+    "diff of sorted 64-hex digest sets and byte-count sets between happy.md lines 25-45 and EVD-030 Appendix A lines 177-197",
+    "rg -F for the deleted EVD-033 digest in EVD-030, happy.md, and failure.md",
+    "find . -type f -not -path './.git/*' -exec shasum -a 256 {} + | rg -F for the deleted digest",
+    "git log --all --oneline -- docs/evidence/EVD-033.md and git rev-list --all --objects -- docs/evidence/EVD-033.md",
+    "git rev-parse HEAD HEAD^{tree}, git branch --show-current, and scoped git status"
+  ],
+  "cleanup": {
+    "files_exist": {
+      "happy.md": true,
+      "failure.md": true,
+      "cleanup.json": true
+    },
+    "author_cleanup": {
+      "processes_left": [],
+      "temporary_files_left": [],
+      "product_files_modified_by_qa": false,
+      "upstream_runtime_started": false,
+      "scientific_acceptance": "EXCLUDED"
+    },
+    "reviewer_cleanup": {
+      "processes_left": [],
+      "temporary_files_left": [],
+      "product_files_modified_by_review": false,
+      "task_local_new_file": ".omo/evidence/prototype/wave-a/task-3/independent-rereview-remediation-20261112.json",
+      "new_files_written_by_review_session": [
+        ".omo/evidence/prototype/wave-a/task-3/independent-rereview-remediation-20261112.json",
+        ".omo/evidence/prototype/wave-a/task-6/independent-rereview-remediation-20261112.json"
+      ]
+    },
+    "scientific_acceptance": "EXCLUDED"
+  },
+  "not_claimed": [
+    "scientific acceptance",
+    "source-plan task 3 completion or checkbox closure",
+    "conversion of any prior rejected review into approval",
+    "fresh upstream HTTP access or runtime execution",
+    "recomputed deleted EVD-033 bytes",
+    "license legal clearance",
+    "independent provider-family attestation beyond the session receipt",
+    "commit, merge, or push",
+    "vehicle accuracy, calibration, or commercial evidence"
+  ],
+  "state_guards": {
+    "source_documents_edited": false,
+    "plans_edited": false,
+    "code_edited": false,
+    "preexisting_dirty_worktree_preserved": true,
+    "exactly_two_new_files_written_by_review_session": true,
+    "commit_performed": false,
+    "merge_performed": false,
+    "push_performed": false,
+    "scientific_acceptance_claimed": false
+  }
+}

@@ -1,0 +1,72 @@
+{
+  "schema": "prototype-task6-done-claim/1",
+  "created_on_local": "2026-11-11",
+  "source_plan_task": 6,
+  "worktree": "/Users/wuray/Downloads/digit-cat/task14-mac",
+  "branch": "codex/prototype-powertrain-task14",
+  "source_plan_checkbox": "[~] 6.",
+  "scope": "method-document QA and evidence handoff only",
+  "scientific_acceptance": "EXCLUDED",
+  "current_document": {
+    "path": "docs/evidence/EVD-038.md",
+    "bytes": 25242,
+    "sha256": "94d1c1714a5b3acbe8b08ec7ea426b044d01b384e03d662070affe3ee9d1b111"
+  },
+  "artifacts": {
+    "preflight": {
+      "path": ".omo/evidence/prototype/wave-a/task-6/preflight.json",
+      "bytes": 1662,
+      "sha256": "c56a4072242c914f8a7c80a7790122d15a792672ff4798cbee437bd673352137"
+    },
+    "discovery_receipts": {
+      "path": ".omo/evidence/prototype/wave-a/task-6/discovery-receipts.json",
+      "bytes": 1085,
+      "sha256": "2232308ff6f6f56a42a4f698b55ff62bcca05d20814b6a72405ff6d1135eaf85"
+    },
+    "happy": {
+      "path": ".omo/evidence/prototype/wave-a/task-6/happy.md",
+      "bytes": 1698,
+      "sha256": "c9c95e638b8c6f9a30200bb87daed183b9da906ed458ae6f01e6699247f29744"
+    },
+    "failure": {
+      "path": ".omo/evidence/prototype/wave-a/task-6/failure.md",
+      "bytes": 1487,
+      "sha256": "d6431a428e58368ccc2e273b8549e982fa42adfc9f6d210a2cfe3bc72dab60ec"
+    },
+    "cleanup": {
+      "path": ".omo/evidence/prototype/wave-a/task-6/cleanup.json",
+      "bytes": 170,
+      "sha256": "3972aafad7f2f594d29686f579dd396bb2b610d2684b495b419d8763fda01940"
+    }
+  },
+  "dependency_bindings": {
+    "DES-062": {
+      "path": "docs/design/DES-062.md",
+      "sha256": "e9a825dc558013675e9a99149da07b5417f3b4ade7c634108b734c465ab3ae53"
+    },
+    "task5_independent_review": {
+      "path": ".omo/evidence/prototype/wave-a/task-5/independent-rereview-20261111.json",
+      "sha256": "b6a73b3cb721c9b9311263ff86278f5e6f9cbdb702b7f82e61621ea6316a3555",
+      "verdict": "APPROVED_WITH_BOUNDED_LIMITATIONS"
+    }
+  },
+  "commands": [
+    "shasum -a 256 docs/evidence/EVD-038.md",
+    "shasum -a 256 .omo/evidence/prototype/wave-a/task-6/{preflight.json,discovery-receipts.json,happy.md,failure.md,cleanup.json}",
+    "jq -e '.scientific_acceptance == \"EXCLUDED\"' on task-6 JSON artifacts",
+    "document-only review; no product build, CTest, Qt, CFD, solver, or measured holdout run"
+  ],
+  "limitations": [
+    "This claim is limited to current-byte method documentation and evidence handoff.",
+    "Cooling 0.1 percent applicability remains unresolved and pass is null.",
+    "All runtime gates and measured holdout remain NOT_RUN.",
+    "The source-plan task 6 checkbox remains [~] until a new independent sidecar confirms this DoneClaim."
+  ],
+  "not_claimed": [
+    "scientific acceptance",
+    "cooling precision",
+    "runtime or numeric gate execution",
+    "vehicle accuracy or calibration",
+    "commercial validation"
+  ]
+}

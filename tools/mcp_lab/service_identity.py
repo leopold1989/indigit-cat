@@ -1,21 +1,42 @@
 import json
 import os
 import re
+import sys
 from pathlib import Path
 
-import win32api
-import win32con
-import win32event
-
 from .errors import LabError
-from .process_identity import process_identity
+from .json_types import JsonObject
+
+if os.name == "nt":  # noqa: IF_VARIANT_OK
+    import win32api
+    import win32con
+    import win32event
+
+    from .process_identity import process_identity
+elif sys.platform == "darwin":  # noqa: IF_VARIANT_OK
+    from .macos_process_identity import process_identity as macos_process_identity
 
 
-def current_identity():
+def current_identity() -> JsonObject:
+    if os.name != "nt":
+        if sys.platform != "darwin":
+            raise LabError("platform_unsupported", "process identity is unsupported on this platform")
+        identity = macos_process_identity(os.getpid())
+        if identity is None:
+            raise LabError("identity_mismatch", "current process identity is unavailable")
+        return identity
     return process_identity(os.getpid(), int(win32api.GetCurrentProcess()))
 
 
-def alive(identity) -> bool:
+def alive(identity: JsonObject) -> bool:
+    if os.name != "nt":
+        if sys.platform != "darwin":
+            raise LabError("platform_unsupported", "process liveness is unsupported on this platform")
+        actual = macos_process_identity(identity["pid"])
+        return actual is not None and all(
+            actual[key] == identity[key]
+            for key in ("creationFileTime", "executableHash")
+        )
     try:
         handle = win32api.OpenProcess(win32con.PROCESS_QUERY_LIMITED_INFORMATION | win32con.SYNCHRONIZE,
                                      False, identity['pid'])

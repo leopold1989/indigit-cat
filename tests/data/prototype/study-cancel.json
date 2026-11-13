@@ -1,0 +1,39 @@
+{
+  "schema": "prototype-study-1",
+  "prototypeConfig": "ice-assumed.json",
+  "seed": 42,
+  "charge": {
+    "evaluations": 1,
+    "modelCalls": 1,
+    "diskBytes": 0,
+    "wallTimeMilliseconds": 0
+  },
+  "limits": {
+    "evaluations": 10,
+    "modelCalls": 10,
+    "retries": 0,
+    "refinements": 0,
+    "diskBytes": 0,
+    "wallTimeMilliseconds": 0
+  },
+  "matrix": {
+    "candidates": [
+      {"id": "cancel-case-00"},
+      {"id": "cancel-case-01"},
+      {"id": "cancel-case-02"},
+      {"id": "cancel-case-03"},
+      {"id": "cancel-case-04"},
+      {"id": "cancel-case-05"},
+      {"id": "cancel-case-06"},
+      {"id": "cancel-case-07"},
+      {"id": "cancel-case-08"},
+      {"id": "cancel-case-09"}
+    ],
+    "scenarios": [
+      {"id": "flat"}
+    ],
+    "samples": [
+      {"id": "nominal"}
+    ]
+  }
+}

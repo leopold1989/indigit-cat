@@ -18,7 +18,15 @@ def _file_status(path):
 
 
 def _vehicle_cli_path():
-    return ROOT / 'build' / 'vehicle_cli.exe'
+    configured = os.environ.get('VEHICLE_CLI_BINARY')
+    if configured:
+        return Path(configured)
+    candidates = (
+        ROOT / 'build' / 'vehicle_cli.exe',
+        ROOT / 'build-mac-qt-default-sdk' / 'vehicle_cli',
+        ROOT / 'build-mac' / 'vehicle_cli',
+    )
+    return next((path for path in candidates if path.is_file()), candidates[0])
 
 
 def _codex_cli_path():
@@ -43,7 +51,7 @@ def missing_reason(name):
     if name == CODEX_CLI and 'LOCALAPPDATA' not in os.environ:
         return 'LOCALAPPDATA not set; fixed Codex CLI cannot be located; NOT-RUN'
     if name == VEHICLE_CLI:
-        return 'build/vehicle_cli.exe absent in clean checkout; NOT-RUN'
+        return 'vehicle_cli absent in clean checkout or VEHICLE_CLI_BINARY; NOT-RUN'
     return 'missing dependency ' + name + ' in clean checkout; NOT-RUN'
 
 

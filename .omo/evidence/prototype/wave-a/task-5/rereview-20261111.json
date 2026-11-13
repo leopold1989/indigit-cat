@@ -1,0 +1,46 @@
+{
+  "schema": "document-rereview/20261111/1",
+  "source_plan_task": 5,
+  "review_type": "coordinator read-only re-audit; not an independent third-family verdict",
+  "worktree": "/Users/wuray/Downloads/digit-cat/task14-mac",
+  "branch": "codex/prototype-powertrain-task14",
+  "reviewed_on": "2026-11-11",
+  "document": "docs/design/DES-062.md",
+  "document_sha256": "c48ba8ea1838e9783061e4eb20d3280c86e4986ee6e24d66586a444013393add",
+  "prior_review": ".omo/evidence/prototype/wave-a/task-5/adversarial-review.json",
+  "prior_verdict": "rejected",
+  "verdict": "rejected_pending_document_revision",
+  "independent_review": false,
+  "scientific_acceptance": "EXCLUDED",
+  "blocking_defects": [
+    {
+      "id": "R5-1",
+      "observation": "DES-062 line 12 says the design handoff has not been independently reviewed and runtime/scientific acceptance are incomplete.",
+      "required_action": "Obtain a current independent design review before changing the acceptance status."
+    },
+    {
+      "id": "R5-2",
+      "observation": "The current worktree lacks task-5 happy/failure QA evidence and the review artifact cited by EVD-038 is outside the current worktree.",
+      "required_action": "Create local task-5 evidence and bind any review to the current document hash."
+    },
+    {
+      "id": "R5-3",
+      "observation": "Line 325 correctly keeps runtime implementation, rollback, measured holdout, and scientific acceptance open.",
+      "required_action": "Do not promote this design handoff into runtime or scientific acceptance."
+    }
+  ],
+  "missing_evidence": [
+    ".omo/evidence/prototype/wave-a/task-5/happy",
+    ".omo/evidence/prototype/wave-a/task-5/failure"
+  ],
+  "not_claimed": [
+    "source-plan task 5 completion",
+    "independent design approval",
+    "runtime or rollback verification",
+    "scientific acceptance"
+  ],
+  "state_guards": {
+    "document_edited": false,
+    "plan_edited": false
+  }
+}

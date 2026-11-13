@@ -1,0 +1,30 @@
+test_cancel_before_publish_does_not_succeed (test_store.StoreTests.test_cancel_before_publish_does_not_succeed) ... ok
+test_concurrent_cancel_publish_has_atomic_winner (test_store.StoreTests.test_concurrent_cancel_publish_has_atomic_winner) ... ok
+test_concurrent_claim_two_os_processes_once (test_store.StoreTests.test_concurrent_claim_two_os_processes_once) ... ok
+test_concurrent_different_content_conflict (test_store.StoreTests.test_concurrent_different_content_conflict) ... ok
+test_concurrent_same_key_two_os_processes_one_job (test_store.StoreTests.test_concurrent_same_key_two_os_processes_one_job) ... ok
+test_dispatched_retry_with_same_or_changed_prompt_is_rejected (test_store.StoreTests.test_dispatched_retry_with_same_or_changed_prompt_is_rejected) ... ok
+test_only_one_claim_per_solver_slot (test_store.StoreTests.test_only_one_claim_per_solver_slot) ... ok
+test_recovery_dispatched_unknown_never_resends_changed_prompt (test_store.StoreTests.test_recovery_dispatched_unknown_never_resends_changed_prompt) ... ok
+test_recovery_expired_clock_rollback_and_boot_mismatch_rejected (test_store.StoreTests.test_recovery_expired_clock_rollback_and_boot_mismatch_rejected) ... ok
+test_recovery_keeps_attempt_and_explicit_resume_creates_new_attempt (test_store.StoreTests.test_recovery_keeps_attempt_and_explicit_resume_creates_new_attempt) ... ok
+test_recovery_missing_usage_pauses_without_zero (test_store.StoreTests.test_recovery_missing_usage_pauses_without_zero) ... ok
+test_recovery_recorded_pid_requires_runner_identity (test_store.StoreTests.test_recovery_recorded_pid_requires_runner_identity) ... ok
+test_recovery_restart_deduplicates (test_store.StoreTests.test_recovery_restart_deduplicates) ... ok
+test_recovery_stale_fence_cannot_publish (test_store.StoreTests.test_recovery_stale_fence_cannot_publish) ... ok
+test_recovery_stale_token_cannot_settle (test_store.StoreTests.test_recovery_stale_token_cannot_settle) ... ok
+test_reject_partial_record_and_write_failure (test_store.StoreTests.test_reject_partial_record_and_write_failure) ... ok
+test_reject_tampered_artifact_before_publication (test_store.StoreTests.test_reject_tampered_artifact_before_publication) ... ok
+test_reject_unknown_db_version (test_store.StoreTests.test_reject_unknown_db_version) ... ok
+test_unlimited_settles_once_and_never_invents_price (test_store.StoreTests.test_unlimited_settles_once_and_never_invents_price) ... ok
+test_rejects_bad_url_before_credential_read_or_http (test_service_descriptor.DescriptorTests.test_rejects_bad_url_before_credential_read_or_http) ... ok
+test_rejects_outside_credential_before_read_or_http (test_service_descriptor.DescriptorTests.test_rejects_outside_credential_before_read_or_http) ... ok
+test_active_service_returns_live_descriptor_until_offline_event (test_service_identity.ServiceIdentityTests.test_active_service_returns_live_descriptor_until_offline_event) ... ok
+test_current_process_identity_is_alive_and_bound_to_start_time (test_service_identity.ServiceIdentityTests.test_current_process_identity_is_alive_and_bound_to_start_time) ... ok
+test_live_batch_owner_blocks_a_second_batch (test_service_identity.ServiceIdentityTests.test_live_batch_owner_blocks_a_second_batch) ... ok
+test_missing_process_is_not_reported_alive (test_service_identity.ServiceIdentityTests.test_missing_process_is_not_reported_alive) ... ok
+
+----------------------------------------------------------------------
+Ran 25 tests in 1.452s
+
+OK

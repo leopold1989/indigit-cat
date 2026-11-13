@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:vehicle:lab:prototype-study-scenario-1",
+  "type": "object",
+  "properties": {
+    "schemaVersion": {
+      "const": "prototype-study-scenario-1"
+    },
+    "campaignId": {
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    },
+    "caseId": {
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    },
+    "purpose": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 2048
+    },
+    "study": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+)*$",
+      "maxLength": 256
+    },
+    "studySha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "checks": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "study.manifest",
+          "study.cases",
+          "native.replay"
+        ]
+      },
+      "prefixItems": [
+        {
+          "const": "study.manifest"
+        },
+        {
+          "const": "study.cases"
+        },
+        {
+          "const": "native.replay"
+        }
+      ],
+      "minItems": 3,
+      "maxItems": 3,
+      "uniqueItems": true
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "campaignId",
+    "caseId",
+    "purpose",
+    "study",
+    "studySha256",
+    "checks"
+  ],
+  "additionalProperties": false
+}

@@ -1,0 +1,47 @@
+{
+  "schema": "document-rereview/20261111/1",
+  "source_plan_task": 6,
+  "review_type": "coordinator read-only re-audit; not an independent third-family verdict",
+  "worktree": "/Users/wuray/Downloads/digit-cat/task14-mac",
+  "branch": "codex/prototype-powertrain-task14",
+  "reviewed_on": "2026-11-11",
+  "document": "docs/evidence/EVD-038.md",
+  "document_sha256": "fbf895c87449779376f0942a6064dbe35b5df77b3428afd4c3f1f5669d2ba88f",
+  "prior_review": ".omo/evidence/prototype/wave-a/task-6/adversarial-review.json",
+  "prior_verdict": "rejected",
+  "verdict": "rejected_pending_document_revision",
+  "independent_review": false,
+  "scientific_acceptance": "EXCLUDED",
+  "blocking_defects": [
+    {
+      "id": "R6-1",
+      "observation": "EVD-038 lines 14, 82, and 91 still mark independent review pending or unavailable.",
+      "required_action": "Run a current independent method review or retain the pending status."
+    },
+    {
+      "id": "R6-2",
+      "observation": "The source-plan task-6 happy/failure QA artifacts are absent.",
+      "required_action": "Create current-worktree task-6 happy/failure evidence and bind the method review to the current document hash."
+    },
+    {
+      "id": "R6-3",
+      "observation": "Cooling 0.1% applicability remains unresolved at line 72; runtime gates and real holdout are NOT_RUN.",
+      "required_action": "Keep applicability=UNRESOLVED and scientific acceptance blocked; do not infer a temperature gate."
+    }
+  ],
+  "missing_evidence": [
+    ".omo/evidence/prototype/wave-a/task-6/happy.md",
+    ".omo/evidence/prototype/wave-a/task-6/failure.md"
+  ],
+  "not_claimed": [
+    "source-plan task 6 completion",
+    "independent method approval",
+    "cooling precision",
+    "runtime verification",
+    "scientific acceptance"
+  ],
+  "state_guards": {
+    "document_edited": false,
+    "plan_edited": false
+  }
+}

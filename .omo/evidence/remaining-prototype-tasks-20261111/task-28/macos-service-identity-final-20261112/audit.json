@@ -1,0 +1,52 @@
+{
+  "schema": "remaining-prototype-tasks-20261111/macos-service-identity/1",
+  "recordedAt": "2026-11-12T08:41:15Z",
+  "branch": "codex/prototype-powertrain-task14",
+  "codeCommit": "edfca3505e0d6f5f5e01450173c60dc0f39c4b3b",
+  "platform": {
+    "os": "macOS",
+    "version": "26.7.3",
+    "machine": "x86_64",
+    "python": "3.12.6"
+  },
+  "implementation": {
+    "windowsPath": "win32api/win32event with process_identity.py",
+    "macosPath": "libproc.proc_pidinfo(PROC_PIDTBSDINFO) + proc_pidpath",
+    "identityFields": ["pid", "creationFileTime", "executable", "executableHash"],
+    "missingPid": "not_alive",
+    "zombie": "not_alive",
+    "startTimeMismatch": "not_alive",
+    "executableHashMismatch": "not_alive"
+  },
+  "commands": [
+    {
+      "label": "service-identity-regression",
+      "command": "python -m unittest test_store test_service_descriptor test_service_identity -v",
+      "exitCode": 0,
+      "testsPassed": 25,
+      "testsFailed": 0
+    },
+    {
+      "label": "programming-rule-audit",
+      "command": "check-no-excuse-rules.py service_identity.py macos_process_identity.py test_service_identity.py",
+      "exitCode": 0,
+      "violations": 0
+    },
+    {
+      "label": "syntax",
+      "command": "python -m py_compile service_identity.py macos_process_identity.py test_service_identity.py",
+      "exitCode": 0
+    }
+  ],
+  "sourceHashes": {
+    "tools/mcp_lab/service_identity.py": "2772be59a9881d2a202d3d9c9e6abd7e0a15db72fe3141ee51d8df8d26008f0b",
+    "tools/mcp_lab/macos_process_identity.py": "bd8f187ba7ed0788a55055aaa02fea7e0d8aed4bdf61ced82094268506f4e88d",
+    "tests/mcp_lab/test_service_identity.py": "f0cab9a466dd50060ffed8b621dd2c68d837c26efb7d2a14c5b8b15260d9e483"
+  },
+  "notCovered": {
+    "nativeProcessMacOS": "tools/mcp_lab/native_process.py remains Windows-only and still blocks tests that import the legacy TCP/native runner on macOS",
+    "scientificAcceptance": "EXCLUDED"
+  },
+  "mergedToMain": false,
+  "pushed": false
+}

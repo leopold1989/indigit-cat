@@ -183,7 +183,7 @@ class StoredBytesTests(unittest.TestCase):
 
     def test_persistent_instability_raises_not_undercounts(self):
         root = self._tempdir()
-        with patch.object(native_process, '_scan_bytes',
+        with patch('tools.mcp_lab.native_process_storage._scan_bytes',
                           side_effect=FileNotFoundError(errno.ENOENT, 'unstable', 'x')):
             with self.assertRaises(LabError) as caught:
                 native_process.stored_bytes(root)
@@ -191,7 +191,7 @@ class StoredBytesTests(unittest.TestCase):
 
     def test_permission_error_bubbles(self):
         root = self._tempdir()
-        with patch.object(native_process, '_scan_bytes',
+        with patch('tools.mcp_lab.native_process_storage._scan_bytes',
                           side_effect=PermissionError(errno.EACCES, 'denied', 'x')):
             with self.assertRaises(PermissionError):
                 native_process.stored_bytes(root)

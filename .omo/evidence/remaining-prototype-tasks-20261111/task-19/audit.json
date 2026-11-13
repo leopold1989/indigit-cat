@@ -1,0 +1,65 @@
+{
+  "schema": "remaining-prototype-tasks-20261111/task-19-audit/1",
+  "source_plan_task": 19,
+  "recorded_at_utc": "2026-11-12T07:55:46Z",
+  "worktree": "/Users/wuray/Downloads/digit-cat/task14-mac",
+  "branch": "codex/prototype-powertrain-task14",
+  "head": "a5a94e0961a23aaaad660ee454b19c77a3ea562f",
+  "head_tree": "9856c2291d24f5e3133f687892422cab503193c7",
+  "prior_independent_review": {
+    "path": ".omo/evidence/remaining-prototype-tasks-20261111/task-9/hy4-review.json",
+    "sha256": "389de021fd7b8b7250beaad4a7d598b1d568eae262c43957a126e97f6629af06",
+    "verdict": "confirmed",
+    "may_close_todo_9": true
+  },
+  "current_rerun": {
+    "build_command": "cmake --build build-mac-qt-default-sdk --target vehicle_cli --parallel",
+    "build_exit_code": 0,
+    "prototype_cli": {
+      "command": "ctest --test-dir build-mac-qt-default-sdk --output-on-failure -R ^prototype_cli\\.",
+      "exit_code": 0,
+      "passed": 5,
+      "failed": 0,
+      "names": [
+        "prototype_cli.happy",
+        "prototype_cli.unknown_field",
+        "prototype_cli.existing_output",
+        "prototype_cli.old_manifest",
+        "prototype_cli.ev_assumed"
+      ]
+    },
+    "legacy_extended_dynamic": {
+      "command": "ctest --test-dir build-mac-qt-default-sdk --output-on-failure -R ^cli\\.(export|reject-invalid|unicode-export|write-failure|extended-export|replay-export)$|^dynamic_cli\\.",
+      "exit_code": 0,
+      "passed": 9,
+      "failed": 0,
+      "names": [
+        "dynamic_cli.strict",
+        "dynamic_cli.unicode",
+        "dynamic_cli.replay",
+        "cli.export",
+        "cli.reject-invalid",
+        "cli.unicode-export",
+        "cli.write-failure",
+        "cli.extended-export",
+        "cli.replay-export"
+      ]
+    }
+  },
+  "criteria": {
+    "prototype_run_and_replay": "PASS",
+    "unknown_field_rejected_without_artifacts": "PASS",
+    "existing_output_preserved": "PASS",
+    "old_manifest_rejected": "PASS",
+    "ice_assumed": "PASS",
+    "ev_assumed": "PASS",
+    "legacy_extended_dynamic_regressions": "PASS",
+    "scientific_acceptance": "EXCLUDED"
+  },
+  "scientific_acceptance": "EXCLUDED",
+  "cleanup": {
+    "processes_left": [],
+    "temporary_files_left": [],
+    "source_or_plan_edits_during_test": false
+  }
+}

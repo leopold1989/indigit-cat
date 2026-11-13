@@ -1,0 +1,179 @@
+{
+  "schema": "remaining-prototype-tasks-20261111/task-28-audit/1",
+  "recordedAt": "2026-11-12T08:31:51Z",
+  "branch": "codex/prototype-powertrain-task14",
+  "headDuringRun": "30158b8bfa5b26bea5c34ebf70524deed09e3769",
+  "codeCommit": "b5de9f5",
+  "mergedToMain": false,
+  "pushed": false,
+  "scientificAcceptance": "EXCLUDED",
+  "acceptanceClaimed": false,
+  "environment": {
+    "python": "3.12.6",
+    "mcp": "2.3.0",
+    "httpx2": "2.15.1",
+    "uvicorn": "0.54.0",
+    "anyio": "4.15.1",
+    "pydantic": "2.14.1",
+    "nativeCliSha256": "c790165a9a5f320010b759244077d18a3f73b3aa0d96d7ad51efce66b0e67e4d"
+  },
+  "commands": [
+    {
+      "label": "contracts",
+      "exitCode": 0,
+      "testsPassed": 23,
+      "testsFailed": 0
+    },
+    {
+      "label": "prototype-backend",
+      "exitCode": 0,
+      "testsPassed": 5,
+      "testsFailed": 0
+    },
+    {
+      "label": "prototype-assistant",
+      "exitCode": 0,
+      "testsPassed": 3,
+      "testsFailed": 0
+    },
+    {
+      "label": "prototype-real-http-e2e",
+      "exitCode": 0,
+      "testsPassed": 1,
+      "testsFailed": 0
+    },
+    {
+      "label": "prototype-study-real-http",
+      "exitCode": 0,
+      "testsPassed": 1,
+      "testsFailed": 0
+    },
+    {
+      "label": "prototype-study-lifecycle",
+      "exitCode": 0,
+      "testsPassed": 3,
+      "testsFailed": 0
+    },
+    {
+      "label": "pip-check",
+      "exitCode": 0,
+      "result": "No broken requirements found."
+    }
+  ],
+  "combinedRegression": {
+    "testsPassed": 36,
+    "testsFailed": 0
+  },
+  "httpHappyPath": {
+    "actualProtocolVersion": "2025-11-25",
+    "sessions": 2,
+    "httpResponses": 35,
+    "submitJobId": "90c15bba-5351-417a-a54c-609734cbf696",
+    "submitTerminalState": "succeeded",
+    "artifactDownloadBytes": 29560,
+    "artifactDownloadSha256": "3a1c60f420f486fa8eda7e24b2c9292335cc425ec2f88745a9d075c2c64d99e0",
+    "replayJobId": "06af0db3-667a-44cb-8e3d-08f2d17b99f4",
+    "replayTerminalState": "succeeded",
+    "nativeReplayExitCode": 0,
+    "scientificStatus": "unvalidated"
+  },
+  "httpFailureCases": {
+    "duplicateSubmit": "deduplicated",
+    "duplicateReplay": "deduplicated",
+    "pathTraversal": "path_forbidden",
+    "extraShellField": "schema_invalid",
+    "readerSubmit": "auth_forbidden",
+    "studyPathTraversal": "path_forbidden",
+    "cancelWhileRunning": "cancelled_after_process_group_exit",
+    "repeatCancel": "same_request_id",
+    "cancelledResume": "config_invalid",
+    "interruptedResume": "same_job_new_attempt",
+    "repeatResume": "deduplicated",
+    "deadlineExceeded": "deadline_exceeded",
+    "processGroupAfterCleanup": "inactive"
+  },
+  "studyHappyPath": {
+    "jobId": "8693f606-4512-469c-a270-72f47d791025",
+    "terminalState": "succeeded",
+    "artifactCount": 23,
+    "studyIndexSha256": "d5b7125109d24ff8b933df3fa92d3edb59acaa556c9100322b80ec2646e1cbca",
+    "replayJobId": "e09d7b9c-0fcc-4230-8149-823646d2e5bf",
+    "replayTerminalState": "succeeded",
+    "caseReplayCount": 2
+  },
+  "studyLifecycle": {
+    "cancelJobId": "9b86f600-d43d-40ed-8e52-2b2d0a105a77",
+    "cancelTerminalState": "cancelled",
+    "cancelProcessGroupActive": false,
+    "resumeJobId": "b27e304c-65e8-49d8-8024-52f7b6bd16db",
+    "resumeAttemptStates": ["interrupted", "succeeded"],
+    "repeatResumeDeduplicated": true,
+    "deadlineJobId": "194acc86-d913-4029-a495-c6464847bfdd",
+    "deadlineTerminalState": "failed",
+    "deadlineError": "deadline_exceeded",
+    "deadlineProcessGroupActive": false
+  },
+  "cleanup": {
+    "runningAttempts": 0,
+    "ownedLeases": 0,
+    "serverThreadAlive": false,
+    "workerThreadAlive": false,
+    "cleanupErrors": []
+  },
+  "evidenceReceipts": {
+    "singleRun": {
+      "path": "task28-final-20261112/databases/f95b0a453c01/http-e2e.json",
+      "sha256": "5b8f91cb556536ec4adeb60704b1552f1bc59b4f9e0210da6c7e9595ef8faefb"
+    },
+    "studyHappy": {
+      "path": "task28-final-20261112/databases/877646dc88f7/study-http.json",
+      "sha256": "3e2960bf68feb324466709cd1761505dbe20208b8624931c7befe66eb7230a8d"
+    },
+    "studyCancel": {
+      "path": "task28-final-20261112/databases/2976f1069c55/study-cancel.json",
+      "sha256": "3159c1a6a9b6075663716b9eeb943e5715ab48e8a672443ae0ae3254860ddbac"
+    },
+    "studyResume": {
+      "path": "task28-final-20261112/databases/2728e950b1eb/study-resume.json",
+      "sha256": "e1dde9e88f452bc62d021c9c6afa0820cda859958c5b45aed1b1b39dd4fd7edf"
+    },
+    "studyTimeout": {
+      "path": "task28-final-20261112/databases/00394b04e83c/study-timeout.json",
+      "sha256": "24bcf3d19e59f1b75657f724b7944280da161aa11c60ea9f7c5de469de07aaad"
+    }
+  },
+  "sourceHashes": {
+    "tests/data/prototype/study-cancel.json": "8198b4ba2b6b61bb16358dd055c5e43f011430f2cf78449d34123c158d74bce2",
+    "tests/mcp_lab/prototype_http_client.py": "79dc10a09b665da92f6e38afd6c30b302ed5df8aad6ba89ca33cdfc060ed8627",
+    "tests/mcp_lab/prototype_http_service.py": "5a647bce8d6d3b42f28c4c32ae2b8560e499ae120b1a80c0094718bc0b4985f2",
+    "tests/mcp_lab/prototype_http_worker.py": "3d818be819c513685d223be20cec57f32973b1375e8899ab505f99b7ec8fabac",
+    "tests/mcp_lab/prototype_http_worker_types.py": "e6bf740f6c75290c645b4dad9f8dbf14468a05c74dc769d97ab75e52f20462a9",
+    "tests/mcp_lab/test_mcp.py": "d02cc45181dc9ad60498bba06f9cb3dfc9243b5d6e4d37ea0152042d1e7aade0",
+    "tests/mcp_lab/test_prototype_backend.py": "8c6bad53fbe14f4a03af90eea2a160d37f149a971628c7c63614e75502dbf9ed",
+    "tests/mcp_lab/test_prototype_http_e2e.py": "01965b34619b3cebd96efe653721f967f47c1f7de660633cc68dda90fd766b99",
+    "tests/mcp_lab/test_prototype_study_http.py": "3f5a4fa72bf25e0fe2482c4607d0f51c5ca64f77b10ccfd6c4a624aa81a5e1fe",
+    "tests/mcp_lab/test_prototype_study_lifecycle.py": "f0c9979f4dd540f26b7940f0dca2726b9bd30257d58a6a7dfd7e6a4850fd5d55",
+    "tools/mcp_lab/artifact_access.py": "c31130cd9f4bcd70ea4b201a6796042ffa282ba486ca6e78d44ea3ffd838f408",
+    "tools/mcp_lab/contracts.py": "d710b22c8c0df136c5d0c701d204b52c86fefa32e6299726c854bac09eb2bc3c",
+    "tools/mcp_lab/job_lifecycle.py": "d05adbb63898681eb3b441241b53a66be816bed4ddc233c7be5d0f29abddc20c",
+    "tools/mcp_lab/prototype_backend.py": "74dc86f7b1ac94bf7f9a69eba6d209083f3d4ab7c09f67b26a4198f11364e762",
+    "tools/mcp_lab/prototype_jobs.py": "0f2cb7997aadd329387d875228062f0088c56eeceddb3e7b1c479810565c7838",
+    "tools/mcp_lab/prototype_study.py": "ad581e36db7db4c0c67777a79ee85b744950e66edc7969682afda83e461ca6b1",
+    "tools/mcp_lab/prototype_study_validation.py": "bfbb97f68edfa158c2f9f9bad185bb53d9285784fb2c56aa58550c35d3b7d240",
+    "tools/mcp_lab/replay.py": "745288fd63e24f6c60e2b337ad44a6d8280d0dcd1254ef4c80623fbf42b39b50",
+    "tools/mcp_lab/runner.py": "8132f315206458985d624afe04f37b6edfdf57c55c5fbe54350350edf615f0aa",
+    "tools/mcp_lab/schema_build.py": "319dfaa568bd150f87afd2dae1d82ebd88fe191ad0853cb5b189ea97480badba",
+    "tools/mcp_lab/schemas/prototype-study-scenario-1.json": "376266568f53bf2812b3ea007237934ea7fb7b7214e69924b9d4141e1c291e07",
+    "tools/mcp_lab/service_api.py": "087b9d844577216ef2d9f3933c4f993e882e19f31364c7c598fb277376007f8c",
+    "tools/mcp_lab/store.py": "2d37073b820efa404922261df85e254f32b7bde491ccedad99d1e805f8d3064e"
+  },
+  "result": {
+    "liveSingleRunHttp": "pass",
+    "studyManifestHttp": "pass",
+    "cancelResume": "pass",
+    "hangAndProcessCleanup": "pass",
+    "fullTask28": "pass",
+    "remainingGap": null,
+    "independentReview": "not_run"
+  }
+}

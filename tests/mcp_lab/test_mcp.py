@@ -14,7 +14,8 @@ from tools.mcp_lab.contracts import canonical
 from tools.mcp_lab.examples_build import scenario
 from tools.mcp_lab.store_types import uid
 
-TOOLS = {"capabilities", "submit_case", "get_job", "cancel_job", "get_artifact", "replay_case", "submit_assessment"}
+TOOLS = {"capabilities", "submit_case", "get_job", "cancel_job", "resume_job",
+         "get_artifact", "replay_case", "submit_assessment"}
 
 
 async def wait_job(client, job_id):

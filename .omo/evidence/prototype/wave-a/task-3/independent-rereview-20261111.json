@@ -1,0 +1,198 @@
+{
+  "schema": "independent-rereview-20261111/1",
+  "source_plan_task": 3,
+  "review_type": "independent third-family current-byte document re-review; not scientific acceptance",
+  "reviewed_on_local": "2026-11-11",
+  "reviewed_at_utc": "2026-11-12T07:35:31Z",
+  "worktree": "/Users/wuray/Downloads/digit-cat/task14-mac",
+  "branch": "codex/prototype-powertrain-task14",
+  "head": "8d8d5e86e8e76bec0bde9a1989152920245616f4",
+  "head_tree": "59734831a58898f71e411ec83700ee919a7a7c80",
+  "requested_model": "not specified; user requested an independent third-family reviewer",
+  "requested_effort": null,
+  "actual_model": "ccs-opencode/hy4",
+  "actual_effort": "high",
+  "model_receipt": {
+    "session_id": "01a1ceaa-69a5-7ee3-9f76-11ed9080cc75",
+    "rollout_path": "/Users/wuray/.codex/sessions/2026/11/11/rollout-2026-11-11T23-30-37-01a1ceaa-69a5-7ee3-9f76-11ed9080cc75.jsonl",
+    "event": "thread_settings_applied",
+    "event_timestamp": "2026-11-12T07:30:38.945Z",
+    "provider": "openai",
+    "role_definition_model": "ccs-opencode/hy4",
+    "role_definition_effort": "high",
+    "role_definition_source": "/Users/wuray/Downloads/digit-cat/project/docs/OMO_ROUTING.md",
+    "role_definition_source_sha256": "609dfb218612a99e7348ebfb672d67e03ef9f21424c19acf8f6f2bdb7501dd89",
+    "third_family_attestation": "role-based and session-configured; not independently provider-attested"
+  },
+  "context": {
+    "agents_md_sha256": "b93ead05f490068493b2235c30fdae6d8362582ece29c334adccf3aa63e890ac",
+    "model_routing_sha256": "556f27aa85eece29d673a94891986fa86ea7da6ef7e0cd87e02f2b36dfaed2be",
+    "source_plan_path": ".omo/plans/automotive-prototype-design-20261023.md",
+    "source_plan_sha256": "a0cbfc21b0f80af80f54d97529d5de75d85bc733245b003ce20c6108edf128ee",
+    "source_plan_task_checkbox": "[~] 3.",
+    "remaining_plan_path": ".omo/plans/remaining-prototype-tasks-20261111.md",
+    "remaining_plan_sha256": "1a10f1275dfa0ce0f8ec436ac3bc37daa2ac9446af68aa35214805e17bcbf3d8",
+    "omo_routing_requested_path": "docs/OMO_ROUTING.md",
+    "omo_routing_requested_path_present_in_worktree": false,
+    "omo_routing_context_path": "/Users/wuray/Downloads/digit-cat/project/docs/OMO_ROUTING.md",
+    "omo_routing_context_sha256": "609dfb218612a99e7348ebfb672d67e03ef9f21424c19acf8f6f2bdb7501dd89"
+  },
+  "current_document": {
+    "path": "docs/evidence/EVD-030.md",
+    "bytes": 35674,
+    "sha256": "85e1ee6c44f145a133a43a60c68e16e9dabf4af01e9b77bc81633b6cf43b4e74"
+  },
+  "current_document_sha256": "85e1ee6c44f145a133a43a60c68e16e9dabf4af01e9b77bc81633b6cf43b4e74",
+  "prior_verdict": "REJECTED",
+  "prior_review": {
+    "path": ".omo/evidence/prototype/wave-a/task-3/adversarial-review.json",
+    "sha256": "e4be3fd68654f4c53b81a6a32ec8433659b9e187b5f87df34adfb52c68abd68f",
+    "document_sha256_in_prior_review": "8b9b77632d6a5fed41d34d3dcc756d97d0426d63777a367860917318612d27e0",
+    "recorded_verdict": "rejected",
+    "rereview_path": ".omo/evidence/prototype/wave-a/task-3/rereview-20261111.json",
+    "rereview_sha256": "6fa868bbd61efb2e9077cc13decb5fe2df816be500db961d5fa01a9963808af0",
+    "rereview_verdict": "rejected_pending_document_revision",
+    "treated_as_approval": false
+  },
+  "current_verdict": "REJECTED",
+  "verdict_reason": "The current-byte happy, failure, and cleanup files exist and are hash-bound, but the current EVD-030 still makes verifiably false claims about those files. It says happy.md contains a 21-row HTTP/SHA receipt table and that the deleted EVD-033 hash is also in happy.md; neither claim is true. The source-plan QA happy contract requires fixed-source access results and dates with hashes. Prior rejected reviews and the coordinator re-review remain rejections, so file presence alone cannot close task 3.",
+  "verdict_scope": "current-byte evidence-document re-review only; no plan checkbox closure, no product acceptance, and no scientific acceptance",
+  "scientific_acceptance": "EXCLUDED",
+  "criteria_checked": [
+    {
+      "criterion": "Read the requested AGENTS, routing, plans, current document, prior rejected review, coordinator re-review, and new happy/failure/cleanup files",
+      "status": "PASS",
+      "evidence": "AGENTS.md, routing files, both plans, EVD-030, adversarial-review.json, rereview-20261111.json, happy.md, failure.md, and cleanup.json were read; hashes are recorded in this sidecar."
+    },
+    {
+      "criterion": "Happy, failure, and cleanup files exist and bind the current document bytes",
+      "status": "PASS",
+      "evidence": "All three files exist. happy.md and failure.md contain the exact current SHA-256 85e1ee6c44f145a133a43a60c68e16e9dabf4af01e9b77bc81633b6cf43b4e74. cleanup.json has no internal document hash; this sidecar binds its byte digest to the same document hash."
+    },
+    {
+      "criterion": "Prior rejected reviews are not treated as approvals",
+      "status": "PASS",
+      "evidence": "prior_verdict is REJECTED, recorded_verdict is rejected, rereview_verdict is rejected_pending_document_revision, and treated_as_approval is false."
+    },
+    {
+      "criterion": "Source-plan task 3 QA happy records fixed-source access results, dates, and hashes",
+      "status": "FAIL",
+      "evidence": "EVD-030:41 says the 21-item receipt table is in happy.md, but the current happy.md has zero receipt rows, no fixed source SHA-256 values, no URLs, no HTTP statuses, and no access timestamps. It explicitly says it did not refetch upstream files."
+    },
+    {
+      "criterion": "Deleted EVD-033 hash citation resolves to the current evidence files",
+      "status": "FAIL",
+      "evidence": "EVD-030:22 says 'also see happy.md' for 20afb92cb23fc3493f00fa7acebcd19bcbfe78230e5004cf223e6c57a51109e3, but that hash is absent from both happy.md and failure.md. The deleted card remains non-recomputable, which is correctly stated elsewhere but not at this citation."
+    },
+    {
+      "criterion": "Required no-go and non-validation statements remain explicit",
+      "status": "PASS",
+      "evidence": "The document and failure.md retain T3CO/FASTSim no-go, HolisticPowertrain root-license no-go, OCD generic-parameter limits, deleted-card non-recomputability, and README-versus-local-runtime separation."
+    },
+    {
+      "criterion": "Cleanup keeps scientific acceptance excluded and leaves review-owned resources clean",
+      "status": "PASS",
+      "evidence": "cleanup.json reports no processes, no temporary files, no QA product-file modifications, no upstream runtime started, and scientific_acceptance=EXCLUDED."
+    },
+    {
+      "criterion": "Source documents, plans, and code remain unedited by the reviewer",
+      "status": "PASS",
+      "evidence": "Only this new sidecar file was written by the review; git state guards are recorded below."
+    }
+  ],
+  "blocking_defects": [
+    {
+      "id": "T3-B1",
+      "requirement": "Source-plan task 3 QA happy and coordinator blocker R3-2 require current-worktree evidence with fixed source hashes, access results, and dates.",
+      "observation": "EVD-030:41 claims happy.md contains a 21-row receipt table and failure.md contains negative receipts; the current happy.md has zero such rows and no fixed source hashes, URLs, HTTP results, or dates, and failure.md contains only a numbered expectation list.",
+      "evidence": [
+        "docs/evidence/EVD-030.md:41",
+        ".omo/evidence/prototype/wave-a/task-3/happy.md",
+        ".omo/evidence/prototype/wave-a/task-3/failure.md"
+      ],
+      "required_action": "Add the actual per-file receipt table and raw negative receipts, or correct the document's claims, then obtain a fresh independent review bound to the new current bytes."
+    },
+    {
+      "id": "T3-B2",
+      "requirement": "A stale or unverifiable citation must be recorded as unmet and must not be treated as current evidence.",
+      "observation": "The deleted EVD-033 hash is cited as also present in happy.md but is absent from happy.md and failure.md.",
+      "evidence": [
+        "docs/evidence/EVD-030.md:22",
+        ".omo/evidence/prototype/wave-a/task-3/happy.md",
+        ".omo/evidence/prototype/wave-a/task-3/failure.md"
+      ],
+      "required_action": "Point to an actual recomputable artifact or remove the false pointer while retaining the deletion history and no-go for using the deleted card as current evidence."
+    }
+  ],
+  "limitations": [
+    "The requested docs/OMO_ROUTING.md is absent from this worktree and its git history; the sibling project copy was read as context only. Local docs/MODEL_ROUTING.md still says the third family is disabled/reserved, while the sibling OMO page says Hy4 is the third-family final gate. Actual model and effort come from the current session receipt; provider-family independence is not independently attested.",
+    "cleanup.json does not internally carry the document SHA-256; its binding is supplied by this sidecar's artifact digests and current-document hash.",
+    "No upstream HTTP refetch, upstream solver, MATLAB, Simulink, Rust build, Chrono process, or vehicle comparison was run. The 21-file HTTP receipt remains a historical document claim, and the deleted EVD-033 card cannot be recomputed.",
+    "The source-plan checkbox remains [~] 3 and the current source plan hash differs from the source plan hash recorded in the prior rejected review. No plan edit or task closure is performed.",
+    "No independent holdout, license legal clearance, numerical runtime, or scientific validation exists."
+  ],
+  "artifact_binding": {
+    "current_document_sha256": "85e1ee6c44f145a133a43a60c68e16e9dabf4af01e9b77bc81633b6cf43b4e74",
+    "happy": {
+      "path": ".omo/evidence/prototype/wave-a/task-3/happy.md",
+      "exists": true,
+      "sha256": "acedfd46066abc4bf70f91edf0f8f8db46deb61b126564ec3d707a3465e218ce",
+      "current_document_sha256_present": true
+    },
+    "failure": {
+      "path": ".omo/evidence/prototype/wave-a/task-3/failure.md",
+      "exists": true,
+      "sha256": "a9dc97e9db16ddb8e798840c24175aba66384a54067b4ce60dbc7bcdf3ce63cb",
+      "current_document_sha256_present": true
+    },
+    "cleanup": {
+      "path": ".omo/evidence/prototype/wave-a/task-3/cleanup.json",
+      "exists": true,
+      "sha256": "09f91e01a6f03bf4f39faf8cab5b08ae5ffbe349bc6ea121e199bf7cd8a27b82",
+      "current_document_sha256_present": false,
+      "binding": "sidecar"
+    },
+    "sidecar_binding": "All three artifact SHA-256 values and the current document SHA-256 are recorded here; no stale prior document hash is used."
+  },
+  "cleanup": {
+    "files_exist": {
+      "happy.md": true,
+      "failure.md": true,
+      "cleanup.json": true
+    },
+    "author_cleanup": {
+      "processes_left": [],
+      "temporary_files_left": [],
+      "product_files_modified_by_qa": false,
+      "upstream_runtime_started": false,
+      "scientific_acceptance": "EXCLUDED"
+    },
+    "reviewer_cleanup": {
+      "processes_left": [],
+      "temporary_files_left": [],
+      "product_files_modified_by_review": false,
+      "only_new_file": ".omo/evidence/prototype/wave-a/task-3/independent-rereview-20261111.json"
+    },
+    "scientific_acceptance": "EXCLUDED"
+  },
+  "not_claimed": [
+    "scientific acceptance",
+    "source-plan task 3 completion or checkbox closure",
+    "upstream runtime or license legal clearance",
+    "current-worktree recomputation of the 21 historical HTTP receipts",
+    "recomputed deleted EVD-033 bytes",
+    "independent provider-family attestation beyond the session receipt",
+    "commit, merge, or push",
+    "vehicle accuracy, calibration, or commercial evidence"
+  ],
+  "state_guards": {
+    "source_documents_edited": false,
+    "plans_edited": false,
+    "code_edited": false,
+    "preexisting_dirty_worktree_preserved": true,
+    "commit_performed": false,
+    "merge_performed": false,
+    "push_performed": false,
+    "scientific_acceptance_claimed": false
+  }
+}
