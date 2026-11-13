@@ -1,3 +1,18 @@
+## Linux：快速检查与夜间长测
+
+使用现有 CMake/Ninja 和 C++20 编译器，固定为 `Release`；下面的 Linux 配置不构建 Qt 桌面端：
+
+```sh
+cmake -S . -B build-linux -G Ninja -DCMAKE_BUILD_TYPE=Release -DVEHICLE_DESKTOP=OFF -DBUILD_TESTING=ON
+cmake --build build-linux --parallel 2
+ctest --test-dir build-linux -L '^fast$' -j 2 --output-on-failure --no-tests=error --output-junit fast.xml
+ctest --test-dir build-linux -L '^long$' --output-on-failure --no-tests=error --output-junit long.xml
+```
+
+默认核心配置预期仍有 379 项：372 项 `fast`，7 项 `long`。可用 `ctest --test-dir build-linux -N -L '^fast$'` 和 `-N -L '^long$'` 查看实际清单；额外启用的组件会增加注册项。`fast` 在 Linux CI 有 600 秒总预算。`long` 包含 `prototype_drive.coupled_pitch`、`prototype_powertrain.integration_refinement` 以及 `suspension` 的 `static_equilibrium`、`accel_brake`、`left_right`、`coupled_energy`、`refinement`。单机运行时七项串行，分别设 3600 秒上限，`coupled_pitch` 和 `refinement` 设 7200 秒。超时仍是未取得最终断言，不能记为通过。物理输入、步长、断言和容差均未修改。
+
+[Linux workflow](../.github/workflows/linux-verification.yml) 为 PR 跑快测，并单独启动长测；长测也支持夜间定时和手动执行。七个长测各占一个独立 job，任何一个失败都不会取消其余用例。每组保留机器配置、日志和 JUnit。`coupled_pitch` 的中间轨迹写入对应构建目录的 `Testing/Task13/ctest`，不会覆盖源码树中的历史证据。
+
 # Windows Qt 本机编译与启动
 
 > 以下是历史构建身份和路径。使用前核对目标工作树 HEAD、分支、修改、盘符映射及二进制身份；目录存在不证明仍在当时的分支或包含当时二进制。

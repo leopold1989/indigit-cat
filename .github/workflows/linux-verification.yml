@@ -1,0 +1,105 @@
+name: Linux verification
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '23 9 * * *'
+  workflow_dispatch:
+
+jobs:
+  workbench:
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: workbench
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.20.0'
+          cache: npm
+          cache-dependency-path: workbench/package-lock.json
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12.6'
+      - name: Workbench check
+        shell: bash
+        run: |
+          { uname -a; node --version; python --version; npx --yes npm@10.9.2 --version; npx --yes npm@10.9.2 ci; npx --yes npm@10.9.2 run check; } 2>&1 | tee "$RUNNER_TEMP/workbench-check.log"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: workbench-linux-check
+          path: ${{ runner.temp }}/workbench-check.log
+
+  fast:
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build Release core
+        run: |
+          mkdir -p build-linux
+          { uname -a; lscpu; free -h; c++ --version; cmake --version; } > build-linux/machine.txt
+          cmake -S . -B build-linux -G Ninja -DCMAKE_BUILD_TYPE=Release -DVEHICLE_DESKTOP=OFF -DBUILD_TESTING=ON
+          cmake --build build-linux --parallel 2
+      - name: Run fast CTest suite
+        shell: bash
+        run: timeout 600s ctest --test-dir build-linux -L '^fast$' -j 2 --output-on-failure --no-tests=error --output-junit fast.xml 2>&1 | tee build-linux/fast.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ctest-linux-fast
+          path: |
+            build-linux/machine.txt
+            build-linux/fast.log
+            build-linux/fast.xml
+            build-linux/Testing/Temporary/LastTest.log
+
+  long:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 160
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {test: prototype_drive.coupled_pitch, target: vehicle_prototype_drive_tests}
+          - {test: prototype_powertrain.integration_refinement, target: vehicle_prototype_powertrain_tests}
+          - {test: suspension.static_equilibrium, target: vehicle_component_suspension_tests}
+          - {test: suspension.accel_brake, target: vehicle_component_suspension_tests}
+          - {test: suspension.left_right, target: vehicle_component_suspension_tests}
+          - {test: suspension.coupled_energy, target: vehicle_component_suspension_tests}
+          - {test: suspension.refinement, target: vehicle_component_suspension_tests}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build Release test target
+        env:
+          TEST_TARGET: ${{ matrix.target }}
+        run: |
+          mkdir -p build-linux
+          { uname -a; lscpu; free -h; c++ --version; cmake --version; } > build-linux/machine.txt
+          cmake -S . -B build-linux -G Ninja -DCMAKE_BUILD_TYPE=Release -DVEHICLE_DESKTOP=OFF -DBUILD_TESTING=ON
+          cmake --build build-linux --parallel 2 --target "$TEST_TARGET"
+      - name: Run named long CTest case
+        shell: bash
+        env:
+          CASE_NAME: ${{ matrix.test }}
+        run: |
+          expression=${CASE_NAME//./[.]}
+          ctest --test-dir build-linux -L '^long$' -R "^$expression$" --output-on-failure --no-tests=error --output-junit long.xml 2>&1 | tee build-linux/long.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ctest-linux-long-${{ matrix.test }}
+          path: |
+            build-linux/machine.txt
+            build-linux/long.log
+            build-linux/long.xml
+            build-linux/Testing/Temporary/LastTest.log
+            build-linux/Testing/Task13/

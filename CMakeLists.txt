@@ -409,7 +409,7 @@ if(BUILD_TESTING)
     add_test(NAME prototype_recording.write_failure COMMAND vehicle_prototype_session_tests write_failure)
     add_executable(vehicle_prototype_drive_tests tests/prototype_drive_tests.cpp)
     target_link_libraries(vehicle_prototype_drive_tests PRIVATE vehicle_core)
-    target_compile_definitions(vehicle_prototype_drive_tests PRIVATE TASK13_EVIDENCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/.omo/evidence/prototype/wave-c/task-13/runtime")
+    target_compile_definitions(vehicle_prototype_drive_tests PRIVATE TASK13_EVIDENCE_DIR="${CMAKE_CURRENT_BINARY_DIR}/Testing/Task13")
     foreach(name general_static rotated_carrier prescribed_work coupled_pitch rejected_stage invalid_inputs)
         add_test(NAME prototype_drive.${name} COMMAND vehicle_prototype_drive_tests ${name})
     endforeach()
@@ -1107,6 +1107,30 @@ if(BUILD_TESTING AND VEHICLE_ENABLE_GTEST)
     add_executable(vehicle_gtest tests/gtest_demo.cpp)
     target_link_libraries(vehicle_gtest PRIVATE vehicle_core GTest::gtest_main)
     add_test(NAME gtest.demo COMMAND vehicle_gtest)
+endif()
+
+if(BUILD_TESTING)
+    # Keep the solver cases and their assertions intact. Serialize the expensive
+    # integrations even when a caller selects parallel CTest execution.
+    set(vehicle_long_tests
+        prototype_drive.coupled_pitch
+        prototype_powertrain.integration_refinement
+        suspension.static_equilibrium
+        suspension.accel_brake
+        suspension.left_right
+        suspension.coupled_energy
+        suspension.refinement)
+    get_property(vehicle_tests DIRECTORY PROPERTY TESTS)
+    foreach(vehicle_test IN LISTS vehicle_tests)
+        if(vehicle_test IN_LIST vehicle_long_tests)
+            set_property(TEST "${vehicle_test}" APPEND PROPERTY LABELS long)
+        else()
+            set_property(TEST "${vehicle_test}" APPEND PROPERTY LABELS fast)
+        endif()
+    endforeach()
+    set_tests_properties(${vehicle_long_tests} PROPERTIES RUN_SERIAL TRUE TIMEOUT 3600)
+    set_tests_properties(prototype_drive.coupled_pitch suspension.refinement PROPERTIES TIMEOUT 7200)
+    set_property(TEST prototype_drive.coupled_pitch APPEND PROPERTY ENVIRONMENT TASK13_QA_CHANNEL=ctest)
 endif()
 
 # Optional code-quality targets. Never part of the default build; run explicitly, e.g.
