@@ -11,7 +11,7 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 
 const root=fileURLToPath(new URL('../../',import.meta.url));
-const python=process.env.WORKBENCH_PYTHON??'C:/Users/94720/AppData/Local/Programs/Python/Python312/python.exe';
+const python=process.env.WORKBENCH_PYTHON??(process.platform==='win32'?'python':'python3');
 const SLOW_MS=17000;
 
 test('export routes outlive the 15 s proxy deadline while ordinary routes keep it',{timeout:90000},async t=>{
