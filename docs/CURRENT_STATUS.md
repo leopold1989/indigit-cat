@@ -4,12 +4,14 @@
 
 **合入基线（PR 目标 `main` 的父版本）：`b72f0531bd0fc49d2c720eb348171d377a18e753`。** 这是状态更新前核对的 `main` HEAD；合并前由审阅者确认目标分支未前移。下面逐项注明实际验证版本，不能用此 SHA 替换测试日志的源码身份。
 
+2026-11-13 的 Linux 只读复验绑定 [`a7e4f38fc10fd59f4a452eb6243bfe5c2274d1cd`](https://github.com/leopold1989/indigit-cat/commit/a7e4f38fc10fd59f4a452eb6243bfe5c2274d1cd)。原始记录在 [Cursor 云端运行](https://cursor.com/agents/bc-01ad1c40-bacf-56bd-809e-ec64e2ad38e6) 与 Drive 摘要 [`verify_a7e4f38_summary.md`](https://drive.google.com/file/d/1tBHSxu9RsUUnpLGJ4lRcCyxdKcKaQmHT/view)（目录 [2026-11-13 复验](https://drive.google.com/drive/folders/1jLX_j72pFdCT0kyPwpb5k-m_j9rDLhdZ)）。仓库内没有该次构建日志副本。
+
 | 状态 | 结论与可追溯证据 |
 |---|---|
-| Linux 核心构建 | [Cursor 云端基线 `96c8416`](https://github.com/leopold1989/indigit-cat/commit/96c84161652534649ef85b016c28f609c616ba3b)：g++ 13.3 构建成功，未设置 `CMAKE_BUILD_TYPE`。该轮未构建 Qt 桌面。验证环境和结果见 [#23](https://github.com/leopold1989/indigit-cat/issues/23) 与 [#24](https://github.com/leopold1989/indigit-cat/issues/24)。 |
-| Linux CTest | `96c8416` 为 372/379，剩余 7 项因长积分超时或被中止，没有最终断言。新版 Release 快测与夜间长测入口见[本机构建指南](LOCAL_BUILD_GUIDE.md)；当前候选的 Linux 耗时与逐项结果须按 [Linux CI](../.github/workflows/linux-verification.yml) 对应提交的日志核对。 |
-| Linux Workbench | `96c8416` 的 TypeScript 编译通过；Node 测试 398/438，`npm run check` 失败，见 [#22](https://github.com/leopold1989/indigit-cat/issues/22)。新版检查入口及按平台/受控工件分开的 QA 见 [Workbench 测试说明](../workbench/tests/README.md)；候选 Linux 状态以对应 CI 日志为准。 |
-| 格式 | 上述云端格式检查失败；已知失败及其原始范围见 [#14](https://github.com/leopold1989/indigit-cat/issues/14)，未记为修复。 |
+| Linux 核心构建 | `a7e4f38`：Linux、4 CPU、g++ 13.3.0、CMake 3.28.3、Ninja、Release 构建 87 s，退出 0。该摘要未记录 Qt 桌面构建。证据：上述云端运行与 Drive 摘要。 |
+| Linux CTest | 同一轮：379 = 372 `fast` + 7 `long`，未标签 0。`fast` 372/372，71 s。`long` 7/7 均有最终断言并通过：`suspension.refinement` 7133 s，`prototype_drive.coupled_pitch` 6241 s，`suspension.coupled_energy` 1079 s，`prototype_powertrain.integration_refinement` 921 s，`suspension.static_equilibrium` 689 s，`suspension.accel_brake` 106 s，`suspension.left_right` 101 s。本机命令见[本机构建指南](LOCAL_BUILD_GUIDE.md)。证据同上。 |
+| Linux Workbench | 同一轮：`tsc` 通过；`npm run check` 退出 1。478 项中 463 通过、8 失败、7 跳过。失败为 `records.test.ts` 7 项与 `service-proxy-export-deadline`：PATH 上没有 `python`，且 `server.mjs` 要求 Python 3.12.6。记为在 `a7e4f38` 上、没有 Python 3.12.6 时失败；带该版本的重试尚未记入。检查入口见 [Workbench 测试说明](../workbench/tests/README.md)。证据同上。 |
+| 格式 | `a7e4f38` 未重跑 `format-check`，状态为未验证。开放任务见 [#14](https://github.com/leopold1989/indigit-cat/issues/14)。证据：上述云端运行与 Drive 摘要未包含格式检查日志。 |
 | 原型计划 / Task 16 | [源计划](../.omo/plans/automotive-prototype-design-20261023.md) 与[账本状态](../.omo/evidence/remaining-prototype-tasks-20261111/macos-task16-a5-single-vector-20261112/status.json)：closed **21** / partial **15** / open **0**。Task 16 为 **partial**，单工况全向量收敛未证实，**0.1% 温度门未批准**，科学验收 **EXCLUDED**。[macOS 21/21](../.omo/evidence/remaining-prototype-tasks-20261111/macos-task16-a5-single-vector-20261112/qa.md) 是定向回归子集，不是 Linux 379 项全量。 |
 | 架构与模型路由 | 当前开发方向是独立的 [Three.js Workbench](THREE_WORKBENCH.md)；Qt/C++ 保留为原生参考和对照。各模式及科学边界见 [ARCHITECTURE](ARCHITECTURE.md)。[MODEL_ROUTING](MODEL_ROUTING.md) 记录 GLM 已退役。 |
 

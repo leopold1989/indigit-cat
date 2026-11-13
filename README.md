@@ -55,7 +55,7 @@
 
 ## 验证状态
 
-最近的已记录 Linux 基线为 `96c8416`：核心构建成功，CTest **372/379**，Workbench 的 TypeScript 通过、Node **398/438**、`npm run check` 失败；格式检查失败，Qt 未构建。版本、原因及后续复验入口见[状态证据表](docs/CURRENT_STATUS.md)。Task 16 的 **0.1% 温度门未批准**，科学验收 **EXCLUDED**；macOS **21/21** 仅为定向回归。GLM 已[退役](docs/MODEL_ROUTING.md)。下方保留历史记录。
+最近一次 Linux 只读复验绑定 `a7e4f38fc10fd59f4a452eb6243bfe5c2274d1cd`（2026-11-13）。记录在 [Cursor 云端运行](https://cursor.com/agents/bc-01ad1c40-bacf-56bd-809e-ec64e2ad38e6) 与 [Drive 摘要 `verify_a7e4f38_summary.md`](https://drive.google.com/file/d/1tBHSxu9RsUUnpLGJ4lRcCyxdKcKaQmHT/view)（目录 [2026-11-13 复验](https://drive.google.com/drive/folders/1jLX_j72pFdCT0kyPwpb5k-m_j9rDLhdZ)）。环境为 Linux、4 CPU、g++ 13.3.0、CMake 3.28.3、Ninja；Release 构建 87 s，退出 0。CTest 379 项分为 372 项 `fast` 与 7 项 `long`，未标签 0；`fast` 372/372、71 s；`long` 七项都有最终断言并通过，逐项耗时见[状态证据表](docs/CURRENT_STATUS.md)。Workbench 的 `tsc` 通过，`npm run check` 退出 1（478 项：463 通过、8 失败、7 跳过）。失败项是 `records.test.ts` 的 7 项和 `service-proxy-export-deadline`：PATH 上没有 `python`，且 `server.mjs` 要求 Python 3.12.6。该结果记为在 `a7e4f38` 上、没有 Python 3.12.6 时失败，带该版本的重试尚未记入。`format-check` 未在该提交重跑，仍为未验证；开放任务见 [#14](https://github.com/leopold1989/indigit-cat/issues/14)。该摘要未记录 Qt 桌面构建。Task 16 仍为部分完成，**0.1% 温度门未批准**，科学验收 **EXCLUDED**；macOS **21/21** 仅为定向回归。当前方向是 [Three.js Workbench](docs/THREE_WORKBENCH.md)，Qt/C++ 保留为参考。GLM 已[退役](docs/MODEL_ROUTING.md)。下方保留历史记录。
 
 2026-10-21 的 [REQ-029 双模型 MCP 实验室](docs/requirements/REQ-029.md) 正在实施：GPT / DeepSeek 使用 LangGPT 指令，预算策略为无限额、每批执行受资源限制，第三运行审计模型仅预留。固定 Codex 已实际完成项目 MCP 配置加载、七工具连接、C++ 求解与原生 replay；[REV-041](docs/reviews/REV-041.md) 对该固定宿主增量限定通过。完整真实双模型批次与定时运行尚未通过，不能把本次宿主结果外推为实验室全部交付。
 
