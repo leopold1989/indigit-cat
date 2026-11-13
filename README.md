@@ -1,14 +1,14 @@
 # 数字汽车 · C++ / Qt 工程原型
 
-> 接手请先看[版本化当前状态](docs/CURRENT_STATUS.md)。下方能力表是 `50ceeb4` 的历史整理，后续源码和执行情况须按状态入口核对。
+> 合入基线（PR 目标 `main` 的父版本）：`b72f0531bd0fc49d2c720eb348171d377a18e753`。构建、CTest、Workbench、格式和 Task 16 的实测范围与出处见[当前状态及证据表](docs/CURRENT_STATUS.md)。
 
-用于车辆工程教学与可检查实验的 C++20 / Qt 桌面原型，包含燃油、电动、纵向与简化侧向模型。参数和显示外形主要为 `assumed`；当前不是已验证的 BMW/Tesla 数字孪生或 CFD 平台。原创车壳的用途边界见[外形说明](docs/EXTERIOR_DESIGN_IP.md)。
+用于车辆工程教学与可检查实验。当前开发方向是独立的 [Three.js Workbench](docs/THREE_WORKBENCH.md)；C++20 / Qt 桌面及原生求解器保留作参考和对照。参数和显示外形主要为 `assumed`；当前不是已验证的 BMW/Tesla 数字孪生或 CFD 平台。原创车壳的用途边界见[外形说明](docs/EXTERIOR_DESIGN_IP.md)。
 
 [文档分类总入口](docs/README.md) · [当前进度与下一步](docs/NEXT_STEPS.md) · [构建环境](docs/ENVIRONMENT.md) · [Agent 接手](docs/AGENT_HANDOFF.md)
 
-## 当前能力与边界
+## Qt/C++ 参考入口与边界
 
-本页整理基于 `main@8752261`（最新产品源码 `50ceeb4`）。表中“已有”指源码能力；运行证据须按具体提交查验。
+下表是 Qt/C++ 参考入口的索引。表中“已有”指源码能力；运行证据须按[状态表](docs/CURRENT_STATUS.md)中的具体提交查验。
 
 | 功能 | 已有入口 | 边界与详细说明 |
 |---|---|---|
@@ -21,7 +21,7 @@
 | 风洞与局部压力 | 原创外壳、烟流、局部压力导入、Pa 色条、键盘相机 | 烟流为示意；局部压力保持导入工况与几何身份，不计算实时 CFD 或自动整车下压力。见[七轮源码交接](tools/design-review/seven-round-handoff.md) |
 | 独立数据适配 | 循环轮端能量、平面 AeroMap、参数文件检查 | [循环格式](adapters/cycle/README.md)、[AeroMap](adapters/aero/README.md)、[参数格式](adapters/params/README.md)；原件存在不等于车型适用或已验证 |
 
-未交付完整六自由度/悬架与空间接触、纵横联合滑移、真实再生制动与电池 SOC、六分量气动耦合、真实车型油耗/性能验证。Chrono、VTK、HDF5 和 OpenFOAM 的独立演示或安装记录不代表已接入默认桌面应用。源码与假设的详细边界见[物理/气动状态](docs/PHYSICS_AERO_STATUS.md)。
+新版原型计划包含联合机械、SOC 和热状态的部分工程证据；[Task 16 仍为部分完成](docs/CURRENT_STATUS.md)。Chrono、VTK、HDF5 和 OpenFOAM 的独立演示或安装记录不代表已接入默认桌面应用。源码、模型假设与未验证边界见[物理/气动状态](docs/PHYSICS_AERO_STATUS.md)。
 
 ## 运行与开发
 
@@ -54,6 +54,8 @@
 更多命令、单位、限额和失败契约见各模型/适配器说明；整理前所有 CLI 示例、科学 SDK 操作及历史进展完整保存在[首页原文](docs/archive/2026-10-18/original/README.md)。
 
 ## 验证状态
+
+最近的已记录 Linux 基线为 `96c8416`：核心构建成功，CTest **372/379**，Workbench 的 TypeScript 通过、Node **398/438**、`npm run check` 失败；格式检查失败，Qt 未构建。版本、原因及后续复验入口见[状态证据表](docs/CURRENT_STATUS.md)。Task 16 的 **0.1% 温度门未批准**，科学验收 **EXCLUDED**；macOS **21/21** 仅为定向回归。GLM 已[退役](docs/MODEL_ROUTING.md)。下方保留历史记录。
 
 2026-10-21 的 [REQ-029 双模型 MCP 实验室](docs/requirements/REQ-029.md) 正在实施：GPT / DeepSeek 使用 LangGPT 指令，预算策略为无限额、每批执行受资源限制，第三运行审计模型仅预留。固定 Codex 已实际完成项目 MCP 配置加载、七工具连接、C++ 求解与原生 replay；[REV-041](docs/reviews/REV-041.md) 对该固定宿主增量限定通过。完整真实双模型批次与定时运行尚未通过，不能把本次宿主结果外推为实验室全部交付。
 
