@@ -1,0 +1,223 @@
+Internal ctest changing into directory: /tmp/task16-body5.ZmMd8v/build
+UpdateCTestConfiguration  from :/tmp/task16-body5.ZmMd8v/build/DartConfiguration.tcl
+Parse Config file:/tmp/task16-body5.ZmMd8v/build/DartConfiguration.tcl
+UpdateCTestConfiguration  from :/tmp/task16-body5.ZmMd8v/build/DartConfiguration.tcl
+Parse Config file:/tmp/task16-body5.ZmMd8v/build/DartConfiguration.tcl
+Test project /tmp/task16-body5.ZmMd8v/build
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 28
+      Start  28: prototype_electrical.energy_cycle
+
+28: Test command: /tmp/task16-body5.ZmMd8v/build/vehicle_prototype_electrical_tests "energy_cycle"
+28: Working Directory: /tmp/task16-body5.ZmMd8v/build
+28: Test timeout computed to be: 1500
+28: energy_cycle I_discharge_A=10 I_regen_A=-10 delta_soc=-0.0010000000000000009 Qout_C=10 WdcNet_J=1170 Lbattery_J=30 Ebat_J=-1200.0000000000011 closure_W=1.1368683772161603e-12 assumed_engineering_only=true science=unvalidated battery_dc_is_not_wheel_work=true
+28: prototype_electrical.energy_cycle PASS assumed_engineering_only=true science=unvalidated
+ 1/21 Test  #28: prototype_electrical.energy_cycle ..................   Passed    2.44 sec
+test 29
+      Start  29: prototype_electrical.reject_infeasible
+
+29: Test command: /tmp/task16-body5.ZmMd8v/build/vehicle_prototype_electrical_tests "reject_infeasible"
+29: Working Directory: /tmp/task16-body5.ZmMd8v/build
+29: Test timeout computed to be: 1500
+29: reject_infeasible no_real_root=true full_soc_recharge_rejected=true temperature_rejected=true power_not_clamped=true soc_not_clamped=true regen_without_map_rejected=true disabled_recovery_J=0 rollback_exact=true retry_independent=true assumed_engineering_only=true science=unvalidated
+29: prototype_electrical.reject_infeasible PASS assumed_engineering_only=true science=unvalidated
+ 2/21 Test  #29: prototype_electrical.reject_infeasible .............   Passed    0.02 sec
+test 30
+      Start  30: prototype_electrical.reject_unmapped_negative_dc
+
+30: Test command: /tmp/task16-body5.ZmMd8v/build/vehicle_prototype_electrical_tests "reject_unmapped_negative_dc"
+30: Working Directory: /tmp/task16-body5.ZmMd8v/build
+30: Test timeout computed to be: 1500
+30: reject_unmapped_negative_dc plain_negative_dc_rejected=true dc_return_J=0 soc_unchanged=true assumed_engineering_only=true science=unvalidated
+30: prototype_electrical.reject_unmapped_negative_dc PASS assumed_engineering_only=true science=unvalidated
+ 3/21 Test  #30: prototype_electrical.reject_unmapped_negative_dc ...   Passed    0.03 sec
+test 31
+      Start  31: prototype_thermal.continuous_limit
+
+31: Test command: /tmp/task16-body5.ZmMd8v/build/vehicle_prototype_thermal_tests "continuous_limit"
+31: Working Directory: /tmp/task16-body5.ZmMd8v/build
+31: Test timeout computed to be: 1500
+31: continuous_limit peak_W=2000 continuous_cold_W=100 continuous_warm_W=120 closure_cold_J=1.4551915228366852e-11 closure_warm_J=5.0931703299283981e-11 temperature_0_1_percent=unresolved thresholdApproval=missing scientific_acceptance=EXCLUDED assumed_engineering_only=true science=unvalidated
+31: prototype_thermal.continuous_limit PASS assumed_engineering_only=true science=unvalidated temperature_0_1_percent=unresolved
+ 4/21 Test  #31: prototype_thermal.continuous_limit .................   Passed    2.06 sec
+test 32
+      Start  32: prototype_thermal.rollback
+
+32: Test command: /tmp/task16-body5.ZmMd8v/build/vehicle_prototype_thermal_tests "rollback"
+32: Working Directory: /tmp/task16-body5.ZmMd8v/build
+32: Test timeout computed to be: 1500
+32: rollback negative_capacity_rejected=true no_endpoint_fill_in=true failed_stage_prefix_isolated=true accepted_state_unchanged=true retry_independent=true temperature_0_1_percent=unresolved thresholdApproval=missing scientific_acceptance=EXCLUDED assumed_engineering_only=true science=unvalidated
+32: prototype_thermal.rollback PASS assumed_engineering_only=true science=unvalidated temperature_0_1_percent=unresolved
+ 5/21 Test  #32: prototype_thermal.rollback .........................   Passed    0.04 sec
+test 33
+      Start  33: prototype_session.run_replay
+
+33: Test command: /tmp/task16-body5.ZmMd8v/build/vehicle_prototype_session_tests "run_replay"
+33: Working Directory: /tmp/task16-body5.ZmMd8v/build
+33: Test timeout computed to be: 1500
+33: PASS prototype_session.run_replay scientific_acceptance=EXCLUDED
+ 6/21 Test  #33: prototype_session.run_replay .......................   Passed    4.29 sec
+test 34
+      Start  34: prototype_session.cancel_atomic
+
+34: Test command: /tmp/task16-body5.ZmMd8v/build/vehicle_prototype_session_tests "cancel_atomic"
+34: Working Directory: /tmp/task16-body5.ZmMd8v/build
+34: Test timeout computed to be: 1500
+34: PASS prototype_session.cancel_atomic scientific_acceptance=EXCLUDED
+ 7/21 Test  #34: prototype_session.cancel_atomic ....................   Passed    1.71 sec
+test 35
+      Start  35: prototype_session.joint_quadrature
+
+35: Test command: /tmp/task16-body5.ZmMd8v/build/vehicle_prototype_session_tests "joint_quadrature"
+35: Working Directory: /tmp/task16-body5.ZmMd8v/build
+35: Test timeout computed to be: 1500
+35: PASS prototype_session.joint_quadrature scientific_acceptance=EXCLUDED
+ 8/21 Test  #35: prototype_session.joint_quadrature .................   Passed    1.19 sec
+test 36
+      Start  36: prototype_session.joint_auxiliary_rejection
+
+36: Test command: /tmp/task16-body5.ZmMd8v/build/vehicle_prototype_session_tests "joint_auxiliary_rejection"
+36: Working Directory: /tmp/task16-body5.ZmMd8v/build
+36: Test timeout computed to be: 1500
+36: aux-fixture h=2.83578e-06 rate=63474.6 mechanical=1.19175e-09 auxiliary=14.2258
+36: aux-reject t=0 h=2.83578e-06 mechanical=1.19175e-09 auxiliary=14.2258
+36: PASS prototype_session.joint_auxiliary_rejection scientific_acceptance=EXCLUDED
+ 9/21 Test  #36: prototype_session.joint_auxiliary_rejection ........   Passed   18.01 sec
+test 37
+      Start  37: prototype_session.joint_late_mechanical_rollback
+
+37: Test command: /tmp/task16-body5.ZmMd8v/build/vehicle_prototype_session_tests "joint_late_mechanical_rollback"
+37: Working Directory: /tmp/task16-body5.ZmMd8v/build
+37: Test timeout computed to be: 1500
+37: mechanical-failure stage=public-step-2/trial6/3 time=0.00545 private-time=0.00525 private-accepted=5
+37: PASS prototype_session.joint_late_mechanical_rollback scientific_acceptance=EXCLUDED
+10/21 Test  #37: prototype_session.joint_late_mechanical_rollback ...   Passed   12.54 sec
+test 38
+      Start  38: prototype_session.joint_stage_limits
+
+38: Test command: /tmp/task16-body5.ZmMd8v/build/vehicle_prototype_session_tests "joint_stage_limits"
+38: Working Directory: /tmp/task16-body5.ZmMd8v/build
+38: Test timeout computed to be: 1500
+38: PASS prototype_session.joint_stage_limits scientific_acceptance=EXCLUDED
+11/21 Test  #38: prototype_session.joint_stage_limits ...............   Passed    0.30 sec
+test 39
+      Start  39: prototype_session.joint_snapshot_compatibility
+
+39: Test command: /tmp/task16-body5.ZmMd8v/build/vehicle_prototype_session_tests "joint_snapshot_compatibility"
+39: Working Directory: /tmp/task16-body5.ZmMd8v/build
+39: Test timeout computed to be: 1500
+39: PASS prototype_session.joint_snapshot_compatibility scientific_acceptance=EXCLUDED
+12/21 Test  #39: prototype_session.joint_snapshot_compatibility .....   Passed    1.04 sec
+test 40
+      Start  40: prototype_recording.write_failure
+
+40: Test command: /tmp/task16-body5.ZmMd8v/build/vehicle_prototype_session_tests "write_failure"
+40: Working Directory: /tmp/task16-body5.ZmMd8v/build
+40: Test timeout computed to be: 1500
+40: PASS prototype_recording.write_failure scientific_acceptance=EXCLUDED
+13/21 Test  #40: prototype_recording.write_failure ..................   Passed    1.06 sec
+test 200
+      Start 200: prototype_cli.happy
+
+200: Test command: /Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/cmake "-DCLI=/tmp/task16-body5.ZmMd8v/build/vehicle_cli" "-DDATA=/Users/wuray/.codex/worktrees/task16-a5-merge/project/tests/data" "-DWORK=/tmp/task16-body5.ZmMd8v/build/prototype-cli-happy" "-DSELECTOR=happy" "-P" "/Users/wuray/.codex/worktrees/task16-a5-merge/project/tests/prototype_cli_test.cmake"
+200: Working Directory: /tmp/task16-body5.ZmMd8v/build
+200: Test timeout computed to be: 1500
+14/21 Test #200: prototype_cli.happy ................................   Passed    3.80 sec
+test 201
+      Start 201: prototype_cli.unknown_field
+
+201: Test command: /Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/cmake "-DCLI=/tmp/task16-body5.ZmMd8v/build/vehicle_cli" "-DDATA=/Users/wuray/.codex/worktrees/task16-a5-merge/project/tests/data" "-DWORK=/tmp/task16-body5.ZmMd8v/build/prototype-cli-unknown_field" "-DSELECTOR=unknown_field" "-P" "/Users/wuray/.codex/worktrees/task16-a5-merge/project/tests/prototype_cli_test.cmake"
+201: Working Directory: /tmp/task16-body5.ZmMd8v/build
+201: Test timeout computed to be: 1500
+15/21 Test #201: prototype_cli.unknown_field ........................   Passed    0.26 sec
+test 202
+      Start 202: prototype_cli.existing_output
+
+202: Test command: /Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/cmake "-DCLI=/tmp/task16-body5.ZmMd8v/build/vehicle_cli" "-DDATA=/Users/wuray/.codex/worktrees/task16-a5-merge/project/tests/data" "-DWORK=/tmp/task16-body5.ZmMd8v/build/prototype-cli-existing_output" "-DSELECTOR=existing_output" "-P" "/Users/wuray/.codex/worktrees/task16-a5-merge/project/tests/prototype_cli_test.cmake"
+202: Working Directory: /tmp/task16-body5.ZmMd8v/build
+202: Test timeout computed to be: 1500
+16/21 Test #202: prototype_cli.existing_output ......................   Passed    2.37 sec
+test 203
+      Start 203: prototype_cli.old_manifest
+
+203: Test command: /Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/cmake "-DCLI=/tmp/task16-body5.ZmMd8v/build/vehicle_cli" "-DDATA=/Users/wuray/.codex/worktrees/task16-a5-merge/project/tests/data" "-DWORK=/tmp/task16-body5.ZmMd8v/build/prototype-cli-old_manifest" "-DSELECTOR=old_manifest" "-P" "/Users/wuray/.codex/worktrees/task16-a5-merge/project/tests/prototype_cli_test.cmake"
+203: Working Directory: /tmp/task16-body5.ZmMd8v/build
+203: Test timeout computed to be: 1500
+17/21 Test #203: prototype_cli.old_manifest .........................   Passed    2.40 sec
+test 204
+      Start 204: prototype_cli.ev_assumed
+
+204: Test command: /Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/cmake "-DCLI=/tmp/task16-body5.ZmMd8v/build/vehicle_cli" "-DDATA=/Users/wuray/.codex/worktrees/task16-a5-merge/project/tests/data" "-DWORK=/tmp/task16-body5.ZmMd8v/build/prototype-cli-ev_assumed" "-DSELECTOR=ev_assumed" "-P" "/Users/wuray/.codex/worktrees/task16-a5-merge/project/tests/prototype_cli_test.cmake"
+204: Working Directory: /tmp/task16-body5.ZmMd8v/build
+204: Test timeout computed to be: 1500
+18/21 Test #204: prototype_cli.ev_assumed ...........................   Passed    2.28 sec
+test 355
+      Start 355: prototype_desktop.component_layout
+
+355: Test command: /tmp/task16-body5.ZmMd8v/build/vehicle_prototype_desktop_tests "component_layout"
+355: Working Directory: /tmp/task16-body5.ZmMd8v/build
+355: Environment variables: 
+355:  QT_QPA_PLATFORM=offscreen
+355: Test timeout computed to be: 30
+355: qt.qpa.fonts: Populating font family aliases took 360 ms. Replace uses of missing font family "Sans Serif" with one that exists to avoid this cost. 
+355: component_layout=pass mass_unchanged=true cg_changed=true nan_rejected=true running_commit_rejected=true new_definition=pass
+19/21 Test #355: prototype_desktop.component_layout .................   Passed    3.61 sec
+test 356
+      Start 356: prototype_desktop.snapshot_compare
+
+356: Test command: /tmp/task16-body5.ZmMd8v/build/vehicle_prototype_desktop_tests "snapshot_compare"
+356: Working Directory: /tmp/task16-body5.ZmMd8v/build
+356: Environment variables: 
+356:  QT_QPA_PLATFORM=offscreen
+356: Test timeout computed to be: 30
+356: qt.qpa.fonts: Populating font family aliases took 349 ms. Replace uses of missing font family "Sans Serif" with one that exists to avoid this cost. 
+356: comparison=pass stale_dropped=1 journal_unchanged=true snapshot_identity=pass cursor=pass partial_not_complete=true journal_import=pass tamper_atomic_reject=pass scientific_acceptance=EXCLUDED
+20/21 Test #356: prototype_desktop.snapshot_compare .................   Passed    1.48 sec
+test 357
+      Start 357: prototype_desktop.teaching_flow
+
+357: Test command: /tmp/task16-body5.ZmMd8v/build/vehicle_prototype_desktop_tests "teaching_flow"
+357: Working Directory: /tmp/task16-body5.ZmMd8v/build
+357: Environment variables: 
+357:  QT_QPA_PLATFORM=offscreen
+357: Test timeout computed to be: 30
+357: qt.qpa.fonts: Populating font family aliases took 403 ms. Replace uses of missing font family "Sans Serif" with one that exists to avoid this cost. 
+357: teaching_flow=pass limited_curve=false assumptions=assumed scientific_acceptance=EXCLUDED
+21/21 Test #357: prototype_desktop.teaching_flow ....................   Passed    1.07 sec
+
+The following tests passed:
+	prototype_electrical.energy_cycle
+	prototype_electrical.reject_infeasible
+	prototype_electrical.reject_unmapped_negative_dc
+	prototype_thermal.continuous_limit
+	prototype_thermal.rollback
+	prototype_session.run_replay
+	prototype_session.cancel_atomic
+	prototype_session.joint_quadrature
+	prototype_session.joint_auxiliary_rejection
+	prototype_session.joint_late_mechanical_rollback
+	prototype_session.joint_stage_limits
+	prototype_session.joint_snapshot_compatibility
+	prototype_recording.write_failure
+	prototype_cli.happy
+	prototype_cli.unknown_field
+	prototype_cli.existing_output
+	prototype_cli.old_manifest
+	prototype_cli.ev_assumed
+	prototype_desktop.component_layout
+	prototype_desktop.snapshot_compare
+	prototype_desktop.teaching_flow
+
+100% tests passed, 0 tests failed out of 21
+
+Label Time Summary:
+prototype     =   6.16 sec*proc (3 tests)
+qt-widgets    =   6.16 sec*proc (3 tests)
+
+Total Test time (real) =  62.27 sec

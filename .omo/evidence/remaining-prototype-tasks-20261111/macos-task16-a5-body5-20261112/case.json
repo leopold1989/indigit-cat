@@ -1,0 +1,81 @@
+{
+  "scope": "Five remaining active coupled A5 body quantities, test-only assumed EV fixtures on the unchanged macOS production solver.",
+  "targets": [
+    "yaw_rad",
+    "roll_rad",
+    "y_m",
+    "pitch_rad",
+    "z_s_m"
+  ],
+  "prior_nearest": {
+    "component": "yaw_rad",
+    "case": "formal-116",
+    "coarse_mid_over_screen": 1.1586761474609375,
+    "criterion": "largest fine-pair maximum relative to the unchanged screen among decreasing, pointwise-uncontradicted candidates; a resolved coarse pair is reported separately",
+    "mid_fine_over_screen": 0.57861328125
+  },
+  "formal_cases": {
+    "formal-275": {
+      "mode": 275,
+      "pilot": "camber/r275",
+      "sample_step_s": 0.008,
+      "intervals": 8,
+      "purpose": "Yaw-first, asymmetric road and roll with an assumed absolute-camber tire coefficient"
+    },
+    "formal-283": {
+      "mode": 283,
+      "pilot": "camber/r283",
+      "sample_step_s": 0.008,
+      "intervals": 8,
+      "purpose": "Complementary initial camber phase for roll and lateral position; preserve yaw counterexample"
+    },
+    "formal-289": {
+      "mode": 289,
+      "pilot": "mixed/r289",
+      "sample_step_s": 0.008,
+      "intervals": 8,
+      "purpose": "Combined camber, pitch torque and front/rear vertical inputs"
+    },
+    "formal-291": {
+      "mode": 291,
+      "pilot": "mixed/r291",
+      "sample_step_s": 0.008,
+      "intervals": 8,
+      "purpose": "Nearby camber/vertical counterexample, retain all resolved nonmonotonicity"
+    },
+    "formal-311": {
+      "mode": 311,
+      "pilot": "heave-dyadic/r311",
+      "sample_step_s": 0.0078125,
+      "intervals": 12,
+      "purpose": "Near-common four-wheel vertical rise, with heave downforce and varying thermal/electrical state"
+    },
+    "formal-315": {
+      "mode": 315,
+      "pilot": "heave-dyadic/r315",
+      "sample_step_s": 0.0078125,
+      "intervals": 12,
+      "purpose": "Complementary stronger heave input"
+    }
+  },
+  "levels": {
+    "initial_and_max_steps_s": [
+      0.004,
+      0.002,
+      0.001
+    ],
+    "rate_divisors": [
+      1,
+      2,
+      4
+    ]
+  },
+  "comparison": "Exact common public samples within each triple; same numeric initial state and physical inputs; no interpolation. 54 original quantities, 1 SI denominator floor, all three pair comparisons and <=0.01 finest-pair limit; 55th temperature rise is diagnostic only. Original 32 ULP pointwise screen and upstream estimates; both adjacent maxima above their local screens, shrinking and no resolved sign reversal or above-screen pointwise increase.",
+  "events": "Selected windows end before declared input knots. Probe saves exact aligned output and contact speeds/camber; absolute-camber transition may be crossed. No smooth order claim; selected assumed configurations and cross-case union only.",
+  "temperature_gate": {
+    "applicability": "UNRESOLVED",
+    "thresholdApproval": "missing",
+    "pass": null
+  },
+  "scientific_acceptance": "EXCLUDED"
+}

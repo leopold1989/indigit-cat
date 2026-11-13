@@ -1,0 +1,22 @@
+{
+  "label": "regressions",
+  "argv": [
+    "/Users/wuray/Downloads/digit-cat/project/tools/.venv/bin/ctest",
+    "--test-dir",
+    "/private/tmp/task16-body5.ZmMd8v/build",
+    "--no-tests=error",
+    "-V",
+    "-R",
+    "^prototype_(session|thermal|electrical|recording|cli|desktop)\\.",
+    "--output-junit",
+    "/private/tmp/task16-body5.ZmMd8v/formal/ctest.xml"
+  ],
+  "cwd": "/Users/wuray/.codex/worktrees/task16-a5-merge/project",
+  "startUtc": "2026-11-13T06:34:05.570868+00:00",
+  "endUtc": "2026-11-13T06:35:09.318666+00:00",
+  "exitCode": 0,
+  "stdout": "regressions.stdout.log",
+  "stdoutSha256": "cbc6ad197f56e727ddf515fb7a0bb6dddc80954cc54d1dfaf5160eb744d02b25",
+  "stderr": "regressions.stderr.log",
+  "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+}

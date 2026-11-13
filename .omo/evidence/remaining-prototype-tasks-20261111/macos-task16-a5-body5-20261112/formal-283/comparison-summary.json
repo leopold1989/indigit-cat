@@ -1,0 +1,30 @@
+{
+  "grid_s": [
+    0.0,
+    0.008,
+    0.016,
+    0.024,
+    0.032,
+    0.04,
+    0.048,
+    0.056,
+    0.064
+  ],
+  "compared_components": 55,
+  "worst_finest_pair_component": "slip_J",
+  "worst_finest_pair_scaled_difference": 3.305781107683466e-09,
+  "worst_finest_pair_time_s": 0.032,
+  "finest_pair_exceeding_frozen_1_percent": [],
+  "nonmonotonic_max_absolute_differences": [
+    "thermal_boundary_J",
+    "absolute_external_J"
+  ],
+  "roundoff_or_constant_at_both_refinements": [
+    "soc",
+    "temperature_K",
+    "temperature_rise_K",
+    "dc_return_J"
+  ],
+  "roundoff_screen": "32 ULP at max(abs(x),abs(y),1 SI); derived rise uses ambient 300 K as numerical floor only",
+  "status": "This script compares aligned samples only. The A5 verdict additionally needs actual joint trial/event evidence and independent review."
+}

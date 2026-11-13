@@ -1,0 +1,639 @@
+{
+  "prior_clean": 48,
+  "prior_priority": [
+    "yaw_rad"
+  ],
+  "prior_secondary": [
+    "pitch_rad",
+    "roll_rad",
+    "y_m",
+    "z_s_m"
+  ],
+  "new_clean": [
+    "pitch_rad",
+    "roll_rad",
+    "y_m",
+    "yaw_rad",
+    "z_s_m"
+  ],
+  "new_priority": [
+    "yaw_rad"
+  ],
+  "new_secondary": [
+    "pitch_rad",
+    "roll_rad",
+    "y_m",
+    "z_s_m"
+  ],
+  "remaining_priority": [],
+  "remaining_secondary": [],
+  "combined_clean": 53,
+  "structural_constant": "dc_return_J",
+  "formal_clean_witnesses": {
+    "yaw_rad": [
+      "formal-275",
+      "formal-289"
+    ],
+    "pitch_rad": [
+      "formal-289"
+    ],
+    "roll_rad": [
+      "formal-283",
+      "formal-289"
+    ],
+    "y_m": [
+      "formal-283",
+      "formal-289"
+    ],
+    "z_s_m": [
+      "formal-311",
+      "formal-315"
+    ]
+  },
+  "cases": {
+    "formal-275": {
+      "grid_s": [
+        0.0,
+        0.008,
+        0.016,
+        0.024,
+        0.032,
+        0.04,
+        0.048,
+        0.056,
+        0.064
+      ],
+      "accepted": [
+        116,
+        190,
+        370
+      ],
+      "rejected": [
+        21,
+        12,
+        4
+      ],
+      "max_accepted_step_s": [
+        0.0007058397003805179,
+        0.00035292000216900673,
+        0.00017646000092406077
+      ],
+      "classes": {
+        "exact_constant": 1,
+        "resolved_decreasing_maxima": 40,
+        "resolved_maximum_does_not_shrink": 10,
+        "varying_both_pairs_at_floor": 3
+      },
+      "worst_finest": {
+        "coarse": "h2",
+        "fine": "h4",
+        "component": "slip_J",
+        "max_abs": "6.074059211158556e-08",
+        "max_abs_time_s": "0.016",
+        "max_scaled": "1.4162288602473401e-08",
+        "max_scaled_time_s": "0.016",
+        "roundoff_only": "False"
+      },
+      "outside_frozen_limit": [],
+      "resolved_increase_columns": [
+        "brake_J",
+        "charge_C",
+        "dc_draw_J",
+        "dc_net_J",
+        "drive_J",
+        "heat_battery-ohmic_J",
+        "heat_powertrain-source_J",
+        "heat_transmission_J",
+        "normal_fl_N",
+        "normal_rl_N",
+        "normal_rr_N",
+        "ohmic_J",
+        "pitch_rad",
+        "pitch_radps",
+        "road_normal_J",
+        "road_tangent_J",
+        "thermal_boundary_J",
+        "vx_mps",
+        "vz_u_fl_mps",
+        "vz_u_fr_mps",
+        "vz_u_rl_mps",
+        "wheel_angle_rr_rad",
+        "wheel_spin_rl_radps",
+        "wheel_spin_rr_radps",
+        "x_m",
+        "z_u_fl_m",
+        "z_u_rl_m",
+        "z_u_rr_m"
+      ],
+      "resolved_sign_reversal_columns": [
+        "absolute_external_J",
+        "aero_J",
+        "brake_J",
+        "charge_C",
+        "dc_draw_J",
+        "dc_net_J",
+        "drive_J",
+        "heat_battery-ohmic_J",
+        "heat_powertrain-source_J",
+        "heat_transmission_J",
+        "mechanical_delta_energy_J",
+        "normal_fl_N",
+        "normal_fr_N",
+        "normal_rl_N",
+        "normal_rr_N",
+        "ohmic_J",
+        "pitch_rad",
+        "pitch_radps",
+        "road_normal_J",
+        "roll_rad",
+        "roll_radps",
+        "slip_J",
+        "steer_J",
+        "suspension_J",
+        "vx_mps",
+        "vy_mps",
+        "vz_s_mps",
+        "vz_u_fl_mps",
+        "vz_u_fr_mps",
+        "vz_u_rl_mps",
+        "vz_u_rr_mps",
+        "wheel_angle_fl_rad",
+        "wheel_angle_rl_rad",
+        "wheel_angle_rr_rad",
+        "wheel_spin_fl_radps",
+        "wheel_spin_fr_radps",
+        "wheel_spin_rl_radps",
+        "wheel_spin_rr_radps",
+        "x_m",
+        "y_m",
+        "yaw_radps",
+        "z_u_fl_m",
+        "z_u_fr_m",
+        "z_u_rl_m",
+        "z_u_rr_m"
+      ],
+      "new_clean": [
+        "yaw_rad"
+      ]
+    },
+    "formal-283": {
+      "grid_s": [
+        0.0,
+        0.008,
+        0.016,
+        0.024,
+        0.032,
+        0.04,
+        0.048,
+        0.056,
+        0.064
+      ],
+      "accepted": [
+        112,
+        188,
+        368
+      ],
+      "rejected": [
+        15,
+        7,
+        3
+      ],
+      "max_accepted_step_s": [
+        0.0007056849013869026,
+        0.0003528499852725529,
+        0.0001764249926362847
+      ],
+      "classes": {
+        "exact_constant": 1,
+        "resolved_decreasing_maxima": 48,
+        "resolved_maximum_does_not_shrink": 2,
+        "varying_both_pairs_at_floor": 2,
+        "varying_one_pair_at_floor": 1
+      },
+      "worst_finest": {
+        "coarse": "h2",
+        "fine": "h4",
+        "component": "slip_J",
+        "max_abs": "2.5762071587109858e-08",
+        "max_abs_time_s": "0.032",
+        "max_scaled": "3.305781107683466e-09",
+        "max_scaled_time_s": "0.032",
+        "roundoff_only": "False"
+      },
+      "outside_frozen_limit": [],
+      "resolved_increase_columns": [
+        "absolute_external_J",
+        "normal_rr_N",
+        "pitch_radps",
+        "road_tangent_J",
+        "thermal_boundary_J",
+        "vz_u_rl_mps",
+        "wheel_spin_fl_radps"
+      ],
+      "resolved_sign_reversal_columns": [
+        "absolute_external_J",
+        "aero_J",
+        "brake_J",
+        "charge_C",
+        "dc_draw_J",
+        "dc_net_J",
+        "drive_J",
+        "heat_battery-ohmic_J",
+        "heat_powertrain-source_J",
+        "heat_transmission_J",
+        "mechanical_delta_energy_J",
+        "normal_rl_N",
+        "ohmic_J",
+        "pitch_rad",
+        "pitch_radps",
+        "road_tangent_J",
+        "slip_J",
+        "steer_J",
+        "vx_mps",
+        "vz_u_fl_mps",
+        "vz_u_rr_mps",
+        "wheel_angle_fl_rad",
+        "wheel_angle_fr_rad",
+        "wheel_angle_rl_rad",
+        "wheel_angle_rr_rad",
+        "wheel_spin_fl_radps",
+        "wheel_spin_fr_radps",
+        "wheel_spin_rl_radps",
+        "wheel_spin_rr_radps",
+        "x_m",
+        "yaw_rad",
+        "yaw_radps"
+      ],
+      "new_clean": [
+        "roll_rad",
+        "y_m"
+      ]
+    },
+    "formal-289": {
+      "grid_s": [
+        0.0,
+        0.008,
+        0.016,
+        0.024,
+        0.032,
+        0.04,
+        0.048,
+        0.056,
+        0.064
+      ],
+      "accepted": [
+        115,
+        196,
+        377
+      ],
+      "rejected": [
+        16,
+        13,
+        17
+      ],
+      "max_accepted_step_s": [
+        0.0007053128166593422,
+        0.0003527671563484914,
+        0.0001763837129031644
+      ],
+      "classes": {
+        "exact_constant": 1,
+        "resolved_decreasing_maxima": 48,
+        "resolved_maximum_does_not_shrink": 2,
+        "varying_one_pair_at_floor": 3
+      },
+      "worst_finest": {
+        "coarse": "h2",
+        "fine": "h4",
+        "component": "slip_J",
+        "max_abs": "5.3330302396403795e-08",
+        "max_abs_time_s": "0.016",
+        "max_scaled": "1.390871986067864e-08",
+        "max_scaled_time_s": "0.016",
+        "roundoff_only": "False"
+      },
+      "outside_frozen_limit": [],
+      "resolved_increase_columns": [
+        "absolute_external_J",
+        "heat_transmission_J",
+        "normal_rl_N",
+        "pitch_radps",
+        "radial_J",
+        "road_normal_J",
+        "road_tangent_J",
+        "thermal_boundary_J",
+        "vz_u_rr_mps",
+        "wheel_spin_rl_radps"
+      ],
+      "resolved_sign_reversal_columns": [
+        "drive_J",
+        "pitch_radps",
+        "radial_J",
+        "road_normal_J",
+        "thermal_boundary_J",
+        "vz_s_mps",
+        "vz_u_fr_mps",
+        "vz_u_rr_mps",
+        "wheel_angle_rl_rad",
+        "wheel_spin_rl_radps",
+        "z_u_rl_m"
+      ],
+      "new_clean": [
+        "yaw_rad",
+        "pitch_rad",
+        "roll_rad",
+        "y_m"
+      ]
+    },
+    "formal-291": {
+      "grid_s": [
+        0.0,
+        0.008,
+        0.016,
+        0.024,
+        0.032,
+        0.04,
+        0.048,
+        0.056,
+        0.064
+      ],
+      "accepted": [
+        118,
+        197,
+        375
+      ],
+      "rejected": [
+        18,
+        19,
+        12
+      ],
+      "max_accepted_step_s": [
+        0.0007053048983458996,
+        0.00035275521297222287,
+        0.00017637773432763206
+      ],
+      "classes": {
+        "exact_constant": 1,
+        "resolved_decreasing_maxima": 28,
+        "resolved_maximum_does_not_shrink": 22,
+        "varying_both_pairs_at_floor": 2,
+        "varying_one_pair_at_floor": 1
+      },
+      "worst_finest": {
+        "coarse": "h2",
+        "fine": "h4",
+        "component": "slip_J",
+        "max_abs": "3.059316133757761e-08",
+        "max_abs_time_s": "0.016",
+        "max_scaled": "7.976612252451832e-09",
+        "max_scaled_time_s": "0.016",
+        "roundoff_only": "False"
+      },
+      "outside_frozen_limit": [],
+      "resolved_increase_columns": [
+        "absolute_external_J",
+        "aero_J",
+        "brake_J",
+        "charge_C",
+        "dc_draw_J",
+        "dc_net_J",
+        "drive_J",
+        "heat_battery-ohmic_J",
+        "heat_powertrain-source_J",
+        "heat_transmission_J",
+        "mechanical_delta_energy_J",
+        "normal_fl_N",
+        "normal_rl_N",
+        "ohmic_J",
+        "pitch_radps",
+        "road_normal_J",
+        "road_tangent_J",
+        "slip_J",
+        "steer_J",
+        "suspension_J",
+        "vz_u_fl_mps",
+        "vz_u_fr_mps",
+        "vz_u_rl_mps",
+        "vz_u_rr_mps",
+        "wheel_angle_fr_rad",
+        "wheel_angle_rr_rad",
+        "wheel_spin_fl_radps",
+        "wheel_spin_fr_radps",
+        "wheel_spin_rl_radps",
+        "wheel_spin_rr_radps",
+        "yaw_rad",
+        "yaw_radps",
+        "z_u_fl_m",
+        "z_u_rl_m"
+      ],
+      "resolved_sign_reversal_columns": [
+        "absolute_external_J",
+        "aero_J",
+        "brake_J",
+        "charge_C",
+        "dc_draw_J",
+        "dc_net_J",
+        "drive_J",
+        "heat_battery-ohmic_J",
+        "heat_powertrain-source_J",
+        "heat_transmission_J",
+        "mechanical_delta_energy_J",
+        "normal_fl_N",
+        "normal_fr_N",
+        "normal_rl_N",
+        "normal_rr_N",
+        "ohmic_J",
+        "pitch_rad",
+        "pitch_radps",
+        "road_normal_J",
+        "road_tangent_J",
+        "roll_rad",
+        "roll_radps",
+        "slip_J",
+        "steer_J",
+        "suspension_J",
+        "thermal_boundary_J",
+        "vx_mps",
+        "vy_mps",
+        "vz_u_fl_mps",
+        "vz_u_fr_mps",
+        "vz_u_rl_mps",
+        "vz_u_rr_mps",
+        "wheel_angle_fl_rad",
+        "wheel_angle_fr_rad",
+        "wheel_angle_rl_rad",
+        "wheel_angle_rr_rad",
+        "wheel_spin_fl_radps",
+        "wheel_spin_fr_radps",
+        "wheel_spin_rl_radps",
+        "wheel_spin_rr_radps",
+        "x_m",
+        "y_m",
+        "yaw_rad",
+        "yaw_radps",
+        "z_u_fl_m",
+        "z_u_fr_m",
+        "z_u_rl_m",
+        "z_u_rr_m"
+      ],
+      "new_clean": []
+    },
+    "formal-311": {
+      "grid_s": [
+        0.0,
+        0.0078125,
+        0.015625,
+        0.0234375,
+        0.03125,
+        0.0390625,
+        0.046875,
+        0.0546875,
+        0.0625,
+        0.0703125,
+        0.078125,
+        0.0859375,
+        0.09375
+      ],
+      "accepted": [
+        135,
+        171,
+        334
+      ],
+      "rejected": [
+        12,
+        0,
+        0
+      ],
+      "max_accepted_step_s": [
+        0.0008482020391256211,
+        0.0005939751526480165,
+        0.0002970367106027508
+      ],
+      "classes": {
+        "exact_constant": 1,
+        "resolved_decreasing_maxima": 37,
+        "varying_both_pairs_at_floor": 10,
+        "varying_one_pair_at_floor": 6
+      },
+      "worst_finest": {
+        "coarse": "h2",
+        "fine": "h4",
+        "component": "radial_J",
+        "max_abs": "7.954792380360232e-11",
+        "max_abs_time_s": "0.09375",
+        "max_scaled": "6.648046338993962e-11",
+        "max_scaled_time_s": "0.09375",
+        "roundoff_only": "False"
+      },
+      "outside_frozen_limit": [],
+      "resolved_increase_columns": [
+        "absolute_external_J",
+        "drive_J",
+        "normal_fl_N",
+        "normal_fr_N",
+        "normal_rl_N",
+        "normal_rr_N",
+        "radial_J",
+        "road_normal_J",
+        "slip_J",
+        "suspension_J",
+        "vz_s_mps",
+        "vz_u_fl_mps",
+        "vz_u_fr_mps",
+        "vz_u_rl_mps",
+        "vz_u_rr_mps",
+        "z_u_fl_m",
+        "z_u_fr_m",
+        "z_u_rl_m",
+        "z_u_rr_m"
+      ],
+      "resolved_sign_reversal_columns": [
+        "normal_rr_N"
+      ],
+      "new_clean": [
+        "z_s_m"
+      ]
+    },
+    "formal-315": {
+      "grid_s": [
+        0.0,
+        0.0078125,
+        0.015625,
+        0.0234375,
+        0.03125,
+        0.0390625,
+        0.046875,
+        0.0546875,
+        0.0625,
+        0.0703125,
+        0.078125,
+        0.0859375,
+        0.09375
+      ],
+      "accepted": [
+        140,
+        171,
+        334
+      ],
+      "rejected": [
+        12,
+        0,
+        0
+      ],
+      "max_accepted_step_s": [
+        0.0008440800339667307,
+        0.0005944876397616402,
+        0.00029729370524339245
+      ],
+      "classes": {
+        "exact_constant": 1,
+        "resolved_decreasing_maxima": 35,
+        "varying_both_pairs_at_floor": 10,
+        "varying_one_pair_at_floor": 8
+      },
+      "worst_finest": {
+        "coarse": "h2",
+        "fine": "h4",
+        "component": "radial_J",
+        "max_abs": "8.788170191564859e-11",
+        "max_abs_time_s": "0.09375",
+        "max_scaled": "6.869991257204329e-11",
+        "max_scaled_time_s": "0.09375",
+        "roundoff_only": "False"
+      },
+      "outside_frozen_limit": [],
+      "resolved_increase_columns": [
+        "absolute_external_J",
+        "aero_J",
+        "drive_J",
+        "normal_fl_N",
+        "normal_fr_N",
+        "normal_rl_N",
+        "normal_rr_N",
+        "pitch_radps",
+        "radial_J",
+        "road_normal_J",
+        "roll_radps",
+        "slip_J",
+        "suspension_J",
+        "vz_s_mps",
+        "vz_u_fl_mps",
+        "vz_u_fr_mps",
+        "vz_u_rl_mps",
+        "vz_u_rr_mps",
+        "wheel_angle_fr_rad",
+        "z_u_fl_m",
+        "z_u_fr_m",
+        "z_u_rl_m",
+        "z_u_rr_m"
+      ],
+      "resolved_sign_reversal_columns": [
+        "absolute_external_J",
+        "normal_fr_N"
+      ],
+      "new_clean": [
+        "z_s_m"
+      ]
+    }
+  }
+}

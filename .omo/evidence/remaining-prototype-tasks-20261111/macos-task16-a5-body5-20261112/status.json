@@ -1,0 +1,76 @@
+{
+  "event": "macos-source-plan-task16-a5-body5",
+  "task": 16,
+  "continuation_todo": 7,
+  "recorded_at": "2026-11-12T22:49:26-08:00",
+  "tested_base": "8c0c11a00382abead764d37c5a9f8353193af973",
+  "tested_tree": "e3ad20a6926d1b3083583b1eca45fd9edf6ae5d5",
+  "plan": ".omo/plans/automotive-prototype-design-20261023.md",
+  "source_plan_before_sha256": "4834d678113433ce61c230178d8b5f61bfdc71484e4f08d994370290b90695d3",
+  "source_plan_sha256": "9a44ecd7e839ea2f5bf9a7ba8d44dad53d8fda03adf098aa564cca29eca0b81e",
+  "source_plan_status": "partial",
+  "source_plan_counts": {
+    "closed": 21,
+    "partial": 15,
+    "open": 0
+  },
+  "joint_thermal_A5": "RUN_ACTIVE53_CROSS_CASE_WITNESSES",
+  "temperature_gate": {
+    "applicability": "UNRESOLVED",
+    "thresholdApproval": "missing",
+    "pass": null
+  },
+  "scientific_acceptance": "EXCLUDED",
+  "evidence": ".omo/evidence/remaining-prototype-tasks-20261111/macos-task16-a5-body5-20261112/status.json",
+  "evidence_manifest_sha256": "d00537391a936e36a533287d1045c2f9b016516a5c977b0adf798bcaecf28cb2",
+  "verification": {
+    "formal_case_labels": [
+      "formal-275",
+      "formal-283",
+      "formal-289",
+      "formal-291",
+      "formal-311",
+      "formal-315"
+    ],
+    "case_coverage": ".omo/evidence/remaining-prototype-tasks-20261111/macos-task16-a5-body5-20261112/coverage-summary.json",
+    "new_clean": [
+      "pitch_rad",
+      "roll_rad",
+      "y_m",
+      "yaw_rad",
+      "z_s_m"
+    ],
+    "remaining_active": [],
+    "combined_clean_coverage": 53,
+    "full_vector_columns": 54,
+    "structural_constant": "dc_return_J",
+    "worst_finest_pair_scaled_difference": 1.4162288602473401e-08,
+    "frozen_finest_pair_limit": 0.01,
+    "full_vector_convergence": "NOT_ESTABLISHED",
+    "ctest_passed": 21,
+    "repeat": "BYTE_IDENTICAL",
+    "cli_replay": "REPRODUCED",
+    "nonmonotonic_counterexample": "formal-291",
+    "scope": "CROSS_CASE_COLUMN_WITNESSES"
+  },
+  "review": {
+    "session_id": "01a1d3a1-e2ff-7020-bbe3-fd282d30d144",
+    "model": "ccs-opencode/hy4",
+    "effort": "high",
+    "role": "lazycodex-gate-reviewer",
+    "verdict": "APPROVE",
+    "blockers": [],
+    "scope": "Task 16 last five macOS A5 active columns; cross-case evidence only",
+    "joint_thermal_A5": "RUN_ACTIVE53_CROSS_CASE_WITNESSES",
+    "temperature_gate": {
+      "applicability": "UNRESOLVED",
+      "thresholdApproval": "missing",
+      "pass": null
+    },
+    "scientific_acceptance": "EXCLUDED",
+    "report": ".omo/evidence/remaining-prototype-tasks-20261111/macos-task16-a5-body5-20261112/hy4-review.md",
+    "report_sha256": "76610da000a25154c336a7074575b96452998a9edbbfe29ddbf30c2528878a8e",
+    "evidence_manifest_sha256": "d00537391a936e36a533287d1045c2f9b016516a5c977b0adf798bcaecf28cb2",
+    "qa_sha256": "a65c1652fba6af33e1c3779ab502a04e3420d6e61cb43acfdda96a0949d20596"
+  }
+}
