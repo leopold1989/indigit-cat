@@ -1,0 +1,16 @@
+In file included from /private/tmp/task16-priority.RoGsw3/joint_probe.cpp:69:
+In file included from /private/tmp/task16-priority.RoGsw3/excitation.inc:1:
+In file included from /private/tmp/task16-priority.RoGsw3/priority-excitation.inc:1:
+/private/tmp/task16-priority.RoGsw3/signal-extension.inc:28:35: error: no viable overloaded '+='
+   28 |         cfg.initial.v[10+i].value += i >= 2 ? std::array{.04,-.18,.71,-.87}[j] : 0.;
+      |         ~~~~~~~~~~~~~~~~~~~~~~~~~ ^  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/private/tmp/task16-priority.RoGsw3/signal-extension.inc:31:40: error: no viable overloaded '*='
+   31 |             wh.driveTorqueNm.amplitude *= k%2 ? .81 : 1.12;
+      |             ~~~~~~~~~~~~~~~~~~~~~~~~~~ ^  ~~~~~~~~~~~~~~~~
+2 errors generated.
+Traceback (most recent call last):
+  File "/private/tmp/task16-priority.RoGsw3/compile-probe.py", line 27, in <module>
+    subprocess.run(command, cwd=build, check=True)
+  File "/Users/wuray/Downloads/digit-cat/project/tools/python/cpython-3.12.6-macos-x86_64-none/lib/python3.12/subprocess.py", line 571, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['/Library/Developer/CommandLineTools/usr/bin/c++', '-DVEHICLE_PROTOTYPE_DATA="/Users/wuray/.codex/worktrees/task16-a5-merge/project/tests/data/prototype"', '-I/Users/wuray/.codex/worktrees/task16-a5-merge/project/include', '-I/Users/wuray/.codex/worktrees/task16-a5-merge/project/adapters/aero', '-I/Users/wuray/.codex/worktrees/task16-a5-merge/project/adapters/dynamic', '-I/Users/wuray/.codex/worktrees/task16-a5-merge/project/adapters/prototype', '-O3', '-DNDEBUG', '-std=c++20', '-isysroot', '/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk', '-o', '/private/tmp/task16-priority.RoGsw3/joint_probe.o', '-c', '/private/tmp/task16-priority.RoGsw3/joint_probe.cpp', '-I', '/Users/wuray/.codex/worktrees/task16-a5-merge/project/tests']' returned non-zero exit status 1.

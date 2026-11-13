@@ -1,0 +1,24 @@
+{
+  "scope": "Task 16 engineering supplement on macOS; no production code, solver tolerances, budgets, domains, thresholds, or capability admissions changed.",
+  "frozen_limit": 0.01,
+  "scale": "abs(coarser-finer)/max(abs(finer), 1 SI), 54 original H quantities; 55th temperature rise is diagnostic only",
+  "screen": "Same 32 ULP diagnostic screen and inherited upstream estimates as previous evidence; both maxima resolved and shrinking, no above-screen pointwise increase or resolved sign reversal for a clean column witness.",
+  "formal_cases": {
+    "formal-31": {"mode": 31, "pilot": "q31", "grid_s": [0,0.008,0.016,0.024,0.032], "design": "asymmetric linear road/constant body wrench and varying rear EDU load; primary DC/gear work, vertical velocity and wheel displacement"},
+    "formal-36": {"mode": 36, "pilot": "r36", "grid_s": [0,0.004,0.008,0.012,0.016], "design": "softer asymmetric suspension and smooth body/road pulses; primary prescribed body-work signal"},
+    "formal-61": {"mode": 61, "pilot": "l61", "grid_s": [0,0.008,0.016,0.024,0.032], "design": "independent soft asymmetric suspension and assumed tire slope excitation with body wrench; explicitly retains plateau observations"},
+    "formal-69": {"mode": 69, "pilot": "x69", "grid_s": [0,0.008,0.016,0.024,0.032], "design": "asymmetric grades and spin, changed assumed EDU loss map and gear efficiency; source and transmission heat, rear-wheel spin"},
+    "formal-73": {"mode": 73, "pilot": "x73", "grid_s": [0,0.008,0.016,0.024,0.032], "design": "companion reversed yaw and asymmetric vertical excitation; inspect front-right and right-rear wheel positions and retain failures to resolve"}
+  },
+  "formal_step_settings": {"initial_and_max_h_s":[0.004,0.002,0.001],"rate_divisors":[1,2,4]},
+  "case_7_controls": {
+    "replay-7": {"initial_base_s":0.004,"maximum_base_s":0.004},
+    "initial-7": {"initial_base_s":0.00014,"maximum_base_s":0.004},
+    "cap-7": {"initial_base_s":0.000125,"maximum_base_s":0.000125}
+  },
+  "controls": "Same case-7 physical definition and 0/4/8/12/16 ms public grid; each initial and maximum base divided by 1,2,4, divisors unchanged; compare traces and sampled signed power of individual external ports. These controls are excluded from the new case coverage.",
+  "events": "No internal declared mechanical time joins or terminal events in any selected window; front prescribed pulses and EDU request knots end after each selected horizon. Signed work ports can change sign between samples even without a declared time event.",
+  "provenance": "Assumed numerical fixtures only. No measured, calibrated or OEM values. The candidate was frozen after exploratory runs; formal processes re-execute on the fresh build.",
+  "temperature_gate": {"applicability":"UNRESOLVED","thresholdApproval":"missing","pass":null},
+  "scientific_acceptance": "EXCLUDED"
+}

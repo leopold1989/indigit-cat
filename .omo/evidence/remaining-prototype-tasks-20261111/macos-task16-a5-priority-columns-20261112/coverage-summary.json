@@ -1,0 +1,326 @@
+{
+  "previous_clean": 30,
+  "priority": [
+    "aero_J",
+    "dc_draw_J",
+    "dc_net_J",
+    "heat_powertrain-source_J",
+    "heat_transmission_J",
+    "vx_mps",
+    "vz_s_mps",
+    "wheel_spin_rl_radps",
+    "wheel_spin_rr_radps",
+    "yaw_radps",
+    "z_u_fl_m",
+    "z_u_fr_m",
+    "z_u_rl_m",
+    "z_u_rr_m"
+  ],
+  "both_pairs_at_floor_previously": [
+    "pitch_rad",
+    "roll_rad",
+    "vy_mps",
+    "wheel_angle_rl_rad",
+    "wheel_angle_rr_rad",
+    "x_m",
+    "y_m",
+    "yaw_rad",
+    "z_s_m"
+  ],
+  "newly_resolved_both_maxima": [
+    "aero_J",
+    "dc_draw_J",
+    "dc_net_J",
+    "heat_powertrain-source_J",
+    "heat_transmission_J",
+    "vz_s_mps",
+    "wheel_spin_rl_radps",
+    "wheel_spin_rr_radps",
+    "z_u_fl_m"
+  ],
+  "new_clean_priority": [
+    "aero_J",
+    "dc_draw_J",
+    "dc_net_J",
+    "heat_powertrain-source_J",
+    "heat_transmission_J",
+    "vz_s_mps",
+    "wheel_spin_rl_radps",
+    "wheel_spin_rr_radps",
+    "z_u_fl_m"
+  ],
+  "new_clean_prior_plateau": [],
+  "new_clean": [
+    "aero_J",
+    "dc_draw_J",
+    "dc_net_J",
+    "heat_powertrain-source_J",
+    "heat_transmission_J",
+    "vz_s_mps",
+    "wheel_spin_rl_radps",
+    "wheel_spin_rr_radps",
+    "z_u_fl_m"
+  ],
+  "still_missing": [
+    "pitch_rad",
+    "roll_rad",
+    "vx_mps",
+    "vy_mps",
+    "wheel_angle_rl_rad",
+    "wheel_angle_rr_rad",
+    "x_m",
+    "y_m",
+    "yaw_rad",
+    "yaw_radps",
+    "z_s_m",
+    "z_u_fr_m",
+    "z_u_rl_m",
+    "z_u_rr_m"
+  ],
+  "remaining_priority": [
+    "vx_mps",
+    "yaw_radps",
+    "z_u_fr_m",
+    "z_u_rl_m",
+    "z_u_rr_m"
+  ],
+  "remaining_prior_plateau": [
+    "pitch_rad",
+    "roll_rad",
+    "vy_mps",
+    "wheel_angle_rl_rad",
+    "wheel_angle_rr_rad",
+    "x_m",
+    "y_m",
+    "yaw_rad",
+    "z_s_m"
+  ],
+  "combined_clean": 39,
+  "structural_constant": "dc_return_J",
+  "cases": {
+    "formal-31": {
+      "accepted": [
+        61,
+        119,
+        235
+      ],
+      "rejected": [
+        0,
+        0,
+        0
+      ],
+      "max_accepted_step_s": [
+        0.000669731193247498,
+        0.00033564148170829534,
+        0.00016798291484095164
+      ],
+      "worst_finest": {
+        "coarse": "h2",
+        "fine": "h4",
+        "component": "radial_J",
+        "max_abs": "2.5857094243519896e-12",
+        "max_abs_time_s": "0.032",
+        "max_scaled": "2.5857094243519896e-12",
+        "max_scaled_time_s": "0.032",
+        "roundoff_only": "False"
+      },
+      "outside_frozen_limit": [],
+      "classes": {
+        "exact_constant": 1,
+        "resolved_decreasing_maxima": 28,
+        "varying_both_pairs_at_floor": 8,
+        "varying_one_pair_at_floor": 17
+      },
+      "resolved_increase_columns": [],
+      "resolved_sign_reversal_columns": [],
+      "new_clean": [
+        "dc_draw_J",
+        "dc_net_J",
+        "heat_transmission_J",
+        "vz_s_mps",
+        "z_u_fl_m"
+      ]
+    },
+    "formal-36": {
+      "accepted": [
+        120,
+        195,
+        352
+      ],
+      "rejected": [
+        36,
+        38,
+        31
+      ],
+      "max_accepted_step_s": [
+        0.00021155628119258824,
+        0.00010577814059629412,
+        5.288907029814706e-05
+      ],
+      "worst_finest": {
+        "coarse": "h2",
+        "fine": "h4",
+        "component": "absolute_external_J",
+        "max_abs": "2.0524255006648673e-07",
+        "max_abs_time_s": "0.008",
+        "max_scaled": "4.710006803439828e-09",
+        "max_scaled_time_s": "0.008",
+        "roundoff_only": "False"
+      },
+      "outside_frozen_limit": [],
+      "classes": {
+        "exact_constant": 1,
+        "resolved_decreasing_maxima": 8,
+        "resolved_maximum_does_not_shrink": 2,
+        "varying_both_pairs_at_floor": 29,
+        "varying_one_pair_at_floor": 14
+      },
+      "resolved_increase_columns": [
+        "absolute_external_J",
+        "vz_u_fl_mps",
+        "vz_u_rr_mps"
+      ],
+      "resolved_sign_reversal_columns": [
+        "absolute_external_J",
+        "suspension_J"
+      ],
+      "new_clean": [
+        "aero_J"
+      ]
+    },
+    "formal-61": {
+      "accepted": [
+        144,
+        286,
+        568
+      ],
+      "rejected": [
+        0,
+        0,
+        0
+      ],
+      "max_accepted_step_s": [
+        0.00024845641949088797,
+        0.00012422820974544399,
+        6.211410487272199e-05
+      ],
+      "worst_finest": {
+        "coarse": "h2",
+        "fine": "h4",
+        "component": "mechanical_delta_energy_J",
+        "max_abs": "4.729372449219227e-11",
+        "max_abs_time_s": "0.032",
+        "max_scaled": "1.6462993226103346e-12",
+        "max_scaled_time_s": "0.016",
+        "roundoff_only": "False"
+      },
+      "outside_frozen_limit": [],
+      "classes": {
+        "exact_constant": 1,
+        "resolved_decreasing_maxima": 6,
+        "resolved_maximum_does_not_shrink": 4,
+        "varying_both_pairs_at_floor": 36,
+        "varying_one_pair_at_floor": 7
+      },
+      "resolved_increase_columns": [
+        "thermal_boundary_J",
+        "vz_u_rr_mps"
+      ],
+      "resolved_sign_reversal_columns": [
+        "road_normal_J",
+        "road_tangent_J",
+        "suspension_J",
+        "vz_u_fl_mps",
+        "vz_u_rr_mps"
+      ],
+      "new_clean": []
+    },
+    "formal-69": {
+      "accepted": [
+        70,
+        128,
+        247
+      ],
+      "rejected": [
+        8,
+        8,
+        7
+      ],
+      "max_accepted_step_s": [
+        0.000552825538104233,
+        0.0002765798072378949,
+        0.00013831053536766526
+      ],
+      "worst_finest": {
+        "coarse": "h2",
+        "fine": "h4",
+        "component": "absolute_external_J",
+        "max_abs": "2.743490767898038e-09",
+        "max_abs_time_s": "0.032",
+        "max_scaled": "7.150878246243191e-12",
+        "max_scaled_time_s": "0.024",
+        "roundoff_only": "False"
+      },
+      "outside_frozen_limit": [],
+      "classes": {
+        "exact_constant": 1,
+        "resolved_decreasing_maxima": 27,
+        "varying_both_pairs_at_floor": 10,
+        "varying_one_pair_at_floor": 16
+      },
+      "resolved_increase_columns": [],
+      "resolved_sign_reversal_columns": [
+        "absolute_external_J"
+      ],
+      "new_clean": [
+        "heat_powertrain-source_J",
+        "heat_transmission_J",
+        "vz_s_mps",
+        "wheel_spin_rl_radps",
+        "wheel_spin_rr_radps"
+      ]
+    },
+    "formal-73": {
+      "accepted": [
+        73,
+        128,
+        246
+      ],
+      "rejected": [
+        10,
+        9,
+        5
+      ],
+      "max_accepted_step_s": [
+        0.0005408888521392631,
+        0.00027135515153461036,
+        0.00013571424700663357
+      ],
+      "worst_finest": {
+        "coarse": "h2",
+        "fine": "h4",
+        "component": "absolute_external_J",
+        "max_abs": "4.823533572562155e-08",
+        "max_abs_time_s": "0.016",
+        "max_scaled": "1.8563839842018147e-10",
+        "max_scaled_time_s": "0.016",
+        "roundoff_only": "False"
+      },
+      "outside_frozen_limit": [],
+      "classes": {
+        "exact_constant": 1,
+        "resolved_decreasing_maxima": 21,
+        "varying_both_pairs_at_floor": 10,
+        "varying_one_pair_at_floor": 22
+      },
+      "resolved_increase_columns": [],
+      "resolved_sign_reversal_columns": [
+        "absolute_external_J",
+        "slip_J"
+      ],
+      "new_clean": [
+        "vz_s_mps"
+      ]
+    }
+  }
+}
