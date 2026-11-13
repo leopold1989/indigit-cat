@@ -1,0 +1,20 @@
+{
+  "scope":"Assumed EV coupled A5 vector coverage on tested code a03cf0b. Inputs not measured or calibrated. No production, tolerance, admission or budget changes.",
+  "selection":"Complementary pilots 1, 3, 7, 17 freeze a matrix, independently rerun on a fresh macOS Release build. They cover short transient road/body excitation, longer input transients, smoothly moving road/steering, and higher speed asymmetric steering respectively. Prior approved case is retained separately; pilot evidence is not counted as formal.",
+  "cases":{
+    "1":"asymmetric sin^2 road height and tangent, sine body-fixed wrench at S, four friction brake torques, C2 linear steer, radial dampers, assumed nonconstant rear source-loss map",
+    "3":"longer road/body pulses with asymmetric initial vertical/lateral rates, same port ownership",
+    "7":"linear road height and moving road tangent, constant aero wrench, faster radial damping, mild brake, 31 ms front external pulse",
+    "17":"12 m/s initial speed, asymmetric wheel speeds and steer, stronger brakes, constant aero wrench, linear moving road, 28 ms front external pulse"
+  },
+  "parameters":"The complete values, units, assumed provenance, and exact fixture constructors are in excitation.inc and joint_probe.cpp. Same physical input and initial numeric state within each triple.",
+  "public_grid_s":[0,0.004,0.008,0.012,0.016],
+  "nominal_initial_and_max_internal_steps_s":[0.004,0.002,0.001],
+  "resolution_divisors":[1,2,4],
+  "events":"No interior scheduled joins or accepted terminal events in selected 16 ms cases; same exact public grid, no interpolation. Report actual accepted and rejected steps.",
+  "comparison":"54 EVD-038 H selected quantities, all three pairs, abs(coarse-finer)/max(abs(finer),1 SI), frozen finest-pair limit 0.01. Temperature rise is diagnostic only.",
+  "distinguishability":"At each public sample use 32 ULP of max(abs(all three values),1 SI), also at least 32 upstream operand ULP for mechanical delta energy and 4*200000*ULP(1 m) for normal loads. Classify exact constants, both/one pair at floor, resolved decreasing and resolved not decreasing. Compare absolute adjacent differences pointwise; report raw increases and increases greater than the local screen, and resolved sign reversals. These screens are diagnostics, not acceptance criteria.",
+  "claim":"Per-column cases and exceptions are retained. Union across different cases describes coverage, not proof of simultaneous or universal full-vector convergence. dc_return_J zero on all cases; production EDU has no admitted battery regeneration.",
+  "temperature_gate":{"applicability":"UNRESOLVED","thresholdApproval":"missing","pass":null},
+  "scientific_acceptance":"EXCLUDED"
+}

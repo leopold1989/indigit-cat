@@ -1,0 +1,299 @@
+{
+  "case_summaries": {
+    "prior": {
+      "classes": {
+        "exact_constant": 7,
+        "resolved_decreasing_maxima": 24,
+        "varying_both_pairs_at_floor": 23
+      },
+      "raw_point_increase_columns": 42,
+      "resolved_point_increase_columns": 18,
+      "resolved_sign_reversal_columns": 1,
+      "exact_constants": [
+        "aero_J",
+        "brake_J",
+        "dc_return_J",
+        "radial_J",
+        "road_normal_J",
+        "road_tangent_J",
+        "steer_J"
+      ],
+      "resolved_nonshrinking_maxima": []
+    },
+    "1": {
+      "classes": {
+        "exact_constant": 1,
+        "resolved_decreasing_maxima": 6,
+        "varying_both_pairs_at_floor": 36,
+        "varying_one_pair_at_floor": 11
+      },
+      "raw_point_increase_columns": 26,
+      "resolved_point_increase_columns": 0,
+      "resolved_sign_reversal_columns": 1,
+      "exact_constants": [
+        "dc_return_J"
+      ],
+      "resolved_nonshrinking_maxima": [],
+      "worst_finest_pair": {
+        "component": "absolute_external_J",
+        "max_scaled": "1.473645646403289e-10",
+        "max_scaled_time_s": "0.004"
+      },
+      "finest_pair_exceeding_1_percent": [],
+      "accepted": [
+        104,
+        207,
+        411
+      ],
+      "rejected": [
+        1,
+        1,
+        0
+      ],
+      "actual_max_h_s": [
+        0.00016233695363429627,
+        8.117200032510563e-05,
+        4.0586351030179703e-05
+      ]
+    },
+    "3": {
+      "classes": {
+        "exact_constant": 1,
+        "resolved_decreasing_maxima": 11,
+        "varying_both_pairs_at_floor": 32,
+        "varying_one_pair_at_floor": 10
+      },
+      "raw_point_increase_columns": 21,
+      "resolved_point_increase_columns": 0,
+      "resolved_sign_reversal_columns": 2,
+      "exact_constants": [
+        "dc_return_J"
+      ],
+      "resolved_nonshrinking_maxima": [],
+      "worst_finest_pair": {
+        "component": "mechanical_delta_energy_J",
+        "max_scaled": "1.7198604671208623e-12",
+        "max_scaled_time_s": "0.004"
+      },
+      "finest_pair_exceeding_1_percent": [],
+      "accepted": [
+        75,
+        149,
+        297
+      ],
+      "rejected": [
+        0,
+        0,
+        0
+      ],
+      "actual_max_h_s": [
+        0.00022861950033969058,
+        0.00011432703352886082,
+        5.7165469422323135e-05
+      ]
+    },
+    "7": {
+      "classes": {
+        "exact_constant": 1,
+        "resolved_decreasing_maxima": 24,
+        "resolved_maximum_does_not_shrink": 1,
+        "varying_both_pairs_at_floor": 12,
+        "varying_one_pair_at_floor": 16
+      },
+      "raw_point_increase_columns": 7,
+      "resolved_point_increase_columns": 1,
+      "resolved_sign_reversal_columns": 0,
+      "exact_constants": [
+        "dc_return_J"
+      ],
+      "resolved_nonshrinking_maxima": [
+        "absolute_external_J"
+      ],
+      "worst_finest_pair": {
+        "component": "absolute_external_J",
+        "max_scaled": "9.64076051618674e-10",
+        "max_scaled_time_s": "0.008"
+      },
+      "finest_pair_exceeding_1_percent": [],
+      "accepted": [
+        44,
+        71,
+        135
+      ],
+      "rejected": [
+        8,
+        4,
+        7
+      ],
+      "actual_max_h_s": [
+        0.0005091855033817519,
+        0.00027695898877490765,
+        0.00013877805888681756
+      ]
+    },
+    "17": {
+      "classes": {
+        "exact_constant": 1,
+        "resolved_decreasing_maxima": 24,
+        "varying_both_pairs_at_floor": 14,
+        "varying_one_pair_at_floor": 15
+      },
+      "raw_point_increase_columns": 8,
+      "resolved_point_increase_columns": 0,
+      "resolved_sign_reversal_columns": 2,
+      "exact_constants": [
+        "dc_return_J"
+      ],
+      "resolved_nonshrinking_maxima": [],
+      "worst_finest_pair": {
+        "component": "thermal_boundary_J",
+        "max_scaled": "2.9369493436171486e-11",
+        "max_scaled_time_s": "0.004"
+      },
+      "finest_pair_exceeding_1_percent": [],
+      "accepted": [
+        45,
+        68,
+        129
+      ],
+      "rejected": [
+        8,
+        10,
+        5
+      ],
+      "actual_max_h_s": [
+        0.0005308957240393789,
+        0.0002760840256393631,
+        0.00013815149908355688
+      ]
+    }
+  },
+  "formal_active": 53,
+  "formal_exact_constants": [
+    "dc_return_J"
+  ],
+  "formal_resolved_decreasing_coverage": 26,
+  "formal_clean_coverage": 26,
+  "prior_and_formal_clean_coverage": 30,
+  "formal_no_clean_witness": [
+    "aero_J",
+    "dc_draw_J",
+    "dc_net_J",
+    "dc_return_J",
+    "heat_powertrain-source_J",
+    "heat_transmission_J",
+    "mechanical_delta_energy_J",
+    "normal_fr_N",
+    "normal_rl_N",
+    "pitch_rad",
+    "pitch_radps",
+    "roll_rad",
+    "vx_mps",
+    "vy_mps",
+    "vz_s_mps",
+    "wheel_angle_rl_rad",
+    "wheel_angle_rr_rad",
+    "wheel_spin_rl_radps",
+    "wheel_spin_rr_radps",
+    "x_m",
+    "y_m",
+    "yaw_rad",
+    "yaw_radps",
+    "z_s_m",
+    "z_u_fl_m",
+    "z_u_fr_m",
+    "z_u_rl_m",
+    "z_u_rr_m"
+  ],
+  "prior_and_formal_no_clean_witness": [
+    "aero_J",
+    "dc_draw_J",
+    "dc_net_J",
+    "dc_return_J",
+    "heat_powertrain-source_J",
+    "heat_transmission_J",
+    "pitch_rad",
+    "roll_rad",
+    "vx_mps",
+    "vy_mps",
+    "vz_s_mps",
+    "wheel_angle_rl_rad",
+    "wheel_angle_rr_rad",
+    "wheel_spin_rl_radps",
+    "wheel_spin_rr_radps",
+    "x_m",
+    "y_m",
+    "yaw_rad",
+    "yaw_radps",
+    "z_s_m",
+    "z_u_fl_m",
+    "z_u_fr_m",
+    "z_u_rl_m",
+    "z_u_rr_m"
+  ],
+  "never_resolved_both_at_maxima": [
+    "aero_J",
+    "dc_draw_J",
+    "dc_net_J",
+    "dc_return_J",
+    "heat_powertrain-source_J",
+    "heat_transmission_J",
+    "pitch_rad",
+    "roll_rad",
+    "vx_mps",
+    "vy_mps",
+    "vz_s_mps",
+    "wheel_angle_rl_rad",
+    "wheel_angle_rr_rad",
+    "wheel_spin_rl_radps",
+    "wheel_spin_rr_radps",
+    "x_m",
+    "y_m",
+    "yaw_rad",
+    "yaw_radps",
+    "z_s_m",
+    "z_u_fl_m",
+    "z_u_fr_m",
+    "z_u_rl_m",
+    "z_u_rr_m"
+  ],
+  "activated_former_constants_spans": {
+    "aero_J": {
+      "1": 20.00813892303727,
+      "3": 9.383460166189916,
+      "7": 27.503586097747064,
+      "17": 63.49399207305944
+    },
+    "brake_J": {
+      "1": 59.50969648386688,
+      "3": 59.46862363576333,
+      "7": 31.459865681137416,
+      "17": 135.02916068757895
+    },
+    "radial_J": {
+      "1": 0.11004690935391069,
+      "3": 0.7949976876603517,
+      "7": 1.8762806644501102,
+      "17": 0.3238162425609738
+    },
+    "road_normal_J": {
+      "1": 17.320005287171174,
+      "3": 10.998193255453241,
+      "7": 1.0464353222332408,
+      "17": 0.6281123654170973
+    },
+    "road_tangent_J": {
+      "1": 7.458774779697826,
+      "3": 3.1040178706907935,
+      "7": 1.324991814338785,
+      "17": 0.9156435020035145
+    },
+    "steer_J": {
+      "1": 0.01866804969494959,
+      "3": 0.022764164839514118,
+      "7": 0.022581751856266537,
+      "17": 0.08350557919205148
+    }
+  },
+  "scope": "Union describes column coverage across different test cases only. A clean witness has resolved decreasing maxima and neither an above-screen pointwise increase nor a resolved sign reversal in that case."
+}

@@ -1,0 +1,24 @@
+{
+  "label": "build",
+  "argv": [
+    "/Users/wuray/Downloads/digit-cat/project/tools/.venv/bin/cmake",
+    "--build",
+    "/private/tmp/task16-vector.6gLPJH/build",
+    "--parallel",
+    "5",
+    "--target",
+    "vehicle_prototype_session_tests",
+    "vehicle_prototype_electrical_tests",
+    "vehicle_prototype_thermal_tests",
+    "vehicle_prototype_desktop_tests",
+    "vehicle_cli"
+  ],
+  "cwd": "/Users/wuray/.codex/worktrees/task16-a5-merge/project",
+  "startUtc": "2026-11-13T04:39:46.988852+00:00",
+  "endUtc": "2026-11-13T04:40:27.633109+00:00",
+  "exitCode": 0,
+  "stdout": "build.stdout.log",
+  "stdoutSha256": "202a706c972974718ea6cea351eba2d90a79a6be182bc77c7332b8832d3cde79",
+  "stderr": "build.stderr.log",
+  "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+}
