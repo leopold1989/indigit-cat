@@ -159,7 +159,7 @@ void pac02Smoke() {
     m.sourceSchema = "PAC2002 lateral overlay on explicit synthetic MF5.2; NOT fidelity";
     struct Field {
         const char* key;
-        double Parameters::* member;
+        double Parameters::*member;
     };
     const Field fields[] = {
         {"FNOMIN", &Parameters::FNOMIN}, {"LFZO", &Parameters::LFZO}, {"LCY", &Parameters::LCY}, {"LMUY", &Parameters::LMUY}, {"LEY", &Parameters::LEY}, {"LKY", &Parameters::LKY}, {"LHY", &Parameters::LHY}, {"LVY", &Parameters::LVY}, {"PCY1", &Parameters::PCY1}, {"PDY1", &Parameters::PDY1}, {"PDY2", &Parameters::PDY2}, {"PDY3", &Parameters::PDY3}, {"PEY1", &Parameters::PEY1}, {"PEY2", &Parameters::PEY2}, {"PEY3", &Parameters::PEY3}, {"PEY4", &Parameters::PEY4}, {"PKY1", &Parameters::PKY1}, {"PKY2", &Parameters::PKY2}, {"PKY3", &Parameters::PKY3}, {"PHY1", &Parameters::PHY1}, {"PHY2", &Parameters::PHY2}, {"PHY3", &Parameters::PHY3}, {"PVY1", &Parameters::PVY1}, {"PVY2", &Parameters::PVY2}, {"PVY3", &Parameters::PVY3}, {"PVY4", &Parameters::PVY4}, {"PTY1", &Parameters::PTY1}, {"PTY2", &Parameters::PTY2}};

@@ -2298,7 +2298,8 @@ class MainWindow : public QMainWindow {
                         click("partSpin");
                         const auto rejected = scene_->partStateJson().value("parts");
                         check(!cardBridge_->partCommand("select", "unknown", {}) &&
-                                  !cardBridge_->partCommand("vector", "body", {{"x", 0.}, {"y", 0.}, {"z", 0.}}) &&
+                                  !cardBridge_->partCommand("vector", "body", {{"x", 0.}, {"y", 0.}, { "z",
+                                                                                                       0. }}) &&
                                   !cardBridge_->partCommand("progress", {}, {{ "value",
                                                                                std::numeric_limits<double>::quiet_NaN() }}) &&
                                   scene_->partStateJson().value("parts") == rejected,
@@ -2321,7 +2322,8 @@ class MainWindow : public QMainWindow {
                                                                                          {"parameterMassEditor", "1700"},
                                                                                          {"parameterThrottleEditor", "0.4"},
                                                                                          {"parameterBrakeEditor", "0.1"},
-                                                                                         {"parameterGradeEditor", "2"} }};
+                                                                                         { "parameterGradeEditor",
+                                                                                           "2" } }};
                         for (const auto& [name, value] : edits)
                             edit(name, value);
                         check(wind_->value() == -4 && crosswind_->value() == 2 && mass_->value() == 1700 &&
@@ -5425,17 +5427,17 @@ class MainWindow : public QMainWindow {
             const QString engine = !e.engineThermalAndBoostSupported ? QStringLiteral("发动机热 / boost：不支持（固定地图温度不是热解）；挡位索引：不适用")
                                    : scene_->electric                ? QStringLiteral("引擎温度 / 挡位 / 增压：不可用（EV）")
                                                                      : QStringLiteral("引擎 %1 °C  |  挡位 %2 %3\n增压响应 %4 %  |  热扭矩因子 %5\n假设引擎热源 %6 W（非油耗）")
-                                                                           .arg(e.engineTemperatureK - 273.15, 0, 'f', 1)
-                                                                           .arg(e.gear)
-                                                                           .arg(e.shiftPhase == vehicle::ShiftPhase::TorqueCut ? QStringLiteral("换挡断扭") : QStringLiteral("接合"))
-                                                                           .arg(e.boostFraction * 100, 0, 'f', 0)
-                                                                           .arg(e.engineTorqueFactor, 0, 'f', 2)
-                                                                           .arg(e.engineHeatInputW, 0, 'f', 0);
+                                                            .arg(e.engineTemperatureK - 273.15, 0, 'f', 1)
+                                                            .arg(e.gear)
+                                                            .arg(e.shiftPhase == vehicle::ShiftPhase::TorqueCut ? QStringLiteral("换挡断扭") : QStringLiteral("接合"))
+                                                            .arg(e.boostFraction * 100, 0, 'f', 0)
+                                                            .arg(e.engineTorqueFactor, 0, 'f', 2)
+                                                            .arg(e.engineHeatInputW, 0, 'f', 0);
             const QString drivetrain = !e.gearIndexApplicable ? QStringLiteral("后驱 / 冻结固定挡标签；不是演示 1 挡")
                                        : scene_->electric     ? QStringLiteral("后驱 / 单速（EV）")
                                                               : QStringLiteral("假设四驱 / 8挡 / 固定前%1%后%2%\n非真实中央差速器或任何厂家控制器")
-                                                                    .arg(e.frontDriveTorqueFraction * 100, 0, 'f', 0)
-                                                                    .arg((1 - e.frontDriveTorqueFraction) * 100, 0, 'f', 0);
+                                                                .arg(e.frontDriveTorqueFraction * 100, 0, 'f', 0)
+                                                                .arg((1 - e.frontDriveTorqueFraction) * 100, 0, 'f', 0);
             const auto& modelIdentity = frozenExtended && frozenExtended->mappedAero ? vehicle::identity::mapped
                                         : state.roadGrade != 0                       ? vehicle::identity::extendedGrade
                                                                                      : vehicle::identity::extended;
