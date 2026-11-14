@@ -1,0 +1,18 @@
+$ git diff HEAD\^ HEAD --check
+exit=0
+$ git diff HEAD\^ HEAD --name-status
+M	adapters/dynamic/dynamic_config.cpp
+M	adapters/dynamic/strict_json.cpp
+M	src/desktop.cpp
+M	src/dynamic_recording.cpp
+M	src/manifest.cpp
+M	tests/tire_tests.cpp
+exit=0
+$ git diff HEAD^ HEAD --word-diff=porcelain --word-diff-regex=... | awk (reject any changed non-whitespace word)
+exit=0
+$ git rev-list --count HEAD\^..HEAD
+1
+exit=0
+$ git status --short --branch
+## codex/issue-14-format-macos...origin/codex/issue-14-format-macos
+exit=0

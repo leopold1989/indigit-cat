@@ -1,0 +1,124 @@
+$ /Users/wuray/Downloads/digit-cat/project/tools/.venv/bin/cmake --build /private/tmp/issue14-format-20261113/build --parallel 4 --target vehicle_tire_tests vehicle_dynamic_production_tests vehicle_manifest_tests vehicle_cli
+[0/2] Re-checking globbed directories...
+[1/63] Building CXX object CMakeFiles/vehicle_json.dir/adapters/dynamic/strict_json.cpp.o
+[2/63] Building CXX object CMakeFiles/vehicle_core.dir/src/simulation.cpp.o
+[3/63] Building CXX object CMakeFiles/vehicle_common.dir/src/common/sha256.cpp.o
+[4/63] Linking CXX static library libvehicle_json.a
+[5/63] Building CXX object CMakeFiles/vehicle_common.dir/src/common/io.cpp.o
+[6/63] Linking CXX static library libvehicle_common.a
+[7/63] Building CXX object CMakeFiles/vehicle_core.dir/src/lateral.cpp.o
+[8/63] Building CXX object CMakeFiles/vehicle_core.dir/src/tire.cpp.o
+[9/63] Building CXX object CMakeFiles/vehicle_core.dir/src/aero.cpp.o
+[10/63] Building CXX object CMakeFiles/vehicle_core.dir/src/cycle.cpp.o
+[11/63] Building CXX object CMakeFiles/vehicle_core.dir/src/extended.cpp.o
+[12/63] Building CXX object CMakeFiles/vehicle_core.dir/src/fuel.cpp.o
+[13/63] Building CXX object CMakeFiles/vehicle_core.dir/src/rwd.cpp.o
+[14/63] Building CXX object CMakeFiles/vehicle_core.dir/src/dynamic_fuel.cpp.o
+[15/63] Building CXX object CMakeFiles/vehicle_core.dir/src/component_vehicle.cpp.o
+[16/63] Building CXX object CMakeFiles/vehicle_core.dir/src/prototype_catalog.cpp.o
+[17/63] Building CXX object CMakeFiles/vehicle_core.dir/src/wheel_contact.cpp.o
+[18/63] Building CXX object CMakeFiles/vehicle_core.dir/src/component_dynamics.cpp.o
+[19/63] Building CXX object CMakeFiles/vehicle_core.dir/src/prototype_assembly.cpp.o
+[20/63] Building CXX object CMakeFiles/vehicle_core.dir/src/prototype_layout.cpp.o
+[21/63] Building CXX object CMakeFiles/vehicle_core.dir/src/prototype_constraints.cpp.o
+[22/63] Building CXX object CMakeFiles/vehicle_core.dir/src/component_suspension.cpp.o
+[23/63] Building CXX object CMakeFiles/vehicle_core.dir/src/prototype_study.cpp.o
+[24/63] Building CXX object CMakeFiles/vehicle_core.dir/src/prototype_design_space.cpp.o
+[25/63] Building CXX object CMakeFiles/vehicle_core.dir/src/prototype_uncertainty.cpp.o
+[26/63] Building CXX object CMakeFiles/vehicle_core.dir/src/prototype_measurement_plan.cpp.o
+[27/63] Building CXX object CMakeFiles/vehicle_core.dir/src/prototype_dynamics.cpp.o
+[28/63] Building CXX object CMakeFiles/vehicle_core.dir/src/prototype_stage_ports.cpp.o
+[29/63] Building CXX object CMakeFiles/vehicle_core.dir/src/prototype_definition.cpp.o
+[30/63] Building CXX object CMakeFiles/vehicle_core.dir/src/prototype_powertrain.cpp.o
+[31/63] Building CXX object CMakeFiles/vehicle_core.dir/src/prototype_aero.cpp.o
+[32/63] Building CXX object CMakeFiles/vehicle_core.dir/src/prototype_electrical.cpp.o
+[33/63] Building CXX object CMakeFiles/vehicle_core.dir/src/prototype_thermal.cpp.o
+[34/63] Linking CXX static library libvehicle_core.a
+[35/63] Building CXX object CMakeFiles/vehicle_aero_import.dir/adapters/aero/aero_import.cpp.o
+[36/63] Linking CXX static library libvehicle_aero_import.a
+[37/63] Building CXX object CMakeFiles/vehicle_dynamic_config.dir/adapters/dynamic/dynamic_config.cpp.o
+[38/63] Linking CXX static library libvehicle_dynamic_config.a
+[39/63] Building CXX object CMakeFiles/vehicle_recording.dir/src/dynamic_application.cpp.o
+[40/63] Building CXX object CMakeFiles/vehicle_prototype_import.dir/adapters/prototype/prototype_import.cpp.o
+[41/63] Linking CXX static library libvehicle_prototype_import.a
+[42/63] Building CXX object CMakeFiles/vehicle_recording.dir/src/manifest.cpp.o
+[43/63] Building CXX object CMakeFiles/vehicle_recording.dir/src/dynamic_recording.cpp.o
+[44/63] Building CXX object CMakeFiles/vehicle_recording.dir/src/prototype_recording.cpp.o
+[45/63] Building CXX object CMakeFiles/vehicle_recording.dir/src/prototype_joint_stage.cpp.o
+[46/63] Building CXX object CMakeFiles/vehicle_recording.dir/src/prototype_application.cpp.o
+[47/63] Building CXX object CMakeFiles/vehicle_recording.dir/src/prototype_joint_integrator.cpp.o
+[48/63] Linking CXX static library libvehicle_recording.a
+[49/63] Building CXX object CMakeFiles/vehicle_application.dir/src/experiment_report.cpp.o
+[50/63] Building CXX object CMakeFiles/vehicle_application.dir/src/paired_experiment.cpp.o
+[51/63] Building CXX object CMakeFiles/vehicle_application.dir/src/workbench_session.cpp.o
+[52/63] Building CXX object CMakeFiles/vehicle_cycle_import.dir/adapters/cycle/cycle_import.cpp.o
+[53/63] Building CXX object CMakeFiles/vehicle_application.dir/src/prototype_report.cpp.o
+[54/63] Linking CXX static library libvehicle_cycle_import.a
+[55/63] Linking CXX static library libvehicle_application.a
+[56/63] Building CXX object CMakeFiles/vehicle_tire_tests.dir/tests/tire_tests.cpp.o
+[57/63] Linking CXX executable vehicle_tire_tests
+[58/63] Building CXX object CMakeFiles/vehicle_manifest_tests.dir/tests/manifest_tests.cpp.o
+[59/63] Linking CXX executable vehicle_manifest_tests
+[60/63] Building CXX object CMakeFiles/vehicle_dynamic_production_tests.dir/tests/dynamic_production_tests.cpp.o
+[61/63] Linking CXX executable vehicle_dynamic_production_tests
+[62/63] Building CXX object CMakeFiles/vehicle_cli.dir/src/headless.cpp.o
+[63/63] Linking CXX executable vehicle_cli
+exit=0
+$ /Users/wuray/Downloads/digit-cat/project/tools/.venv/bin/ctest --test-dir /private/tmp/issue14-format-20261113/build --output-on-failure -R \^\(tire\\.\|dynamic_\(config\|recording\|cli\)\\.\|cli\\.\(manifest_roundtrip\|replay_determinism\|write_failure_explicit\)\$\)
+Internal ctest changing into directory: /tmp/issue14-format-20261113/build
+Test project /tmp/issue14-format-20261113/build
+      Start 168: tire.analytic
+ 1/25 Test #168: tire.analytic .......................   Passed    1.54 sec
+      Start 169: tire.invalid_inputs
+ 2/25 Test #169: tire.invalid_inputs .................   Passed    0.01 sec
+      Start 170: tire.provenance
+ 3/25 Test #170: tire.provenance .....................   Passed    0.01 sec
+      Start 171: tire.golden
+ 4/25 Test #171: tire.golden .........................   Passed    0.01 sec
+      Start 172: tire.combined_slip
+ 5/25 Test #172: tire.combined_slip ..................   Passed    0.01 sec
+      Start 173: tire.combined_denominator
+ 6/25 Test #173: tire.combined_denominator ...........   Passed    0.01 sec
+      Start 174: tire.pac02_smoke
+ 7/25 Test #174: tire.pac02_smoke ....................   Passed    0.01 sec
+      Start 185: dynamic_config.required_fields
+ 8/25 Test #185: dynamic_config.required_fields ......   Passed    1.62 sec
+      Start 186: dynamic_config.strict_json
+ 9/25 Test #186: dynamic_config.strict_json ..........   Passed    0.10 sec
+      Start 187: dynamic_config.provenance_units
+10/25 Test #187: dynamic_config.provenance_units .....   Passed    0.23 sec
+      Start 188: dynamic_config.canonical_optional
+11/25 Test #188: dynamic_config.canonical_optional ...   Passed    0.06 sec
+      Start 189: dynamic_config.uint64_exact
+12/25 Test #189: dynamic_config.uint64_exact .........   Passed    0.02 sec
+      Start 190: dynamic_config.domain_maps
+13/25 Test #190: dynamic_config.domain_maps ..........   Passed    0.06 sec
+      Start 191: dynamic_recording.schema_ports
+14/25 Test #191: dynamic_recording.schema_ports ......   Passed    1.40 sec
+      Start 192: dynamic_recording.replay_tamper
+15/25 Test #192: dynamic_recording.replay_tamper .....   Passed   11.53 sec
+      Start 193: dynamic_recording.frozen_input
+16/25 Test #193: dynamic_recording.frozen_input ......   Passed    0.87 sec
+      Start 194: dynamic_recording.string_encoding
+17/25 Test #194: dynamic_recording.string_encoding ...   Passed    1.33 sec
+      Start 195: dynamic_recording.io_failures
+18/25 Test #195: dynamic_recording.io_failures .......   Passed    0.92 sec
+      Start 196: dynamic_recording.path_ownership
+19/25 Test #196: dynamic_recording.path_ownership ....   Passed    0.09 sec
+      Start 197: dynamic_cli.strict
+20/25 Test #197: dynamic_cli.strict ..................   Passed    3.76 sec
+      Start 198: dynamic_cli.unicode
+21/25 Test #198: dynamic_cli.unicode .................   Passed    0.82 sec
+      Start 199: dynamic_cli.replay
+22/25 Test #199: dynamic_cli.replay ..................   Passed    0.78 sec
+      Start 358: cli.manifest_roundtrip
+23/25 Test #358: cli.manifest_roundtrip ..............   Passed    1.09 sec
+      Start 359: cli.replay_determinism
+24/25 Test #359: cli.replay_determinism ..............   Passed    1.26 sec
+      Start 360: cli.write_failure_explicit
+25/25 Test #360: cli.write_failure_explicit ..........   Passed    0.03 sec
+
+100% tests passed, 0 tests failed out of 25
+
+Total Test time (real) =  27.67 sec
+exit=0
