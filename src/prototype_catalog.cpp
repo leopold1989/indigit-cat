@@ -135,7 +135,8 @@ class Archive {
     bool reading = false;
     std::string output;
     Archive() = default;
-    explicit Archive(std::string_view bytes) : reading(true), input_(bytes) {
+    explicit Archive(std::string_view bytes)
+        : reading(true), input_(bytes) {
         if (bytes.size() > maxBytes)
             bad();
     }

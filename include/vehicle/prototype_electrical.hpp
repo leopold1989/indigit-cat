@@ -57,12 +57,12 @@ struct AxisCurve {
 struct BatteryDefinition {
     std::string id, version;
     component::SourceRecord source;
-    double capacityC{}; // coulombs; ampere-hours convert only through coulombsFromAmpereHours
+    double capacityC{};            // coulombs; ampere-hours convert only through coulombsFromAmpereHours
     AxisCurve openCircuitVoltageV; // SOC -> V, temperature-independent
     std::vector<double> resistanceSoc, resistanceTemperatureK;
     std::vector<double> resistanceOhm; // temperature-major, then SOC
     component::Range soc, temperatureK, terminalVoltageV;
-    component::Range dischargeCurrentA, chargeCurrentA; // charge range is |I| for I<0
+    component::Range dischargeCurrentA, chargeCurrentA;       // charge range is |I| for I<0
     component::Range dischargePowerW, chargeAcceptancePowerW; // acceptance range is |P| for P<0
     double socReference{};
     bool openCircuitDependsOnTemperature = false;

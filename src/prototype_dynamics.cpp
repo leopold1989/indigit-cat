@@ -62,5 +62,6 @@ MechanicalReference mechanicalReference(const wheel_contact::ContactDefinition& 
     }
     return r;
 }
-PrototypeDynamics::PrototypeDynamics(component_suspension::FullDefinition d) : mechanics_(requireGeneral(std::move(d))) {}
+PrototypeDynamics::PrototypeDynamics(component_suspension::FullDefinition d)
+    : mechanics_(requireGeneral(std::move(d))) {}
 } // namespace vehicle::prototype

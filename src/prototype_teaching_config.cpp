@@ -35,7 +35,9 @@ std::string text(const J& object, std::string_view name) {
     return value.str();
 }
 
-std::string writeJson(const J& value) { return dynamic_io::compact(value) + '\n'; }
+std::string writeJson(const J& value) {
+    return dynamic_io::compact(value) + '\n';
+}
 
 void writeNewFile(const fs::path& path, std::string_view bytes) {
     std::error_code error;
@@ -80,8 +82,9 @@ void applyMassPosition(J& definition, double deltaM) {
         member(definition, "assembly", TeachingErrorCode::InvalidLesson),
         TeachingErrorCode::InvalidLesson, "assembly");
     auto& elements = requireArray(
-        member(assembly, "elements", TeachingErrorCode::InvalidLesson),
-        TeachingErrorCode::InvalidLesson, "assembly.elements").array;
+                         member(assembly, "elements", TeachingErrorCode::InvalidLesson),
+                         TeachingErrorCode::InvalidLesson, "assembly.elements")
+                         .array;
     for (auto& element : elements) {
         requireObject(element, TeachingErrorCode::InvalidLesson, "mass element");
         const auto& instance = field(element, "instanceId");
@@ -90,8 +93,9 @@ void applyMassPosition(J& definition, double deltaM) {
                 member(element, "localCgM", TeachingErrorCode::InvalidLesson),
                 TeachingErrorCode::InvalidLesson, "localCgM");
             auto& value = requireArray(
-                member(cg, "value", TeachingErrorCode::InvalidLesson),
-                TeachingErrorCode::InvalidLesson, "localCgM.value").array;
+                              member(cg, "value", TeachingErrorCode::InvalidLesson),
+                              TeachingErrorCode::InvalidLesson, "localCgM.value")
+                              .array;
             require(value.size() == 3 && value[1].kind == J::Kind::Number,
                     TeachingErrorCode::InvalidLesson,
                     "localCgM must contain three SI values");

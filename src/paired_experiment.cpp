@@ -322,7 +322,8 @@ struct PairedExperiment::Impl {
     std::shared_ptr<const PairFrame> latest;
     std::vector<std::shared_ptr<const PairFrame>> records;
     std::vector<AuditEvent> audit;
-    Impl(PairRequest r, PairLimits l, testing::PairHooks h) : request(std::move(r)), limits(l), hooks(std::move(h)) {
+    Impl(PairRequest r, PairLimits l, testing::PairHooks h)
+        : request(std::move(r)), limits(l), hooks(std::move(h)) {
         if (limits.records == 0 || limits.records > 60002 || limits.events == 0 || limits.events > 60002)
             throw std::invalid_argument("invalid paired journal/event limit");
         auto inputs = preparePairRequests(request);
@@ -437,7 +438,8 @@ struct PairedExperiment::Impl {
         }
     }
 };
-PairedExperiment::PairedExperiment(PairRequest r, PairLimits l, testing::PairHooks h) : impl_(std::make_unique<Impl>(std::move(r), l, std::move(h))) {}
+PairedExperiment::PairedExperiment(PairRequest r, PairLimits l, testing::PairHooks h)
+    : impl_(std::make_unique<Impl>(std::move(r), l, std::move(h))) {}
 PairedExperiment::~PairedExperiment() = default;
 void PairedExperiment::start() {
     auto& p = *impl_;

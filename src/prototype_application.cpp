@@ -40,9 +40,7 @@ std::string snapshotBytes(const PrototypeSnapshot::Data& data) {
     e.text("configuration", m.configurationSha256);
     e.text("initial", m.initialStateSha256);
     for (const auto& [key, value] : std::initializer_list<std::pair<const char*, double>>{
-             {"time", m.timeS}, {"E0", m.E0J}, {"Estatic", m.EstaticJ},
-             {"excitation", m.excitationScaleJ}, {"anchor.time", m.anchor.time0S},
-             {"anchor.excitation", m.anchor.excitationScale0J}})
+             {"time", m.timeS}, {"E0", m.E0J}, {"Estatic", m.EstaticJ}, {"excitation", m.excitationScaleJ}, {"anchor.time", m.anchor.time0S}, {"anchor.excitation", m.anchor.excitationScale0J}})
         e.number(key, value);
     for (std::size_t i = 0; i < m.y.size(); ++i)
         e.number("y" + std::to_string(i), m.y[i]);
@@ -53,9 +51,7 @@ std::string snapshotBytes(const PrototypeSnapshot::Data& data) {
     e.text("electrical.present", data.hasElectrical ? "1" : "0");
     const auto& b = data.electrical;
     for (const auto& [key, value] : std::initializer_list<std::pair<const char*, double>>{
-             {"battery.time", b.timeS}, {"battery.soc", b.soc}, {"battery.charge", b.chargeOutC},
-             {"battery.net", b.dcNetJ}, {"battery.draw", b.dcDrawJ}, {"battery.return", b.dcReturnJ},
-             {"battery.ohmic", b.ohmicLossJ}})
+             {"battery.time", b.timeS}, {"battery.soc", b.soc}, {"battery.charge", b.chargeOutC}, {"battery.net", b.dcNetJ}, {"battery.draw", b.dcDrawJ}, {"battery.return", b.dcReturnJ}, {"battery.ohmic", b.ohmicLossJ}})
         e.number(key, value);
     e.text("thermal.present", data.hasThermal ? "1" : "0");
     e.number("thermal.time", data.thermal.timeS);
@@ -117,7 +113,7 @@ class JointSolver final {
     std::shared_ptr<const PrototypeSnapshot> advance(const PrototypeSnapshot& accepted, double target) const {
         if (!battery_ && !thermal_) {
             const auto result = mechanical_.advance(accepted.mechanical(),
-                {"public-step-" + std::to_string(accepted.acceptedSteps() + 1), target});
+                                                    {"public-step-" + std::to_string(accepted.acceptedSteps() + 1), target});
             require(result.outcome == component_suspension::Outcome::TargetReached && result.finalState.timeS == target,
                     "mechanical stop boundary is not a completed public step");
             PrototypeSnapshot::Data next;
@@ -229,11 +225,13 @@ std::uint64_t nextSessionId() {
 }
 } // namespace
 struct PrototypeSnapshot::Impl {
-    explicit Impl(Data value) : data(std::move(value)), canonical(snapshotBytes(data)), hash(common::sha256(canonical)) {}
+    explicit Impl(Data value)
+        : data(std::move(value)), canonical(snapshotBytes(data)), hash(common::sha256(canonical)) {}
     Data data;
     std::string canonical, hash;
 };
-PrototypeSnapshot::PrototypeSnapshot(Data data) : impl_(std::make_shared<const Impl>(std::move(data))) {}
+PrototypeSnapshot::PrototypeSnapshot(Data data)
+    : impl_(std::make_shared<const Impl>(std::move(data))) {}
 std::shared_ptr<const PrototypeSnapshot>
 PrototypeSnapshot::fromCanonicalBytes(std::string_view bytes) {
     require(bytes.size() <= 8 * 1024 * 1024, "snapshot byte budget exceeded");
@@ -377,7 +375,8 @@ PrototypeSnapshot::fromCanonicalBytes(std::string_view bytes) {
             require(!t.trialId.empty() && t.trialId.size() <= 128 && t.stepS > 0 && t.timeS > t.startTimeS &&
                         t.timeS == t.startTimeS + t.stepS && t.ratePerS > 0 &&
                         t.mechanicalErrorNorm >= 0 && t.auxiliaryErrorNorm >= 0 &&
-                        t.errorNorm == std::max(t.mechanicalErrorNorm, t.auxiliaryErrorNorm), "snapshot trace values invalid");
+                        t.errorNorm == std::max(t.mechanicalErrorNorm, t.auxiliaryErrorNorm),
+                    "snapshot trace values invalid");
             require(t.reason == PrototypeTrialReason::RateLimit || t.completedStages == 7,
                     "embedded decision without seven stages");
             require(t.reason != PrototypeTrialReason::Accepted || t.errorNorm <= 1, "accepted error exceeds budget");
@@ -386,7 +385,8 @@ PrototypeSnapshot::fromCanonicalBytes(std::string_view bytes) {
                 acceptedTime = t.startTimeS;
             require(t.startTimeS == acceptedTime, "snapshot trace skipped its accepted prefix");
             for (std::size_t k = 0; k < 7; ++k) {
-                const double expected = k >= t.completedStages ? 0 : k >= 5 ? t.timeS : t.startTimeS + stageFraction[k] * t.stepS;
+                const double expected = k >= t.completedStages ? 0 : k >= 5 ? t.timeS
+                                                                            : t.startTimeS + stageFraction[k] * t.stepS;
                 require(t.stageTimesS[k] == expected, "snapshot stage time differs from its joint trial");
             }
             if (t.reason == PrototypeTrialReason::Accepted)
@@ -400,30 +400,56 @@ PrototypeSnapshot::fromCanonicalBytes(std::string_view bytes) {
             "snapshot bytes are not canonical");
     return result;
 }
-std::uint64_t PrototypeSnapshot::acceptedSteps() const noexcept { return impl_->data.acceptedSteps; }
-double PrototypeSnapshot::timeS() const noexcept { return impl_->data.mechanical.timeS; }
-const component_suspension::FullState& PrototypeSnapshot::mechanical() const noexcept { return impl_->data.mechanical; }
-const prototype::ElectricalInventory& PrototypeSnapshot::electrical() const noexcept { return impl_->data.electrical; }
-const prototype::ThermalState& PrototypeSnapshot::thermal() const noexcept { return impl_->data.thermal; }
-bool PrototypeSnapshot::hasElectrical() const noexcept { return impl_->data.hasElectrical; }
-bool PrototypeSnapshot::hasThermal() const noexcept { return impl_->data.hasThermal; }
-double PrototypeSnapshot::thermalBoundaryHeatJ() const noexcept { return impl_->data.thermalBoundaryHeatJ; }
-const std::vector<PrototypeStepTrace>& PrototypeSnapshot::solverTrace() const noexcept { return impl_->data.solverTrace; }
+std::uint64_t PrototypeSnapshot::acceptedSteps() const noexcept {
+    return impl_->data.acceptedSteps;
+}
+double PrototypeSnapshot::timeS() const noexcept {
+    return impl_->data.mechanical.timeS;
+}
+const component_suspension::FullState& PrototypeSnapshot::mechanical() const noexcept {
+    return impl_->data.mechanical;
+}
+const prototype::ElectricalInventory& PrototypeSnapshot::electrical() const noexcept {
+    return impl_->data.electrical;
+}
+const prototype::ThermalState& PrototypeSnapshot::thermal() const noexcept {
+    return impl_->data.thermal;
+}
+bool PrototypeSnapshot::hasElectrical() const noexcept {
+    return impl_->data.hasElectrical;
+}
+bool PrototypeSnapshot::hasThermal() const noexcept {
+    return impl_->data.hasThermal;
+}
+double PrototypeSnapshot::thermalBoundaryHeatJ() const noexcept {
+    return impl_->data.thermalBoundaryHeatJ;
+}
+const std::vector<PrototypeStepTrace>& PrototypeSnapshot::solverTrace() const noexcept {
+    return impl_->data.solverTrace;
+}
 std::array<double, 10> PrototypeSnapshot::workJ() const noexcept {
     std::array<double, 10> result{};
     std::copy_n(impl_->data.mechanical.y.begin() + 28, 10, result.begin());
     return result;
 }
-const std::string& PrototypeSnapshot::canonicalBytes() const noexcept { return impl_->canonical; }
-const std::string& PrototypeSnapshot::sha256() const noexcept { return impl_->hash; }
-bool PrototypeSnapshot::operator==(const PrototypeSnapshot& other) const { return canonicalBytes() == other.canonicalBytes(); }
+const std::string& PrototypeSnapshot::canonicalBytes() const noexcept {
+    return impl_->canonical;
+}
+const std::string& PrototypeSnapshot::sha256() const noexcept {
+    return impl_->hash;
+}
+bool PrototypeSnapshot::operator==(const PrototypeSnapshot& other) const {
+    return canonicalBytes() == other.canonicalBytes();
+}
 struct PreparedPrototypeRun::Impl {
-    explicit Impl(std::unique_ptr<JointSolver> value) : solver(std::move(value)), identity(solver->identity()) {}
+    explicit Impl(std::unique_ptr<JointSolver> value)
+        : solver(std::move(value)), identity(solver->identity()) {}
     std::unique_ptr<JointSolver> solver;
     PrototypeFrozenIdentity identity;
     bool used = false;
 };
-PreparedPrototypeRun::PreparedPrototypeRun(std::unique_ptr<Impl> impl) : impl_(std::move(impl)) {}
+PreparedPrototypeRun::PreparedPrototypeRun(std::unique_ptr<Impl> impl)
+    : impl_(std::move(impl)) {}
 PreparedPrototypeRun::PreparedPrototypeRun(PreparedPrototypeRun&&) noexcept = default;
 PreparedPrototypeRun& PreparedPrototypeRun::operator=(PreparedPrototypeRun&&) noexcept = default;
 PreparedPrototypeRun::~PreparedPrototypeRun() = default;
@@ -490,9 +516,15 @@ PrototypeInteractiveSession::PrototypeInteractiveSession(PreparedPrototypeRun&& 
                                                          const testing::PrototypeJournalHook& h)
     : impl_(std::make_unique<Impl>(std::move(p), c, h)) {}
 PrototypeInteractiveSession::~PrototypeInteractiveSession() = default;
-const PrototypeFrozenIdentity& PrototypeInteractiveSession::identity() const { return impl_->prepared.identity(); }
-const PrototypeSessionDefinition& PrototypeInteractiveSession::configuration() const { return impl_->prepared.configuration(); }
-const PrototypeJournal& PrototypeInteractiveSession::journal() const { return *impl_->journal; }
+const PrototypeFrozenIdentity& PrototypeInteractiveSession::identity() const {
+    return impl_->prepared.identity();
+}
+const PrototypeSessionDefinition& PrototypeInteractiveSession::configuration() const {
+    return impl_->prepared.configuration();
+}
+const PrototypeJournal& PrototypeInteractiveSession::journal() const {
+    return *impl_->journal;
+}
 PrototypeSessionState PrototypeInteractiveSession::state() const {
     const auto& samples = impl_->journal->samples();
     return {impl_->phase, impl_->accepted, samples.back(), samples.size(), impl_->sessionId, impl_->epoch,

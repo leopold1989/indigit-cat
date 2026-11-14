@@ -208,7 +208,8 @@ struct WorkbenchSession::Impl {
     std::vector<Backend> solvers;
     std::shared_ptr<const WorkbenchSnapshot> current = std::make_shared<const WorkbenchSnapshot>();
     std::deque<std::shared_ptr<const WorkbenchSnapshot>> records;
-    explicit Impl(std::size_t n) : capacity(n) {
+    explicit Impl(std::size_t n)
+        : capacity(n) {
         if (!n)
             reject(WorkbenchErrorCode::InvalidInput, "journal capacity must be positive");
     }
@@ -217,7 +218,8 @@ struct WorkbenchSession::Impl {
             reject(WorkbenchErrorCode::StaleSequence, "command sequence must strictly increase across resets/prepares");
     }
 };
-WorkbenchSession::WorkbenchSession(std::size_t n) : impl_(std::make_unique<Impl>(n)) {}
+WorkbenchSession::WorkbenchSession(std::size_t n)
+    : impl_(std::make_unique<Impl>(n)) {}
 WorkbenchSession::~WorkbenchSession() = default;
 void WorkbenchSession::prepare(std::uint64_t seq, WorkbenchRequest request) {
     auto& p = *impl_;

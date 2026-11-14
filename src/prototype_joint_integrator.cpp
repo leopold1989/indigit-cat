@@ -5,16 +5,14 @@
 namespace vehicle::app::joint {
 namespace {
 constexpr std::array<double, 7> c{0, 1. / 5, 3. / 10, 4. / 5, 8. / 9, 1, 1};
-constexpr std::array<std::array<double, 7>, 7> a{{{}, {1. / 5}, {3. / 40, 9. / 40},
-    {44. / 45, -56. / 15, 32. / 9}, {19372. / 6561, -25360. / 2187, 64448. / 6561, -212. / 729},
-    {9017. / 3168, -355. / 33, 46732. / 5247, 49. / 176, -5103. / 18656},
-    {35. / 384, 0, 500. / 1113, 125. / 192, -2187. / 6784, 11. / 84}}};
+constexpr std::array<std::array<double, 7>, 7> a{{{}, {1. / 5}, {3. / 40, 9. / 40}, {44. / 45, -56. / 15, 32. / 9}, {19372. / 6561, -25360. / 2187, 64448. / 6561, -212. / 729}, {9017. / 3168, -355. / 33, 46732. / 5247, 49. / 176, -5103. / 18656}, {35. / 384, 0, 500. / 1113, 125. / 192, -2187. / 6784, 11. / 84}}};
 constexpr auto b5 = a[6];
 constexpr std::array<double, 7> b4{5179. / 57600, 0, 7571. / 16695, 393. / 640, -92097. / 339200, 187. / 2100, 1. / 40};
 std::array<int, 4> brakeSide(const PrototypeSnapshot::Data& s) {
     std::array<int, 4> side{};
     for (std::size_t i = 0; i < 4; ++i)
-        side[i] = s.mechanical.y[24 + i] > 0 ? 1 : s.mechanical.y[24 + i] < 0 ? -1 : 0;
+        side[i] = s.mechanical.y[24 + i] > 0 ? 1 : s.mechanical.y[24 + i] < 0 ? -1
+                                                                              : 0;
     return side;
 }
 void brakeDomain(const PrototypeSnapshot::Data& state, const Stage& stage, const Evaluation& evaluation) {
@@ -69,7 +67,7 @@ std::shared_ptr<const PrototypeSnapshot> advance(const System& system, const Pro
             attempt.ratePerS = (*stages)[0].ratePerS;
             const double boundary = system.mechanical.nextTimeBoundary(state.mechanical.timeS, target);
             h = std::min({h, *settings.maxInternalStepS, boundary - state.mechanical.timeS,
-                *settings.safetyFactor * .2 / (*settings.resolutionDivisor * attempt.ratePerS)});
+                          *settings.safetyFactor * .2 / (*settings.resolutionDivisor * attempt.ratePerS)});
             if (!(h > 0) || !(state.mechanical.timeS + h > state.mechanical.timeS))
                 throw f::FullError(f::ErrorCode::StepExhausted, "joint.time", "no representable progress", evaluation.context);
             attempt.stepS = h;
@@ -131,8 +129,7 @@ std::shared_ptr<const PrototypeSnapshot> advance(const System& system, const Pro
                     attempt.reason = PrototypeTrialReason::Accepted;
                     ++acceptedInternal;
                     consecutive = 0;
-                    h *= attempt.errorNorm == 0 ? *settings.maximumFactor :
-                        std::clamp(*settings.safetyFactor * std::pow(attempt.errorNorm, -.2), *settings.minimumFactor, *settings.maximumFactor);
+                    h *= attempt.errorNorm == 0 ? *settings.maximumFactor : std::clamp(*settings.safetyFactor * std::pow(attempt.errorNorm, -.2), *settings.minimumFactor, *settings.maximumFactor);
                 }
             }
             if (consecutive > *settings.maxConsecutiveRejected)

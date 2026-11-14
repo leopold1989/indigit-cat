@@ -32,16 +32,18 @@ std::string hex(std::string_view bytes) {
 }
 std::string header(const PrototypeJournal& journal) {
     return "# schema=" + std::string(prototypeRecordingSchema) +
-        "\n# configuration_sha256=" + journal.identity().canonicalSha256 +
-        "\naccepted_step,time_s,snapshot_sha256,drive_work_j,aero_work_j,soc,temperature_k,state_hex\n";
+           "\n# configuration_sha256=" + journal.identity().canonicalSha256 +
+           "\naccepted_step,time_s,snapshot_sha256,drive_work_j,aero_work_j,soc,temperature_k,state_hex\n";
 }
 std::string row(const PrototypeSnapshot& snapshot) {
     const auto work = snapshot.workJ();
     return std::to_string(snapshot.acceptedSteps()) + "," + exact(snapshot.timeS()) + "," + snapshot.sha256() + "," +
-        exact(work[0]) + "," + exact(work[1]) + "," + (snapshot.hasElectrical() ? exact(snapshot.electrical().soc) : "") + "," +
-        (snapshot.hasThermal() ? exact(snapshot.thermal().temperatureK) : "") + "," + hex(snapshot.canonicalBytes()) + "\n";
+           exact(work[0]) + "," + exact(work[1]) + "," + (snapshot.hasElectrical() ? exact(snapshot.electrical().soc) : "") + "," +
+           (snapshot.hasThermal() ? exact(snapshot.thermal().temperatureK) : "") + "," + hex(snapshot.canonicalBytes()) + "\n";
 }
-std::string utf8(const fs::path& path) { return common::pathUtf8(path); }
+std::string utf8(const fs::path& path) {
+    return common::pathUtf8(path);
+}
 bool present(const fs::path& path) {
     std::error_code error;
     const auto status = fs::symlink_status(path, error);
@@ -91,9 +93,15 @@ void PrototypeJournal::append(std::shared_ptr<const PrototypeSnapshot> snapshot,
     impl_->samples.push_back(std::move(snapshot));
     impl_->sealed = completesRun;
 }
-const PrototypeFrozenIdentity& PrototypeJournal::identity() const { return impl_->identity; }
-const std::vector<std::shared_ptr<const PrototypeSnapshot>>& PrototypeJournal::samples() const { return impl_->samples; }
-bool PrototypeJournal::sealed() const { return impl_->sealed; }
+const PrototypeFrozenIdentity& PrototypeJournal::identity() const {
+    return impl_->identity;
+}
+const std::vector<std::shared_ptr<const PrototypeSnapshot>>& PrototypeJournal::samples() const {
+    return impl_->samples;
+}
+bool PrototypeJournal::sealed() const {
+    return impl_->sealed;
+}
 std::string PrototypeJournal::bytes() const {
     std::string result = header(*this);
     for (const auto& sample : impl_->samples)
@@ -154,7 +162,9 @@ std::string PrototypeJournal::manifest(const std::string& csvFile, std::uint64_t
     root.object["accepted_steps"] = std::move(accepted);
     return dynamic_io::compact(root) + "\n";
 }
-fs::path prototypeManifestPathFor(const fs::path& csv) { return suffix(csv, ".manifest.json"); }
+fs::path prototypeManifestPathFor(const fs::path& csv) {
+    return suffix(csv, ".manifest.json");
+}
 namespace {
 PrototypeExportSummary exportRun(PrototypeInteractiveSession& session, const fs::path& output,
                                  const testing::PrototypeIoHook& hook) {

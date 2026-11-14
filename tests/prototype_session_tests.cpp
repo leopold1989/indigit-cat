@@ -341,7 +341,9 @@ fs::path scratch(const std::string& name) {
     fs::create_directories(directory);
     return directory;
 }
-std::string read(const fs::path& path) { return vehicle::common::readFileBounded(path, vehicle::common::tableByteLimit); }
+std::string read(const fs::path& path) {
+    return vehicle::common::readFileBounded(path, vehicle::common::tableByteLimit);
+}
 void runReplay() {
     const auto frozen = definition();
     app::PrototypeInteractiveSession first(app::preparePrototype(frozen), 4), second(app::preparePrototype(frozen), 4);
@@ -429,7 +431,7 @@ void writeFailure() {
             "successful retry manifest incomplete");
     rejects([&] { (void)app::exportPrototypeCompleted(session, output); });
 }
-} // namespace
+} // namespace prototype_session_test
 int main(int argc, char** argv) {
     using namespace prototype_session_test;
     try {

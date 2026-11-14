@@ -54,7 +54,8 @@ class PairSession {
         std::uint64_t acknowledged = 0;
         std::string notice;
     };
-    explicit PairSession(PairRequest request) : pair_(std::make_unique<PairedExperiment>(std::move(request))) {
+    explicit PairSession(PairRequest request)
+        : pair_(std::make_unique<PairedExperiment>(std::move(request))) {
         publish();
         worker_ = std::jthread([this](std::stop_token stop) { run(stop); });
     }
@@ -212,7 +213,8 @@ QString statusName(RunStatus s) {
 class PairPlot : public QWidget {
   public:
     std::vector<std::shared_ptr<const PairFrame>> samples;
-    explicit PairPlot(QWidget* parent = nullptr) : QWidget(parent) { setMinimumSize(340, 200); }
+    explicit PairPlot(QWidget* parent = nullptr)
+        : QWidget(parent) { setMinimumSize(340, 200); }
     QRectF plotArea() const { return {64, 44, static_cast<qreal>(std::max(1, width() - 90)), static_cast<qreal>(std::max(1, height() - 84))}; }
     static QPen seriesPen(bool a) {
         namespace ui = vehicle::desktop::tokens;
@@ -409,7 +411,8 @@ struct PairedWindow::Impl {
             notice->setText(uiNotice);
         }
     }
-    Impl(PairedWindow* w, RunRequest r) : window(w), source(std::move(r)) {
+    Impl(PairedWindow* w, RunRequest r)
+        : window(w), source(std::move(r)) {
         if (source.extendedModel)
             source.config = source.extended.base;
         frozen.common = source;
@@ -659,7 +662,8 @@ struct PairedWindow::Impl {
         session->stop();
     }
 };
-PairedWindow::PairedWindow(vehicle::app::RunRequest source, QWidget* parent) : QWidget(parent, Qt::Window), impl_(std::make_unique<Impl>(this, std::move(source))) {}
+PairedWindow::PairedWindow(vehicle::app::RunRequest source, QWidget* parent)
+    : QWidget(parent, Qt::Window), impl_(std::make_unique<Impl>(this, std::move(source))) {}
 PairedWindow::~PairedWindow() {
     impl_->stop();
 }

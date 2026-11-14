@@ -24,7 +24,10 @@ struct PrototypeJointSettings {
     double socRateScale = 1;
     double temperatureRateScaleK = 1;
 };
-enum class PrototypeTrialReason { Accepted, EmbeddedError, RateLimit, Failed };
+enum class PrototypeTrialReason { Accepted,
+                                  EmbeddedError,
+                                  RateLimit,
+                                  Failed };
 struct PrototypeStepTrace {
     std::string trialId;
     double startTimeS{}, timeS{}, stepS{};
@@ -65,7 +68,7 @@ class PrototypeSnapshot final {
         prototype::ElectricalInventory electrical;
         prototype::ThermalState thermal;
         bool hasElectrical = false, hasThermal = false;
-        bool jointIntegrated = false; // false only for archival snapshot-1 playback
+        bool jointIntegrated = false;  // false only for archival snapshot-1 playback
         double thermalBoundaryHeatJ{}; // signed outward heat, integrated at the same stages
         std::vector<PrototypeStepTrace> solverTrace;
         bool operator==(const Data&) const = default;
@@ -116,7 +119,12 @@ class PreparedPrototypeRun final {
     friend class PrototypeInteractiveSession;
 };
 
-enum class PrototypeSessionPhase { Prepared, Running, Paused, Completed, Failed, Cancelled };
+enum class PrototypeSessionPhase { Prepared,
+                                   Running,
+                                   Paused,
+                                   Completed,
+                                   Failed,
+                                   Cancelled };
 struct PrototypeJointFailure {
     std::string code, path, stageId;
     double timeS{};
@@ -124,7 +132,11 @@ struct PrototypeJointFailure {
     std::shared_ptr<const PrototypeSnapshot> privatePrefix; // uncommitted diagnostic only
     std::vector<PrototypeStepTrace> trace;
 };
-enum class PrototypeSessionErrorCode { InvalidState, StaleSnapshot, SolverFailure, RecordingFailure, IncompleteRecording };
+enum class PrototypeSessionErrorCode { InvalidState,
+                                       StaleSnapshot,
+                                       SolverFailure,
+                                       RecordingFailure,
+                                       IncompleteRecording };
 class PrototypeSessionError final : public std::runtime_error {
   public:
     PrototypeSessionError(PrototypeSessionErrorCode, const std::string&);

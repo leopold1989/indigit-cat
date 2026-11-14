@@ -16,7 +16,8 @@ inline constexpr const char* extendedGradeModelVersion = identity::extendedGrade
 // height is normal offset, not a second road attitude. No contact solver.
 class ConstantGradeRoad {
   public:
-    explicit ConstantGradeRoad(double grade) : grade_(grade == 0 ? 0 : grade) {
+    explicit ConstantGradeRoad(double grade)
+        : grade_(grade == 0 ? 0 : grade) {
         if (!std::isfinite(grade) || std::abs(grade) > .30)
             throw std::invalid_argument("roadGrade must be finite rise/run in [-0.30,+0.30]");
         c_ = 1 / std::sqrt(1 + grade_ * grade_);

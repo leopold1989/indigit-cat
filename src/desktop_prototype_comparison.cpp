@@ -413,8 +413,7 @@ void PrototypeComparisonPanel::refresh() {
         table_->setItem(index, 1, item(shortHash(row.snapshotSha256)));
         table_->item(index, 1)->setToolTip(fromBytes(row.snapshotSha256));
         table_->setItem(index, 2, item(number(row.timeS, 9)));
-        table_->setItem(index, 3, item(QString::number(
-                                               static_cast<qulonglong>(row.acceptedSteps))));
+        table_->setItem(index, 3, item(QString::number(static_cast<qulonglong>(row.acceptedSteps))));
         table_->setItem(index, 4, item(number(row.speedMps, 9)));
         table_->setItem(index, 5,
                         item(number(row.rollRad * radiansToDegrees, 6)));

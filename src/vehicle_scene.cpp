@@ -2459,7 +2459,8 @@ struct SmokeGLScope {
     QOpenGLFunctions* basic;
     GLint program{}, array{}, element{}, active{}, client{}, read{}, draw{};
     bool blit = QOpenGLFramebufferObject::hasOpenGLFramebufferBlit();
-    explicit SmokeGLScope(QOpenGLFunctions_2_1* functions) : f(functions), basic(QOpenGLContext::currentContext()->functions()) {
+    explicit SmokeGLScope(QOpenGLFunctions_2_1* functions)
+        : f(functions), basic(QOpenGLContext::currentContext()->functions()) {
         glGetIntegerv(GL_CURRENT_PROGRAM, &program);
         glGetIntegerv(GL_ARRAY_BUFFER_BINDING, &array);
         glGetIntegerv(GL_ELEMENT_ARRAY_BUFFER_BINDING, &element);

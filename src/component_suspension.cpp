@@ -298,8 +298,10 @@ void encodeParameter(Encoding& e, const std::string& p, const Parameter<T>& x) {
 struct Dual {
     double value{}, tangent{};
     Dual() = default;
-    Dual(double v) : value(v) {}
-    Dual(double v, double d) : value(v), tangent(d) {}
+    Dual(double v)
+        : value(v) {}
+    Dual(double v, double d)
+        : value(v), tangent(d) {}
     Dual& operator+=(Dual x) {
         value += x.value;
         tangent += x.tangent;
@@ -337,7 +339,8 @@ struct WideDual {
     double value{};
     std::array<double, 8> gradient{};
     WideDual() = default;
-    WideDual(double v) : value(v) {}
+    WideDual(double v)
+        : value(v) {}
     WideDual& operator+=(const WideDual& x) {
         value += x.value;
         for (std::size_t i = 0; i < 8; ++i)
@@ -487,7 +490,8 @@ struct Jet2 {
     std::array<T, 78> h{};
     unsigned mask{};
     Jet2() = default;
-    Jet2(double v) : value(v) {}
+    Jet2(double v)
+        : value(v) {}
     static Jet2 seed(T v, std::size_t i) {
         Jet2 r;
         r.value = v;
@@ -589,7 +593,8 @@ struct First {
     std::array<T, N> g{};
     unsigned mask{};
     First() = default;
-    First(double v) : value(v) {}
+    First(double v)
+        : value(v) {}
 };
 template <class T>
 First<T> operator+(const First<T>& a, const First<T>& b) {
@@ -2537,7 +2542,7 @@ FullStage SevenVerticalVehicle::evaluate(const FullState& s, std::string stageId
     return evaluateAt(s, c, true);
 }
 FullStage SevenVerticalVehicle::evaluateCoupled(const FullState& s, ErrorContext c,
-                                               const std::array<int, 4>& side) const {
+                                                const std::array<int, 4>& side) const {
     validateState(s, c);
     return evaluateAt(s, std::move(c), true, &side);
 }

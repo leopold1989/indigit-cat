@@ -89,8 +89,8 @@ double pieceIntegral(const AxisCurve& curve, double from, double to) {
 }
 } // namespace
 std::string_view electricalErrorName(ElectricalErrorCode code) {
-#define EE(name)                       \
-    case ElectricalErrorCode::name:    \
+#define EE(name)                    \
+    case ElectricalErrorCode::name: \
         return #name
     switch (code) {
         EE(MissingMetadata);
@@ -120,7 +120,8 @@ double coulombsFromAmpereHours(double ampereHours) {
         fail(ElectricalErrorCode::InvalidDomain, "battery.capacityAh", "positive ampere-hours required");
     return ampereHours * 3600.;
 }
-BatteryModel::BatteryModel(BatteryDefinition definition) : definition_(std::move(definition)) {
+BatteryModel::BatteryModel(BatteryDefinition definition)
+    : definition_(std::move(definition)) {
     if (definition_.openCircuitDependsOnTemperature || definition_.capacityDependsOnTemperature)
         fail(ElectricalErrorCode::UnsupportedTemperatureDependence, "battery.temperature", "Voc(T) and Qcap(T) are unsupported");
     required(definition_.id, "battery.id");
@@ -270,17 +271,17 @@ CurrentSensitivityBounds BatteryModel::sensitivityBounds(const CurrentSolution& 
     double voltageSlope = 0;
     for (std::size_t i = 1; i < d.openCircuitVoltageV.x.size(); ++i)
         voltageSlope = std::max(voltageSlope, std::abs((d.openCircuitVoltageV.y[i] - d.openCircuitVoltageV.y[i - 1]) /
-                                                      (d.openCircuitVoltageV.x[i] - d.openCircuitVoltageV.x[i - 1])));
+                                                       (d.openCircuitVoltageV.x[i] - d.openCircuitVoltageV.x[i - 1])));
     CurrentSensitivityBounds bounds;
     const auto n = d.resistanceSoc.size();
     for (std::size_t t = 0; t < d.resistanceTemperatureK.size(); ++t)
         for (std::size_t s = 0; s < n; ++s) {
             if (s)
                 bounds.resistancePerSoc = std::max(bounds.resistancePerSoc,
-                    std::abs((d.resistanceOhm[t * n + s] - d.resistanceOhm[t * n + s - 1]) / (d.resistanceSoc[s] - d.resistanceSoc[s - 1])));
+                                                   std::abs((d.resistanceOhm[t * n + s] - d.resistanceOhm[t * n + s - 1]) / (d.resistanceSoc[s] - d.resistanceSoc[s - 1])));
             if (t)
                 bounds.resistancePerK = std::max(bounds.resistancePerK,
-                    std::abs((d.resistanceOhm[t * n + s] - d.resistanceOhm[(t - 1) * n + s]) / (d.resistanceTemperatureK[t] - d.resistanceTemperatureK[t - 1])));
+                                                 std::abs((d.resistanceOhm[t * n + s] - d.resistanceOhm[(t - 1) * n + s]) / (d.resistanceTemperatureK[t] - d.resistanceTemperatureK[t - 1])));
         }
     // Bounds cover both one-sided slopes at every piecewise-linear grid join.
     bounds.currentPerW = 1 / std::sqrt(root.discriminant);

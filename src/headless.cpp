@@ -979,9 +979,7 @@ void runStudyCli(const fs::path& studyPath, const fs::path& outputDir) {
                             caseCsvPaths.at(studyCase.id));
             prototype::StudyAttemptResult result;
             result.constraints = {
-                {"finite_run", prototype::ConstraintState::Pass,
-                 prototype::ConstraintExecution::Complete,
-                 prototype::ConstraintIssue::None, "", true, false, {}, {}}};
+                {"finite_run", prototype::ConstraintState::Pass, prototype::ConstraintExecution::Complete, prototype::ConstraintIssue::None, "", true, false, {}, {}}};
             return result;
         };
     prototype::StudyCancellation cancellation;

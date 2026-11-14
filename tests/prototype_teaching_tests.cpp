@@ -78,7 +78,7 @@ void massPosition(const fs::path& root) {
         experiment.prepare("shifted-left", newDirectory(root, "prediction-run"));
     const auto explanation = experiment.explain(prepared);
     require(explanation.find("prediction=wrong prediction retained") !=
-                std::string::npos &&
+                    std::string::npos &&
                 explanation.find("scientific_acceptance=EXCLUDED") !=
                     std::string::npos,
             "wrong prediction or scientific boundary was discarded");
@@ -102,7 +102,8 @@ void driveRatio(const fs::path& root) {
             higher.configPath, vehicle::common::metadataByteLimit));
     const double ratio0 =
         nested(baselineConfig,
-               {"powertrain", "transmission", "ratio"}).real();
+               {"powertrain", "transmission", "ratio"})
+            .real();
     const double ratio1 =
         nested(higherConfig, {"powertrain", "transmission", "ratio"}).real();
     require(ratio0 == 2. && ratio1 == 2.4,
@@ -170,7 +171,7 @@ void prepareCli(const std::string& name, const fs::path& root) {
                     fs::is_regular_file(item.definitionPath),
                 "CLI teaching config or definition was not materialized");
     std::cout << "prepared lesson=" << lesson.id << " variants=2 "
-                 "scientific_acceptance=EXCLUDED\n";
+                                                    "scientific_acceptance=EXCLUDED\n";
 }
 
 void verifyCli(const std::string& name) {

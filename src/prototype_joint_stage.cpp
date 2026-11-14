@@ -45,7 +45,9 @@ double mechanicalRate(const p::PortScalar& value) {
         rate += std::abs(value.stateGradient[i]) * (i < 14 ? 1. : 100.);
     return rate;
 }
-bool lengthCoordinate(std::size_t i) { return i < 2 || i == 3 || (i >= 6 && i < 10); }
+bool lengthCoordinate(std::size_t i) {
+    return i < 2 || i == 3 || (i >= 6 && i < 10);
+}
 } // namespace
 Stage evaluate(const System& system, const PrototypeSnapshot::Data& state, const Evaluation& evaluation) {
     for (double value : pack(state))
@@ -83,8 +85,8 @@ Stage evaluate(const System& system, const PrototypeSnapshot::Data& state, const
             throw p::ElectricalError(p::ElectricalErrorCode::SocDomain, "joint.soc", "outward current at SOC boundary; no clamp or continuation policy");
         const auto sensitivity = system.battery->sensitivityBounds(root);
         const double currentRateBound = mechanicalRate(*shaft->dcPowerW) * sensitivity.currentPerW +
-            sensitivity.currentPerSoc * settings.socRateScale +
-            (system.thermal ? sensitivity.currentPerK * settings.temperatureRateScaleK : 0);
+                                        sensitivity.currentPerSoc * settings.socRateScale +
+                                        (system.thermal ? sensitivity.currentPerK * settings.temperatureRateScaleK : 0);
         out.rhs[socSlot] = -root.currentA / system.battery->definition().capacityC;
         out.rhs[chargeSlot] = root.currentA;
         out.rhs[dcSlot] = dc;
@@ -96,8 +98,7 @@ Stage evaluate(const System& system, const PrototypeSnapshot::Data& state, const
             out.rhs[heatSlot + 2] = root.ohmicLossW;
             heat.push_back({heatOwners[2], root.ohmicLossW});
             heatRateBound += 2 * std::abs(root.currentA) * root.resistanceOhm * currentRateBound +
-                root.currentA * root.currentA * (sensitivity.resistancePerSoc * settings.socRateScale +
-                                                sensitivity.resistancePerK * settings.temperatureRateScaleK);
+                             root.currentA * root.currentA * (sensitivity.resistancePerSoc * settings.socRateScale + sensitivity.resistancePerK * settings.temperatureRateScaleK);
         }
     }
     if (system.thermal) {
@@ -117,15 +118,17 @@ Stage evaluate(const System& system, const PrototypeSnapshot::Data& state, const
 double errorScale(const System& system, std::size_t slot, double before, double after) {
     const auto& m = *system.definition.mechanical.solver;
     if (slot < 38) {
-        const double atol = slot < 14 ? (lengthCoordinate(slot) ? *m.positionAbsoluteToleranceM : *m.angleAbsoluteToleranceRad) :
-            slot < 28 ? (lengthCoordinate(slot - 14) ? *m.linearVelocityAbsoluteToleranceMps : *m.angularVelocityAbsoluteToleranceRadS) : *m.workAbsoluteToleranceJ;
+        const double atol = slot < 14 ? (lengthCoordinate(slot) ? *m.positionAbsoluteToleranceM : *m.angleAbsoluteToleranceRad) : slot < 28 ? (lengthCoordinate(slot - 14) ? *m.linearVelocityAbsoluteToleranceMps : *m.angularVelocityAbsoluteToleranceRadS)
+                                                                                                                                            : *m.workAbsoluteToleranceJ;
         // Keep the mechanical translation/ledger-origin invariant error guard.
         const double scale = slot >= 14 && slot < 28 ? std::max(std::abs(before), std::abs(after)) : std::abs(after - before);
         return atol + *m.relativeTolerance * scale;
     }
     const auto& a = system.definition.jointSolver;
-    const double atol = slot == socSlot ? a.socAbsoluteTolerance : slot == chargeSlot ? a.chargeAbsoluteToleranceC :
-        slot < temperatureSlot ? a.electricalWorkAbsoluteToleranceJ : slot == temperatureSlot ? a.temperatureAbsoluteToleranceK : a.thermalWorkAbsoluteToleranceJ;
+    const double atol = slot == socSlot ? a.socAbsoluteTolerance : slot == chargeSlot    ? a.chargeAbsoluteToleranceC
+                                                               : slot < temperatureSlot  ? a.electricalWorkAbsoluteToleranceJ
+                                                               : slot == temperatureSlot ? a.temperatureAbsoluteToleranceK
+                                                                                         : a.thermalWorkAbsoluteToleranceJ;
     return atol + a.relativeTolerance * std::max(std::abs(before), std::abs(after));
 }
 } // namespace vehicle::app::joint

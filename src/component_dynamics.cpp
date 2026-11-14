@@ -41,7 +41,8 @@ std::string_view errorCodeName(ErrorCode code) {
     }
     throw std::invalid_argument("component_dynamics:unknown error code");
 }
-PlanarError::PlanarError(ErrorCode c, std::string p, std::string why, ErrorContext context, std::optional<WheelId> wheel, std::optional<wheel_contact::ErrorCode> upstream) : std::invalid_argument("component_dynamics:" + std::string(errorCodeName(c)) + ":" + p + ":" + why), code_(c), path_(std::move(p)), reason_(std::move(why)), context_(std::move(context)), wheel_(wheel), upstream_(upstream) {}
+PlanarError::PlanarError(ErrorCode c, std::string p, std::string why, ErrorContext context, std::optional<WheelId> wheel, std::optional<wheel_contact::ErrorCode> upstream)
+    : std::invalid_argument("component_dynamics:" + std::string(errorCodeName(c)) + ":" + p + ":" + why), code_(c), path_(std::move(p)), reason_(std::move(why)), context_(std::move(context)), wheel_(wheel), upstream_(upstream) {}
 namespace {
 [[noreturn]] void fail(ErrorCode c, const std::string& path, const std::string& reason, const ErrorContext& ctx = {}, std::optional<WheelId> wheel = {}) {
     throw PlanarError(c, path, reason, ctx, wheel);
@@ -274,7 +275,8 @@ T checkParameter(const Parameter<T>& p, const std::string& path, const std::stri
     return value;
 }
 } // namespace
-FourWheelPlanar::FourWheelPlanar(PlanarDefinition d) : definition_(std::move(d)), contact_(makeContact(definition_)) {
+FourWheelPlanar::FourWheelPlanar(PlanarDefinition d)
+    : definition_(std::move(d)), contact_(makeContact(definition_)) {
     const auto& v = definition_;
     const auto& cv = *v.contact->component;
     const auto& id = cv.definition().identity;

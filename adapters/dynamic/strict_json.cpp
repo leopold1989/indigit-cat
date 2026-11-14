@@ -223,7 +223,8 @@ class Reader {
     }
 
   public:
-    explicit Reader(std::string_view text) : s(text) {}
+    explicit Reader(std::string_view text)
+        : s(text) {}
     Json run() {
         auto j = value(0);
         ws();
