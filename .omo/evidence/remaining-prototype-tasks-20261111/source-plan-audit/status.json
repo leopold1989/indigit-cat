@@ -6,7 +6,7 @@
   "status_commit": "4255879",
   "document_closure_commit": "c48aed43187d042c40077d5c6217fba3cf91d2da",
   "source_plan": ".omo/plans/automotive-prototype-design-20261023.md",
-  "source_plan_sha256": "4379d48f11c436cab9f5f7f3153d237f10a50aea16fcd53bb0487e5595a67ae1",
+  "source_plan_sha256": "4e1c1c883cef067622d21c3776f2bb44e0b14c7e6082ade8248a03b1ffc93750",
   "remaining_plan": ".omo/plans/remaining-prototype-tasks-20261111.md",
   "remaining_plan_sha256": "1a10f1275dfa0ce0f8ec436ac3bc37daa2ac9446af68aa35214805e17bcbf3d8",
   "scientific_acceptance": "EXCLUDED",
@@ -34,12 +34,21 @@
     },
     {
       "task": 5,
-      "status": "approved_with_bounded_limitations",
+      "status": "closed_with_bounded_limitations",
       "document": "docs/design/DES-062.md",
       "review": ".omo/evidence/prototype/wave-a/task-5/adversarial-review.json",
       "verdict": "rejected",
-      "independent_rereview": ".omo/evidence/prototype/wave-a/task-5/independent-rereview-20261111.json",
-      "current_verdict": "APPROVED_WITH_BOUNDED_LIMITATIONS"
+      "independent_rereview": ".omo/evidence/prototype/wave-a/task-5/independent-rereview-20261114.json",
+      "current_verdict": "APPROVE / PRE-CLOSURE CORE_APPROVE",
+      "source_plan_checkbox": "[x]",
+      "prior_independent_rereview": ".omo/evidence/prototype/wave-a/task-5/independent-rereview-20261111.json",
+      "prior_independent_verdict": "APPROVED_WITH_BOUNDED_LIMITATIONS",
+      "independent_rereview_sha256": "a415ebe73100b12e973cd747872f93676e5aa2993d0fb604ec86149b1126c508",
+      "evidence_commit": "90dc426c6613c75bda6b44a250cb2096a647c808",
+      "oracle_evidence": ".omo/evidence/prototype/wave-a/task-5/independent-oracle/README.md",
+      "scientific_acceptance": "EXCLUDED",
+      "product_runtime": "macOS targeted CTest 1/1 (AngleDomain); product F1/F2 and exact F3 reference fixture NOT-RUN",
+      "final_pr_review": "PENDING"
     },
     {
       "task": 6,
