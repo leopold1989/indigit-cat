@@ -1,14 +1,14 @@
 # 数字汽车 · C++ / Qt 工程原型
 
-> 接手请先看[版本化当前状态](docs/CURRENT_STATUS.md)。下方能力表是 `50ceeb4` 的历史整理，后续源码和执行情况须按状态入口核对。
+> 合入基线（PR 目标 `main` 的父版本）：`0f823a2a9a83165d8aa9b5d90ff7ed51d2df7296`。构建、CTest、Workbench、格式和 Task 16 的实测范围与出处见[当前状态及证据表](docs/CURRENT_STATUS.md)。
 
-用于车辆工程教学与可检查实验的 C++20 / Qt 桌面原型，包含燃油、电动、纵向与简化侧向模型。参数和显示外形主要为 `assumed`；当前不是已验证的 BMW/Tesla 数字孪生或 CFD 平台。原创车壳的用途边界见[外形说明](docs/EXTERIOR_DESIGN_IP.md)。
+用于车辆工程教学与可检查实验。当前开发方向是独立的 [Three.js Workbench](docs/THREE_WORKBENCH.md)；C++20 / Qt 桌面及原生求解器保留作参考和对照。参数和显示外形主要为 `assumed`；当前不是已验证的 BMW/Tesla 数字孪生或 CFD 平台。原创车壳的用途边界见[外形说明](docs/EXTERIOR_DESIGN_IP.md)。
 
 [文档分类总入口](docs/README.md) · [当前进度与下一步](docs/NEXT_STEPS.md) · [构建环境](docs/ENVIRONMENT.md) · [Agent 接手](docs/AGENT_HANDOFF.md)
 
-## 当前能力与边界
+## Qt/C++ 参考入口与边界
 
-本页整理基于 `main@8752261`（最新产品源码 `50ceeb4`）。表中“已有”指源码能力；运行证据须按具体提交查验。
+下表是 Qt/C++ 参考入口的索引。表中“已有”指源码能力；运行证据须按[状态表](docs/CURRENT_STATUS.md)中的具体提交查验。
 
 | 功能 | 已有入口 | 边界与详细说明 |
 |---|---|---|
@@ -21,7 +21,7 @@
 | 风洞与局部压力 | 原创外壳、烟流、局部压力导入、Pa 色条、键盘相机 | 烟流为示意；局部压力保持导入工况与几何身份，不计算实时 CFD 或自动整车下压力。见[七轮源码交接](tools/design-review/seven-round-handoff.md) |
 | 独立数据适配 | 循环轮端能量、平面 AeroMap、参数文件检查 | [循环格式](adapters/cycle/README.md)、[AeroMap](adapters/aero/README.md)、[参数格式](adapters/params/README.md)；原件存在不等于车型适用或已验证 |
 
-未交付完整六自由度/悬架与空间接触、纵横联合滑移、真实再生制动与电池 SOC、六分量气动耦合、真实车型油耗/性能验证。Chrono、VTK、HDF5 和 OpenFOAM 的独立演示或安装记录不代表已接入默认桌面应用。源码与假设的详细边界见[物理/气动状态](docs/PHYSICS_AERO_STATUS.md)。
+新版原型计划包含联合机械、SOC 和热状态的部分工程证据；[Task 16 仍为部分完成](docs/CURRENT_STATUS.md)。Chrono、VTK、HDF5 和 OpenFOAM 的独立演示或安装记录不代表已接入默认桌面应用。源码、模型假设与未验证边界见[物理/气动状态](docs/PHYSICS_AERO_STATUS.md)。
 
 ## 运行与开发
 
@@ -54,6 +54,8 @@
 更多命令、单位、限额和失败契约见各模型/适配器说明；整理前所有 CLI 示例、科学 SDK 操作及历史进展完整保存在[首页原文](docs/archive/2026-10-18/original/README.md)。
 
 ## 验证状态
+
+最近一次 Linux 只读复验绑定 `a7e4f38fc10fd59f4a452eb6243bfe5c2274d1cd`（2026-11-13）。记录在 [Cursor 云端运行](https://cursor.com/agents/bc-01ad1c40-bacf-56bd-809e-ec64e2ad38e6) 与 [Drive 摘要 `verify_a7e4f38_summary.md`](https://drive.google.com/file/d/1tBHSxu9RsUUnpLGJ4lRcCyxdKcKaQmHT/view)（目录 [2026-11-13 复验](https://drive.google.com/drive/folders/1jLX_j72pFdCT0kyPwpb5k-m_j9rDLhdZ)）。环境为 Linux、4 CPU、g++ 13.3.0、CMake 3.28.3、Ninja；Release 构建 87 s，退出 0。CTest 379 项分为 372 项 `fast` 与 7 项 `long`，未标签 0；`fast` 372/372、71 s；`long` 七项都有最终断言并通过，逐项耗时见[状态证据表](docs/CURRENT_STATUS.md)。同一提交随后用官方 CPython 3.12.6 重跑 Workbench（`python --version` 为 `Python 3.12.6`）：`cd workbench && npm ci && npm run check` 退出 0。`tsc` 通过；Node 报告 478 项、471 通过、0 失败、7 跳过（约 24.8 s）；`check-reference.mjs` 20 项 OK。此前 8 项失败现已通过。7 项跳过是 Windows 原生夹具（缺少 pywin32、MinGW、`taskkill`、`rtk`）。15 个 `.mjs` QA 文件仍不计入 Node 计数。`npm ci` 打印 EBADENGINE（包要求 Node 24.20.0，运行环境为 22.23.4），未使本次失败。该次 `a7e4f38` 记录的默认解释器是 PATH 上的 `python`，且须为 3.12.6。其后 `workbench/tests/records.test.ts` 与 `workbench/server.mjs` 改为与其余入口相同：有 `WORKBENCH_PYTHON` 就用它，否则 Windows 用 `python`、其他平台用 `python3`。`server.mjs` 仍要求所选解释器报告 Python 3.12.6。2026-11-14 在 Linux 上复跑该改动：PATH 没有 `python`，`python3 --version` 为 `Python 3.12.6`（官方源码包 MD5 `c2f1dd5c8807ee50b778684b7958ee28`），Node v22.23.4；`cd workbench && npm ci && npm run check` 退出 0。`tsc` 通过；Node 478 项、471 通过、0 失败、7 跳过（约 22.8 s）；`check-reference.mjs` 20 项 OK。`npm ci` 再次打印 EBADENGINE（包要求 Node 24.20.0，运行环境为 22.23.4），未使本次失败。记录见 [第二次云端运行](https://cursor.com/agents/bc-858ece60-e04a-5871-9b5e-1b6b747332f4)、[摘要 `verify_a7e4f38_py3126_summary.md`](https://drive.google.com/file/d/10ANyjk3KGLbPkStVkP36LMYl1JwAc3k2/view) 与 [日志 `wb-check-py3126.log`](https://drive.google.com/file/d/14JLprxJNfZ1ucbQZlJ-F3wvFOeFPBwUH/view)。`format-check` 未在该提交重跑，仍为未验证；开放任务见 [#14](https://github.com/leopold1989/indigit-cat/issues/14)。该摘要未记录 Qt 桌面构建。Task 16 仍为部分完成，**0.1% 温度门未批准**，科学验收 **EXCLUDED**；macOS **21/21** 仅为定向回归。当前方向是 [Three.js Workbench](docs/THREE_WORKBENCH.md)，Qt/C++ 保留为参考。GLM 已[退役](docs/MODEL_ROUTING.md)。下方保留历史记录。
 
 2026-10-21 的 [REQ-029 双模型 MCP 实验室](docs/requirements/REQ-029.md) 正在实施：GPT / DeepSeek 使用 LangGPT 指令，预算策略为无限额、每批执行受资源限制，第三运行审计模型仅预留。固定 Codex 已实际完成项目 MCP 配置加载、七工具连接、C++ 求解与原生 replay；[REV-041](docs/reviews/REV-041.md) 对该固定宿主增量限定通过。完整真实双模型批次与定时运行尚未通过，不能把本次宿主结果外推为实验室全部交付。
 

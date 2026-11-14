@@ -11,7 +11,7 @@ import {fileURLToPath} from 'node:url';
 import {randomUUID} from 'node:crypto';
 
 const root=fileURLToPath(new URL('../../',import.meta.url));
-const python='C:/Users/94720/AppData/Local/Programs/Python/Python312/python.exe';
+const python=process.env.WORKBENCH_PYTHON??(process.platform==='win32'?'python':'python3');
 const evidence=process.env.WB_HTTP_EVIDENCE??path.join(root,'.omo/evidence/task-11-proxy');
 const env={...process.env,PYTHONNOUSERSITE:'1',PYTHONDONTWRITEBYTECODE:'1'};
 

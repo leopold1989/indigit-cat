@@ -36,7 +36,7 @@ from tools.mcp_lab.process_identity import process_identity
 from tests.workbench_service.test_contracts import RUN
 
 ROOT = Path(__file__).resolve().parents[2]
-PYTHON = Path('C:/Users/94720/AppData/Local/Programs/Python/Python312/python.exe')
+PYTHON = Path(sys.executable)
 
 
 def make_registry(directory: Path, *, duration: float = .03, wall: int = 30, queue: int = 2) -> tuple[Path, Record]:
@@ -51,7 +51,7 @@ def make_registry(directory: Path, *, duration: float = .03, wall: int = 30, que
     run['timing']['durationS']['value'] = duration
     run['resources'].update(solverWallS=wall, queueLimit=queue)
     path = directory / 'registry.json'
-    runtime = Path('D:/数字汽车/tools/qt/Tools/mingw1310_64/bin')
+    runtime = Path(os.environ.get('WORKBENCH_MINGW_BIN', ROOT / 'tools/qt/Tools/mingw1310_64/bin'))
     dlls = [{'path': str(runtime / name), 'sha256': digest((runtime / name).read_bytes())}
         for name in ('libstdc++-6.dll', 'libgcc_s_seh-1.dll', 'libwinpthread-1.dll')]
     path.write_bytes(encoded({'binary': str(binary), 'binarySha256': digest(binary.read_bytes()),

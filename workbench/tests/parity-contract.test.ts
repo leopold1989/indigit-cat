@@ -36,7 +36,7 @@ export function inventory(): readonly Item[] {
     const last=file==='src/model_studio.cpp'?reviewedLine(file,'void renderDisplayPacket(')-1:lines.length;
     lines.forEach((line, index) => {
       const n = index + 1;
-      if (file === 'src/desktop.cpp' && !((n >= 620 && n <= 1937) || (n >= 2650 && n <= 2724) || n >= 4990)) return;
+      if (file === 'src/desktop.cpp' && !((n >= 625 && n <= 1958) || (n >= 2671 && n <= 2745) || n >= 5011)) return;
       if (file === 'src/paired_window.cpp' && !(n >= 420 && n <= 660)) return;
       if ((file === 'src/model_studio.cpp' || file === 'src/vehicle_scene.cpp') && (n < first || n > last)) return;
       if (file === 'src/vehicle_scene.hpp' && !(n >= 64 && n <= 150)) return;
@@ -175,7 +175,8 @@ function checkSources(value: unknown): void {
   }
   for (const raw of array(c.sources)) {
     const source=object(raw);
-    const bytes=readFileSync(resolve(root,string(source.file)));
+    // The reviewed text pins use CRLF. Match those bytes on LF checkouts too.
+    const bytes=text(string(source.file)).replace(/\r?\n/g,'\r\n');
     assert.equal(createHash('sha256').update(bytes).digest('hex'),source.sha256,`candidate hash changed: ${String(source.file)}`);
     if(source.file==='workbench/src/renderer.ts') {
       assert.equal(source.baselineSha256,object(c.candidate).protectedRendererSha256,'immutable renderer baseline changed');
@@ -314,7 +315,7 @@ function historicalEntry(row:ObjectValue): {readonly file:string;readonly line:n
 }
 function checkSemanticBindings(c:ObjectValue):void {
   const rows=array(c.rows).map(object);
-  const critical=['src/desktop.cpp:640:field:identity_','src/desktop.cpp:651:field:statusLabel_','qml/CardPanel.qml:42:qml-handler:onClicked'];
+  const critical=['src/desktop.cpp:645:field:identity_','src/desktop.cpp:656:field:statusLabel_','qml/CardPanel.qml:42:qml-handler:onClicked'];
   for(const key of critical){
     const owners=rows.filter(r=>array(r.covers).includes(key));
     assert.equal(owners.length,1,`semantic capability must own ${key}`);
@@ -328,7 +329,7 @@ function checkSemanticBindings(c:ObjectValue):void {
   for(const row of rows){
     const native=object(row.native),source=object(row.source),file=string(source.file),line=source.line;
     const pointerHandlers:Readonly<Record<string,string>>={'QTP-0335':'mousePressEvent','QTP-0336':'mouseMoveEvent','QTP-0337':'wheelEvent'};
-    const required=native.status==='existing-historical'||String(row.id) in nativeClientPaths||String(row.id) in pointerHandlers||(file===mainSource&&typeof line==='number'&&line>=moved(234))||critical.some(k=>array(row.covers).includes(k))||array(row.covers).includes('src/desktop.cpp:635:field:choose_');
+    const required=native.status==='existing-historical'||String(row.id) in nativeClientPaths||String(row.id) in pointerHandlers||(file===mainSource&&typeof line==='number'&&line>=moved(234))||critical.some(k=>array(row.covers).includes(k))||array(row.covers).includes('src/desktop.cpp:640:field:choose_');
     if(!required)continue;
     assert.ok(typeof line==='number');
     const b=object(native.semantic),kind=string(b.kind),entry=object(b.entry),entryLine=entry.line;
@@ -404,27 +405,27 @@ function checkSemanticBindings(c:ObjectValue):void {
         break;
       }
       case 'qt-readback': {
-        assert.equal(file,desktopSource);assert.ok(line===640||line===651);assert.deepEqual(entry,{file,line});
+        assert.equal(file,desktopSource);assert.ok(line===645||line===656);assert.deepEqual(entry,{file,line});
         const widget=sourceLine(file,line).match(/(\w+_) = new QLabel/)?.[1];assert.ok(widget);
-        const setter=line===640?730:796;
+        const setter=line===645?735:801;
         commandRanges=[[file,setter,setter]];effectRanges=commandRanges;
         assert.deepEqual(commands.map(r=>r.expression),[`${widget}->setText`],'semantic readback writer');
         assert.deepEqual(observables.map(r=>r.expression),[`${widget}->text()`],'semantic readback target');
         break;
       }
       case 'qt-action':
-        assert.equal(file,desktopSource);assert.equal(line,635);assert.deepEqual(entry,{file,line:664});
-        assert.match(sourceLine(file,664),/connect\(choose_, &QPushButton::clicked/);
-        commandRanges=[[file,665,674]];effectRanges=[[file,703,734]];
-        assert.match(sourceLine(file,703),/bool selectJobFile\(/);break;
+        assert.equal(file,desktopSource);assert.equal(line,640);assert.deepEqual(entry,{file,line:669});
+        assert.match(sourceLine(file,669),/connect\(choose_, &QPushButton::clicked/);
+        commandRanges=[[file,670,679]];effectRanges=[[file,708,739]];
+        assert.match(sourceLine(file,708),/bool selectJobFile\(/);break;
       case 'qml-action':
         assert.equal(file,'qml/CardPanel.qml');assert.equal(line,42);assert.deepEqual(entry,{file,line});
         assert.equal(commands[0]?.expression,sourceLine(file,line).match(/onClicked:\s*(\S+)\s*}/)?.[1],'semantic QML handler mismatch');
         assert.match(sourceLine('src/card_panel_bridge.cpp',259),/CardPanelBridge::showClassic\(\)/);
         assert.match(sourceLine('src/card_panel_bridge.cpp',267),/callback = bindings_\.showClassic/);
         assert.match(sourceLine('src/card_panel_bridge.cpp',269),/callback\(\)/);
-        assert.match(sourceLine(desktopSource,1886),/bindings.showClassic =/);
-        commandRanges=[[file,line,line]];effectRanges=[[desktopSource,1888,1889]];break;
+        assert.match(sourceLine(desktopSource,1907),/bindings.showClassic =/);
+        commandRanges=[[file,line,line]];effectRanges=[[desktopSource,1909,1910]];break;
       default: assert.fail('semantic unsupported binding kind');
     }
     for(const r of [...commands,...observables]){
@@ -543,7 +544,7 @@ test('rejects a real Config field belonging to another generated control',()=>{
   const changed={...row,native:{...native,snapshot:'config-field: draft.A.torque',semantic:{...semantic,paths:['A.torque'],observables:[{file:mainSource,line:moved(44),expression:'draft.A.torque',kind:'config-field'}]}}};
   assert.throws(()=>validateContract({...c,rows:rows.map(r=>r===row?changed:r)}),/semantic field mapped to unrelated source control/);
 });
-for(const key of ['src/desktop.cpp:640:field:identity_','src/desktop.cpp:651:field:statusLabel_','qml/CardPanel.qml:42:qml-handler:onClicked'])test(`rejects unrelated capability ownership of ${key}`,()=>{
+for(const key of ['src/desktop.cpp:645:field:identity_','src/desktop.cpp:656:field:statusLabel_','qml/CardPanel.qml:42:qml-handler:onClicked'])test(`rejects unrelated capability ownership of ${key}`,()=>{
   // Given coverage is still complete; When the fact is moved to jobPath/root; Then semantic ownership rejects it.
   const c=object(structuredClone(load())),rows=array(c.rows).map(object);
   const target=key.startsWith('qml/')?'QTP-0712':'QTP-0001';

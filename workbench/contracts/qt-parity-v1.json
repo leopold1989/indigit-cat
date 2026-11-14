@@ -1,294 +1,294 @@
 {
   "sourceMappings": [
     {
-      "key": "src/desktop.cpp:766:field:button",
+      "key": "src/desktop.cpp:771:field:button",
       "reason": "Source declaration/enum/shared signal plumbing; user capability is mapped separately: CfdJobPanel action-button factory used by preflight/start/status/cancel/continue",
       "capabilities": [
         "QTP-0001"
       ]
     },
     {
-      "key": "src/desktop.cpp:837:field:title",
+      "key": "src/desktop.cpp:842:field:title",
       "reason": "Source declaration/enum/shared signal plumbing; user capability is mapped separately: 数字汽车  /  VEHICLE LAB",
       "capabilities": [
         "QTP-0019"
       ]
     },
     {
-      "key": "src/desktop.cpp:840:field:subtitle",
+      "key": "src/desktop.cpp:845:field:subtitle",
       "reason": "Source declaration/enum/shared signal plumbing; user capability is mapped separately: 原型设计工作台 · PROTOTYPE WORKSPACE",
       "capabilities": [
         "QTP-0019"
       ]
     },
     {
-      "key": "src/desktop.cpp:866:field:validation",
+      "key": "src/desktop.cpp:887:field:validation",
       "reason": "Source declaration/enum/shared signal plumbing; user capability is mapped separately: 研究原型 · 未验证 / UNVALIDATED",
       "capabilities": [
         "QTP-0019"
       ]
     },
     {
-      "key": "src/desktop.cpp:884:field:warning",
+      "key": "src/desktop.cpp:905:field:warning",
       "reason": "Source declaration/enum/shared signal plumbing; user capability is mapped separately: 默认中性演示车身 / 非厂家 CAD；内部原创外形仅限非商业。燃油扩展为假设四驱8挡固定扭矩分配（非任何厂家控制器标定）。全部物理参数 assumed、未校准。气流不是 CFD；热源非燃油模型。基线参数未接入动力学。",
       "capabilities": [
         "QTP-0019"
       ]
     },
     {
-      "key": "src/desktop.cpp:886:field:warning",
+      "key": "src/desktop.cpp:907:field:warning",
       "reason": "Source declaration/enum/shared signal plumbing; user capability is mapped separately: 仅中性演示车身 / 非厂家 CAD。燃油扩展为假设四驱8挡固定扭矩分配（非任何厂家控制器标定）。全部物理参数 assumed、未校准。气流不是 CFD；热源非燃油模型。基线参数未接入动力学。",
       "capabilities": [
         "QTP-0019"
       ]
     },
     {
-      "key": "src/desktop.cpp:1087:choice:电动 · 假设扭矩/功率",
+      "key": "src/desktop.cpp:1108:choice:电动 · 假设扭矩/功率",
       "reason": "Source declaration/enum/shared signal plumbing; user capability is mapped separately: Config.powertrain; selection=电动 · 假设扭矩/功率",
       "capabilities": [
         "QTP-0044"
       ]
     },
     {
-      "key": "src/desktop.cpp:1087:choice:燃油 · 假设直六/增压",
+      "key": "src/desktop.cpp:1108:choice:燃油 · 假设直六/增压",
       "reason": "Source declaration/enum/shared signal plumbing; user capability is mapped separately: Config.powertrain; selection=燃油 · 假设直六/增压",
       "capabilities": [
         "QTP-0044"
       ]
     },
     {
-      "key": "src/desktop.cpp:1092:choice:扩展：滑移 / 热反馈 / 换挡",
+      "key": "src/desktop.cpp:1113:choice:扩展：滑移 / 热反馈 / 换挡",
       "reason": "Source declaration/enum/shared signal plumbing; user capability is mapped separately: RunRequest.extendedModel; selection=扩展：滑移 / 热反馈 / 换挡",
       "capabilities": [
         "QTP-0044"
       ]
     },
     {
-      "key": "src/desktop.cpp:1092:choice:旧版：固定挡 / 无热状态",
+      "key": "src/desktop.cpp:1113:choice:旧版：固定挡 / 无热状态",
       "reason": "Source declaration/enum/shared signal plumbing; user capability is mapped separately: RunRequest.extendedModel; selection=旧版：固定挡 / 无热状态",
       "capabilities": [
         "QTP-0044"
       ]
     },
     {
-      "key": "src/desktop.cpp:1094:choice:干燥",
+      "key": "src/desktop.cpp:1115:choice:干燥",
       "reason": "Source declaration/enum/shared signal plumbing; user capability is mapped separately: ExtendedConfig.road; selection=干燥",
       "capabilities": [
         "QTP-0041"
       ]
     },
     {
-      "key": "src/desktop.cpp:1094:choice:湿润",
+      "key": "src/desktop.cpp:1115:choice:湿润",
       "reason": "Source declaration/enum/shared signal plumbing; user capability is mapped separately: ExtendedConfig.road; selection=湿润",
       "capabilities": [
         "QTP-0041"
       ]
     },
     {
-      "key": "src/desktop.cpp:1094:choice:积雪",
+      "key": "src/desktop.cpp:1115:choice:积雪",
       "reason": "Source declaration/enum/shared signal plumbing; user capability is mapped separately: ExtendedConfig.road; selection=积雪",
       "capabilities": [
         "QTP-0041"
       ]
     },
     {
-      "key": "src/desktop.cpp:1094:choice:结冰",
+      "key": "src/desktop.cpp:1115:choice:结冰",
       "reason": "Source declaration/enum/shared signal plumbing; user capability is mapped separately: ExtendedConfig.road; selection=结冰",
       "capabilities": [
         "QTP-0041"
       ]
     },
     {
-      "key": "src/desktop.cpp:1096:choice:直线加速",
+      "key": "src/desktop.cpp:1117:choice:直线加速",
       "reason": "Source declaration/enum/shared signal plumbing; user capability is mapped separately: draft throttle/brake/initialSpeedMps/steerAngleRad/crossWindMps; selection=直线加速",
       "capabilities": [
         "QTP-0044"
       ]
     },
     {
-      "key": "src/desktop.cpp:1096:choice:滑行",
+      "key": "src/desktop.cpp:1117:choice:滑行",
       "reason": "Source declaration/enum/shared signal plumbing; user capability is mapped separately: draft throttle/brake/initialSpeedMps/steerAngleRad/crossWindMps; selection=滑行",
       "capabilities": [
         "QTP-0044"
       ]
     },
     {
-      "key": "src/desktop.cpp:1096:choice:制动",
+      "key": "src/desktop.cpp:1117:choice:制动",
       "reason": "Source declaration/enum/shared signal plumbing; user capability is mapped separately: draft throttle/brake/initialSpeedMps/steerAngleRad/crossWindMps; selection=制动",
       "capabilities": [
         "QTP-0044"
       ]
     },
     {
-      "key": "src/desktop.cpp:1263:choice:COUPE · 独立后肩",
+      "key": "src/desktop.cpp:1284:choice:COUPE · 独立后肩",
       "reason": "Source declaration/enum/shared signal plumbing; user capability is mapped separately: VehicleScene::bodyProfile; selection=COUPE · 独立后肩",
       "capabilities": [
         "QTP-0089"
       ]
     },
     {
-      "key": "src/desktop.cpp:1263:choice:FASTBACK · 连续快背",
+      "key": "src/desktop.cpp:1284:choice:FASTBACK · 连续快背",
       "reason": "Source declaration/enum/shared signal plumbing; user capability is mapped separately: VehicleScene::bodyProfile; selection=FASTBACK · 连续快背",
       "capabilities": [
         "QTP-0089"
       ]
     },
     {
-      "key": "src/desktop.cpp:1263:choice:TRACK · 宽肩 / 分流片",
+      "key": "src/desktop.cpp:1284:choice:TRACK · 宽肩 / 分流片",
       "reason": "Source declaration/enum/shared signal plumbing; user capability is mapped separately: VehicleScene::bodyProfile; selection=TRACK · 宽肩 / 分流片",
       "capabilities": [
         "QTP-0089"
       ]
     },
     {
-      "key": "src/desktop.cpp:1268:field:bodyLabel",
+      "key": "src/desktop.cpp:1289:field:bodyLabel",
       "reason": "Source declaration/enum/shared signal plumbing; user capability is mapped separately: 车身：",
       "capabilities": [
         "QTP-0019"
       ]
     },
     {
-      "key": "src/desktop.cpp:1270:choice:原创概念外壳（默认）",
+      "key": "src/desktop.cpp:1291:choice:原创概念外壳（默认）",
       "reason": "Source declaration/enum/shared signal plumbing; user capability is mapped separately: VehicleScene::neutralBody; selection=原创概念外壳（默认）",
       "capabilities": [
         "QTP-0089"
       ]
     },
     {
-      "key": "src/desktop.cpp:1270:choice:内部原创外形（非商业）",
+      "key": "src/desktop.cpp:1291:choice:内部原创外形（非商业）",
       "reason": "Source declaration/enum/shared signal plumbing; user capability is mapped separately: VehicleScene::neutralBody; selection=内部原创外形（非商业）",
       "capabilities": [
         "QTP-0089"
       ]
     },
     {
-      "key": "src/desktop.cpp:1277:choice:道路视图",
+      "key": "src/desktop.cpp:1298:choice:道路视图",
       "reason": "Source declaration/enum/shared signal plumbing; user capability is mapped separately: VehicleScene::windTunnel; selection=道路视图",
       "capabilities": [
         "QTP-0035"
       ]
     },
     {
-      "key": "src/desktop.cpp:1277:choice:参数化风洞 · 非 CFD",
+      "key": "src/desktop.cpp:1298:choice:参数化风洞 · 非 CFD",
       "reason": "Source declaration/enum/shared signal plumbing; user capability is mapped separately: VehicleScene::windTunnel; selection=参数化风洞 · 非 CFD",
       "capabilities": [
         "QTP-0035"
       ]
     },
     {
-      "key": "src/desktop.cpp:1284:choice:风洞气流：疏",
+      "key": "src/desktop.cpp:1305:choice:风洞气流：疏",
       "reason": "Source declaration/enum/shared signal plumbing; user capability is mapped separately: VehicleScene::airflowDensity; selection=风洞气流：疏",
       "capabilities": [
         "QTP-0035"
       ]
     },
     {
-      "key": "src/desktop.cpp:1284:choice:风洞气流：中",
+      "key": "src/desktop.cpp:1305:choice:风洞气流：中",
       "reason": "Source declaration/enum/shared signal plumbing; user capability is mapped separately: VehicleScene::airflowDensity; selection=风洞气流：中",
       "capabilities": [
         "QTP-0035"
       ]
     },
     {
-      "key": "src/desktop.cpp:1284:choice:风洞气流：密",
+      "key": "src/desktop.cpp:1305:choice:风洞气流：密",
       "reason": "Source declaration/enum/shared signal plumbing; user capability is mapped separately: VehicleScene::airflowDensity; selection=风洞气流：密",
       "capabilities": [
         "QTP-0035"
       ]
     },
     {
-      "key": "src/desktop.cpp:1358:field:explodeValue",
+      "key": "src/desktop.cpp:1379:field:explodeValue",
       "reason": "Source declaration/enum/shared signal plumbing; user capability is mapped separately: QString::number(value) + QStringLiteral(\"%\")",
       "capabilities": [
         "QTP-0019"
       ]
     },
     {
-      "key": "src/desktop.cpp:1373:choice:X 前后",
+      "key": "src/desktop.cpp:1394:choice:X 前后",
       "reason": "Source declaration/enum/shared signal plumbing; user capability is mapped separately: VehicleScene::sectionAxis; selection=X 前后",
       "capabilities": [
         "QTP-0089"
       ]
     },
     {
-      "key": "src/desktop.cpp:1373:choice:Y 左右",
+      "key": "src/desktop.cpp:1394:choice:Y 左右",
       "reason": "Source declaration/enum/shared signal plumbing; user capability is mapped separately: VehicleScene::sectionAxis; selection=Y 左右",
       "capabilities": [
         "QTP-0089"
       ]
     },
     {
-      "key": "src/desktop.cpp:1373:choice:Z 上下",
+      "key": "src/desktop.cpp:1394:choice:Z 上下",
       "reason": "Source declaration/enum/shared signal plumbing; user capability is mapped separately: VehicleScene::sectionAxis; selection=Z 上下",
       "capabilities": [
         "QTP-0089"
       ]
     },
     {
-      "key": "src/desktop.cpp:1389:field:sectionPositionLabel",
+      "key": "src/desktop.cpp:1410:field:sectionPositionLabel",
       "reason": "Source declaration/enum/shared signal plumbing; user capability is mapped separately: 位置",
       "capabilities": [
         "QTP-0019"
       ]
     },
     {
-      "key": "src/desktop.cpp:1609:field:button",
+      "key": "src/desktop.cpp:1630:field:button",
       "reason": "Source declaration/enum/shared signal plumbing; user capability is mapped separately: src/desktop.cpp:1609 button",
       "capabilities": [
         "QTP-0015"
       ]
     },
     {
-      "key": "src/desktop.cpp:1695:choice:5 s",
+      "key": "src/desktop.cpp:1716:choice:5 s",
       "reason": "Source declaration/enum/shared signal plumbing; user capability is mapped separately: UI-only: SpeedPlot::windowS=selected 5/10/20; selection=5 s",
       "capabilities": [
         "QTP-0019"
       ]
     },
     {
-      "key": "src/desktop.cpp:1696:choice:10 s",
+      "key": "src/desktop.cpp:1717:choice:10 s",
       "reason": "Source declaration/enum/shared signal plumbing; user capability is mapped separately: UI-only: SpeedPlot::windowS=selected 5/10/20; selection=10 s",
       "capabilities": [
         "QTP-0019"
       ]
     },
     {
-      "key": "src/desktop.cpp:1697:choice:20 s",
+      "key": "src/desktop.cpp:1718:choice:20 s",
       "reason": "Source declaration/enum/shared signal plumbing; user capability is mapped separately: UI-only: SpeedPlot::windowS=selected 5/10/20; selection=20 s",
       "capabilities": [
         "QTP-0019"
       ]
     },
     {
-      "key": "src/desktop.cpp:1712:field:plotLegend",
+      "key": "src/desktop.cpp:1733:field:plotLegend",
       "reason": "Source declaration/enum/shared signal plumbing; user capability is mapped separately: 车速：实线；前胎：虚线；后胎：点线；引擎：点划线（仅热模型支持时）。温度范围 −40…180°C，超出部分裁剪；精确值见读数/CSV。",
       "capabilities": [
         "QTP-0019"
       ]
     },
     {
-      "key": "src/desktop.cpp:1766:field:button",
+      "key": "src/desktop.cpp:1787:field:button",
       "reason": "Source declaration/enum/shared signal plumbing; user capability is mapped separately: src/desktop.cpp:1766 button",
       "capabilities": [
         "QTP-0015"
       ]
     },
     {
-      "key": "src/desktop.cpp:2661:choice:道路模拟 · 接受快照 / assumed 烟流",
+      "key": "src/desktop.cpp:2682:choice:道路模拟 · 接受快照 / assumed 烟流",
       "reason": "Source declaration/enum/shared signal plumbing; user capability is mapped separately: VehicleScene::setTunnelMode(RoadSimulation|MeasuredSlice); selection=道路模拟 · 接受快照 / assumed 烟流",
       "capabilities": [
         "QTP-0035"
       ]
     },
     {
-      "key": "src/desktop.cpp:2661:choice:实测切片 · 1:4 参考模型 / unvalidated",
+      "key": "src/desktop.cpp:2682:choice:实测切片 · 1:4 参考模型 / unvalidated",
       "reason": "Source declaration/enum/shared signal plumbing; user capability is mapped separately: VehicleScene::setTunnelMode(RoadSimulation|MeasuredSlice); selection=实测切片 · 1:4 参考模型 / unvalidated",
       "capabilities": [
         "QTP-0035"
       ]
     },
     {
-      "key": "src/desktop.cpp:4998:field:result",
+      "key": "src/desktop.cpp:5019:field:result",
       "reason": "Source declaration/enum/shared signal plumbing; user capability is mapped separately: src/desktop.cpp:4998 result",
       "capabilities": [
         "QTP-0015"
@@ -981,7 +981,7 @@
         },
         {
           "file": "src/desktop.cpp",
-          "line": 1102,
+          "line": 1123,
           "anchor": "grade_ = spin(-30, 30, 0, 1, \" %\");"
         }
       ]
@@ -1094,7 +1094,7 @@
         },
         {
           "file": "src/desktop.cpp",
-          "line": 4975,
+          "line": 4996,
           "anchor": "bool dynamicExportAllowed() const {"
         }
       ]
@@ -1154,12 +1154,12 @@
       "sources": [
         {
           "file": "src/desktop.cpp",
-          "line": 4990,
+          "line": 5011,
           "anchor": "void updateModelControls() {"
         },
         {
           "file": "src/desktop.cpp",
-          "line": 4995,
+          "line": 5016,
           "anchor": "engineInitial_->setEnabled(extended && powertrain_->currentIndex() == 1);"
         },
         {
@@ -1179,12 +1179,12 @@
         },
         {
           "file": "src/desktop.cpp",
-          "line": 159,
+          "line": 164,
           "anchor": "throw std::runtime_error(\"Reset rejected: running/queued/in-flight commands\");"
         },
         {
           "file": "src/desktop.cpp",
-          "line": 5482,
+          "line": 5503,
           "anchor": "const bool resetDone = confirmed.motion.status == RunStatus::Ready && confirmed.motion.timeS == 0 &&"
         }
       ]
@@ -1244,7 +1244,7 @@
       "sources": [
         {
           "file": "src/desktop.cpp",
-          "line": 1748,
+          "line": 1769,
           "anchor": "if (session_->isDynamic() && !dynamicExportAllowed()) {"
         },
         {
@@ -1259,7 +1259,7 @@
         },
         {
           "file": "src/desktop.cpp",
-          "line": 5195,
+          "line": 5216,
           "anchor": "if (!count)"
         }
       ]
@@ -1269,7 +1269,7 @@
       "sources": [
         {
           "file": "src/desktop.cpp",
-          "line": 736,
+          "line": 741,
           "anchor": "if (!client_) {"
         },
         {
@@ -1279,7 +1279,7 @@
         },
         {
           "file": "tools/cfd/job.py",
-          "line": 994,
+          "line": 1202,
           "anchor": "return {'status':'blocked','contractExit':3,'reason':'Configured native prerequisite query failed',"
         }
       ]
@@ -1299,7 +1299,7 @@
         },
         {
           "file": "src/desktop.cpp",
-          "line": 5463,
+          "line": 5484,
           "anchor": "QStringLiteral(\"\\nfixed label %1  |  configId %2  |  source policy Exploratory / per-source assumed / estimated；见账本；ports estimated\\nconfigHash raw %3\\ncanonical %4\\nunvalidated  |  fixed mass %5 kg  |  no chemical energy closure  |  engine thermal / boost unsupported  |  gear index not applicable\")"
         }
       ]
@@ -1308,7 +1308,7 @@
   "sources": [
     {
       "file": "src/desktop.cpp",
-      "sha256": "e273de1f22b616b90c122332c684cd3736bf097b8a95c37d8fdbeab333b124b9",
+      "sha256": "7cb4df7833b85d36dc41916dd8790b3b9bb5f4bd5331b2ecaf384e5d0a66bdcc",
       "baselineSha256": "e273de1f22b616b90c122332c684cd3736bf097b8a95c37d8fdbeab333b124b9"
     },
     {
@@ -1318,7 +1318,7 @@
     },
     {
       "file": "src/model_studio.cpp",
-      "sha256": "d0009b19e3f5f39199230f9d73ec1ef2884771102fbb9921e4f8c9cc07468606",
+      "sha256": "7b8672c84ec88fdec2a4fe8007a5328b60704b69c8efa6d8230fb284ca9bfdcd",
       "baselineSha256": "4237223d865f4b385164a811c199714c1a0cdb8a1a61f892105fa68f0cd97428"
     },
     {
@@ -1328,7 +1328,7 @@
     },
     {
       "file": "src/vehicle_scene.cpp",
-      "sha256": "52c06bef88b6f37202ed367751b5f58f0c89b07ab84b8ba58035e04d6bdcc068",
+      "sha256": "4f16b761ae6697d5897f2e1d828667c2a2aaddb461ee869783fe053398d6cbc8",
       "baselineSha256": "8146a591607b33baef9bb19edfc6bb7d7954e43f5114a3de42958fa0dd87fd68"
     },
     {
@@ -1459,7 +1459,7 @@
     },
     {
       "file": "tools/cfd/job.py",
-      "sha256": "c6fbfb52a3497e955c722ecb3e0fcbc58ef79ce5d63bf04e1f7160b7bc348e8c",
+      "sha256": "5153690efcdbf0b804822fb17fd24dc80f3f7fa742d122e248bc98b62bc06509",
       "baselineSha256": "70bc1e8976a706180696674b5b9d9b393d153164cbc02ca60fe1641f552f7201"
     },
     {
@@ -1551,11 +1551,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 631,
+        "line": 636,
         "anchor": "jobPath_ = new QLineEdit;"
       },
       "covers": [
-        "src/desktop.cpp:631:field:jobPath_"
+        "src/desktop.cpp:636:field:jobPath_"
       ],
       "native": {
         "command": "read-only: jobPath_ displays selected cfd-job-2 path; selection changes only via choose_ / selectJobFile",
@@ -1611,12 +1611,12 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 635,
+        "line": 640,
         "anchor": "choose_ = new QPushButton(QStringLiteral(\"选择作业文件…\"));"
       },
       "covers": [
-        "src/desktop.cpp:635:field:choose_",
-        "src/desktop.cpp:664:action:choose_.clicked"
+        "src/desktop.cpp:640:field:choose_",
+        "src/desktop.cpp:669:action:choose_.clicked"
       ],
       "native": {
         "command": "selectJobFile(path, &error)",
@@ -1624,27 +1624,27 @@
         "bindings": [
           {
             "file": "src/desktop.cpp",
-            "line": 664,
+            "line": 669,
             "anchor": "connect(choose_, &QPushButton::clicked, this, [this] {"
           },
           {
             "file": "src/desktop.cpp",
-            "line": 671,
+            "line": 676,
             "anchor": "if (!selectJobFile(path, &error))"
           },
           {
             "file": "src/desktop.cpp",
-            "line": 728,
+            "line": 733,
             "anchor": "jobFile_ = path;"
           },
           {
             "file": "src/desktop.cpp",
-            "line": 729,
+            "line": 734,
             "anchor": "jobPath_->setText(path);"
           },
           {
             "file": "src/desktop.cpp",
-            "line": 730,
+            "line": 735,
             "anchor": "identity_->setText(QStringLiteral(\"jobId %1 · runId %2 · generation %3\").arg(jobId, runId).arg(generation));"
           }
         ],
@@ -1657,12 +1657,12 @@
           "kind": "qt-action",
           "entry": {
             "file": "src/desktop.cpp",
-            "line": 664
+            "line": 669
           },
           "commands": [
             {
               "file": "src/desktop.cpp",
-              "line": 671,
+              "line": 676,
               "expression": "selectJobFile(path, &error)",
               "kind": "command"
             }
@@ -1670,19 +1670,19 @@
           "observables": [
             {
               "file": "src/desktop.cpp",
-              "line": 728,
+              "line": 733,
               "expression": "jobFile_",
               "kind": "state"
             },
             {
               "file": "src/desktop.cpp",
-              "line": 729,
+              "line": 734,
               "expression": "jobPath_->text()",
               "kind": "ui-readback"
             },
             {
               "file": "src/desktop.cpp",
-              "line": 730,
+              "line": 735,
               "expression": "identity_->text()",
               "kind": "ui-readback"
             }
@@ -1733,11 +1733,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 655,
+        "line": 660,
         "anchor": "log_ = new QPlainTextEdit;"
       },
       "covers": [
-        "src/desktop.cpp:655:field:log_"
+        "src/desktop.cpp:660:field:log_"
       ],
       "native": {
         "command": "read-only/UI-only: display auditStarted/audit/showReply bounded observation log",
@@ -1793,11 +1793,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 660,
+        "line": 665,
         "anchor": "environment_ = new QLabel(setup_.diagnostic);"
       },
       "covers": [
-        "src/desktop.cpp:660:field:environment_"
+        "src/desktop.cpp:665:field:environment_"
       ],
       "native": {
         "command": "read-only/UI-only: display CfdJobPanelSetup::diagnostic",
@@ -1853,11 +1853,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 675,
+        "line": 680,
         "anchor": "connect(preflight_, &QPushButton::clicked, this, [this] { request(vehicle::desktop::CfdJobAction::Preflight); });"
       },
       "covers": [
-        "src/desktop.cpp:675:action:preflight_.clicked"
+        "src/desktop.cpp:680:action:preflight_.clicked"
       ],
       "native": {
         "command": "CfdJobPanel::request(Preflight) -> CfdJobClient::request -> python -B -m tools.cfd.job preflight --job selectedFile",
@@ -1913,11 +1913,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 676,
+        "line": 681,
         "anchor": "connect(start_, &QPushButton::clicked, this, [this] { request(vehicle::desktop::CfdJobAction::Start); });"
       },
       "covers": [
-        "src/desktop.cpp:676:action:start_.clicked"
+        "src/desktop.cpp:681:action:start_.clicked"
       ],
       "native": {
         "command": "CfdJobPanel::request(Start) -> CfdJobClient::request -> python -B -m tools.cfd.job start --job selectedFile",
@@ -1973,11 +1973,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 677,
+        "line": 682,
         "anchor": "connect(statusButton_, &QPushButton::clicked, this, [this] { request(vehicle::desktop::CfdJobAction::Status); });"
       },
       "covers": [
-        "src/desktop.cpp:677:action:statusButton_.clicked"
+        "src/desktop.cpp:682:action:statusButton_.clicked"
       ],
       "native": {
         "command": "CfdJobPanel::request(Status) -> CfdJobClient::request -> python -B -m tools.cfd.job status --job selectedFile",
@@ -2033,11 +2033,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 678,
+        "line": 683,
         "anchor": "connect(cancel_, &QPushButton::clicked, this, [this] { request(vehicle::desktop::CfdJobAction::Cancel); });"
       },
       "covers": [
-        "src/desktop.cpp:678:action:cancel_.clicked"
+        "src/desktop.cpp:683:action:cancel_.clicked"
       ],
       "native": {
         "command": "CfdJobPanel::request(Cancel) -> CfdJobClient::request -> python -B -m tools.cfd.job cancel --job selectedFile",
@@ -2093,11 +2093,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 679,
+        "line": 684,
         "anchor": "connect(continue_, &QPushButton::clicked, this, [this] { request(vehicle::desktop::CfdJobAction::Continue); });"
       },
       "covers": [
-        "src/desktop.cpp:679:action:continue_.clicked"
+        "src/desktop.cpp:684:action:continue_.clicked"
       ],
       "native": {
         "command": "CfdJobPanel::request(Continue) -> CfdJobClient::request -> python -B -m tools.cfd.job continue --job selectedFile",
@@ -2153,12 +2153,12 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 845,
+        "line": 850,
         "anchor": "auto* modelStudio = new QPushButton(QStringLiteral(\"造型与发动机\"));"
       },
       "covers": [
-        "src/desktop.cpp:845:field:modelStudio",
-        "src/desktop.cpp:849:action:modelStudio.clicked"
+        "src/desktop.cpp:850:field:modelStudio",
+        "src/desktop.cpp:854:action:modelStudio.clicked"
       ],
       "native": {
         "command": "UI-only: create/showModelStudio; current experiment unchanged",
@@ -2166,12 +2166,12 @@
         "bindings": [
           {
             "file": "src/desktop.cpp",
-            "line": 849,
+            "line": 854,
             "anchor": "connect(modelStudio, &QPushButton::clicked, this, [this] {"
           },
           {
             "file": "src/desktop.cpp",
-            "line": 849,
+            "line": 854,
             "anchor": "connect(modelStudio, &QPushButton::clicked, this, [this] {"
           }
         ],
@@ -2225,12 +2225,12 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 856,
+        "line": 877,
         "anchor": "overviewButton_ = new QPushButton(QStringLiteral(\"实验概览\"));"
       },
       "covers": [
-        "src/desktop.cpp:856:field:overviewButton_",
-        "src/desktop.cpp:969:action:overviewButton_.clicked"
+        "src/desktop.cpp:877:field:overviewButton_",
+        "src/desktop.cpp:990:action:overviewButton_.clicked"
       ],
       "native": {
         "command": "UI-only: showOverview(true)",
@@ -2238,12 +2238,12 @@
         "bindings": [
           {
             "file": "src/desktop.cpp",
-            "line": 969,
+            "line": 990,
             "anchor": "connect(overviewButton_, &QPushButton::clicked, this, [this] {"
           },
           {
             "file": "src/desktop.cpp",
-            "line": 969,
+            "line": 990,
             "anchor": "connect(overviewButton_, &QPushButton::clicked, this, [this] {"
           }
         ],
@@ -2297,12 +2297,12 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 860,
+        "line": 881,
         "anchor": "panelToggle_ = new QPushButton(QStringLiteral(\"工作区\"));"
       },
       "covers": [
-        "src/desktop.cpp:860:field:panelToggle_",
-        "src/desktop.cpp:983:action:panelToggle_.toggled",
+        "src/desktop.cpp:881:field:panelToggle_",
+        "src/desktop.cpp:1004:action:panelToggle_.toggled",
         "workbench/src/main.ts:534:three-action:workspaceToggle.onclick"
       ],
       "native": {
@@ -2311,12 +2311,12 @@
         "bindings": [
           {
             "file": "src/desktop.cpp",
-            "line": 983,
+            "line": 1004,
             "anchor": "connect(panelToggle_, &QPushButton::toggled, this, [this](bool visible) {"
           },
           {
             "file": "src/desktop.cpp",
-            "line": 983,
+            "line": 1004,
             "anchor": "connect(panelToggle_, &QPushButton::toggled, this, [this](bool visible) {"
           }
         ],
@@ -2370,11 +2370,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 874,
+        "line": 895,
         "anchor": "auto* summary = new QLabel(QStringLiteral(\"未验证 / 非 CFD · 整车下压力 / Cp / 实车数据：缺失\"));"
       },
       "covers": [
-        "src/desktop.cpp:874:field:summary"
+        "src/desktop.cpp:895:field:summary"
       ],
       "native": {
         "command": "read-only: display (measured ? QString{} : QStringLiteral(\"道路模拟：轮转取接受快照，地面带取道路位移。\\n来流、道路速度与轮转速分开显示；不修改实验状态。\\n风机固定安装，转速为有界 assumed 视觉比例；横风不移动硬件。\\n切片播放时钟独立于车辆求解时钟。\\n\\n实测资料：\\n\")) + scene_->meanFlowSummary()",
@@ -2430,12 +2430,12 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 878,
+        "line": 899,
         "anchor": "auto* details = new QPushButton(QStringLiteral(\"详情\"));"
       },
       "covers": [
-        "src/desktop.cpp:878:field:details",
-        "src/desktop.cpp:996:action:details.clicked",
+        "src/desktop.cpp:899:field:details",
+        "src/desktop.cpp:1017:action:details.clicked",
         "workbench/src/main.ts:535:three-action:warningDetails.onclick"
       ],
       "native": {
@@ -2444,12 +2444,12 @@
         "bindings": [
           {
             "file": "src/desktop.cpp",
-            "line": 996,
+            "line": 1017,
             "anchor": "connect(details, &QPushButton::clicked, this, [this, dataScroll] {"
           },
           {
             "file": "src/desktop.cpp",
-            "line": 996,
+            "line": 1017,
             "anchor": "connect(details, &QPushButton::clicked, this, [this, dataScroll] {"
           }
         ],
@@ -2503,11 +2503,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 894,
+        "line": 915,
         "anchor": "frozen_ = new QLabel;"
       },
       "covers": [
-        "src/desktop.cpp:894:field:frozen_"
+        "src/desktop.cpp:915:field:frozen_"
       ],
       "native": {
         "command": "read-only: display session_->isDynamic()\r\n                             ? QStringLiteral(\"动态配置已冻结：恒坡未支持，平路配置。控件不是求解输入；重置保留原配置与 raw/canonical 身份。换配置必须再次导入。\")\r\n                             : QStringLiteral(\"冻结恒坡 %1% / 风速 +t %2 m/s。坡度只在 Ready 编辑；暂停后先重置回 Ready，再改配置并应用/运行。风洞和流线密度仅改变显示。\")\r\n                                   .arg(state.roadGrade * 100, 0, 'f', 1)\r\n                                   .arg(scene_->windMps, 0, 'f', 1)",
@@ -2564,11 +2564,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 898,
+        "line": 919,
         "anchor": "notice_ = new QLabel;"
       },
       "covers": [
-        "src/desktop.cpp:898:field:notice_"
+        "src/desktop.cpp:919:field:notice_"
       ],
       "native": {
         "command": "read-only: display QStringLiteral(\"DrivAer 本地资料未就绪：请按 tools/cfd/drive-integration.md 完成 EVD-032 接入；当前会话保持。\")",
@@ -2624,11 +2624,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 923,
+        "line": 944,
         "anchor": "sidePanel_->addTab(scroll, QStringLiteral(\"配置\"));"
       },
       "covers": [
-        "src/desktop.cpp:923:tab:配置"
+        "src/desktop.cpp:944:tab:配置"
       ],
       "native": {
         "command": "UI-only: select 配置 page in native workspace/parameter tabs; preserve drafts and focus",
@@ -2684,11 +2684,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 936,
+        "line": 957,
         "anchor": "auto* view = workspacePage(QStringLiteral(\"视图\"));"
       },
       "covers": [
-        "src/desktop.cpp:936:tab:视图"
+        "src/desktop.cpp:957:tab:视图"
       ],
       "native": {
         "command": "UI-only: select 视图 page in native workspace/parameter tabs; preserve drafts and focus",
@@ -2744,11 +2744,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 937,
+        "line": 958,
         "anchor": "auto* results = workspacePage(QStringLiteral(\"结果\"));"
       },
       "covers": [
-        "src/desktop.cpp:937:tab:结果"
+        "src/desktop.cpp:958:tab:结果"
       ],
       "native": {
         "command": "UI-only: select 结果 page in native workspace/parameter tabs; preserve drafts and focus",
@@ -2804,11 +2804,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 945,
+        "line": 966,
         "anchor": "sidePanel_->addTab(dataScroll, QStringLiteral(\"证据\"));"
       },
       "covers": [
-        "src/desktop.cpp:945:tab:证据"
+        "src/desktop.cpp:966:tab:证据"
       ],
       "native": {
         "command": "UI-only: select 证据 page in native workspace/parameter tabs; preserve drafts and focus",
@@ -2864,11 +2864,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 972,
+        "line": 993,
         "anchor": "connect(panelNavigation_, &QTabBar::currentChanged, this, [this](int page) {"
       },
       "covers": [
-        "src/desktop.cpp:972:action:panelNavigation_.currentChanged",
+        "src/desktop.cpp:993:action:panelNavigation_.currentChanged",
         "workbench/src/main.ts:532:three-action:pageButton.onclick"
       ],
       "native": {
@@ -2925,11 +2925,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 977,
+        "line": 998,
         "anchor": "connect(sidePanel_, &QTabWidget::currentChanged, this, [this](int page) {"
       },
       "covers": [
-        "src/desktop.cpp:977:action:sidePanel_.currentChanged"
+        "src/desktop.cpp:998:action:sidePanel_.currentChanged"
       ],
       "native": {
         "command": "UI-only: mirror current side-panel page into panelNavigation_",
@@ -2985,11 +2985,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 991,
+        "line": 1012,
         "anchor": "connect(body, &QSplitter::splitterMoved, this, [this] {"
       },
       "covers": [
-        "src/desktop.cpp:991:action:body.splitterMoved",
+        "src/desktop.cpp:1012:action:body.splitterMoved",
         "workbench/src/main.ts:537:three-action:sidebarWidth.oninput",
         "workbench/src/main.ts:539:three-action:sidebarMedia"
       ],
@@ -3047,11 +3047,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 1005,
+        "line": 1026,
         "anchor": "capabilities_ = new QLabel;"
       },
       "covers": [
-        "src/desktop.cpp:1005:field:capabilities_"
+        "src/desktop.cpp:1026:field:capabilities_"
       ],
       "native": {
         "command": "read-only: display QStringLiteral(\"能力边界 · 不等于科学验证\\n\") +\r\n                               (session_->isDynamic() ? QStringLiteral(\"已接线：导入动态后驱 / 固定挡；参数来源见原件。\\n\")\r\n                                : frame.extended      ? QStringLiteral(\"已接线：纵向滑移 / 热反馈 / 线性横摆（assumed）。\\n\")\r\n                                                      : QStringLiteral(\"已接线：旧版直线纵向模型（assumed）。\\n\")) +\r\n                               QStringLiteral(\"未支持：悬架运动、俯仰 / 侧倾求解。显示姿态不是相应动力学结果。\\n\"\r\n                                              \"仅显示：车壳、结构、烟流、功率流。风洞非 CFD。\\n\"\r\n                                              \"局部压力：只读静态输入，不参与求解，不代表整车下压力。\\n\"\r\n                                              \"缺失：同身份实车验证、已验证整车气动 / Cp。\\n\"\r\n                                              \"可导出 ≠ 已科学验证；图中抽样 ≠ 全部记录。\")",
@@ -3107,11 +3107,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 1012,
+        "line": 1033,
         "anchor": "sceneDetails_ = new QLabel;"
       },
       "covers": [
-        "src/desktop.cpp:1012:field:sceneDetails_"
+        "src/desktop.cpp:1033:field:sceneDetails_"
       ],
       "native": {
         "command": "read-only: display scene_->displayDetailsText()",
@@ -3167,11 +3167,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 1019,
+        "line": 1040,
         "anchor": "thermalScale_ = new QLabel;"
       },
       "covers": [
-        "src/desktop.cpp:1019:field:thermalScale_"
+        "src/desktop.cpp:1040:field:thermalScale_"
       ],
       "native": {
         "command": "read-only: display src/desktop.cpp:1019 thermalScale_",
@@ -3227,12 +3227,12 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 1023,
+        "line": 1044,
         "anchor": "auto* drivaerReference = new QPushButton(QStringLiteral(\"DrivAer 实测基准 · 独立查看\"));"
       },
       "covers": [
-        "src/desktop.cpp:1023:field:drivaerReference",
-        "src/desktop.cpp:1027:action:drivaerReference.clicked"
+        "src/desktop.cpp:1044:field:drivaerReference",
+        "src/desktop.cpp:1048:action:drivaerReference.clicked"
       ],
       "native": {
         "command": "UI-only: open local external-cfd/drivaer/review/index.html only with COMPLETE marker",
@@ -3240,12 +3240,12 @@
         "bindings": [
           {
             "file": "src/desktop.cpp",
-            "line": 1027,
+            "line": 1048,
             "anchor": "connect(drivaerReference, &QPushButton::clicked, this, [this] {"
           },
           {
             "file": "src/desktop.cpp",
-            "line": 1027,
+            "line": 1048,
             "anchor": "connect(drivaerReference, &QPushButton::clicked, this, [this] {"
           }
         ],
@@ -3299,12 +3299,12 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 1040,
+        "line": 1061,
         "anchor": "auto* cfdJobOpen = new QPushButton(QStringLiteral(\"CFD 作业（本地服务）…\"));"
       },
       "covers": [
-        "src/desktop.cpp:1040:field:cfdJobOpen",
-        "src/desktop.cpp:1044:action:cfdJobOpen.clicked"
+        "src/desktop.cpp:1061:field:cfdJobOpen",
+        "src/desktop.cpp:1065:action:cfdJobOpen.clicked"
       ],
       "native": {
         "command": "UI-only: showCfdJobPanel; does not launch solver",
@@ -3312,12 +3312,12 @@
         "bindings": [
           {
             "file": "src/desktop.cpp",
-            "line": 1044,
+            "line": 1065,
             "anchor": "connect(cfdJobOpen, &QPushButton::clicked, this, [this] { showCfdJobPanel(); });"
           },
           {
             "file": "src/desktop.cpp",
-            "line": 1044,
+            "line": 1065,
             "anchor": "connect(cfdJobOpen, &QPushButton::clicked, this, [this] { showCfdJobPanel(); });"
           }
         ],
@@ -3371,11 +3371,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 1045,
+        "line": 1066,
         "anchor": "draftStatus_ = new QLabel;"
       },
       "covers": [
-        "src/desktop.cpp:1045:field:draftStatus_",
+        "src/desktop.cpp:1066:field:draftStatus_",
         "workbench/src/main.ts:551:three-action:for(const event of ['input','change'])document"
       ],
       "native": {
@@ -3432,12 +3432,12 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 1050,
+        "line": 1071,
         "anchor": "discardDraft_ = new QPushButton(QStringLiteral(\"撤销草稿 · 恢复已应用值\"));"
       },
       "covers": [
-        "src/desktop.cpp:1050:field:discardDraft_",
-        "src/desktop.cpp:1053:action:discardDraft_.clicked"
+        "src/desktop.cpp:1071:field:discardDraft_",
+        "src/desktop.cpp:1074:action:discardDraft_.clicked"
       ],
       "native": {
         "command": "UI-only: DraftValues::restore applied widget values; frozen run unchanged",
@@ -3445,12 +3445,12 @@
         "bindings": [
           {
             "file": "src/desktop.cpp",
-            "line": 1053,
+            "line": 1074,
             "anchor": "connect(discardDraft_, &QPushButton::clicked, this, [this] {"
           },
           {
             "file": "src/desktop.cpp",
-            "line": 1053,
+            "line": 1074,
             "anchor": "connect(discardDraft_, &QPushButton::clicked, this, [this] {"
           }
         ],
@@ -3504,12 +3504,12 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 1062,
+        "line": 1083,
         "anchor": "parameterSearch_ = new QLineEdit;"
       },
       "covers": [
-        "src/desktop.cpp:1062:field:parameterSearch_",
-        "src/desktop.cpp:1147:action:parameterSearch_.textChanged"
+        "src/desktop.cpp:1083:field:parameterSearch_",
+        "src/desktop.cpp:1168:action:parameterSearch_.textChanged"
       ],
       "native": {
         "command": "UI-only: filterForm on three parameter forms; no draft/config mutation",
@@ -3517,12 +3517,12 @@
         "bindings": [
           {
             "file": "src/desktop.cpp",
-            "line": 1147,
+            "line": 1168,
             "anchor": "connect(parameterSearch_, &QLineEdit::textChanged, this,"
           },
           {
             "file": "src/desktop.cpp",
-            "line": 1147,
+            "line": 1168,
             "anchor": "connect(parameterSearch_, &QLineEdit::textChanged, this,"
           }
         ],
@@ -3576,11 +3576,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 1068,
+        "line": 1089,
         "anchor": "auto* searchSummary = new QLabel;"
       },
       "covers": [
-        "src/desktop.cpp:1068:field:searchSummary"
+        "src/desktop.cpp:1089:field:searchSummary"
       ],
       "native": {
         "command": "read-only: display query.trimmed().isEmpty() ? QString{} : total == 0 ? QStringLiteral(\"没有匹配参数。清空搜索可恢复全部；值未改变。\")\r\n                                                                                              : QStringLiteral(\"匹配 %1 项；仅筛选显示，灰色项由模型限制。参数值未改变。\").arg(total)",
@@ -3636,11 +3636,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 1083,
+        "line": 1104,
         "anchor": "auto* form = parameterPage(QStringLiteral(\"实验\"));"
       },
       "covers": [
-        "src/desktop.cpp:1083:tab:实验"
+        "src/desktop.cpp:1104:tab:实验"
       ],
       "native": {
         "command": "UI-only: select 实验 page in native workspace/parameter tabs; preserve drafts and focus",
@@ -3699,11 +3699,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 1084,
+        "line": 1105,
         "anchor": "auto* environment = parameterPage(QStringLiteral(\"环境\"));"
       },
       "covers": [
-        "src/desktop.cpp:1084:tab:环境"
+        "src/desktop.cpp:1105:tab:环境"
       ],
       "native": {
         "command": "UI-only: select 环境 page in native workspace/parameter tabs; preserve drafts and focus",
@@ -3762,11 +3762,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 1085,
+        "line": 1106,
         "anchor": "auto* thermalForm = parameterPage(QStringLiteral(\"热 / 载荷\"));"
       },
       "covers": [
-        "src/desktop.cpp:1085:tab:热 / 载荷"
+        "src/desktop.cpp:1106:tab:热 / 载荷"
       ],
       "native": {
         "command": "UI-only: select 热 / 载荷 page in native workspace/parameter tabs; preserve drafts and focus",
@@ -3826,12 +3826,12 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 1086,
+        "line": 1107,
         "anchor": "powertrain_ = new QComboBox;"
       },
       "covers": [
-        "src/desktop.cpp:1086:field:powertrain_",
-        "src/desktop.cpp:1807:action:powertrain_.currentIndexChanged"
+        "src/desktop.cpp:1107:field:powertrain_",
+        "src/desktop.cpp:1828:action:powertrain_.currentIndexChanged"
       ],
       "native": {
         "command": "configure Config.powertrain; MainWindow::resetSession converts Electric/Combustion and freezes request",
@@ -3839,12 +3839,12 @@
         "bindings": [
           {
             "file": "src/desktop.cpp",
-            "line": 1807,
+            "line": 1828,
             "anchor": "connect(powertrain_, &QComboBox::currentIndexChanged, this, [this] { updateModelControls(); });"
           },
           {
             "file": "src/desktop.cpp",
-            "line": 1807,
+            "line": 1828,
             "anchor": "connect(powertrain_, &QComboBox::currentIndexChanged, this, [this] { updateModelControls(); });"
           }
         ],
@@ -3902,12 +3902,12 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 1091,
+        "line": 1112,
         "anchor": "model_ = new QComboBox;"
       },
       "covers": [
-        "src/desktop.cpp:1091:field:model_",
-        "src/desktop.cpp:1806:action:model_.currentIndexChanged"
+        "src/desktop.cpp:1112:field:model_",
+        "src/desktop.cpp:1827:action:model_.currentIndexChanged"
       ],
       "native": {
         "command": "configure RunRequest.extendedModel; MainWindow::resetSession converts extended/legacy; dynamic via typed import and freezes request",
@@ -3915,12 +3915,12 @@
         "bindings": [
           {
             "file": "src/desktop.cpp",
-            "line": 1806,
+            "line": 1827,
             "anchor": "connect(model_, &QComboBox::currentIndexChanged, this, [this] { updateModelControls(); });"
           },
           {
             "file": "src/desktop.cpp",
-            "line": 1806,
+            "line": 1827,
             "anchor": "connect(model_, &QComboBox::currentIndexChanged, this, [this] { updateModelControls(); });"
           }
         ],
@@ -3977,11 +3977,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 1093,
+        "line": 1114,
         "anchor": "road_ = new QComboBox;"
       },
       "covers": [
-        "src/desktop.cpp:1093:field:road_"
+        "src/desktop.cpp:1114:field:road_"
       ],
       "native": {
         "command": "configure ExtendedConfig.road; MainWindow::resetSession converts Dry/Wet/Snow/Ice and freezes request",
@@ -4041,12 +4041,12 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 1095,
+        "line": 1116,
         "anchor": "scenario_ = new QComboBox;"
       },
       "covers": [
-        "src/desktop.cpp:1095:field:scenario_",
-        "src/desktop.cpp:1796:action:scenario_.currentIndexChanged"
+        "src/desktop.cpp:1116:field:scenario_",
+        "src/desktop.cpp:1817:action:scenario_.currentIndexChanged"
       ],
       "native": {
         "command": "configure draft throttle/brake/initialSpeedMps/steerAngleRad/crossWindMps; MainWindow::resetSession converts five presets; desktop.cpp:1796-1805 and freezes request",
@@ -4054,12 +4054,12 @@
         "bindings": [
           {
             "file": "src/desktop.cpp",
-            "line": 1796,
+            "line": 1817,
             "anchor": "connect(scenario_, &QComboBox::currentIndexChanged, this, [this](int index) {"
           },
           {
             "file": "src/desktop.cpp",
-            "line": 1796,
+            "line": 1817,
             "anchor": "connect(scenario_, &QComboBox::currentIndexChanged, this, [this](int index) {"
           }
         ],
@@ -4118,11 +4118,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 1098,
+        "line": 1119,
         "anchor": "mass_ = spin(300, 5000, 1600, 50, \" kg\");"
       },
       "covers": [
-        "src/desktop.cpp:1098:field:mass_"
+        "src/desktop.cpp:1119:field:mass_"
       ],
       "native": {
         "command": "configure Config.massKg; MainWindow::resetSession converts kg and freezes request",
@@ -4182,11 +4182,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 1099,
+        "line": 1120,
         "anchor": "throttle_ = spin(0, 1, 0.65, 0.05, \"\");"
       },
       "covers": [
-        "src/desktop.cpp:1099:field:throttle_"
+        "src/desktop.cpp:1120:field:throttle_"
       ],
       "native": {
         "command": "configure Config.throttle; MainWindow::resetSession converts 1 and freezes request",
@@ -4246,11 +4246,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 1100,
+        "line": 1121,
         "anchor": "brake_ = spin(0, 1, 0, 0.05, \"\");"
       },
       "covers": [
-        "src/desktop.cpp:1100:field:brake_"
+        "src/desktop.cpp:1121:field:brake_"
       ],
       "native": {
         "command": "configure Config.brake; MainWindow::resetSession converts 1 and freezes request",
@@ -4310,11 +4310,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 1101,
+        "line": 1122,
         "anchor": "wind_ = spin(-30, 30, 0, 1, \" m/s\");"
       },
       "covers": [
-        "src/desktop.cpp:1101:field:wind_"
+        "src/desktop.cpp:1122:field:wind_"
       ],
       "native": {
         "command": "configure Config.windMps; MainWindow::resetSession converts m/s, positive road +t and freezes request",
@@ -4374,11 +4374,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 1102,
+        "line": 1123,
         "anchor": "grade_ = spin(-30, 30, 0, 1, \" %\");"
       },
       "covers": [
-        "src/desktop.cpp:1102:field:grade_"
+        "src/desktop.cpp:1123:field:grade_"
       ],
       "native": {
         "command": "configure Config.roadGrade; MainWindow::resetSession converts rise/run; UI percent /100 and freezes request",
@@ -4439,11 +4439,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 1104,
+        "line": 1125,
         "anchor": "initial_ = spin(0, 60, 0, 1, \" m/s\");"
       },
       "covers": [
-        "src/desktop.cpp:1104:field:initial_"
+        "src/desktop.cpp:1125:field:initial_"
       ],
       "native": {
         "command": "configure Config.initialSpeedMps; MainWindow::resetSession converts m/s and freezes request",
@@ -4502,11 +4502,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 1105,
+        "line": 1126,
         "anchor": "steer_ = spin(-45, 45, 0, 1, \" °\");"
       },
       "covers": [
-        "src/desktop.cpp:1105:field:steer_"
+        "src/desktop.cpp:1126:field:steer_"
       ],
       "native": {
         "command": "configure ExtendedConfig.steerAngleRad; MainWindow::resetSession converts rad; UI degrees*pi/180 and freezes request",
@@ -4566,11 +4566,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 1106,
+        "line": 1127,
         "anchor": "crosswind_ = spin(-40, 40, 0, 1, \" m/s\");"
       },
       "covers": [
-        "src/desktop.cpp:1106:field:crosswind_"
+        "src/desktop.cpp:1127:field:crosswind_"
       ],
       "native": {
         "command": "configure ExtendedConfig.crossWindMps; MainWindow::resetSession converts m/s, body +Y and freezes request",
@@ -4630,11 +4630,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 1107,
+        "line": 1128,
         "anchor": "payload_ = spin(0, 800, 0, 25, \" kg\");"
       },
       "covers": [
-        "src/desktop.cpp:1107:field:payload_"
+        "src/desktop.cpp:1128:field:payload_"
       ],
       "native": {
         "command": "configure ExtendedConfig.payloadKg; MainWindow::resetSession converts kg and freezes request",
@@ -4693,11 +4693,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 1108,
+        "line": 1129,
         "anchor": "ambient_ = spin(-30, 45, 20, 1, \" °C\");"
       },
       "covers": [
-        "src/desktop.cpp:1108:field:ambient_"
+        "src/desktop.cpp:1129:field:ambient_"
       ],
       "native": {
         "command": "configure ExtendedConfig.ambientTemperatureK and roadTemperatureK; MainWindow::resetSession converts K; UI C+273.15 and freezes request",
@@ -4756,11 +4756,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 1109,
+        "line": 1130,
         "anchor": "altitude_ = spin(0, 4000, 0, 100, \" m\");"
       },
       "covers": [
-        "src/desktop.cpp:1109:field:altitude_"
+        "src/desktop.cpp:1130:field:altitude_"
       ],
       "native": {
         "command": "configure ExtendedConfig.altitudeM; MainWindow::resetSession converts m and freezes request",
@@ -4819,11 +4819,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 1110,
+        "line": 1131,
         "anchor": "pressure_ = spin(150, 350, 240, 10, \" kPa\");"
       },
       "covers": [
-        "src/desktop.cpp:1110:field:pressure_"
+        "src/desktop.cpp:1131:field:pressure_"
       ],
       "native": {
         "command": "configure ExtendedConfig.tirePressurePa; MainWindow::resetSession converts Pa; UI kPa*1000 and freezes request",
@@ -4882,11 +4882,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 1111,
+        "line": 1132,
         "anchor": "accessory_ = spin(0, 8000, 1000, 500, \" W\");"
       },
       "covers": [
-        "src/desktop.cpp:1111:field:accessory_"
+        "src/desktop.cpp:1132:field:accessory_"
       ],
       "native": {
         "command": "configure ExtendedConfig.accessoryPowerW; MainWindow::resetSession converts W and freezes request",
@@ -4945,11 +4945,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 1112,
+        "line": 1133,
         "anchor": "engineInitial_ = spin(-20, 140, 40, 5, \" °C\");"
       },
       "covers": [
-        "src/desktop.cpp:1112:field:engineInitial_"
+        "src/desktop.cpp:1133:field:engineInitial_"
       ],
       "native": {
         "command": "configure ExtendedConfig.initialEngineTemperatureK; MainWindow::resetSession converts K; extended combustion only and freezes request",
@@ -5008,11 +5008,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 1113,
+        "line": 1134,
         "anchor": "tireInitial_ = spin(-20, 120, 20, 5, \" °C\");"
       },
       "covers": [
-        "src/desktop.cpp:1113:field:tireInitial_"
+        "src/desktop.cpp:1134:field:tireInitial_"
       ],
       "native": {
         "command": "configure ExtendedConfig.initialTireTemperatureK; MainWindow::resetSession converts K and freezes request",
@@ -5071,11 +5071,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 1140,
+        "line": 1161,
         "anchor": "connect(combo, &QComboBox::currentIndexChanged, this, [this] { updateDraftStatus(); });"
       },
       "covers": [
-        "src/desktop.cpp:1140:action:combo.currentIndexChanged"
+        "src/desktop.cpp:1161:action:combo.currentIndexChanged"
       ],
       "native": {
         "command": "UI-only: combo.currentIndexChanged; no native application command is exposed by this source item",
@@ -5131,11 +5131,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 1145,
+        "line": 1166,
         "anchor": "connect(number, &QDoubleSpinBox::valueChanged, this, [this] { updateDraftStatus(); });"
       },
       "covers": [
-        "src/desktop.cpp:1145:action:number.valueChanged"
+        "src/desktop.cpp:1166:action:number.valueChanged"
       ],
       "native": {
         "command": "UI-only: number.valueChanged; no native application command is exposed by this source item",
@@ -5193,12 +5193,12 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 1170,
+        "line": 1191,
         "anchor": "auto* start = startButton_ = new QPushButton(QStringLiteral(\"运行 / 继续\"));"
       },
       "covers": [
-        "src/desktop.cpp:1170:field:startButton_",
-        "src/desktop.cpp:1733:action:start.clicked"
+        "src/desktop.cpp:1191:field:startButton_",
+        "src/desktop.cpp:1754:action:start.clicked"
       ],
       "native": {
         "command": "SimulationSession::command(Start) via advanceExperiment; Ready applies draft, Paused resumes frozen state",
@@ -5206,7 +5206,7 @@
         "bindings": [
           {
             "file": "src/desktop.cpp",
-            "line": 1733,
+            "line": 1754,
             "anchor": "connect(start, &QPushButton::clicked, this, [this] {"
           }
         ],
@@ -5266,12 +5266,12 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 1171,
+        "line": 1192,
         "anchor": "auto* pause = pauseButton_ = new QPushButton(QStringLiteral(\"暂停\"));"
       },
       "covers": [
-        "src/desktop.cpp:1171:field:pauseButton_",
-        "src/desktop.cpp:1736:action:pause.clicked"
+        "src/desktop.cpp:1192:field:pauseButton_",
+        "src/desktop.cpp:1757:action:pause.clicked"
       ],
       "native": {
         "command": "SimulationSession::command(Pause), followed by stable worker ACK",
@@ -5279,7 +5279,7 @@
         "bindings": [
           {
             "file": "src/desktop.cpp",
-            "line": 1736,
+            "line": 1757,
             "anchor": "connect(pause, &QPushButton::clicked, this, [this] {"
           }
         ],
@@ -5339,12 +5339,12 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 1172,
+        "line": 1193,
         "anchor": "auto* step = stepButton_ = new QPushButton(QStringLiteral(\"单步 1 ms\"));"
       },
       "covers": [
-        "src/desktop.cpp:1172:field:stepButton_",
-        "src/desktop.cpp:1745:action:step.clicked"
+        "src/desktop.cpp:1193:field:stepButton_",
+        "src/desktop.cpp:1766:action:step.clicked"
       ],
       "native": {
         "command": "SimulationSession::command(Step) via advanceExperiment; one public step",
@@ -5352,7 +5352,7 @@
         "bindings": [
           {
             "file": "src/desktop.cpp",
-            "line": 1745,
+            "line": 1766,
             "anchor": "connect(step, &QPushButton::clicked, this, [this] { guarded([this] { advanceExperiment(SimulationSession::Command::Step); }); });"
           }
         ],
@@ -5412,12 +5412,12 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 1173,
+        "line": 1194,
         "anchor": "auto* reset = resetButton_ = new QPushButton(QStringLiteral(\"应用 / 重置\"));"
       },
       "covers": [
-        "src/desktop.cpp:1173:field:resetButton_",
-        "src/desktop.cpp:1746:action:reset.clicked"
+        "src/desktop.cpp:1194:field:resetButton_",
+        "src/desktop.cpp:1767:action:reset.clicked"
       ],
       "native": {
         "command": "MainWindow::resetSession; dynamic command(Reset) awaits worker-confirmed Ready/fuel generation0",
@@ -5425,7 +5425,7 @@
         "bindings": [
           {
             "file": "src/desktop.cpp",
-            "line": 1746,
+            "line": 1767,
             "anchor": "connect(reset, &QPushButton::clicked, this, [this] { guarded([this] { resetSession(); }); });"
           }
         ],
@@ -5485,12 +5485,12 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 1174,
+        "line": 1195,
         "anchor": "auto* save = saveButton_ = new QPushButton(QStringLiteral(\"导出 CSV\"));"
       },
       "covers": [
-        "src/desktop.cpp:1174:field:saveButton_",
-        "src/desktop.cpp:1747:action:save.clicked"
+        "src/desktop.cpp:1195:field:saveButton_",
+        "src/desktop.cpp:1768:action:save.clicked"
       ],
       "native": {
         "command": "MainWindow::exportCsv; CsvWriter/ExtendedCsvWriter or exportDynamic + typed manifest",
@@ -5498,7 +5498,7 @@
         "bindings": [
           {
             "file": "src/desktop.cpp",
-            "line": 1747,
+            "line": 1768,
             "anchor": "connect(save, &QPushButton::clicked, this, [this] {"
           }
         ],
@@ -5554,11 +5554,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 1184,
+        "line": 1205,
         "anchor": "comparisonContext_ = new QLabel;"
       },
       "covers": [
-        "src/desktop.cpp:1184:field:comparisonContext_"
+        "src/desktop.cpp:1205:field:comparisonContext_"
       ],
       "native": {
         "command": "read-only: display session_->isDynamic()\r\n                                        ? QStringLiteral(\"当前动态导入不支持双车窗口或 manifest 1/2 报告；可另选已导出的 legacy / extended 记录生成报告。\")\r\n                                        : QStringLiteral(\"A/B 从已应用配置建立独立实验：基础质量 %1 kg，油门 %2。只手动改变假设 CdA。%3\")\r\n                                              .arg(session_->config().massKg, 0, 'f', 0)\r\n                                              .arg(session_->config().throttle, 0, 'f', 2)\r\n                                              .arg(draft_.changedCount() ? QStringLiteral(\"当前有未应用草稿；不会带入比较。\") : QStringLiteral(\"外壳切换不推导 CdA。\"))",
@@ -5615,12 +5615,12 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 1190,
+        "line": 1211,
         "anchor": "auto* report = new QPushButton(QStringLiteral(\"已导出记录 → HTML 报告…\"));"
       },
       "covers": [
-        "src/desktop.cpp:1190:field:report",
-        "src/desktop.cpp:1198:action:report.clicked"
+        "src/desktop.cpp:1211:field:report",
+        "src/desktop.cpp:1219:action:report.clicked"
       ],
       "native": {
         "command": "vehicle::app::writeExperimentReport(manifestA, optional manifestB, new outputHtml)",
@@ -5628,12 +5628,12 @@
         "bindings": [
           {
             "file": "src/desktop.cpp",
-            "line": 1198,
+            "line": 1219,
             "anchor": "connect(report, &QPushButton::clicked, this, [this] {"
           },
           {
             "file": "src/desktop.cpp",
-            "line": 1198,
+            "line": 1219,
             "anchor": "connect(report, &QPushButton::clicked, this, [this] {"
           }
         ],
@@ -5689,12 +5689,12 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 1193,
+        "line": 1214,
         "anchor": "auto* compare = compareButton_ = new QPushButton(QStringLiteral(\"双车对比 · 当前冻结配置…\"));"
       },
       "covers": [
-        "src/desktop.cpp:1193:field:compareButton_",
-        "src/desktop.cpp:1197:action:compare.clicked"
+        "src/desktop.cpp:1214:field:compareButton_",
+        "src/desktop.cpp:1218:action:compare.clicked"
       ],
       "native": {
         "command": "MainWindow::openPaired(frozen RunRequest); creates independent PairedWindow",
@@ -5702,7 +5702,7 @@
         "bindings": [
           {
             "file": "src/desktop.cpp",
-            "line": 1197,
+            "line": 1218,
             "anchor": "connect(compare, &QPushButton::clicked, this, [this] { guarded([this] { openPaired(); }); });"
           }
         ],
@@ -5756,12 +5756,12 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 1218,
+        "line": 1239,
         "anchor": "auto* import = new QPushButton(QStringLiteral(\"打开合成动态 JSON…\"));"
       },
       "covers": [
-        "src/desktop.cpp:1218:field:import",
-        "src/desktop.cpp:1222:action:import.clicked"
+        "src/desktop.cpp:1239:field:import",
+        "src/desktop.cpp:1243:action:import.clicked"
       ],
       "native": {
         "command": "vehicle::app::prepareDynamic(selected path) -> SimulationSession(dynamic frozen config)",
@@ -5769,17 +5769,17 @@
         "bindings": [
           {
             "file": "src/desktop.cpp",
-            "line": 1222,
+            "line": 1243,
             "anchor": "connect(import, &QPushButton::clicked, this, [this] {"
           },
           {
             "file": "src/desktop.cpp",
-            "line": 2702,
+            "line": 2723,
             "anchor": "connect(import, &QPushButton::clicked, dialog, [this, dialog, refreshPanel] {"
           },
           {
             "file": "src/desktop.cpp",
-            "line": 1222,
+            "line": 1243,
             "anchor": "connect(import, &QPushButton::clicked, this, [this] {"
           }
         ],
@@ -5837,12 +5837,12 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 1219,
+        "line": 1240,
         "anchor": "auto* demo = new QPushButton(QStringLiteral(\"返回演示 · 保留控件配置\"));"
       },
       "covers": [
-        "src/desktop.cpp:1219:field:demo",
-        "src/desktop.cpp:1228:action:demo.clicked"
+        "src/desktop.cpp:1240:field:demo",
+        "src/desktop.cpp:1249:action:demo.clicked"
       ],
       "native": {
         "command": "MainWindow::resetSession(returnDemo=true) after stable boundary",
@@ -5850,12 +5850,12 @@
         "bindings": [
           {
             "file": "src/desktop.cpp",
-            "line": 1228,
+            "line": 1249,
             "anchor": "connect(demo, &QPushButton::clicked, this, [this] {"
           },
           {
             "file": "src/desktop.cpp",
-            "line": 1228,
+            "line": 1249,
             "anchor": "connect(demo, &QPushButton::clicked, this, [this] {"
           }
         ],
@@ -5911,12 +5911,12 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 1235,
+        "line": 1256,
         "anchor": "auto* ledger = new QPushButton(QStringLiteral(\"数据来源账本\"));"
       },
       "covers": [
-        "src/desktop.cpp:1235:field:ledger",
-        "src/desktop.cpp:1246:action:ledger.clicked"
+        "src/desktop.cpp:1256:field:ledger",
+        "src/desktop.cpp:1267:action:ledger.clicked"
       ],
       "native": {
         "command": "UI-only: provenanceLedger() -> read-only dialog",
@@ -5924,12 +5924,12 @@
         "bindings": [
           {
             "file": "src/desktop.cpp",
-            "line": 1246,
+            "line": 1267,
             "anchor": "connect(ledger, &QPushButton::clicked, this, [this] {"
           },
           {
             "file": "src/desktop.cpp",
-            "line": 1246,
+            "line": 1267,
             "anchor": "connect(ledger, &QPushButton::clicked, this, [this] {"
           }
         ],
@@ -5984,12 +5984,12 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 1237,
+        "line": 1258,
         "anchor": "auto* copyLedger = new QPushButton(QStringLiteral(\"复制当前冻结配置与来源\"));"
       },
       "covers": [
-        "src/desktop.cpp:1237:field:copyLedger",
-        "src/desktop.cpp:1241:action:copyLedger.clicked"
+        "src/desktop.cpp:1258:field:copyLedger",
+        "src/desktop.cpp:1262:action:copyLedger.clicked"
       ],
       "native": {
         "command": "UI-only: provenanceLedger() -> QApplication::clipboard()->setText",
@@ -5997,12 +5997,12 @@
         "bindings": [
           {
             "file": "src/desktop.cpp",
-            "line": 1241,
+            "line": 1262,
             "anchor": "connect(copyLedger, &QPushButton::clicked, this, [this] {"
           },
           {
             "file": "src/desktop.cpp",
-            "line": 1241,
+            "line": 1262,
             "anchor": "connect(copyLedger, &QPushButton::clicked, this, [this] {"
           }
         ],
@@ -6057,11 +6057,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 1250,
+        "line": 1271,
         "anchor": "auto* text = new QTextEdit(&dialog);"
       },
       "covers": [
-        "src/desktop.cpp:1250:field:text"
+        "src/desktop.cpp:1271:field:text"
       ],
       "native": {
         "command": "read-only: display provenanceLedger()",
@@ -6117,12 +6117,12 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 1262,
+        "line": 1283,
         "anchor": "bodyProfile_ = new QComboBox;"
       },
       "covers": [
-        "src/desktop.cpp:1262:field:bodyProfile_",
-        "src/desktop.cpp:1467:action:bodyProfile_.currentIndexChanged"
+        "src/desktop.cpp:1283:field:bodyProfile_",
+        "src/desktop.cpp:1488:action:bodyProfile_.currentIndexChanged"
       ],
       "native": {
         "command": "UI-only: set VehicleScene::bodyProfile from bodyProfile_; update()",
@@ -6130,12 +6130,12 @@
         "bindings": [
           {
             "file": "src/desktop.cpp",
-            "line": 1467,
+            "line": 1488,
             "anchor": "connect(bodyProfile_, &QComboBox::currentIndexChanged, this, [this](int index) {"
           },
           {
             "file": "src/desktop.cpp",
-            "line": 1467,
+            "line": 1488,
             "anchor": "connect(bodyProfile_, &QComboBox::currentIndexChanged, this, [this](int index) {"
           }
         ],
@@ -6189,12 +6189,12 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 1269,
+        "line": 1290,
         "anchor": "bodyStyle_ = new QComboBox;"
       },
       "covers": [
-        "src/desktop.cpp:1269:field:bodyStyle_",
-        "src/desktop.cpp:1594:action:bodyStyle_.currentIndexChanged"
+        "src/desktop.cpp:1290:field:bodyStyle_",
+        "src/desktop.cpp:1615:action:bodyStyle_.currentIndexChanged"
       ],
       "native": {
         "command": "UI-only: set VehicleScene::neutralBody from bodyStyle_; update()",
@@ -6202,12 +6202,12 @@
         "bindings": [
           {
             "file": "src/desktop.cpp",
-            "line": 1594,
+            "line": 1615,
             "anchor": "connect(bodyStyle_, &QComboBox::currentIndexChanged, this, [this](int index) {"
           },
           {
             "file": "src/desktop.cpp",
-            "line": 1594,
+            "line": 1615,
             "anchor": "connect(bodyStyle_, &QComboBox::currentIndexChanged, this, [this](int index) {"
           }
         ],
@@ -6261,13 +6261,13 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 1276,
+        "line": 1297,
         "anchor": "sceneMode_ = new QComboBox;"
       },
       "covers": [
-        "src/desktop.cpp:1276:field:sceneMode_",
-        "src/desktop.cpp:1459:action:sceneMode_.currentIndexChanged",
-        "src/desktop.cpp:1473:action:sceneMode_.currentIndexChanged"
+        "src/desktop.cpp:1297:field:sceneMode_",
+        "src/desktop.cpp:1480:action:sceneMode_.currentIndexChanged",
+        "src/desktop.cpp:1494:action:sceneMode_.currentIndexChanged"
       ],
       "native": {
         "command": "UI-only: set VehicleScene::windTunnel from sceneMode_; update()",
@@ -6275,22 +6275,22 @@
         "bindings": [
           {
             "file": "src/desktop.cpp",
-            "line": 1459,
+            "line": 1480,
             "anchor": "connect(sceneMode_, &QComboBox::currentIndexChanged, this, [smokeOnly](int mode) {"
           },
           {
             "file": "src/desktop.cpp",
-            "line": 1473,
+            "line": 1494,
             "anchor": "connect(sceneMode_, &QComboBox::currentIndexChanged, this, [this](int index) {scene_->windTunnel=index==1;if(index!=1)scene_->playMeanFlow(false);scene_->update(); });"
           },
           {
             "file": "src/desktop.cpp",
-            "line": 1459,
+            "line": 1480,
             "anchor": "connect(sceneMode_, &QComboBox::currentIndexChanged, this, [smokeOnly](int mode) {"
           },
           {
             "file": "src/desktop.cpp",
-            "line": 1473,
+            "line": 1494,
             "anchor": "connect(sceneMode_, &QComboBox::currentIndexChanged, this, [this](int index) {scene_->windTunnel=index==1;if(index!=1)scene_->playMeanFlow(false);scene_->update(); });"
           }
         ],
@@ -6344,12 +6344,12 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 1280,
+        "line": 1301,
         "anchor": "auto* tunnelControls = new QPushButton(QStringLiteral(\"风洞工况与实测数据…\"));"
       },
       "covers": [
-        "src/desktop.cpp:1280:field:tunnelControls",
-        "src/desktop.cpp:1282:action:tunnelControls.clicked"
+        "src/desktop.cpp:1301:field:tunnelControls",
+        "src/desktop.cpp:1303:action:tunnelControls.clicked"
       ],
       "native": {
         "command": "UI-only: showTunnelControls() dialog",
@@ -6357,12 +6357,12 @@
         "bindings": [
           {
             "file": "src/desktop.cpp",
-            "line": 1282,
+            "line": 1303,
             "anchor": "connect(tunnelControls, &QPushButton::clicked, this, [this] { showTunnelControls(); });"
           },
           {
             "file": "src/desktop.cpp",
-            "line": 1282,
+            "line": 1303,
             "anchor": "connect(tunnelControls, &QPushButton::clicked, this, [this] { showTunnelControls(); });"
           }
         ],
@@ -6416,12 +6416,12 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 1283,
+        "line": 1304,
         "anchor": "flowDensity_ = new QComboBox;"
       },
       "covers": [
-        "src/desktop.cpp:1283:field:flowDensity_",
-        "src/desktop.cpp:1474:action:flowDensity_.currentIndexChanged"
+        "src/desktop.cpp:1304:field:flowDensity_",
+        "src/desktop.cpp:1495:action:flowDensity_.currentIndexChanged"
       ],
       "native": {
         "command": "UI-only: set VehicleScene::airflowDensity from flowDensity_; update()",
@@ -6429,12 +6429,12 @@
         "bindings": [
           {
             "file": "src/desktop.cpp",
-            "line": 1474,
+            "line": 1495,
             "anchor": "connect(flowDensity_, &QComboBox::currentIndexChanged, this, [this](int index) {scene_->airflowDensity=index+1;scene_->update(); });"
           },
           {
             "file": "src/desktop.cpp",
-            "line": 1474,
+            "line": 1495,
             "anchor": "connect(flowDensity_, &QComboBox::currentIndexChanged, this, [this](int index) {scene_->airflowDensity=index+1;scene_->update(); });"
           }
         ],
@@ -6488,13 +6488,13 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 1287,
+        "line": 1308,
         "anchor": "auto* air = new QCheckBox(QStringLiteral(\"风洞气流\"));"
       },
       "covers": [
-        "src/desktop.cpp:1287:field:air",
-        "src/desktop.cpp:1463:action:air.toggled",
-        "src/desktop.cpp:1760:action:air.toggled"
+        "src/desktop.cpp:1308:field:air",
+        "src/desktop.cpp:1484:action:air.toggled",
+        "src/desktop.cpp:1781:action:air.toggled"
       ],
       "native": {
         "command": "UI-only: set VehicleScene::showAirflow from air; update()",
@@ -6502,22 +6502,22 @@
         "bindings": [
           {
             "file": "src/desktop.cpp",
-            "line": 1463,
+            "line": 1484,
             "anchor": "connect(air, &QCheckBox::toggled, this, [smokeOnly](bool enabled) {"
           },
           {
             "file": "src/desktop.cpp",
-            "line": 1760,
+            "line": 1781,
             "anchor": "connect(air, &QCheckBox::toggled, this, [this](bool value) { scene_->showAirflow=value; scene_->update(); });"
           },
           {
             "file": "src/desktop.cpp",
-            "line": 1463,
+            "line": 1484,
             "anchor": "connect(air, &QCheckBox::toggled, this, [smokeOnly](bool enabled) {"
           },
           {
             "file": "src/desktop.cpp",
-            "line": 1760,
+            "line": 1781,
             "anchor": "connect(air, &QCheckBox::toggled, this, [this](bool value) { scene_->showAirflow=value; scene_->update(); });"
           }
         ],
@@ -6571,12 +6571,12 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 1289,
+        "line": 1310,
         "anchor": "auto* forceAnnotations = new QCheckBox(QStringLiteral(\"受力标注\"));"
       },
       "covers": [
-        "src/desktop.cpp:1289:field:forceAnnotations",
-        "src/desktop.cpp:1449:action:forceAnnotations.toggled"
+        "src/desktop.cpp:1310:field:forceAnnotations",
+        "src/desktop.cpp:1470:action:forceAnnotations.toggled"
       ],
       "native": {
         "command": "UI-only: set VehicleScene::showForces from forceAnnotations; update()",
@@ -6584,12 +6584,12 @@
         "bindings": [
           {
             "file": "src/desktop.cpp",
-            "line": 1449,
+            "line": 1470,
             "anchor": "connect(forceAnnotations, &QCheckBox::toggled, this, [this](bool enabled) { scene_->showForces=enabled;scene_->update(); });"
           },
           {
             "file": "src/desktop.cpp",
-            "line": 1449,
+            "line": 1470,
             "anchor": "connect(forceAnnotations, &QCheckBox::toggled, this, [this](bool enabled) { scene_->showForces=enabled;scene_->update(); });"
           }
         ],
@@ -6643,12 +6643,12 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 1292,
+        "line": 1313,
         "anchor": "auto* smokeOnly = new QCheckBox(QStringLiteral(\"仅烟雾\"));"
       },
       "covers": [
-        "src/desktop.cpp:1292:field:smokeOnly",
-        "src/desktop.cpp:1451:action:smokeOnly.toggled"
+        "src/desktop.cpp:1313:field:smokeOnly",
+        "src/desktop.cpp:1472:action:smokeOnly.toggled"
       ],
       "native": {
         "command": "UI-only: set VehicleScene::smokeOnly from smokeOnly; update()",
@@ -6656,12 +6656,12 @@
         "bindings": [
           {
             "file": "src/desktop.cpp",
-            "line": 1451,
+            "line": 1472,
             "anchor": "connect(smokeOnly, &QCheckBox::toggled, this, [this, air](bool enabled) {"
           },
           {
             "file": "src/desktop.cpp",
-            "line": 1451,
+            "line": 1472,
             "anchor": "connect(smokeOnly, &QCheckBox::toggled, this, [this, air](bool enabled) {"
           }
         ],
@@ -6715,12 +6715,12 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 1296,
+        "line": 1317,
         "anchor": "auto* thermal = new QCheckBox(QStringLiteral(\"热图\"));"
       },
       "covers": [
-        "src/desktop.cpp:1296:field:thermal",
-        "src/desktop.cpp:1761:action:thermal.toggled"
+        "src/desktop.cpp:1317:field:thermal",
+        "src/desktop.cpp:1782:action:thermal.toggled"
       ],
       "native": {
         "command": "UI-only: set VehicleScene::showThermal from thermal; update()",
@@ -6728,12 +6728,12 @@
         "bindings": [
           {
             "file": "src/desktop.cpp",
-            "line": 1761,
+            "line": 1782,
             "anchor": "connect(thermal, &QCheckBox::toggled, this, [this](bool value) { scene_->showThermal=value; scene_->update(); });"
           },
           {
             "file": "src/desktop.cpp",
-            "line": 1761,
+            "line": 1782,
             "anchor": "connect(thermal, &QCheckBox::toggled, this, [this](bool value) { scene_->showThermal=value; scene_->update(); });"
           }
         ],
@@ -6787,12 +6787,12 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 1297,
+        "line": 1318,
         "anchor": "auto* structure = new QCheckBox(QStringLiteral(\"结构透视\"));"
       },
       "covers": [
-        "src/desktop.cpp:1297:field:structure",
-        "src/desktop.cpp:1762:action:structure.toggled"
+        "src/desktop.cpp:1318:field:structure",
+        "src/desktop.cpp:1783:action:structure.toggled"
       ],
       "native": {
         "command": "UI-only: set VehicleScene::showStructure from structure; update()",
@@ -6800,12 +6800,12 @@
         "bindings": [
           {
             "file": "src/desktop.cpp",
-            "line": 1762,
+            "line": 1783,
             "anchor": "connect(structure, &QCheckBox::toggled, this, [this](bool value) { scene_->showStructure=value; scene_->update(); });"
           },
           {
             "file": "src/desktop.cpp",
-            "line": 1762,
+            "line": 1783,
             "anchor": "connect(structure, &QCheckBox::toggled, this, [this](bool value) { scene_->showStructure=value; scene_->update(); });"
           }
         ],
@@ -6859,12 +6859,12 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 1299,
+        "line": 1320,
         "anchor": "auto* inspector = new QCheckBox(QStringLiteral(\"内部观察窗\"));"
       },
       "covers": [
-        "src/desktop.cpp:1299:field:inspector",
-        "src/desktop.cpp:1472:action:inspector.toggled"
+        "src/desktop.cpp:1320:field:inspector",
+        "src/desktop.cpp:1493:action:inspector.toggled"
       ],
       "native": {
         "command": "UI-only: set VehicleScene::showPowerInspector from inspector; update()",
@@ -6872,12 +6872,12 @@
         "bindings": [
           {
             "file": "src/desktop.cpp",
-            "line": 1472,
+            "line": 1493,
             "anchor": "connect(inspector, &QCheckBox::toggled, this, [this](bool value) { scene_->showPowerInspector=value;scene_->update(); });"
           },
           {
             "file": "src/desktop.cpp",
-            "line": 1472,
+            "line": 1493,
             "anchor": "connect(inspector, &QCheckBox::toggled, this, [this](bool value) { scene_->showPowerInspector=value;scene_->update(); });"
           }
         ],
@@ -6931,11 +6931,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 1305,
+        "line": 1326,
         "anchor": "detail_ = new QLabel;"
       },
       "covers": [
-        "src/desktop.cpp:1305:field:detail_"
+        "src/desktop.cpp:1326:field:detail_"
       ],
       "native": {
         "command": "read-only: display (QStringLiteral(\"固定物理步长：1 ms\\n实验长度：60 s\\n模型：\") +\r\n                          QString::fromLatin1(state.roadGrade != 0 ? vehicle::identity::legacyGrade.version : vehicle::identity::legacy.version) +\r\n                          QStringLiteral(\"\\n轴端转速：%1 rad/s\\n轴端扭矩：%2 N·m\\n机械功率：%3 kW\\n动能：%4 kJ\\n能量残差：%5 J\\n\\n约束：平路 / 前向 1 自由度\\n静态支承 / 无轮胎滑移\\n燃油示例固定挡，无换挡\\n油耗 / SOC / 回收：不可用\\n配置改变需重置为新实验\"))\r\n                             .arg(state.shaftSpeedRadS, 0, 'f', 1)\r\n                             .arg(state.shaftTorqueNm, 0, 'f', 1)\r\n                             .arg(state.mechanicalPowerW / 1000, 0, 'f', 1)\r\n                             .arg(state.kineticEnergyJ / 1000, 0, 'f', 1)\r\n                             .arg(state.energyResidualJ, 0, 'g', 4)",
@@ -6992,11 +6992,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 1320,
+        "line": 1341,
         "anchor": "speed_ = new QLabel;"
       },
       "covers": [
-        "src/desktop.cpp:1320:field:speed_"
+        "src/desktop.cpp:1341:field:speed_"
       ],
       "native": {
         "command": "read-only: display QStringLiteral(\"%1 km/h\").arg(state.speedMps * 3.6, 0, 'f', 1)",
@@ -7052,11 +7052,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 1321,
+        "line": 1342,
         "anchor": "time_ = new QLabel;"
       },
       "covers": [
-        "src/desktop.cpp:1321:field:time_"
+        "src/desktop.cpp:1342:field:time_"
       ],
       "native": {
         "command": "read-only: display QStringLiteral(\"%1 s\").arg(state.timeS, 0, 'f', 3)",
@@ -7112,11 +7112,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 1322,
+        "line": 1343,
         "anchor": "distance_ = new QLabel;"
       },
       "covers": [
-        "src/desktop.cpp:1322:field:distance_"
+        "src/desktop.cpp:1343:field:distance_"
       ],
       "native": {
         "command": "read-only: display QStringLiteral(\"%1 m\").arg(state.positionM, 0, 'f', 1)",
@@ -7172,11 +7172,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 1341,
+        "line": 1362,
         "anchor": "auto* label = new QLabel(title);"
       },
       "covers": [
-        "src/desktop.cpp:1341:field:label"
+        "src/desktop.cpp:1362:field:label"
       ],
       "native": {
         "command": "read-only: display src/desktop.cpp:1341 label",
@@ -7232,12 +7232,12 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 1347,
+        "line": 1368,
         "anchor": "explodedToggle_ = new QCheckBox(QStringLiteral(\"分解视图\"));"
       },
       "covers": [
-        "src/desktop.cpp:1347:field:explodedToggle_",
-        "src/desktop.cpp:1475:action:explodedToggle_.toggled"
+        "src/desktop.cpp:1368:field:explodedToggle_",
+        "src/desktop.cpp:1496:action:explodedToggle_.toggled"
       ],
       "native": {
         "command": "UI-only: set VehicleScene::explodedView from explodedToggle_; update()",
@@ -7245,12 +7245,12 @@
         "bindings": [
           {
             "file": "src/desktop.cpp",
-            "line": 1475,
+            "line": 1496,
             "anchor": "connect(explodedToggle_, &QCheckBox::toggled, this, [this](bool enabled) {"
           },
           {
             "file": "src/desktop.cpp",
-            "line": 1475,
+            "line": 1496,
             "anchor": "connect(explodedToggle_, &QCheckBox::toggled, this, [this](bool enabled) {"
           }
         ],
@@ -7304,13 +7304,13 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 1350,
+        "line": 1371,
         "anchor": "explodeSlider_ = new QSlider(Qt::Horizontal);"
       },
       "covers": [
-        "src/desktop.cpp:1350:field:explodeSlider_",
-        "src/desktop.cpp:1362:action:explodeSlider_.valueChanged",
-        "src/desktop.cpp:1485:action:explodeSlider_.valueChanged"
+        "src/desktop.cpp:1371:field:explodeSlider_",
+        "src/desktop.cpp:1383:action:explodeSlider_.valueChanged",
+        "src/desktop.cpp:1506:action:explodeSlider_.valueChanged"
       ],
       "native": {
         "command": "UI-only: set VehicleScene::explodeFraction from explodeSlider_; update()",
@@ -7318,22 +7318,22 @@
         "bindings": [
           {
             "file": "src/desktop.cpp",
-            "line": 1362,
+            "line": 1383,
             "anchor": "connect(explodeSlider_, &QSlider::valueChanged, explodeValue,"
           },
           {
             "file": "src/desktop.cpp",
-            "line": 1485,
+            "line": 1506,
             "anchor": "connect(explodeSlider_, &QSlider::valueChanged, this, [this](int value) {"
           },
           {
             "file": "src/desktop.cpp",
-            "line": 1362,
+            "line": 1383,
             "anchor": "connect(explodeSlider_, &QSlider::valueChanged, explodeValue,"
           },
           {
             "file": "src/desktop.cpp",
-            "line": 1485,
+            "line": 1506,
             "anchor": "connect(explodeSlider_, &QSlider::valueChanged, this, [this](int value) {"
           }
         ],
@@ -7387,12 +7387,12 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 1367,
+        "line": 1388,
         "anchor": "sectionToggle_ = new QCheckBox(QStringLiteral(\"剖切面\"));"
       },
       "covers": [
-        "src/desktop.cpp:1367:field:sectionToggle_",
-        "src/desktop.cpp:1489:action:sectionToggle_.toggled"
+        "src/desktop.cpp:1388:field:sectionToggle_",
+        "src/desktop.cpp:1510:action:sectionToggle_.toggled"
       ],
       "native": {
         "command": "UI-only: set VehicleScene::sectionEnabled from sectionToggle_; update()",
@@ -7400,12 +7400,12 @@
         "bindings": [
           {
             "file": "src/desktop.cpp",
-            "line": 1489,
+            "line": 1510,
             "anchor": "connect(sectionToggle_, &QCheckBox::toggled, this, [this, structure](bool enabled) {"
           },
           {
             "file": "src/desktop.cpp",
-            "line": 1489,
+            "line": 1510,
             "anchor": "connect(sectionToggle_, &QCheckBox::toggled, this, [this, structure](bool enabled) {"
           }
         ],
@@ -7459,12 +7459,12 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 1370,
+        "line": 1391,
         "anchor": "sectionAxisCombo_ = new QComboBox;"
       },
       "covers": [
-        "src/desktop.cpp:1370:field:sectionAxisCombo_",
-        "src/desktop.cpp:1500:action:sectionAxisCombo_.currentIndexChanged"
+        "src/desktop.cpp:1391:field:sectionAxisCombo_",
+        "src/desktop.cpp:1521:action:sectionAxisCombo_.currentIndexChanged"
       ],
       "native": {
         "command": "UI-only: set VehicleScene::sectionAxis from sectionAxisCombo_; update()",
@@ -7472,12 +7472,12 @@
         "bindings": [
           {
             "file": "src/desktop.cpp",
-            "line": 1500,
+            "line": 1521,
             "anchor": "connect(sectionAxisCombo_, &QComboBox::currentIndexChanged, this, [this](int index) {"
           },
           {
             "file": "src/desktop.cpp",
-            "line": 1500,
+            "line": 1521,
             "anchor": "connect(sectionAxisCombo_, &QComboBox::currentIndexChanged, this, [this](int index) {"
           }
         ],
@@ -7531,12 +7531,12 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 1375,
+        "line": 1396,
         "anchor": "sectionOffset_ = spin(-3, 3, .6, .1, \" m\");"
       },
       "covers": [
-        "src/desktop.cpp:1375:field:sectionOffset_",
-        "src/desktop.cpp:1504:action:sectionOffset_.valueChanged"
+        "src/desktop.cpp:1396:field:sectionOffset_",
+        "src/desktop.cpp:1525:action:sectionOffset_.valueChanged"
       ],
       "native": {
         "command": "UI-only: set VehicleScene::sectionOffsetM from sectionOffset_; update()",
@@ -7544,12 +7544,12 @@
         "bindings": [
           {
             "file": "src/desktop.cpp",
-            "line": 1504,
+            "line": 1525,
             "anchor": "connect(sectionOffset_, &QDoubleSpinBox::valueChanged, this, [this](double value) {"
           },
           {
             "file": "src/desktop.cpp",
-            "line": 1504,
+            "line": 1525,
             "anchor": "connect(sectionOffset_, &QDoubleSpinBox::valueChanged, this, [this](double value) {"
           }
         ],
@@ -7603,12 +7603,12 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 1381,
+        "line": 1402,
         "anchor": "sectionFlipToggle_ = new QCheckBox(QStringLiteral(\"翻转\"));"
       },
       "covers": [
-        "src/desktop.cpp:1381:field:sectionFlipToggle_",
-        "src/desktop.cpp:1508:action:sectionFlipToggle_.toggled"
+        "src/desktop.cpp:1402:field:sectionFlipToggle_",
+        "src/desktop.cpp:1529:action:sectionFlipToggle_.toggled"
       ],
       "native": {
         "command": "UI-only: set VehicleScene::sectionRetainPositive from sectionFlipToggle_; update()",
@@ -7616,12 +7616,12 @@
         "bindings": [
           {
             "file": "src/desktop.cpp",
-            "line": 1508,
+            "line": 1529,
             "anchor": "connect(sectionFlipToggle_, &QCheckBox::toggled, this, [this](bool enabled) {"
           },
           {
             "file": "src/desktop.cpp",
-            "line": 1508,
+            "line": 1529,
             "anchor": "connect(sectionFlipToggle_, &QCheckBox::toggled, this, [this](bool enabled) {"
           }
         ],
@@ -7675,12 +7675,12 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 1398,
+        "line": 1419,
         "anchor": "partHotspotsToggle_ = new QCheckBox(QStringLiteral(\"部件热点\"));"
       },
       "covers": [
-        "src/desktop.cpp:1398:field:partHotspotsToggle_",
-        "src/desktop.cpp:1512:action:partHotspotsToggle_.toggled"
+        "src/desktop.cpp:1419:field:partHotspotsToggle_",
+        "src/desktop.cpp:1533:action:partHotspotsToggle_.toggled"
       ],
       "native": {
         "command": "UI-only: set VehicleScene::showPartHotspots from partHotspotsToggle_; update()",
@@ -7688,12 +7688,12 @@
         "bindings": [
           {
             "file": "src/desktop.cpp",
-            "line": 1512,
+            "line": 1533,
             "anchor": "connect(partHotspotsToggle_, &QCheckBox::toggled, this, [this](bool enabled) {"
           },
           {
             "file": "src/desktop.cpp",
-            "line": 1512,
+            "line": 1533,
             "anchor": "connect(partHotspotsToggle_, &QCheckBox::toggled, this, [this](bool enabled) {"
           }
         ],
@@ -7747,12 +7747,12 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 1401,
+        "line": 1422,
         "anchor": "measureToggle_ = new QCheckBox(QStringLiteral(\"两点测量\"));"
       },
       "covers": [
-        "src/desktop.cpp:1401:field:measureToggle_",
-        "src/desktop.cpp:1516:action:measureToggle_.toggled"
+        "src/desktop.cpp:1422:field:measureToggle_",
+        "src/desktop.cpp:1537:action:measureToggle_.toggled"
       ],
       "native": {
         "command": "UI-only: set VehicleScene::measureMode from measureToggle_; update()",
@@ -7760,12 +7760,12 @@
         "bindings": [
           {
             "file": "src/desktop.cpp",
-            "line": 1516,
+            "line": 1537,
             "anchor": "connect(measureToggle_, &QCheckBox::toggled, this, [this](bool enabled) {"
           },
           {
             "file": "src/desktop.cpp",
-            "line": 1516,
+            "line": 1537,
             "anchor": "connect(measureToggle_, &QCheckBox::toggled, this, [this](bool enabled) {"
           }
         ],
@@ -7819,12 +7819,12 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 1404,
+        "line": 1425,
         "anchor": "clearMeasureButton_ = new QPushButton(QStringLiteral(\"清除测量\"));"
       },
       "covers": [
-        "src/desktop.cpp:1404:field:clearMeasureButton_",
-        "src/desktop.cpp:1528:action:clearMeasureButton_.clicked"
+        "src/desktop.cpp:1425:field:clearMeasureButton_",
+        "src/desktop.cpp:1549:action:clearMeasureButton_.clicked"
       ],
       "native": {
         "command": "UI-only: VehicleScene::clearMeasurements()",
@@ -7832,12 +7832,12 @@
         "bindings": [
           {
             "file": "src/desktop.cpp",
-            "line": 1528,
+            "line": 1549,
             "anchor": "connect(clearMeasureButton_, &QPushButton::clicked, this, [this] { scene_->clearMeasurements(); });"
           },
           {
             "file": "src/desktop.cpp",
-            "line": 1528,
+            "line": 1549,
             "anchor": "connect(clearMeasureButton_, &QPushButton::clicked, this, [this] { scene_->clearMeasurements(); });"
           }
         ],
@@ -7891,12 +7891,12 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 1413,
+        "line": 1434,
         "anchor": "powerFlowToggle_ = new QCheckBox(QStringLiteral(\"功率流\"));"
       },
       "covers": [
-        "src/desktop.cpp:1413:field:powerFlowToggle_",
-        "src/desktop.cpp:1529:action:powerFlowToggle_.toggled"
+        "src/desktop.cpp:1434:field:powerFlowToggle_",
+        "src/desktop.cpp:1550:action:powerFlowToggle_.toggled"
       ],
       "native": {
         "command": "UI-only: set VehicleScene::showPowerFlow from powerFlowToggle_; update()",
@@ -7904,12 +7904,12 @@
         "bindings": [
           {
             "file": "src/desktop.cpp",
-            "line": 1529,
+            "line": 1550,
             "anchor": "connect(powerFlowToggle_, &QCheckBox::toggled, this, [this](bool enabled) { scene_->showPowerFlow=enabled;scene_->update(); });"
           },
           {
             "file": "src/desktop.cpp",
-            "line": 1529,
+            "line": 1550,
             "anchor": "connect(powerFlowToggle_, &QCheckBox::toggled, this, [this](bool enabled) { scene_->showPowerFlow=enabled;scene_->update(); });"
           }
         ],
@@ -7963,12 +7963,12 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 1416,
+        "line": 1437,
         "anchor": "turntableToggle_ = new QCheckBox(QStringLiteral(\"自动环绕\"));"
       },
       "covers": [
-        "src/desktop.cpp:1416:field:turntableToggle_",
-        "src/desktop.cpp:1530:action:turntableToggle_.toggled"
+        "src/desktop.cpp:1437:field:turntableToggle_",
+        "src/desktop.cpp:1551:action:turntableToggle_.toggled"
       ],
       "native": {
         "command": "UI-only: VehicleScene::setTurntable(enabled)",
@@ -7976,12 +7976,12 @@
         "bindings": [
           {
             "file": "src/desktop.cpp",
-            "line": 1530,
+            "line": 1551,
             "anchor": "connect(turntableToggle_, &QCheckBox::toggled, this, [this](bool enabled) { scene_->setTurntable(enabled); });"
           },
           {
             "file": "src/desktop.cpp",
-            "line": 1530,
+            "line": 1551,
             "anchor": "connect(turntableToggle_, &QCheckBox::toggled, this, [this](bool enabled) { scene_->setTurntable(enabled); });"
           }
         ],
@@ -8035,12 +8035,12 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 1419,
+        "line": 1440,
         "anchor": "orientationToggle_ = new QCheckBox(QStringLiteral(\"方向标\"));"
       },
       "covers": [
-        "src/desktop.cpp:1419:field:orientationToggle_",
-        "src/desktop.cpp:1569:action:orientationToggle_.toggled"
+        "src/desktop.cpp:1440:field:orientationToggle_",
+        "src/desktop.cpp:1590:action:orientationToggle_.toggled"
       ],
       "native": {
         "command": "UI-only: set VehicleScene::showOrientation from orientationToggle_; update()",
@@ -8048,12 +8048,12 @@
         "bindings": [
           {
             "file": "src/desktop.cpp",
-            "line": 1569,
+            "line": 1590,
             "anchor": "connect(orientationToggle_, &QCheckBox::toggled, this, [this](bool enabled) { scene_->showOrientation=enabled;scene_->update(); });"
           },
           {
             "file": "src/desktop.cpp",
-            "line": 1569,
+            "line": 1590,
             "anchor": "connect(orientationToggle_, &QCheckBox::toggled, this, [this](bool enabled) { scene_->showOrientation=enabled;scene_->update(); });"
           }
         ],
@@ -8107,12 +8107,12 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 1426,
+        "line": 1447,
         "anchor": "hideHudToggle_ = new QCheckBox(QStringLiteral(\"精简 HUD\"));"
       },
       "covers": [
-        "src/desktop.cpp:1426:field:hideHudToggle_",
-        "src/desktop.cpp:1570:action:hideHudToggle_.toggled"
+        "src/desktop.cpp:1447:field:hideHudToggle_",
+        "src/desktop.cpp:1591:action:hideHudToggle_.toggled"
       ],
       "native": {
         "command": "UI-only: set VehicleScene::showHud from hideHudToggle_; update()",
@@ -8120,12 +8120,12 @@
         "bindings": [
           {
             "file": "src/desktop.cpp",
-            "line": 1570,
+            "line": 1591,
             "anchor": "connect(hideHudToggle_, &QCheckBox::toggled, this, [this](bool hidden) { scene_->showHud=!hidden;scene_->update(); });"
           },
           {
             "file": "src/desktop.cpp",
-            "line": 1570,
+            "line": 1591,
             "anchor": "connect(hideHudToggle_, &QCheckBox::toggled, this, [this](bool hidden) { scene_->showHud=!hidden;scene_->update(); });"
           }
         ],
@@ -8179,12 +8179,12 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 1429,
+        "line": 1450,
         "anchor": "saveViewportButton_ = new QPushButton(QStringLiteral(\"保存视口 PNG…\"));"
       },
       "covers": [
-        "src/desktop.cpp:1429:field:saveViewportButton_",
-        "src/desktop.cpp:1571:action:saveViewportButton_.clicked"
+        "src/desktop.cpp:1450:field:saveViewportButton_",
+        "src/desktop.cpp:1592:action:saveViewportButton_.clicked"
       ],
       "native": {
         "command": "UI-only: VehicleScene::saveViewportImage(path) -> PNG + JSON sidecar",
@@ -8192,12 +8192,12 @@
         "bindings": [
           {
             "file": "src/desktop.cpp",
-            "line": 1571,
+            "line": 1592,
             "anchor": "connect(saveViewportButton_, &QPushButton::clicked, this, [this] {"
           },
           {
             "file": "src/desktop.cpp",
-            "line": 1571,
+            "line": 1592,
             "anchor": "connect(saveViewportButton_, &QPushButton::clicked, this, [this] {"
           }
         ],
@@ -8251,11 +8251,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 1438,
+        "line": 1459,
         "anchor": "fuelPanel_ = new QLabel;"
       },
       "covers": [
-        "src/desktop.cpp:1438:field:fuelPanel_"
+        "src/desktop.cpp:1459:field:fuelPanel_"
       ],
       "native": {
         "command": "read-only: display (state.status == RunStatus::Failed ? QStringLiteral(\"失败 / 最后接受状态：\") : QString{}) + fuel +\r\n                                QStringLiteral(\"\\nfixed label %1  |  configId %2  |  source policy Exploratory / per-source assumed / estimated；见账本；ports estimated\\nconfigHash raw %3\\ncanonical %4\\nunvalidated  |  fixed mass %5 kg  |  no chemical energy closure  |  engine thermal / boost unsupported  |  gear index not applicable\")\r\n                                    .arg(QString::fromStdString(c.transmission.gear.label), QString::fromStdString(c.configurationId),\r\n                                         QString::fromStdString(session_->dynamicIdentity().rawSha256),\r\n                                         QString::fromStdString(session_->dynamicIdentity().canonicalSha256))\r\n                                    .arg(c.chassis.base.massKg, 0, 'g', 12)",
@@ -8311,11 +8311,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 1615,
+        "line": 1636,
         "anchor": "connect(button, &QPushButton::clicked, this, [this, action] { action();scene_->setFocus(Qt::OtherFocusReason); });"
       },
       "covers": [
-        "src/desktop.cpp:1615:action:button.clicked"
+        "src/desktop.cpp:1636:action:button.clicked"
       ],
       "native": {
         "command": "UI-only: button.clicked; no native application command is exposed by this source item",
@@ -8371,11 +8371,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 1617,
+        "line": 1638,
         "anchor": "cameraButton(QStringLiteral(\"前斜\"), \"cameraFront\", QStringLiteral(\"前斜视角 · 视口快捷键 1\"), [this] { scene_->setInspectionView(0); });"
       },
       "covers": [
-        "src/desktop.cpp:1617:choice:前斜"
+        "src/desktop.cpp:1638:choice:前斜"
       ],
       "native": {
         "command": "UI-only: setInspectionView(0); stop turntable; experiment unchanged; select enum 前斜",
@@ -8431,11 +8431,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 1617,
+        "line": 1638,
         "anchor": "cameraButton(QStringLiteral(\"前斜\"), \"cameraFront\", QStringLiteral(\"前斜视角 · 视口快捷键 1\"), [this] { scene_->setInspectionView(0); });"
       },
       "covers": [
-        "src/desktop.cpp:1617:choice:前斜视角 · 视口快捷键 1"
+        "src/desktop.cpp:1638:choice:前斜视角 · 视口快捷键 1"
       ],
       "native": {
         "command": "UI-only: setInspectionView(0); stop turntable; experiment unchanged; select enum 前斜视角 · 视口快捷键 1",
@@ -8491,11 +8491,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 1618,
+        "line": 1639,
         "anchor": "cameraButton(QStringLiteral(\"后斜\"), \"cameraRear\", QStringLiteral(\"后斜视角 · 视口快捷键 2\"), [this] { scene_->setInspectionView(1); });"
       },
       "covers": [
-        "src/desktop.cpp:1618:choice:后斜"
+        "src/desktop.cpp:1639:choice:后斜"
       ],
       "native": {
         "command": "UI-only: setInspectionView(1); stop turntable; experiment unchanged; select enum 后斜",
@@ -8551,11 +8551,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 1618,
+        "line": 1639,
         "anchor": "cameraButton(QStringLiteral(\"后斜\"), \"cameraRear\", QStringLiteral(\"后斜视角 · 视口快捷键 2\"), [this] { scene_->setInspectionView(1); });"
       },
       "covers": [
-        "src/desktop.cpp:1618:choice:后斜视角 · 视口快捷键 2"
+        "src/desktop.cpp:1639:choice:后斜视角 · 视口快捷键 2"
       ],
       "native": {
         "command": "UI-only: setInspectionView(1); stop turntable; experiment unchanged; select enum 后斜视角 · 视口快捷键 2",
@@ -8611,11 +8611,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 1619,
+        "line": 1640,
         "anchor": "cameraButton(QStringLiteral(\"俯视\"), \"cameraTop\", QStringLiteral(\"高位俯视 · 视口快捷键 3\"), [this] { scene_->setInspectionView(2); });"
       },
       "covers": [
-        "src/desktop.cpp:1619:choice:俯视"
+        "src/desktop.cpp:1640:choice:俯视"
       ],
       "native": {
         "command": "UI-only: setInspectionView(2); stop turntable; experiment unchanged; select enum 俯视",
@@ -8671,11 +8671,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 1619,
+        "line": 1640,
         "anchor": "cameraButton(QStringLiteral(\"俯视\"), \"cameraTop\", QStringLiteral(\"高位俯视 · 视口快捷键 3\"), [this] { scene_->setInspectionView(2); });"
       },
       "covers": [
-        "src/desktop.cpp:1619:choice:高位俯视 · 视口快捷键 3"
+        "src/desktop.cpp:1640:choice:高位俯视 · 视口快捷键 3"
       ],
       "native": {
         "command": "UI-only: setInspectionView(2); stop turntable; experiment unchanged; select enum 高位俯视 · 视口快捷键 3",
@@ -8731,11 +8731,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 1620,
+        "line": 1641,
         "anchor": "cameraButton(QStringLiteral(\"侧视\"), \"cameraSide\", QStringLiteral(\"侧视 · 视口快捷键 4\"), [this] { scene_->setInspectionView(3); });"
       },
       "covers": [
-        "src/desktop.cpp:1620:choice:侧视"
+        "src/desktop.cpp:1641:choice:侧视"
       ],
       "native": {
         "command": "UI-only: setInspectionView(3); stop turntable; experiment unchanged; select enum 侧视",
@@ -8791,11 +8791,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 1620,
+        "line": 1641,
         "anchor": "cameraButton(QStringLiteral(\"侧视\"), \"cameraSide\", QStringLiteral(\"侧视 · 视口快捷键 4\"), [this] { scene_->setInspectionView(3); });"
       },
       "covers": [
-        "src/desktop.cpp:1620:choice:侧视 · 视口快捷键 4"
+        "src/desktop.cpp:1641:choice:侧视 · 视口快捷键 4"
       ],
       "native": {
         "command": "UI-only: setInspectionView(3); stop turntable; experiment unchanged; select enum 侧视 · 视口快捷键 4",
@@ -8851,11 +8851,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 1621,
+        "line": 1642,
         "anchor": "cameraButton(QStringLiteral(\"近车\"), \"cameraNear\", QStringLiteral(\"近车检查 · 停止自动环绕\"), [this] { auto c=scene_->cameraState();c.distanceM=5.9;scene_->setCameraState(c, true); });"
       },
       "covers": [
-        "src/desktop.cpp:1621:choice:近车"
+        "src/desktop.cpp:1642:choice:近车"
       ],
       "native": {
         "command": "UI-only: setCameraState(c, true); stop turntable; experiment unchanged; select enum 近车",
@@ -8911,11 +8911,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 1621,
+        "line": 1642,
         "anchor": "cameraButton(QStringLiteral(\"近车\"), \"cameraNear\", QStringLiteral(\"近车检查 · 停止自动环绕\"), [this] { auto c=scene_->cameraState();c.distanceM=5.9;scene_->setCameraState(c, true); });"
       },
       "covers": [
-        "src/desktop.cpp:1621:choice:近车检查 · 停止自动环绕"
+        "src/desktop.cpp:1642:choice:近车检查 · 停止自动环绕"
       ],
       "native": {
         "command": "UI-only: setCameraState(c, true); stop turntable; experiment unchanged; select enum 近车检查 · 停止自动环绕",
@@ -8971,11 +8971,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 1622,
+        "line": 1643,
         "anchor": "cameraButton(QStringLiteral(\"风洞总览\"), \"cameraOverview\", QStringLiteral(\"查看入口涡轮、整车与尾迹 · 展示示意，非 CFD · 停止自动环绕\"), [this] { scene_->setCameraState({-38, 18, 18}, true); });"
       },
       "covers": [
-        "src/desktop.cpp:1622:choice:风洞总览"
+        "src/desktop.cpp:1643:choice:风洞总览"
       ],
       "native": {
         "command": "UI-only: setCameraState({-38, 18, 18}, true); stop turntable; experiment unchanged; select enum 风洞总览",
@@ -9031,11 +9031,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 1622,
+        "line": 1643,
         "anchor": "cameraButton(QStringLiteral(\"风洞总览\"), \"cameraOverview\", QStringLiteral(\"查看入口涡轮、整车与尾迹 · 展示示意，非 CFD · 停止自动环绕\"), [this] { scene_->setCameraState({-38, 18, 18}, true); });"
       },
       "covers": [
-        "src/desktop.cpp:1622:choice:查看入口涡轮、整车与尾迹 · 展示示意，非 CFD · 停止自动环绕"
+        "src/desktop.cpp:1643:choice:查看入口涡轮、整车与尾迹 · 展示示意，非 CFD · 停止自动环绕"
       ],
       "native": {
         "command": "UI-only: setCameraState({-38, 18, 18}, true); stop turntable; experiment unchanged; select enum 查看入口涡轮、整车与尾迹 · 展示示意，非 CFD · 停止自动环绕",
@@ -9091,11 +9091,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 1623,
+        "line": 1644,
         "anchor": "cameraButton(QStringLiteral(\"复位\"), \"cameraReset\", QStringLiteral(\"相机复位 · R / Home；不重置实验\"), [this] { scene_->setInspectionView(0); });"
       },
       "covers": [
-        "src/desktop.cpp:1623:choice:复位"
+        "src/desktop.cpp:1644:choice:复位"
       ],
       "native": {
         "command": "UI-only: setInspectionView(0); stop turntable; experiment unchanged; select enum 复位",
@@ -9151,11 +9151,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 1623,
+        "line": 1644,
         "anchor": "cameraButton(QStringLiteral(\"复位\"), \"cameraReset\", QStringLiteral(\"相机复位 · R / Home；不重置实验\"), [this] { scene_->setInspectionView(0); });"
       },
       "covers": [
-        "src/desktop.cpp:1623:choice:相机复位 · R / Home；不重置实验"
+        "src/desktop.cpp:1644:choice:相机复位 · R / Home；不重置实验"
       ],
       "native": {
         "command": "UI-only: setInspectionView(0); stop turntable; experiment unchanged; select enum 相机复位 · R / Home；不重置实验",
@@ -9211,11 +9211,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 1624,
+        "line": 1645,
         "anchor": "cameraButton(QStringLiteral(\"帮助\"), \"cameraHelp\", QStringLiteral(\"显示 / 隐藏视口快捷键帮助\"), [this] { scene_->showCameraHelp=!scene_->showCameraHelp;scene_->update(); });"
       },
       "covers": [
-        "src/desktop.cpp:1624:choice:帮助"
+        "src/desktop.cpp:1645:choice:帮助"
       ],
       "native": {
         "command": "UI-only: showCameraHelp=!scene_->showCameraHelp; stop turntable; experiment unchanged; select enum 帮助",
@@ -9271,11 +9271,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 1624,
+        "line": 1645,
         "anchor": "cameraButton(QStringLiteral(\"帮助\"), \"cameraHelp\", QStringLiteral(\"显示 / 隐藏视口快捷键帮助\"), [this] { scene_->showCameraHelp=!scene_->showCameraHelp;scene_->update(); });"
       },
       "covers": [
-        "src/desktop.cpp:1624:choice:显示 / 隐藏视口快捷键帮助"
+        "src/desktop.cpp:1645:choice:显示 / 隐藏视口快捷键帮助"
       ],
       "native": {
         "command": "UI-only: showCameraHelp=!scene_->showCameraHelp; stop turntable; experiment unchanged; select enum 显示 / 隐藏视口快捷键帮助",
@@ -9331,12 +9331,12 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 1625,
+        "line": 1646,
         "anchor": "auto* displayDetails = new QPushButton(QStringLiteral(\"显示详情\"));"
       },
       "covers": [
-        "src/desktop.cpp:1625:field:displayDetails",
-        "src/desktop.cpp:1632:action:displayDetails.toggled"
+        "src/desktop.cpp:1646:field:displayDetails",
+        "src/desktop.cpp:1653:action:displayDetails.toggled"
       ],
       "native": {
         "command": "UI-only: set VehicleScene::showDisplayDetails from displayDetails; update()",
@@ -9344,12 +9344,12 @@
         "bindings": [
           {
             "file": "src/desktop.cpp",
-            "line": 1632,
+            "line": 1653,
             "anchor": "connect(displayDetails, &QPushButton::toggled, this, [this, dataScroll](bool shown) {"
           },
           {
             "file": "src/desktop.cpp",
-            "line": 1632,
+            "line": 1653,
             "anchor": "connect(displayDetails, &QPushButton::toggled, this, [this, dataScroll](bool shown) {"
           }
         ],
@@ -9403,12 +9403,12 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 1653,
+        "line": 1674,
         "anchor": "auto* importPressure = new QPushButton(QStringLiteral(\"导入压力 JSON…\"));"
       },
       "covers": [
-        "src/desktop.cpp:1653:field:importPressure",
-        "src/desktop.cpp:1670:action:importPressure.clicked"
+        "src/desktop.cpp:1674:field:importPressure",
+        "src/desktop.cpp:1691:action:importPressure.clicked"
       ],
       "native": {
         "command": "UI-only: VehicleScene::importPressure(path); read-only local pressure surface",
@@ -9416,12 +9416,12 @@
         "bindings": [
           {
             "file": "src/desktop.cpp",
-            "line": 1670,
+            "line": 1691,
             "anchor": "connect(importPressure, &QPushButton::clicked, this, [this] {"
           },
           {
             "file": "src/desktop.cpp",
-            "line": 1670,
+            "line": 1691,
             "anchor": "connect(importPressure, &QPushButton::clicked, this, [this] {"
           }
         ],
@@ -9475,12 +9475,12 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 1654,
+        "line": 1675,
         "anchor": "auto* clearPressure = new QPushButton(QStringLiteral(\"清除\"));"
       },
       "covers": [
-        "src/desktop.cpp:1654:field:clearPressure",
-        "src/desktop.cpp:1677:action:clearPressure.clicked"
+        "src/desktop.cpp:1675:field:clearPressure",
+        "src/desktop.cpp:1698:action:clearPressure.clicked"
       ],
       "native": {
         "command": "UI-only: VehicleScene::clearPressure(); remove local overlay only",
@@ -9488,12 +9488,12 @@
         "bindings": [
           {
             "file": "src/desktop.cpp",
-            "line": 1677,
+            "line": 1698,
             "anchor": "connect(clearPressure, &QPushButton::clicked, this, [this] { scene_->clearPressure();pressureReadout_->setText(scene_->pressureSummary()); });"
           },
           {
             "file": "src/desktop.cpp",
-            "line": 1677,
+            "line": 1698,
             "anchor": "connect(clearPressure, &QPushButton::clicked, this, [this] { scene_->clearPressure();pressureReadout_->setText(scene_->pressureSummary()); });"
           }
         ],
@@ -9547,12 +9547,12 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 1655,
+        "line": 1676,
         "anchor": "auto* pressureOverlay = new QCheckBox(QStringLiteral(\"显示输入面元 / Pa 色标\"));"
       },
       "covers": [
-        "src/desktop.cpp:1655:field:pressureOverlay",
-        "src/desktop.cpp:1678:action:pressureOverlay.toggled"
+        "src/desktop.cpp:1676:field:pressureOverlay",
+        "src/desktop.cpp:1699:action:pressureOverlay.toggled"
       ],
       "native": {
         "command": "UI-only: VehicleScene::showPressure=checked",
@@ -9560,12 +9560,12 @@
         "bindings": [
           {
             "file": "src/desktop.cpp",
-            "line": 1678,
+            "line": 1699,
             "anchor": "connect(pressureOverlay, &QCheckBox::toggled, this, [this](bool checked) { scene_->showPressure=checked;scene_->update(); });"
           },
           {
             "file": "src/desktop.cpp",
-            "line": 1678,
+            "line": 1699,
             "anchor": "connect(pressureOverlay, &QCheckBox::toggled, this, [this](bool checked) { scene_->showPressure=checked;scene_->update(); });"
           }
         ],
@@ -9619,11 +9619,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 1662,
+        "line": 1683,
         "anchor": "pressureReadout_ = new QLabel(scene_->pressureSummary());"
       },
       "covers": [
-        "src/desktop.cpp:1662:field:pressureReadout_"
+        "src/desktop.cpp:1683:field:pressureReadout_"
       ],
       "native": {
         "command": "read-only: display scene_->pressureSummary()",
@@ -9679,11 +9679,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 1679,
+        "line": 1700,
         "anchor": "forces_ = new QLabel;"
       },
       "covers": [
-        "src/desktop.cpp:1679:field:forces_"
+        "src/desktop.cpp:1700:field:forces_"
       ],
       "native": {
         "command": "read-only: display QStringLiteral(\"驱动沿 t %1 N  |  气动沿 t %2 N  |  制动沿 t %3 N  |  滚阻沿 t %4 N\\n重力世界 Z %5 N  |  支承沿 n %6 N  |  加速度沿 t %7 m/s²\")\r\n                             .arg(state.driveForceN, 0, 'f', 0)\r\n                             .arg(state.aeroForceN, 0, 'f', 0)\r\n                             .arg(state.brakeForceN, 0, 'f', 0)\r\n                             .arg(state.rollingForceN, 0, 'f', 0)\r\n                             .arg(state.gravityForceN, 0, 'f', 0)\r\n                             .arg(state.normalForceN, 0, 'f', 0)\r\n                             .arg(state.accelerationMps2, 0, 'f', 2)",
@@ -9739,11 +9739,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 1683,
+        "line": 1704,
         "anchor": "auto* legend = structureLegend_ = new QLabel;"
       },
       "covers": [
-        "src/desktop.cpp:1683:field:structureLegend_"
+        "src/desktop.cpp:1704:field:structureLegend_"
       ],
       "native": {
         "command": "read-only: display QStringLiteral(\"X 前 / Y 左 / Z 上 · 轮胎力参考点：前后轴聚合接触，空间坐标未解析；显示锚点仅示意。\\n温度颜色与气流粒子不代表红热发光、烟雾或 CFD 场。拖动旋转 / 滚轮缩放 / 结构透视查看\") +\r\n                                  (dynamicMechanical ? QStringLiteral(\"座舱、假设机械源 / 固定后驱示意；无发动机热 / boost。\")\r\n                                                     : QStringLiteral(\"座舱、直六与传动示意。\"))",
@@ -9799,12 +9799,12 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 1692,
+        "line": 1713,
         "anchor": "auto* plotRange = new QComboBox;"
       },
       "covers": [
-        "src/desktop.cpp:1692:field:plotRange",
-        "src/desktop.cpp:1709:action:plotRange.currentIndexChanged"
+        "src/desktop.cpp:1713:field:plotRange",
+        "src/desktop.cpp:1730:action:plotRange.currentIndexChanged"
       ],
       "native": {
         "command": "UI-only: SpeedPlot::windowS=selected 5/10/20; accepted journal unchanged",
@@ -9812,12 +9812,12 @@
         "bindings": [
           {
             "file": "src/desktop.cpp",
-            "line": 1709,
+            "line": 1730,
             "anchor": "connect(plotRange, &QComboBox::currentIndexChanged, this, [this, plotRange] { plot_->windowS=plotRange->currentData().toDouble();plot_->update(); });"
           },
           {
             "file": "src/desktop.cpp",
-            "line": 1709,
+            "line": 1730,
             "anchor": "connect(plotRange, &QComboBox::currentIndexChanged, this, [this, plotRange] { plot_->windowS=plotRange->currentData().toDouble();plot_->update(); });"
           }
         ],
@@ -9871,12 +9871,12 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 1699,
+        "line": 1720,
         "anchor": "auto* speedChannel = new QCheckBox(QStringLiteral(\"车速\"));"
       },
       "covers": [
-        "src/desktop.cpp:1699:field:speedChannel",
-        "src/desktop.cpp:1710:action:speedChannel.toggled"
+        "src/desktop.cpp:1720:field:speedChannel",
+        "src/desktop.cpp:1731:action:speedChannel.toggled"
       ],
       "native": {
         "command": "UI-only: SpeedPlot::showSpeed=checked",
@@ -9884,12 +9884,12 @@
         "bindings": [
           {
             "file": "src/desktop.cpp",
-            "line": 1710,
+            "line": 1731,
             "anchor": "connect(speedChannel, &QCheckBox::toggled, this, [this](bool value) { plot_->showSpeed=value;plot_->update(); });"
           },
           {
             "file": "src/desktop.cpp",
-            "line": 1710,
+            "line": 1731,
             "anchor": "connect(speedChannel, &QCheckBox::toggled, this, [this](bool value) { plot_->showSpeed=value;plot_->update(); });"
           }
         ],
@@ -9943,12 +9943,12 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 1700,
+        "line": 1721,
         "anchor": "auto* heatChannel = new QCheckBox(QStringLiteral(\"温度\"));"
       },
       "covers": [
-        "src/desktop.cpp:1700:field:heatChannel",
-        "src/desktop.cpp:1711:action:heatChannel.toggled"
+        "src/desktop.cpp:1721:field:heatChannel",
+        "src/desktop.cpp:1732:action:heatChannel.toggled"
       ],
       "native": {
         "command": "UI-only: SpeedPlot::showTemperature=checked",
@@ -9956,12 +9956,12 @@
         "bindings": [
           {
             "file": "src/desktop.cpp",
-            "line": 1711,
+            "line": 1732,
             "anchor": "connect(heatChannel, &QCheckBox::toggled, this, [this](bool value) { plot_->showTemperature=value;plot_->update(); });"
           },
           {
             "file": "src/desktop.cpp",
-            "line": 1711,
+            "line": 1732,
             "anchor": "connect(heatChannel, &QCheckBox::toggled, this, [this](bool value) { plot_->showTemperature=value;plot_->update(); });"
           }
         ],
@@ -10015,11 +10015,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 1727,
+        "line": 1748,
         "anchor": "status_ = new QLabel;"
       },
       "covers": [
-        "src/desktop.cpp:1727:field:status_"
+        "src/desktop.cpp:1748:field:status_"
       ],
       "native": {
         "command": "read-only: display manifest.executionStatus == \"completed\"\r\n                             ? QStringLiteral(\"CSV 与 manifest.json 已导出（实验已完成，包含全部已接受步）；科学验证状态仍为 unvalidated。\")\r\n                             : QStringLiteral(\"CSV 与 manifest.json 已导出（已接受步前缀，实验未完成）；科学验证状态仍为 unvalidated。\")",
@@ -10075,11 +10075,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 1770,
+        "line": 1791,
         "anchor": "connect(button, &QPushButton::clicked, this, [this, smokeOnly, structure, thermal, mode] {"
       },
       "covers": [
-        "src/desktop.cpp:1770:action:button.clicked"
+        "src/desktop.cpp:1791:action:button.clicked"
       ],
       "native": {
         "command": "UI-only: button.clicked; no native application command is exposed by this source item",
@@ -10135,11 +10135,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 1784,
+        "line": 1805,
         "anchor": "preset(QStringLiteral(\"表面检查\"), \"viewPresetSurface\", 0);"
       },
       "covers": [
-        "src/desktop.cpp:1784:choice:表面检查"
+        "src/desktop.cpp:1805:choice:表面检查"
       ],
       "native": {
         "command": "UI-only: apply surface/structure/power display preset; smoke/explode/section/measure off, structure/hotspots for mode1/2, power/thermal only mode2, turntable off; select enum 表面检查",
@@ -10195,11 +10195,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 1785,
+        "line": 1806,
         "anchor": "preset(QStringLiteral(\"结构与部件\"), \"viewPresetStructure\", 1);"
       },
       "covers": [
-        "src/desktop.cpp:1785:choice:结构与部件"
+        "src/desktop.cpp:1806:choice:结构与部件"
       ],
       "native": {
         "command": "UI-only: apply surface/structure/power display preset; smoke/explode/section/measure off, structure/hotspots for mode1/2, power/thermal only mode2, turntable off; select enum 结构与部件",
@@ -10255,11 +10255,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 1786,
+        "line": 1807,
         "anchor": "preset(QStringLiteral(\"动力流与温度\"), \"viewPresetPower\", 2);"
       },
       "covers": [
-        "src/desktop.cpp:1786:choice:动力流与温度"
+        "src/desktop.cpp:1807:choice:动力流与温度"
       ],
       "native": {
         "command": "UI-only: apply surface/structure/power display preset; smoke/explode/section/measure off, structure/hotspots for mode1/2, power/thermal only mode2, turntable off; select enum 动力流与温度",
@@ -10315,12 +10315,12 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 1787,
+        "line": 1808,
         "anchor": "auto* stopMotion = new QPushButton(QStringLiteral(\"停止相机环绕\"));"
       },
       "covers": [
-        "src/desktop.cpp:1787:field:stopMotion",
-        "src/desktop.cpp:1791:action:stopMotion.clicked"
+        "src/desktop.cpp:1808:field:stopMotion",
+        "src/desktop.cpp:1812:action:stopMotion.clicked"
       ],
       "native": {
         "command": "UI-only: VehicleScene::setTurntable(false)",
@@ -10328,12 +10328,12 @@
         "bindings": [
           {
             "file": "src/desktop.cpp",
-            "line": 1791,
+            "line": 1812,
             "anchor": "connect(stopMotion, &QPushButton::clicked, this, [this] {"
           },
           {
             "file": "src/desktop.cpp",
-            "line": 1791,
+            "line": 1812,
             "anchor": "connect(stopMotion, &QPushButton::clicked, this, [this] {"
           }
         ],
@@ -10387,11 +10387,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 1811,
+        "line": 1832,
         "anchor": "connect(shortcut, &QShortcut::activated, this, [this, page] {"
       },
       "covers": [
-        "src/desktop.cpp:1811:action:shortcut.activated",
+        "src/desktop.cpp:1832:action:shortcut.activated",
         "workbench/src/main.ts:545:three-action:window"
       ],
       "native": {
@@ -10448,11 +10448,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 1820,
+        "line": 1841,
         "anchor": "connect(searchShortcut, &QShortcut::activated, this, [this] {"
       },
       "covers": [
-        "src/desktop.cpp:1820:action:searchShortcut.activated"
+        "src/desktop.cpp:1841:action:searchShortcut.activated"
       ],
       "native": {
         "command": "UI-only: Ctrl+F focuses/selects enabled parameterSearch_; otherwise diagnostic",
@@ -10508,12 +10508,12 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 1832,
+        "line": 1853,
         "anchor": "auto* shortcutsHelp = new QPushButton(QStringLiteral(\"键盘\"));"
       },
       "covers": [
-        "src/desktop.cpp:1832:field:shortcutsHelp",
-        "src/desktop.cpp:1835:action:shortcutsHelp.clicked",
+        "src/desktop.cpp:1853:field:shortcutsHelp",
+        "src/desktop.cpp:1856:action:shortcutsHelp.clicked",
         "workbench/src/main.ts:543:three-action:closeHelp.onclick",
         "workbench/src/main.ts:544:three-action:helpButton.onclick"
       ],
@@ -10523,12 +10523,12 @@
         "bindings": [
           {
             "file": "src/desktop.cpp",
-            "line": 1835,
+            "line": 1856,
             "anchor": "connect(shortcutsHelp, &QPushButton::clicked, this, [this] {"
           },
           {
             "file": "src/desktop.cpp",
-            "line": 1835,
+            "line": 1856,
             "anchor": "connect(shortcutsHelp, &QPushButton::clicked, this, [this] {"
           }
         ],
@@ -10582,12 +10582,12 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 2658,
+        "line": 2679,
         "anchor": "auto* mode = new QComboBox(dialog);"
       },
       "covers": [
-        "src/desktop.cpp:2658:field:mode",
-        "src/desktop.cpp:2696:action:mode.currentIndexChanged"
+        "src/desktop.cpp:2679:field:mode",
+        "src/desktop.cpp:2717:action:mode.currentIndexChanged"
       ],
       "native": {
         "command": "UI-only: VehicleScene::setTunnelMode(RoadSimulation|MeasuredSlice); solver state unchanged",
@@ -10595,12 +10595,12 @@
         "bindings": [
           {
             "file": "src/desktop.cpp",
-            "line": 2696,
+            "line": 2717,
             "anchor": "connect(mode, &QComboBox::currentIndexChanged, dialog, [this, refreshPanel](int index) {"
           },
           {
             "file": "src/desktop.cpp",
-            "line": 2696,
+            "line": 2717,
             "anchor": "connect(mode, &QComboBox::currentIndexChanged, dialog, [this, refreshPanel](int index) {"
           }
         ],
@@ -10654,12 +10654,12 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 2664,
+        "line": 2685,
         "anchor": "auto* slices = new QComboBox(dialog);"
       },
       "covers": [
-        "src/desktop.cpp:2664:field:slices",
-        "src/desktop.cpp:2701:action:slices.currentIndexChanged"
+        "src/desktop.cpp:2685:field:slices",
+        "src/desktop.cpp:2722:action:slices.currentIndexChanged"
       ],
       "native": {
         "command": "UI-only: VehicleScene::selectMeanFlow(index); solver state unchanged",
@@ -10667,12 +10667,12 @@
         "bindings": [
           {
             "file": "src/desktop.cpp",
-            "line": 2701,
+            "line": 2722,
             "anchor": "connect(slices, &QComboBox::currentIndexChanged, dialog, [this, refreshPanel](int index) {scene_->selectMeanFlow(index);refreshPanel(); });"
           },
           {
             "file": "src/desktop.cpp",
-            "line": 2701,
+            "line": 2722,
             "anchor": "connect(slices, &QComboBox::currentIndexChanged, dialog, [this, refreshPanel](int index) {scene_->selectMeanFlow(index);refreshPanel(); });"
           }
         ],
@@ -10726,11 +10726,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 2667,
+        "line": 2688,
         "anchor": "auto* summary = new QLabel(dialog);"
       },
       "covers": [
-        "src/desktop.cpp:2667:field:summary"
+        "src/desktop.cpp:2688:field:summary"
       ],
       "native": {
         "command": "read-only: display meanFlowSummary and source/provenance metadata",
@@ -10786,12 +10786,12 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 2676,
+        "line": 2697,
         "anchor": "auto* import = new QPushButton(QStringLiteral(\"导入 DAT / flow.json（可多选）…\"), dialog);"
       },
       "covers": [
-        "src/desktop.cpp:2676:field:import",
-        "src/desktop.cpp:2702:action:import.clicked"
+        "src/desktop.cpp:2697:field:import",
+        "src/desktop.cpp:2723:action:import.clicked"
       ],
       "native": {
         "command": "UI-only: VehicleScene::importMeanFlows(selectedPaths); solver state unchanged",
@@ -10799,17 +10799,17 @@
         "bindings": [
           {
             "file": "src/desktop.cpp",
-            "line": 1222,
+            "line": 1243,
             "anchor": "connect(import, &QPushButton::clicked, this, [this] {"
           },
           {
             "file": "src/desktop.cpp",
-            "line": 2702,
+            "line": 2723,
             "anchor": "connect(import, &QPushButton::clicked, dialog, [this, dialog, refreshPanel] {"
           },
           {
             "file": "src/desktop.cpp",
-            "line": 2702,
+            "line": 2723,
             "anchor": "connect(import, &QPushButton::clicked, dialog, [this, dialog, refreshPanel] {"
           }
         ],
@@ -10863,12 +10863,12 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 2677,
+        "line": 2698,
         "anchor": "auto* clear = new QPushButton(QStringLiteral(\"清除实测数据\"), dialog);"
       },
       "covers": [
-        "src/desktop.cpp:2677:field:clear",
-        "src/desktop.cpp:2708:action:clear.clicked"
+        "src/desktop.cpp:2698:field:clear",
+        "src/desktop.cpp:2729:action:clear.clicked"
       ],
       "native": {
         "command": "UI-only: VehicleScene::clearMeanFlows(); solver state unchanged",
@@ -10876,12 +10876,12 @@
         "bindings": [
           {
             "file": "src/desktop.cpp",
-            "line": 2708,
+            "line": 2729,
             "anchor": "connect(clear, &QPushButton::clicked, dialog, [this, refreshPanel] {scene_->clearMeanFlows();refreshPanel(); });"
           },
           {
             "file": "src/desktop.cpp",
-            "line": 2708,
+            "line": 2729,
             "anchor": "connect(clear, &QPushButton::clicked, dialog, [this, refreshPanel] {scene_->clearMeanFlows();refreshPanel(); });"
           }
         ],
@@ -10935,12 +10935,12 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 2678,
+        "line": 2699,
         "anchor": "auto* play = new QPushButton(QStringLiteral(\"播放切片\"), dialog);"
       },
       "covers": [
-        "src/desktop.cpp:2678:field:play",
-        "src/desktop.cpp:2709:action:play.clicked"
+        "src/desktop.cpp:2699:field:play",
+        "src/desktop.cpp:2730:action:play.clicked"
       ],
       "native": {
         "command": "UI-only: VehicleScene::playMeanFlow(true); solver state unchanged",
@@ -10948,12 +10948,12 @@
         "bindings": [
           {
             "file": "src/desktop.cpp",
-            "line": 2709,
+            "line": 2730,
             "anchor": "connect(play, &QPushButton::clicked, dialog, [this, refreshPanel] {scene_->playMeanFlow(true);refreshPanel(); });"
           },
           {
             "file": "src/desktop.cpp",
-            "line": 2709,
+            "line": 2730,
             "anchor": "connect(play, &QPushButton::clicked, dialog, [this, refreshPanel] {scene_->playMeanFlow(true);refreshPanel(); });"
           }
         ],
@@ -11007,12 +11007,12 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 2679,
+        "line": 2700,
         "anchor": "auto* pause = new QPushButton(QStringLiteral(\"暂停切片\"), dialog);"
       },
       "covers": [
-        "src/desktop.cpp:2679:field:pause",
-        "src/desktop.cpp:2710:action:pause.clicked"
+        "src/desktop.cpp:2700:field:pause",
+        "src/desktop.cpp:2731:action:pause.clicked"
       ],
       "native": {
         "command": "UI-only: VehicleScene::playMeanFlow(false); solver state unchanged",
@@ -11020,17 +11020,17 @@
         "bindings": [
           {
             "file": "src/desktop.cpp",
-            "line": 1736,
+            "line": 1757,
             "anchor": "connect(pause, &QPushButton::clicked, this, [this] {"
           },
           {
             "file": "src/desktop.cpp",
-            "line": 2710,
+            "line": 2731,
             "anchor": "connect(pause, &QPushButton::clicked, dialog, [this, refreshPanel] {scene_->playMeanFlow(false);refreshPanel(); });"
           },
           {
             "file": "src/desktop.cpp",
-            "line": 2710,
+            "line": 2731,
             "anchor": "connect(pause, &QPushButton::clicked, dialog, [this, refreshPanel] {scene_->playMeanFlow(false);refreshPanel(); });"
           }
         ],
@@ -11084,12 +11084,12 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 2680,
+        "line": 2701,
         "anchor": "auto* reset = new QPushButton(QStringLiteral(\"重置显示时钟\"), dialog);"
       },
       "covers": [
-        "src/desktop.cpp:2680:field:reset",
-        "src/desktop.cpp:2711:action:reset.clicked"
+        "src/desktop.cpp:2701:field:reset",
+        "src/desktop.cpp:2732:action:reset.clicked"
       ],
       "native": {
         "command": "UI-only: VehicleScene::resetMeanFlow(); solver state unchanged",
@@ -11097,17 +11097,17 @@
         "bindings": [
           {
             "file": "src/desktop.cpp",
-            "line": 1746,
+            "line": 1767,
             "anchor": "connect(reset, &QPushButton::clicked, this, [this] { guarded([this] { resetSession(); }); });"
           },
           {
             "file": "src/desktop.cpp",
-            "line": 2711,
+            "line": 2732,
             "anchor": "connect(reset, &QPushButton::clicked, dialog, [this, refreshPanel] {scene_->resetMeanFlow();refreshPanel(); });"
           },
           {
             "file": "src/desktop.cpp",
-            "line": 2711,
+            "line": 2732,
             "anchor": "connect(reset, &QPushButton::clicked, dialog, [this, refreshPanel] {scene_->resetMeanFlow();refreshPanel(); });"
           }
         ],
@@ -11161,12 +11161,12 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 2681,
+        "line": 2702,
         "anchor": "auto* cancel = new QPushButton(QStringLiteral(\"取消导入\"), dialog);"
       },
       "covers": [
-        "src/desktop.cpp:2681:field:cancel",
-        "src/desktop.cpp:2712:action:cancel.clicked"
+        "src/desktop.cpp:2702:field:cancel",
+        "src/desktop.cpp:2733:action:cancel.clicked"
       ],
       "native": {
         "command": "UI-only: VehicleScene::cancelMeanFlowImport(); solver state unchanged",
@@ -11174,12 +11174,12 @@
         "bindings": [
           {
             "file": "src/desktop.cpp",
-            "line": 2712,
+            "line": 2733,
             "anchor": "connect(cancel, &QPushButton::clicked, dialog, [this] { scene_->cancelMeanFlowImport(); });"
           },
           {
             "file": "src/desktop.cpp",
-            "line": 2712,
+            "line": 2733,
             "anchor": "connect(cancel, &QPushButton::clicked, dialog, [this] { scene_->cancelMeanFlowImport(); });"
           }
         ],
@@ -11233,11 +11233,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 2713,
+        "line": 2734,
         "anchor": "connect(dialog, &QDialog::finished, this, [this] {"
       },
       "covers": [
-        "src/desktop.cpp:2713:action:dialog.finished"
+        "src/desktop.cpp:2734:action:dialog.finished"
       ],
       "native": {
         "command": "read-only: display meanFlowSummary and source/provenance metadata",
@@ -11293,12 +11293,12 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 2718,
+        "line": 2739,
         "anchor": "auto* close = new QPushButton(QStringLiteral(\"关闭\"), dialog);"
       },
       "covers": [
-        "src/desktop.cpp:2718:field:close",
-        "src/desktop.cpp:2719:action:close.clicked"
+        "src/desktop.cpp:2739:field:close",
+        "src/desktop.cpp:2740:action:close.clicked"
       ],
       "native": {
         "command": "UI-only: VehicleScene::QDialog::accept(); solver state unchanged",
@@ -11306,12 +11306,12 @@
         "bindings": [
           {
             "file": "src/desktop.cpp",
-            "line": 2719,
+            "line": 2740,
             "anchor": "connect(close, &QPushButton::clicked, dialog, &QDialog::accept);"
           },
           {
             "file": "src/desktop.cpp",
-            "line": 2719,
+            "line": 2740,
             "anchor": "connect(close, &QPushButton::clicked, dialog, &QDialog::accept);"
           }
         ],
@@ -11366,11 +11366,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 5093,
+        "line": 5114,
         "anchor": "row(QStringLiteral(\"基础质量 mass\"), c.massKg, \"kg\");"
       },
       "covers": [
-        "src/desktop.cpp:5093:ledger:基础质量 mass"
+        "src/desktop.cpp:5114:ledger:基础质量 mass"
       ],
       "native": {
         "command": "read-only frozen configuration/source ledger field 基础质量 mass",
@@ -11427,11 +11427,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 5094,
+        "line": 5115,
         "anchor": "row(QStringLiteral(\"轮半径\"), c.wheelRadiusM, \"m\");"
       },
       "covers": [
-        "src/desktop.cpp:5094:ledger:轮半径"
+        "src/desktop.cpp:5115:ledger:轮半径"
       ],
       "native": {
         "command": "read-only frozen configuration/source ledger field 轮半径",
@@ -11488,11 +11488,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 5095,
+        "line": 5116,
         "anchor": "row(QStringLiteral(\"阻力面积 CdA\"), c.dragAreaM2, \"m²\");"
       },
       "covers": [
-        "src/desktop.cpp:5095:ledger:阻力面积 CdA"
+        "src/desktop.cpp:5116:ledger:阻力面积 CdA"
       ],
       "native": {
         "command": "read-only frozen configuration/source ledger field 阻力面积 CdA",
@@ -11549,11 +11549,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 5096,
+        "line": 5117,
         "anchor": "row(QStringLiteral(\"滚阻系数\"), c.rollingCoefficient, \"1\");"
       },
       "covers": [
-        "src/desktop.cpp:5096:ledger:滚阻系数"
+        "src/desktop.cpp:5117:ledger:滚阻系数"
       ],
       "native": {
         "command": "read-only frozen configuration/source ledger field 滚阻系数",
@@ -11610,11 +11610,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 5097,
+        "line": 5118,
         "anchor": "row(QStringLiteral(\"附着系数\"), c.frictionCoefficient, \"1\");"
       },
       "covers": [
-        "src/desktop.cpp:5097:ledger:附着系数"
+        "src/desktop.cpp:5118:ledger:附着系数"
       ],
       "native": {
         "command": "read-only frozen configuration/source ledger field 附着系数",
@@ -11671,11 +11671,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 5101,
+        "line": 5122,
         "anchor": "row(QStringLiteral(\"初速\"), c.initialSpeedMps, \"m/s\");"
       },
       "covers": [
-        "src/desktop.cpp:5101:ledger:初速"
+        "src/desktop.cpp:5122:ledger:初速"
       ],
       "native": {
         "command": "read-only frozen configuration/source ledger field 初速",
@@ -11732,11 +11732,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 5102,
+        "line": 5123,
         "anchor": "row(QStringLiteral(\"时长\"), c.durationS, \"s\");"
       },
       "covers": [
-        "src/desktop.cpp:5102:ledger:时长"
+        "src/desktop.cpp:5123:ledger:时长"
       ],
       "native": {
         "command": "read-only frozen configuration/source ledger field 时长",
@@ -11793,11 +11793,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 5103,
+        "line": 5124,
         "anchor": "row(QStringLiteral(\"公共步长\"), c.stepS, \"s\");"
       },
       "covers": [
-        "src/desktop.cpp:5103:ledger:公共步长"
+        "src/desktop.cpp:5124:ledger:公共步长"
       ],
       "native": {
         "command": "read-only frozen configuration/source ledger field 公共步长",
@@ -11854,11 +11854,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 5104,
+        "line": 5125,
         "anchor": "row(QStringLiteral(\"油门\"), c.throttle, \"1\");"
       },
       "covers": [
-        "src/desktop.cpp:5104:ledger:油门"
+        "src/desktop.cpp:5125:ledger:油门"
       ],
       "native": {
         "command": "read-only frozen configuration/source ledger field 油门",
@@ -11915,11 +11915,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 5105,
+        "line": 5126,
         "anchor": "row(QStringLiteral(\"制动\"), c.brake, \"1\");"
       },
       "covers": [
-        "src/desktop.cpp:5105:ledger:制动"
+        "src/desktop.cpp:5126:ledger:制动"
       ],
       "native": {
         "command": "read-only frozen configuration/source ledger field 制动",
@@ -11976,11 +11976,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 5106,
+        "line": 5127,
         "anchor": "row(QStringLiteral(\"顺风 +t（道路切向空气速度）\"), c.windMps, \"m/s\");"
       },
       "covers": [
-        "src/desktop.cpp:5106:ledger:顺风 +t（道路切向空气速度）"
+        "src/desktop.cpp:5127:ledger:顺风 +t（道路切向空气速度）"
       ],
       "native": {
         "command": "read-only frozen configuration/source ledger field 顺风 +t（道路切向空气速度）",
@@ -12037,11 +12037,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 5107,
+        "line": 5128,
         "anchor": "row(QStringLiteral(\"恒坡 rise/run\"), c.roadGrade, \"1\");"
       },
       "covers": [
-        "src/desktop.cpp:5107:ledger:恒坡 rise/run"
+        "src/desktop.cpp:5128:ledger:恒坡 rise/run"
       ],
       "native": {
         "command": "read-only frozen configuration/source ledger field 恒坡 rise/run",
@@ -12098,11 +12098,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 5110,
+        "line": 5131,
         "anchor": "row(QStringLiteral(\"载荷\"), e.payloadKg, \"kg\");"
       },
       "covers": [
-        "src/desktop.cpp:5110:ledger:载荷"
+        "src/desktop.cpp:5131:ledger:载荷"
       ],
       "native": {
         "command": "read-only frozen configuration/source ledger field 载荷",
@@ -12159,11 +12159,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 5111,
+        "line": 5132,
         "anchor": "row(QStringLiteral(\"总质量\"), c.massKg + e.payloadKg, \"kg\");"
       },
       "covers": [
-        "src/desktop.cpp:5111:ledger:总质量"
+        "src/desktop.cpp:5132:ledger:总质量"
       ],
       "native": {
         "command": "read-only frozen configuration/source ledger field 总质量",
@@ -12220,11 +12220,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 5112,
+        "line": 5133,
         "anchor": "row(QStringLiteral(\"环境温度\"), e.ambientTemperatureK, \"K\");"
       },
       "covers": [
-        "src/desktop.cpp:5112:ledger:环境温度"
+        "src/desktop.cpp:5133:ledger:环境温度"
       ],
       "native": {
         "command": "read-only frozen configuration/source ledger field 环境温度",
@@ -12281,11 +12281,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 5113,
+        "line": 5134,
         "anchor": "row(QStringLiteral(\"路温\"), e.roadTemperatureK, \"K\");"
       },
       "covers": [
-        "src/desktop.cpp:5113:ledger:路温"
+        "src/desktop.cpp:5134:ledger:路温"
       ],
       "native": {
         "command": "read-only frozen configuration/source ledger field 路温",
@@ -12342,11 +12342,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 5114,
+        "line": 5135,
         "anchor": "row(QStringLiteral(\"海拔\"), e.altitudeM, \"m\");"
       },
       "covers": [
-        "src/desktop.cpp:5114:ledger:海拔"
+        "src/desktop.cpp:5135:ledger:海拔"
       ],
       "native": {
         "command": "read-only frozen configuration/source ledger field 海拔",
@@ -12403,11 +12403,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 5115,
+        "line": 5136,
         "anchor": "row(QStringLiteral(\"胎压\"), e.tirePressurePa, \"Pa\");"
       },
       "covers": [
-        "src/desktop.cpp:5115:ledger:胎压"
+        "src/desktop.cpp:5136:ledger:胎压"
       ],
       "native": {
         "command": "read-only frozen configuration/source ledger field 胎压",
@@ -12464,11 +12464,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 5116,
+        "line": 5137,
         "anchor": "row(QStringLiteral(\"附件功率\"), e.accessoryPowerW, \"W\");"
       },
       "covers": [
-        "src/desktop.cpp:5116:ledger:附件功率"
+        "src/desktop.cpp:5137:ledger:附件功率"
       ],
       "native": {
         "command": "read-only frozen configuration/source ledger field 附件功率",
@@ -12525,11 +12525,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 5117,
+        "line": 5138,
         "anchor": "row(QStringLiteral(\"附加阻力面积\"), e.roofDragAreaM2, \"m²\");"
       },
       "covers": [
-        "src/desktop.cpp:5117:ledger:附加阻力面积"
+        "src/desktop.cpp:5138:ledger:附加阻力面积"
       ],
       "native": {
         "command": "read-only frozen configuration/source ledger field 附加阻力面积",
@@ -12586,11 +12586,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 5118,
+        "line": 5139,
         "anchor": "row(QStringLiteral(\"引擎初温（仅燃油模型使用）\"), e.initialEngineTemperatureK, \"K\");"
       },
       "covers": [
-        "src/desktop.cpp:5118:ledger:引擎初温（仅燃油模型使用）"
+        "src/desktop.cpp:5139:ledger:引擎初温（仅燃油模型使用）"
       ],
       "native": {
         "command": "read-only frozen configuration/source ledger field 引擎初温（仅燃油模型使用）",
@@ -12647,11 +12647,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 5119,
+        "line": 5140,
         "anchor": "row(QStringLiteral(\"轮胎初温\"), e.initialTireTemperatureK, \"K\");"
       },
       "covers": [
-        "src/desktop.cpp:5119:ledger:轮胎初温"
+        "src/desktop.cpp:5140:ledger:轮胎初温"
       ],
       "native": {
         "command": "read-only frozen configuration/source ledger field 轮胎初温",
@@ -12708,11 +12708,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 5120,
+        "line": 5141,
         "anchor": "row(QStringLiteral(\"轮胎热容量（每轴）\"), e.tireHeatCapacityJPerK, \"J/K\");"
       },
       "covers": [
-        "src/desktop.cpp:5120:ledger:轮胎热容量（每轴）"
+        "src/desktop.cpp:5141:ledger:轮胎热容量（每轴）"
       ],
       "native": {
         "command": "read-only frozen configuration/source ledger field 轮胎热容量（每轴）",
@@ -12769,11 +12769,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 5121,
+        "line": 5142,
         "anchor": "row(QStringLiteral(\"引擎热容量（仅燃油模型使用）\"), e.engineHeatCapacityJPerK, \"J/K\");"
       },
       "covers": [
-        "src/desktop.cpp:5121:ledger:引擎热容量（仅燃油模型使用）"
+        "src/desktop.cpp:5142:ledger:引擎热容量（仅燃油模型使用）"
       ],
       "native": {
         "command": "read-only frozen configuration/source ledger field 引擎热容量（仅燃油模型使用）",
@@ -12830,11 +12830,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 5122,
+        "line": 5143,
         "anchor": "row(QStringLiteral(\"轮转动惯量（每轴）\"), e.wheelInertiaKgM2, \"kg·m²\");"
       },
       "covers": [
-        "src/desktop.cpp:5122:ledger:轮转动惯量（每轴）"
+        "src/desktop.cpp:5143:ledger:轮转动惯量（每轴）"
       ],
       "native": {
         "command": "read-only frozen configuration/source ledger field 轮转动惯量（每轴）",
@@ -12891,11 +12891,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 5123,
+        "line": 5144,
         "anchor": "row(QStringLiteral(\"轮胎纵向刚度（每轴）\"), e.tireStiffnessN, \"N\");"
       },
       "covers": [
-        "src/desktop.cpp:5123:ledger:轮胎纵向刚度（每轴）"
+        "src/desktop.cpp:5144:ledger:轮胎纵向刚度（每轴）"
       ],
       "native": {
         "command": "read-only frozen configuration/source ledger field 轮胎纵向刚度（每轴）",
@@ -12952,11 +12952,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 5124,
+        "line": 5145,
         "anchor": "row(QStringLiteral(\"轴距\"), e.wheelbaseM, \"m\");"
       },
       "covers": [
-        "src/desktop.cpp:5124:ledger:轴距"
+        "src/desktop.cpp:5145:ledger:轴距"
       ],
       "native": {
         "command": "read-only frozen configuration/source ledger field 轴距",
@@ -13013,11 +13013,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 5125,
+        "line": 5146,
         "anchor": "row(QStringLiteral(\"质心高度\"), e.cgHeightM, \"m\");"
       },
       "covers": [
-        "src/desktop.cpp:5125:ledger:质心高度"
+        "src/desktop.cpp:5146:ledger:质心高度"
       ],
       "native": {
         "command": "read-only frozen configuration/source ledger field 质心高度",
@@ -13074,11 +13074,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 5126,
+        "line": 5147,
         "anchor": "row(QStringLiteral(\"前静载比例\"), e.frontStaticLoadFraction, \"1\");"
       },
       "covers": [
-        "src/desktop.cpp:5126:ledger:前静载比例"
+        "src/desktop.cpp:5147:ledger:前静载比例"
       ],
       "native": {
         "command": "read-only frozen configuration/source ledger field 前静载比例",
@@ -13135,11 +13135,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 5127,
+        "line": 5148,
         "anchor": "row(QStringLiteral(\"前轮距\"), e.frontTrackM, \"m\");"
       },
       "covers": [
-        "src/desktop.cpp:5127:ledger:前轮距"
+        "src/desktop.cpp:5148:ledger:前轮距"
       ],
       "native": {
         "command": "read-only frozen configuration/source ledger field 前轮距",
@@ -13196,11 +13196,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 5128,
+        "line": 5149,
         "anchor": "row(QStringLiteral(\"后轮距\"), e.rearTrackM, \"m\");"
       },
       "covers": [
-        "src/desktop.cpp:5128:ledger:后轮距"
+        "src/desktop.cpp:5149:ledger:后轮距"
       ],
       "native": {
         "command": "read-only frozen configuration/source ledger field 后轮距",
@@ -13257,11 +13257,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 5129,
+        "line": 5150,
         "anchor": "row(QStringLiteral(\"前侧倾刚度比例\"), e.frontRollStiffnessFraction, \"1\");"
       },
       "covers": [
-        "src/desktop.cpp:5129:ledger:前侧倾刚度比例"
+        "src/desktop.cpp:5150:ledger:前侧倾刚度比例"
       ],
       "native": {
         "command": "read-only frozen configuration/source ledger field 前侧倾刚度比例",
@@ -13318,11 +13318,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 5130,
+        "line": 5151,
         "anchor": "row(QStringLiteral(\"前驱扭矩比例\"), e.frontDriveTorqueFraction, \"1\");"
       },
       "covers": [
-        "src/desktop.cpp:5130:ledger:前驱扭矩比例"
+        "src/desktop.cpp:5151:ledger:前驱扭矩比例"
       ],
       "native": {
         "command": "read-only frozen configuration/source ledger field 前驱扭矩比例",
@@ -13379,11 +13379,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 5131,
+        "line": 5152,
         "anchor": "row(QStringLiteral(\"前轮转角 +左\"), e.steerAngleRad, \"rad\");"
       },
       "covers": [
-        "src/desktop.cpp:5131:ledger:前轮转角 +左"
+        "src/desktop.cpp:5152:ledger:前轮转角 +左"
       ],
       "native": {
         "command": "read-only frozen configuration/source ledger field 前轮转角 +左",
@@ -13440,11 +13440,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 5132,
+        "line": 5153,
         "anchor": "row(QStringLiteral(\"侧风 +Y\"), e.crossWindMps, \"m/s\");"
       },
       "covers": [
-        "src/desktop.cpp:5132:ledger:侧风 +Y"
+        "src/desktop.cpp:5153:ledger:侧风 +Y"
       ],
       "native": {
         "command": "read-only frozen configuration/source ledger field 侧风 +Y",
@@ -13501,11 +13501,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 5133,
+        "line": 5154,
         "anchor": "row(QStringLiteral(\"侧风阻力面积\"), e.crossWindDragAreaM2, \"m²\");"
       },
       "covers": [
-        "src/desktop.cpp:5133:ledger:侧风阻力面积"
+        "src/desktop.cpp:5154:ledger:侧风阻力面积"
       ],
       "native": {
         "command": "read-only frozen configuration/source ledger field 侧风阻力面积",
@@ -13562,11 +13562,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 5134,
+        "line": 5155,
         "anchor": "row(QStringLiteral(\"横摆惯量\"), e.lateralAssumed.yawInertiaKgM2, \"kg·m²\");"
       },
       "covers": [
-        "src/desktop.cpp:5134:ledger:横摆惯量"
+        "src/desktop.cpp:5155:ledger:横摆惯量"
       ],
       "native": {
         "command": "read-only frozen configuration/source ledger field 横摆惯量",
@@ -13623,11 +13623,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 5135,
+        "line": 5156,
         "anchor": "row(QStringLiteral(\"前侧偏刚度\"), e.lateralAssumed.frontCorneringStiffnessNPerRad, \"N/rad\");"
       },
       "covers": [
-        "src/desktop.cpp:5135:ledger:前侧偏刚度"
+        "src/desktop.cpp:5156:ledger:前侧偏刚度"
       ],
       "native": {
         "command": "read-only frozen configuration/source ledger field 前侧偏刚度",
@@ -13684,11 +13684,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 5136,
+        "line": 5157,
         "anchor": "row(QStringLiteral(\"后侧偏刚度\"), e.lateralAssumed.rearCorneringStiffnessNPerRad, \"N/rad\");"
       },
       "covers": [
-        "src/desktop.cpp:5136:ledger:后侧偏刚度"
+        "src/desktop.cpp:5157:ledger:后侧偏刚度"
       ],
       "native": {
         "command": "read-only frozen configuration/source ledger field 后侧偏刚度",
@@ -13745,11 +13745,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 5142,
+        "line": 5163,
         "anchor": "row(QStringLiteral(\"EV 扭矩包络上限\"), 260, \"N·m\");"
       },
       "covers": [
-        "src/desktop.cpp:5142:ledger:EV 扭矩包络上限"
+        "src/desktop.cpp:5163:ledger:EV 扭矩包络上限"
       ],
       "native": {
         "command": "read-only frozen configuration/source ledger field EV 扭矩包络上限",
@@ -13806,11 +13806,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 5143,
+        "line": 5164,
         "anchor": "row(QStringLiteral(\"EV 功率包络上限\"), 90000, \"W\");"
       },
       "covers": [
-        "src/desktop.cpp:5143:ledger:EV 功率包络上限"
+        "src/desktop.cpp:5164:ledger:EV 功率包络上限"
       ],
       "native": {
         "command": "read-only frozen configuration/source ledger field EV 功率包络上限",
@@ -13867,11 +13867,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 5145,
+        "line": 5166,
         "anchor": "row(QStringLiteral(\"ICE 扭矩表最大值（调制前）\"), extended ? 390 : 220, \"N·m\");"
       },
       "covers": [
-        "src/desktop.cpp:5145:ledger:ICE 扭矩表最大值（调制前）"
+        "src/desktop.cpp:5166:ledger:ICE 扭矩表最大值（调制前）"
       ],
       "native": {
         "command": "read-only frozen configuration/source ledger field ICE 扭矩表最大值（调制前）",
@@ -13929,11 +13929,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 5360,
+        "line": 5381,
         "anchor": ".arg(state.roadGrade * 100, 0, 'f', 1)"
       },
       "covers": [
-        "src/desktop.cpp:5360:readout:state.roadGrade"
+        "src/desktop.cpp:5381:readout:state.roadGrade"
       ],
       "native": {
         "command": "read-only accepted snapshot: state.roadGrade",
@@ -13993,11 +13993,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 5369,
+        "line": 5390,
         "anchor": "speed_->setText(QStringLiteral(\"%1 km/h\").arg(state.speedMps * 3.6, 0, 'f', 1));"
       },
       "covers": [
-        "src/desktop.cpp:5369:readout:state.speedMps"
+        "src/desktop.cpp:5390:readout:state.speedMps"
       ],
       "native": {
         "command": "read-only accepted snapshot: state.speedMps",
@@ -14056,11 +14056,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 5370,
+        "line": 5391,
         "anchor": "time_->setText(QStringLiteral(\"%1 s\").arg(state.timeS, 0, 'f', 3));"
       },
       "covers": [
-        "src/desktop.cpp:5370:readout:state.timeS"
+        "src/desktop.cpp:5391:readout:state.timeS"
       ],
       "native": {
         "command": "read-only accepted snapshot: state.timeS",
@@ -14119,11 +14119,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 5371,
+        "line": 5392,
         "anchor": "distance_->setText(QStringLiteral(\"%1 m\").arg(state.positionM, 0, 'f', 1));"
       },
       "covers": [
-        "src/desktop.cpp:5371:readout:state.positionM"
+        "src/desktop.cpp:5392:readout:state.positionM"
       ],
       "native": {
         "command": "read-only accepted snapshot: state.positionM",
@@ -14182,11 +14182,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 5373,
+        "line": 5394,
         "anchor": ".arg(state.driveForceN, 0, 'f', 0)"
       },
       "covers": [
-        "src/desktop.cpp:5373:readout:state.driveForceN"
+        "src/desktop.cpp:5394:readout:state.driveForceN"
       ],
       "native": {
         "command": "read-only accepted snapshot: state.driveForceN",
@@ -14245,11 +14245,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 5374,
+        "line": 5395,
         "anchor": ".arg(state.aeroForceN, 0, 'f', 0)"
       },
       "covers": [
-        "src/desktop.cpp:5374:readout:state.aeroForceN"
+        "src/desktop.cpp:5395:readout:state.aeroForceN"
       ],
       "native": {
         "command": "read-only accepted snapshot: state.aeroForceN",
@@ -14308,11 +14308,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 5375,
+        "line": 5396,
         "anchor": ".arg(state.brakeForceN, 0, 'f', 0)"
       },
       "covers": [
-        "src/desktop.cpp:5375:readout:state.brakeForceN"
+        "src/desktop.cpp:5396:readout:state.brakeForceN"
       ],
       "native": {
         "command": "read-only accepted snapshot: state.brakeForceN",
@@ -14371,11 +14371,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 5376,
+        "line": 5397,
         "anchor": ".arg(state.rollingForceN, 0, 'f', 0)"
       },
       "covers": [
-        "src/desktop.cpp:5376:readout:state.rollingForceN"
+        "src/desktop.cpp:5397:readout:state.rollingForceN"
       ],
       "native": {
         "command": "read-only accepted snapshot: state.rollingForceN",
@@ -14434,11 +14434,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 5377,
+        "line": 5398,
         "anchor": ".arg(state.gravityForceN, 0, 'f', 0)"
       },
       "covers": [
-        "src/desktop.cpp:5377:readout:state.gravityForceN"
+        "src/desktop.cpp:5398:readout:state.gravityForceN"
       ],
       "native": {
         "command": "read-only accepted snapshot: state.gravityForceN",
@@ -14497,11 +14497,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 5378,
+        "line": 5399,
         "anchor": ".arg(state.normalForceN, 0, 'f', 0)"
       },
       "covers": [
-        "src/desktop.cpp:5378:readout:state.normalForceN"
+        "src/desktop.cpp:5399:readout:state.normalForceN"
       ],
       "native": {
         "command": "read-only accepted snapshot: state.normalForceN",
@@ -14560,11 +14560,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 5379,
+        "line": 5400,
         "anchor": ".arg(state.accelerationMps2, 0, 'f', 2));"
       },
       "covers": [
-        "src/desktop.cpp:5379:readout:state.accelerationMps2"
+        "src/desktop.cpp:5400:readout:state.accelerationMps2"
       ],
       "native": {
         "command": "read-only accepted snapshot: state.accelerationMps2",
@@ -14623,11 +14623,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 5383,
+        "line": 5404,
         "anchor": ".arg(state.shaftSpeedRadS, 0, 'f', 1)"
       },
       "covers": [
-        "src/desktop.cpp:5383:readout:state.shaftSpeedRadS"
+        "src/desktop.cpp:5404:readout:state.shaftSpeedRadS"
       ],
       "native": {
         "command": "read-only accepted snapshot: state.shaftSpeedRadS",
@@ -14686,11 +14686,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 5384,
+        "line": 5405,
         "anchor": ".arg(state.shaftTorqueNm, 0, 'f', 1)"
       },
       "covers": [
-        "src/desktop.cpp:5384:readout:state.shaftTorqueNm"
+        "src/desktop.cpp:5405:readout:state.shaftTorqueNm"
       ],
       "native": {
         "command": "read-only accepted snapshot: state.shaftTorqueNm",
@@ -14749,11 +14749,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 5385,
+        "line": 5406,
         "anchor": ".arg(state.mechanicalPowerW / 1000, 0, 'f', 1)"
       },
       "covers": [
-        "src/desktop.cpp:5385:readout:state.mechanicalPowerW"
+        "src/desktop.cpp:5406:readout:state.mechanicalPowerW"
       ],
       "native": {
         "command": "read-only accepted snapshot: state.mechanicalPowerW",
@@ -14812,11 +14812,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 5386,
+        "line": 5407,
         "anchor": ".arg(state.kineticEnergyJ / 1000, 0, 'f', 1)"
       },
       "covers": [
-        "src/desktop.cpp:5386:readout:state.kineticEnergyJ"
+        "src/desktop.cpp:5407:readout:state.kineticEnergyJ"
       ],
       "native": {
         "command": "read-only accepted snapshot: state.kineticEnergyJ",
@@ -14875,11 +14875,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 5387,
+        "line": 5408,
         "anchor": ".arg(state.energyResidualJ, 0, 'g', 4));"
       },
       "covers": [
-        "src/desktop.cpp:5387:readout:state.energyResidualJ"
+        "src/desktop.cpp:5408:readout:state.energyResidualJ"
       ],
       "native": {
         "command": "read-only accepted snapshot: state.energyResidualJ",
@@ -14937,11 +14937,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 5390,
+        "line": 5411,
         "anchor": "const QString radius = std::abs(e.pathRadiusM) > 1e-6 ? QStringLiteral(\"%1 m\").arg(e.pathRadiusM, 0, 'f', 1) : QStringLiteral(\"直线\");"
       },
       "covers": [
-        "src/desktop.cpp:5390:readout:e.pathRadiusM"
+        "src/desktop.cpp:5411:readout:e.pathRadiusM"
       ],
       "native": {
         "command": "read-only accepted snapshot: e.pathRadiusM",
@@ -14999,11 +14999,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 5392,
+        "line": 5413,
         "anchor": ".arg(e.axles[0].longitudinalForceN, 0, 'f', 0)"
       },
       "covers": [
-        "src/desktop.cpp:5392:readout:e.axles[0].longitudinalForceN"
+        "src/desktop.cpp:5413:readout:e.axles[0].longitudinalForceN"
       ],
       "native": {
         "command": "read-only accepted snapshot: e.axles[0].longitudinalForceN",
@@ -15061,11 +15061,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 5393,
+        "line": 5414,
         "anchor": ".arg(e.axles[1].longitudinalForceN, 0, 'f', 0)"
       },
       "covers": [
-        "src/desktop.cpp:5393:readout:e.axles[1].longitudinalForceN"
+        "src/desktop.cpp:5414:readout:e.axles[1].longitudinalForceN"
       ],
       "native": {
         "command": "read-only accepted snapshot: e.axles[1].longitudinalForceN",
@@ -15124,11 +15124,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 5394,
+        "line": 5415,
         "anchor": ".arg(state.aeroForceN, 0, 'f', 0)"
       },
       "covers": [
-        "src/desktop.cpp:5394:readout:state.aeroForceN"
+        "src/desktop.cpp:5415:readout:state.aeroForceN"
       ],
       "native": {
         "command": "read-only accepted snapshot: state.aeroForceN",
@@ -15187,11 +15187,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 5395,
+        "line": 5416,
         "anchor": ".arg(state.accelerationMps2, 0, 'f', 2)"
       },
       "covers": [
-        "src/desktop.cpp:5395:readout:state.accelerationMps2"
+        "src/desktop.cpp:5416:readout:state.accelerationMps2"
       ],
       "native": {
         "command": "read-only accepted snapshot: state.accelerationMps2",
@@ -15249,11 +15249,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 5396,
+        "line": 5417,
         "anchor": ".arg(e.axles[0].slipRatio, 0, 'f', 3)"
       },
       "covers": [
-        "src/desktop.cpp:5396:readout:e.axles[0].slipRatio"
+        "src/desktop.cpp:5417:readout:e.axles[0].slipRatio"
       ],
       "native": {
         "command": "read-only accepted snapshot: e.axles[0].slipRatio",
@@ -15311,11 +15311,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 5397,
+        "line": 5418,
         "anchor": ".arg(e.axles[1].slipRatio, 0, 'f', 3)"
       },
       "covers": [
-        "src/desktop.cpp:5397:readout:e.axles[1].slipRatio"
+        "src/desktop.cpp:5418:readout:e.axles[1].slipRatio"
       ],
       "native": {
         "command": "read-only accepted snapshot: e.axles[1].slipRatio",
@@ -15373,11 +15373,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 5398,
+        "line": 5419,
         "anchor": ".arg(e.axles[0].slipPowerW + e.axles[1].slipPowerW, 0, 'f', 0)"
       },
       "covers": [
-        "src/desktop.cpp:5398:readout:e.axles[0].slipPowerW"
+        "src/desktop.cpp:5419:readout:e.axles[0].slipPowerW"
       ],
       "native": {
         "command": "read-only accepted snapshot: e.axles[0].slipPowerW",
@@ -15435,11 +15435,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 5399,
+        "line": 5420,
         "anchor": ".arg(e.relativeAirSpeedMps, 0, 'f', 1)"
       },
       "covers": [
-        "src/desktop.cpp:5399:readout:e.relativeAirSpeedMps"
+        "src/desktop.cpp:5420:readout:e.relativeAirSpeedMps"
       ],
       "native": {
         "command": "read-only accepted snapshot: e.relativeAirSpeedMps",
@@ -15497,11 +15497,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 5400,
+        "line": 5421,
         "anchor": ".arg(e.yawRateRadS, 0, 'f', 3)"
       },
       "covers": [
-        "src/desktop.cpp:5400:readout:e.yawRateRadS"
+        "src/desktop.cpp:5421:readout:e.yawRateRadS"
       ],
       "native": {
         "command": "read-only accepted snapshot: e.yawRateRadS",
@@ -15559,11 +15559,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 5401,
+        "line": 5422,
         "anchor": ".arg(e.lateralAccelerationMps2, 0, 'f', 2)"
       },
       "covers": [
-        "src/desktop.cpp:5401:readout:e.lateralAccelerationMps2"
+        "src/desktop.cpp:5422:readout:e.lateralAccelerationMps2"
       ],
       "native": {
         "command": "read-only accepted snapshot: e.lateralAccelerationMps2",
@@ -15620,11 +15620,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 5407,
+        "line": 5428,
         "anchor": ".arg(e.engineTemperatureK - 273.15, 0, 'f', 1)"
       },
       "covers": [
-        "src/desktop.cpp:5407:readout:e.engineTemperatureK"
+        "src/desktop.cpp:5428:readout:e.engineTemperatureK"
       ],
       "native": {
         "command": "read-only accepted snapshot: e.engineTemperatureK",
@@ -15680,11 +15680,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 5408,
+        "line": 5429,
         "anchor": ".arg(e.gear)"
       },
       "covers": [
-        "src/desktop.cpp:5408:readout:e.gear"
+        "src/desktop.cpp:5429:readout:e.gear"
       ],
       "native": {
         "command": "read-only accepted snapshot: e.gear",
@@ -15741,11 +15741,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 5409,
+        "line": 5430,
         "anchor": ".arg(e.shiftPhase == vehicle::ShiftPhase::TorqueCut ? QStringLiteral(\"换挡断扭\") : QStringLiteral(\"接合\"))"
       },
       "covers": [
-        "src/desktop.cpp:5409:readout:e.shiftPhase"
+        "src/desktop.cpp:5430:readout:e.shiftPhase"
       ],
       "native": {
         "command": "read-only accepted snapshot: e.shiftPhase",
@@ -15802,11 +15802,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 5410,
+        "line": 5431,
         "anchor": ".arg(e.boostFraction * 100, 0, 'f', 0)"
       },
       "covers": [
-        "src/desktop.cpp:5410:readout:e.boostFraction"
+        "src/desktop.cpp:5431:readout:e.boostFraction"
       ],
       "native": {
         "command": "read-only accepted snapshot: e.boostFraction",
@@ -15862,11 +15862,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 5411,
+        "line": 5432,
         "anchor": ".arg(e.engineTorqueFactor, 0, 'f', 2)"
       },
       "covers": [
-        "src/desktop.cpp:5411:readout:e.engineTorqueFactor"
+        "src/desktop.cpp:5432:readout:e.engineTorqueFactor"
       ],
       "native": {
         "command": "read-only accepted snapshot: e.engineTorqueFactor",
@@ -15922,11 +15922,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 5412,
+        "line": 5433,
         "anchor": ".arg(e.engineHeatInputW, 0, 'f', 0);"
       },
       "covers": [
-        "src/desktop.cpp:5412:readout:e.engineHeatInputW"
+        "src/desktop.cpp:5433:readout:e.engineHeatInputW"
       ],
       "native": {
         "command": "read-only accepted snapshot: e.engineHeatInputW",
@@ -15983,11 +15983,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 5416,
+        "line": 5437,
         "anchor": ".arg(e.frontDriveTorqueFraction * 100, 0, 'f', 0)"
       },
       "covers": [
-        "src/desktop.cpp:5416:readout:e.frontDriveTorqueFraction"
+        "src/desktop.cpp:5437:readout:e.frontDriveTorqueFraction"
       ],
       "native": {
         "command": "read-only accepted snapshot: e.frontDriveTorqueFraction",
@@ -16045,11 +16045,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 5424,
+        "line": 5445,
         "anchor": ".arg(e.axles[0].tireTemperatureK - 273.15, 0, 'f', 1)"
       },
       "covers": [
-        "src/desktop.cpp:5424:readout:e.axles[0].tireTemperatureK"
+        "src/desktop.cpp:5445:readout:e.axles[0].tireTemperatureK"
       ],
       "native": {
         "command": "read-only accepted snapshot: e.axles[0].tireTemperatureK",
@@ -16107,11 +16107,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 5425,
+        "line": 5446,
         "anchor": ".arg(e.axles[1].tireTemperatureK - 273.15, 0, 'f', 1)"
       },
       "covers": [
-        "src/desktop.cpp:5425:readout:e.axles[1].tireTemperatureK"
+        "src/desktop.cpp:5446:readout:e.axles[1].tireTemperatureK"
       ],
       "native": {
         "command": "read-only accepted snapshot: e.axles[1].tireTemperatureK",
@@ -16169,11 +16169,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 5426,
+        "line": 5447,
         "anchor": ".arg(e.axles[0].effectiveFriction, 0, 'f', 2)"
       },
       "covers": [
-        "src/desktop.cpp:5426:readout:e.axles[0].effectiveFriction"
+        "src/desktop.cpp:5447:readout:e.axles[0].effectiveFriction"
       ],
       "native": {
         "command": "read-only accepted snapshot: e.axles[0].effectiveFriction",
@@ -16231,11 +16231,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 5427,
+        "line": 5448,
         "anchor": ".arg(e.axles[1].effectiveFriction, 0, 'f', 2)"
       },
       "covers": [
-        "src/desktop.cpp:5427:readout:e.axles[1].effectiveFriction"
+        "src/desktop.cpp:5448:readout:e.axles[1].effectiveFriction"
       ],
       "native": {
         "command": "read-only accepted snapshot: e.axles[1].effectiveFriction",
@@ -16293,11 +16293,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 5428,
+        "line": 5449,
         "anchor": ".arg(e.airDensityKgM3, 0, 'f', 3)"
       },
       "covers": [
-        "src/desktop.cpp:5428:readout:e.airDensityKgM3"
+        "src/desktop.cpp:5449:readout:e.airDensityKgM3"
       ],
       "native": {
         "command": "read-only accepted snapshot: e.airDensityKgM3",
@@ -16355,11 +16355,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 5429,
+        "line": 5450,
         "anchor": ".arg(e.sourcePowerW / 1000, 0, 'f', 1)"
       },
       "covers": [
-        "src/desktop.cpp:5429:readout:e.sourcePowerW"
+        "src/desktop.cpp:5450:readout:e.sourcePowerW"
       ],
       "native": {
         "command": "read-only accepted snapshot: e.sourcePowerW",
@@ -16417,11 +16417,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 5430,
+        "line": 5451,
         "anchor": ".arg(e.mechanicalEnergyResidualJ, 0, 'g', 3)"
       },
       "covers": [
-        "src/desktop.cpp:5430:readout:e.mechanicalEnergyResidualJ"
+        "src/desktop.cpp:5451:readout:e.mechanicalEnergyResidualJ"
       ],
       "native": {
         "command": "read-only accepted snapshot: e.mechanicalEnergyResidualJ",
@@ -16479,11 +16479,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 5431,
+        "line": 5452,
         "anchor": ".arg(e.thermalEnergyResidualJ, 0, 'g', 3)"
       },
       "covers": [
-        "src/desktop.cpp:5431:readout:e.thermalEnergyResidualJ"
+        "src/desktop.cpp:5452:readout:e.thermalEnergyResidualJ"
       ],
       "native": {
         "command": "read-only accepted snapshot: e.thermalEnergyResidualJ",
@@ -16541,11 +16541,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 5452,
+        "line": 5473,
         "anchor": ".arg(v.consumedFuelKg, 0, 'g', 12)"
       },
       "covers": [
-        "src/desktop.cpp:5452:readout:v.consumedFuelKg"
+        "src/desktop.cpp:5473:readout:v.consumedFuelKg"
       ],
       "native": {
         "command": "read-only accepted snapshot: v.consumedFuelKg",
@@ -16603,11 +16603,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 5453,
+        "line": 5474,
         "anchor": ".arg(v.remainingFuelKg, 0, 'g', 12)"
       },
       "covers": [
-        "src/desktop.cpp:5453:readout:v.remainingFuelKg"
+        "src/desktop.cpp:5474:readout:v.remainingFuelKg"
       ],
       "native": {
         "command": "read-only accepted snapshot: v.remainingFuelKg",
@@ -16665,11 +16665,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 5454,
+        "line": 5475,
         "anchor": ".arg(v.initialFuelKg, 0, 'g', 12)"
       },
       "covers": [
-        "src/desktop.cpp:5454:readout:v.initialFuelKg"
+        "src/desktop.cpp:5475:readout:v.initialFuelKg"
       ],
       "native": {
         "command": "read-only accepted snapshot: v.initialFuelKg",
@@ -16727,11 +16727,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 5455,
+        "line": 5476,
         "anchor": ".arg(v.endpoint.mechanical.shaftPowerW, 0, 'g', 12)"
       },
       "covers": [
-        "src/desktop.cpp:5455:readout:v.endpoint.mechanical.shaftPowerW"
+        "src/desktop.cpp:5476:readout:v.endpoint.mechanical.shaftPowerW"
       ],
       "native": {
         "command": "read-only accepted snapshot: v.endpoint.mechanical.shaftPowerW",
@@ -16789,11 +16789,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 5456,
+        "line": 5477,
         "anchor": ".arg(v.endpoint.mechanical.rearPowerW, 0, 'g', 12)"
       },
       "covers": [
-        "src/desktop.cpp:5456:readout:v.endpoint.mechanical.rearPowerW"
+        "src/desktop.cpp:5477:readout:v.endpoint.mechanical.rearPowerW"
       ],
       "native": {
         "command": "read-only accepted snapshot: v.endpoint.mechanical.rearPowerW",
@@ -16851,11 +16851,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 5457,
+        "line": 5478,
         "anchor": ".arg(v.generation)"
       },
       "covers": [
-        "src/desktop.cpp:5457:readout:v.generation"
+        "src/desktop.cpp:5478:readout:v.generation"
       ],
       "native": {
         "command": "read-only accepted snapshot: v.generation",
@@ -16913,11 +16913,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 5458,
+        "line": 5479,
         "anchor": ".arg(d.lastRecorded ? QString::number(std::get<std::shared_ptr<const vehicle::DynamicFuelAvailable>>(d.lastRecorded->fuel)->generation) : \"not_started\")"
       },
       "covers": [
-        "src/desktop.cpp:5458:readout:d.lastRecorded"
+        "src/desktop.cpp:5479:readout:d.lastRecorded"
       ],
       "native": {
         "command": "read-only accepted snapshot: d.lastRecorded",
@@ -16975,11 +16975,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 5459,
+        "line": 5480,
         "anchor": ".arg(d.recordedSamples);"
       },
       "covers": [
-        "src/desktop.cpp:5459:readout:d.recordedSamples"
+        "src/desktop.cpp:5480:readout:d.recordedSamples"
       ],
       "native": {
         "command": "read-only accepted snapshot: d.recordedSamples",
@@ -17037,11 +17037,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 5471,
+        "line": 5492,
         "anchor": ".arg(d.snapshot.axles[0].tireTemperatureK, 0, 'g', 12)"
       },
       "covers": [
-        "src/desktop.cpp:5471:readout:d.snapshot.axles[0].tireTemperatureK"
+        "src/desktop.cpp:5492:readout:d.snapshot.axles[0].tireTemperatureK"
       ],
       "native": {
         "command": "read-only accepted snapshot: d.snapshot.axles[0].tireTemperatureK",
@@ -17099,11 +17099,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 5472,
+        "line": 5493,
         "anchor": ".arg(d.snapshot.axles[1].tireTemperatureK, 0, 'g', 12));"
       },
       "covers": [
-        "src/desktop.cpp:5472:readout:d.snapshot.axles[1].tireTemperatureK"
+        "src/desktop.cpp:5493:readout:d.snapshot.axles[1].tireTemperatureK"
       ],
       "native": {
         "command": "read-only accepted snapshot: d.snapshot.axles[1].tireTemperatureK",
@@ -17161,11 +17161,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 5475,
+        "line": 5496,
         "anchor": ".arg(d.recordingFailed ? \"Failed / lastAccepted != lastRecorded\" : d.recordingComplete ? \"完整\""
       },
       "covers": [
-        "src/desktop.cpp:5475:readout:d.recordingFailed"
+        "src/desktop.cpp:5496:readout:d.recordingFailed"
       ],
       "native": {
         "command": "read-only accepted snapshot: d.recordingFailed",
@@ -17222,11 +17222,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 5499,
+        "line": 5520,
         "anchor": "snapshot[\"statusText\"] = status_->text();"
       },
       "covers": [
-        "src/desktop.cpp:5499:telemetry:statusText"
+        "src/desktop.cpp:5520:telemetry:statusText"
       ],
       "native": {
         "command": "read-only: display src/desktop.cpp:5499 statusText",
@@ -17282,11 +17282,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 5500,
+        "line": 5521,
         "anchor": "snapshot[\"stateKind\"] = kinds.at(static_cast<int>(state.status));"
       },
       "covers": [
-        "src/desktop.cpp:5500:telemetry:stateKind"
+        "src/desktop.cpp:5521:telemetry:stateKind"
       ],
       "native": {
         "command": "read-only: display src/desktop.cpp:5500 stateKind",
@@ -17342,11 +17342,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 5501,
+        "line": 5522,
         "anchor": "snapshot[\"speedKmh\"] = state.speedMps * 3.6;"
       },
       "covers": [
-        "src/desktop.cpp:5501:telemetry:speedKmh"
+        "src/desktop.cpp:5522:telemetry:speedKmh"
       ],
       "native": {
         "command": "read-only: display src/desktop.cpp:5501 speedKmh",
@@ -17402,11 +17402,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 5502,
+        "line": 5523,
         "anchor": "snapshot[\"timeS\"] = state.timeS;"
       },
       "covers": [
-        "src/desktop.cpp:5502:telemetry:timeS"
+        "src/desktop.cpp:5523:telemetry:timeS"
       ],
       "native": {
         "command": "read-only: display src/desktop.cpp:5502 timeS",
@@ -17462,11 +17462,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 5503,
+        "line": 5524,
         "anchor": "snapshot[\"distanceM\"] = state.positionM;"
       },
       "covers": [
-        "src/desktop.cpp:5503:telemetry:distanceM"
+        "src/desktop.cpp:5524:telemetry:distanceM"
       ],
       "native": {
         "command": "read-only: display src/desktop.cpp:5503 distanceM",
@@ -17522,11 +17522,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 5504,
+        "line": 5525,
         "anchor": "snapshot[\"parametersEnabled\"] = available.edit;"
       },
       "covers": [
-        "src/desktop.cpp:5504:telemetry:parametersEnabled"
+        "src/desktop.cpp:5525:telemetry:parametersEnabled"
       ],
       "native": {
         "command": "read-only: display src/desktop.cpp:5504 parametersEnabled",
@@ -17582,11 +17582,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 5505,
+        "line": 5526,
         "anchor": "snapshot[\"draftPending\"] = !session_->isDynamic() && draft_.changedCount() != 0;"
       },
       "covers": [
-        "src/desktop.cpp:5505:telemetry:draftPending"
+        "src/desktop.cpp:5526:telemetry:draftPending"
       ],
       "native": {
         "command": "read-only: display src/desktop.cpp:5505 draftPending",
@@ -17642,11 +17642,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 5506,
+        "line": 5527,
         "anchor": "snapshot[\"draftText\"] = draftStatus_->text();"
       },
       "covers": [
-        "src/desktop.cpp:5506:telemetry:draftText"
+        "src/desktop.cpp:5527:telemetry:draftText"
       ],
       "native": {
         "command": "read-only: display src/desktop.cpp:5506 draftText",
@@ -17702,11 +17702,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 5507,
+        "line": 5528,
         "anchor": "snapshot[\"diagnostic\"] = QStringList{snapshot.value(\"diagnostic\").toString(), notice_->text(),"
       },
       "covers": [
-        "src/desktop.cpp:5507:telemetry:diagnostic"
+        "src/desktop.cpp:5528:telemetry:diagnostic"
       ],
       "native": {
         "command": "read-only: display src/desktop.cpp:5507 diagnostic",
@@ -17764,11 +17764,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 5521,
+        "line": 5542,
         "anchor": ".arg(state.roadGrade * 100, 0, 'f', 1)"
       },
       "covers": [
-        "src/desktop.cpp:5521:readout:state.roadGrade"
+        "src/desktop.cpp:5542:readout:state.roadGrade"
       ],
       "native": {
         "command": "read-only accepted snapshot: state.roadGrade",
@@ -17828,11 +17828,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 5522,
+        "line": 5543,
         "anchor": ".arg(state.roadAngleRad, 0, 'f', 4)"
       },
       "covers": [
-        "src/desktop.cpp:5522:readout:state.roadAngleRad"
+        "src/desktop.cpp:5543:readout:state.roadAngleRad"
       ],
       "native": {
         "command": "read-only accepted snapshot: state.roadAngleRad",
@@ -17891,11 +17891,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 5523,
+        "line": 5544,
         "anchor": ".arg(state.gravityAlongRoadForceN, 0, 'f', 1)"
       },
       "covers": [
-        "src/desktop.cpp:5523:readout:state.gravityAlongRoadForceN"
+        "src/desktop.cpp:5544:readout:state.gravityAlongRoadForceN"
       ],
       "native": {
         "command": "read-only accepted snapshot: state.gravityAlongRoadForceN",
@@ -17954,11 +17954,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 5524,
+        "line": 5545,
         "anchor": ".arg(state.gravityForceN, 0, 'f', 1)"
       },
       "covers": [
-        "src/desktop.cpp:5524:readout:state.gravityForceN"
+        "src/desktop.cpp:5545:readout:state.gravityForceN"
       ],
       "native": {
         "command": "read-only accepted snapshot: state.gravityForceN",
@@ -18017,11 +18017,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 5525,
+        "line": 5546,
         "anchor": ".arg(state.normalForceN, 0, 'f', 1)"
       },
       "covers": [
-        "src/desktop.cpp:5525:readout:state.normalForceN"
+        "src/desktop.cpp:5546:readout:state.normalForceN"
       ],
       "native": {
         "command": "read-only accepted snapshot: state.normalForceN",
@@ -18080,11 +18080,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 5526,
+        "line": 5547,
         "anchor": ".arg(state.domainReactionN, 0, 'f', 1)"
       },
       "covers": [
-        "src/desktop.cpp:5526:readout:state.domainReactionN"
+        "src/desktop.cpp:5547:readout:state.domainReactionN"
       ],
       "native": {
         "command": "read-only accepted snapshot: state.domainReactionN",
@@ -18143,11 +18143,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 5527,
+        "line": 5548,
         "anchor": ".arg(state.worldXPositionM, 0, 'f', 3)"
       },
       "covers": [
-        "src/desktop.cpp:5527:readout:state.worldXPositionM"
+        "src/desktop.cpp:5548:readout:state.worldXPositionM"
       ],
       "native": {
         "command": "read-only accepted snapshot: state.worldXPositionM",
@@ -18206,11 +18206,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 5528,
+        "line": 5549,
         "anchor": ".arg(state.worldZPositionM, 0, 'f', 3)"
       },
       "covers": [
-        "src/desktop.cpp:5528:readout:state.worldZPositionM"
+        "src/desktop.cpp:5549:readout:state.worldZPositionM"
       ],
       "native": {
         "command": "read-only accepted snapshot: state.worldZPositionM",
@@ -18269,11 +18269,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 5529,
+        "line": 5550,
         "anchor": ".arg(state.potentialEnergyJ, 0, 'f', 1));"
       },
       "covers": [
-        "src/desktop.cpp:5529:readout:state.potentialEnergyJ"
+        "src/desktop.cpp:5550:readout:state.potentialEnergyJ"
       ],
       "native": {
         "command": "read-only accepted snapshot: state.potentialEnergyJ",
@@ -44433,12 +44433,12 @@
           },
           {
             "file": "src/desktop.cpp",
-            "line": 1888,
+            "line": 1909,
             "anchor": "showOverview(false);"
           },
           {
             "file": "src/desktop.cpp",
-            "line": 1889,
+            "line": 1910,
             "anchor": "sidePanel_->setCurrentIndex(configPage);"
           },
           {
@@ -44458,7 +44458,7 @@
           },
           {
             "file": "src/desktop.cpp",
-            "line": 1886,
+            "line": 1907,
             "anchor": "bindings.showClassic = [this, alive] {"
           }
         ],
@@ -44484,13 +44484,13 @@
           "observables": [
             {
               "file": "src/desktop.cpp",
-              "line": 1888,
+              "line": 1909,
               "expression": "showOverview(false)",
               "kind": "ui-effect"
             },
             {
               "file": "src/desktop.cpp",
-              "line": 1889,
+              "line": 1910,
               "expression": "sidePanel_->currentIndex()",
               "kind": "ui-readback"
             }
@@ -53824,11 +53824,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 640,
+        "line": 645,
         "anchor": "identity_ = new QLabel(QStringLiteral(\"未选择作业\"));"
       },
       "covers": [
-        "src/desktop.cpp:640:field:identity_"
+        "src/desktop.cpp:645:field:identity_"
       ],
       "native": {
         "command": "identity_->setText",
@@ -53836,17 +53836,17 @@
         "bindings": [
           {
             "file": "src/desktop.cpp",
-            "line": 640,
+            "line": 645,
             "anchor": "identity_ = new QLabel(QStringLiteral(\"未选择作业\"));"
           },
           {
             "file": "src/desktop.cpp",
-            "line": 730,
+            "line": 735,
             "anchor": "identity_->setText(QStringLiteral(\"jobId %1 · runId %2 · generation %3\").arg(jobId, runId).arg(generation));"
           },
           {
             "file": "src/desktop.cpp",
-            "line": 730,
+            "line": 735,
             "anchor": "identity_->setText(QStringLiteral(\"jobId %1 · runId %2 · generation %3\").arg(jobId, runId).arg(generation));"
           }
         ],
@@ -53859,12 +53859,12 @@
           "kind": "qt-readback",
           "entry": {
             "file": "src/desktop.cpp",
-            "line": 640
+            "line": 645
           },
           "commands": [
             {
               "file": "src/desktop.cpp",
-              "line": 730,
+              "line": 735,
               "expression": "identity_->setText",
               "kind": "command"
             }
@@ -53872,7 +53872,7 @@
           "observables": [
             {
               "file": "src/desktop.cpp",
-              "line": 730,
+              "line": 735,
               "expression": "identity_->text()",
               "kind": "ui-readback"
             }
@@ -53923,11 +53923,11 @@
       ],
       "source": {
         "file": "src/desktop.cpp",
-        "line": 651,
+        "line": 656,
         "anchor": "statusLabel_ = new QLabel(QStringLiteral(\"无请求\"));"
       },
       "covers": [
-        "src/desktop.cpp:651:field:statusLabel_"
+        "src/desktop.cpp:656:field:statusLabel_"
       ],
       "native": {
         "command": "statusLabel_->setText",
@@ -53935,17 +53935,17 @@
         "bindings": [
           {
             "file": "src/desktop.cpp",
-            "line": 651,
+            "line": 656,
             "anchor": "statusLabel_ = new QLabel(QStringLiteral(\"无请求\"));"
           },
           {
             "file": "src/desktop.cpp",
-            "line": 796,
+            "line": 801,
             "anchor": "statusLabel_->setText(QStringLiteral(\"最新：%1 #%2 · exit %3 · %4\")"
           },
           {
             "file": "src/desktop.cpp",
-            "line": 796,
+            "line": 801,
             "anchor": "statusLabel_->setText(QStringLiteral(\"最新：%1 #%2 · exit %3 · %4\")"
           }
         ],
@@ -53958,12 +53958,12 @@
           "kind": "qt-readback",
           "entry": {
             "file": "src/desktop.cpp",
-            "line": 651
+            "line": 656
           },
           "commands": [
             {
               "file": "src/desktop.cpp",
-              "line": 796,
+              "line": 801,
               "expression": "statusLabel_->setText",
               "kind": "command"
             }
@@ -53971,7 +53971,7 @@
           "observables": [
             {
               "file": "src/desktop.cpp",
-              "line": 796,
+              "line": 801,
               "expression": "statusLabel_->text()",
               "kind": "ui-readback"
             }
@@ -55197,6 +55197,88 @@
       "tests": {
         "contract": "source coverage",
         "delivery": "task-14/QTP-0903/happy+reject",
+        "status": "planned/unimplemented"
+      }
+    },
+    {
+      "id": "QTP-0904",
+      "feature": "UI-only: openPrototypeDesign",
+      "kind": "field",
+      "domain": "usability",
+      "models": [
+        "presentation"
+      ],
+      "source": {
+        "file": "src/desktop.cpp",
+        "line": 861,
+        "anchor": "auto* prototypeDesign = new QPushButton(QStringLiteral(\"原型设计\"));"
+      },
+      "covers": [
+        "src/desktop.cpp:861:field:prototypeDesign",
+        "src/desktop.cpp:866:action:prototypeDesign.clicked"
+      ],
+      "native": {
+        "command": "UI-only: openPrototypeDesign; current experiment unchanged",
+        "snapshot": "UI-only: openPrototypeDesign",
+        "bindings": [
+          {
+            "file": "src/desktop.cpp",
+            "line": 866,
+            "anchor": "connect(prototypeDesign, &QPushButton::clicked, this, [this] {"
+          },
+          {
+            "file": "src/desktop.cpp",
+            "line": 868,
+            "anchor": "prototypeDesktop_ = new vehicle::desktop::PrototypeDesktopWindow(this);"
+          },
+          {
+            "file": "src/desktop.cpp",
+            "line": 871,
+            "anchor": "prototypeDesktop_->editor()->setSolverRunning("
+          },
+          {
+            "file": "src/desktop.cpp",
+            "line": 873,
+            "anchor": "prototypeDesktop_->show();"
+          }
+        ],
+        "bounds": "UI state only; disabled/expired widgets reject; experiment config unchanged",
+        "sourcePolicy": "frozen source declaration; assumed demo, dynamic per-source assumed/estimated; missing stays missing",
+        "status": "ui-only",
+        "binding": "UI-only: openPrototypeDesign",
+        "applicability": "UI/presentation only; not a model support claim"
+      },
+      "three": {
+        "status": "planned/unimplemented",
+        "entry": "planned/unimplemented: workbench/src/main.ts#usability/QTP-0904"
+      },
+      "api": {
+        "status": "client-only",
+        "operation": "none: UI-only: openPrototypeDesign"
+      },
+      "assertions": {
+        "happy": {
+          "given": "UI state only; disabled/expired widgets reject; experiment config unchanged",
+          "when": "UI-only: openPrototypeDesign; current experiment unchanged",
+          "then": "the prototype design window opens; opening it does not submit a solver command or replace the accepted experiment configuration"
+        },
+        "reject": {
+          "given": "unsupported model/state/input/source for UI-only: openPrototypeDesign; original domain guards listed in rejectionDomains",
+          "when": "attempt UI-only: openPrototypeDesign; current experiment unchanged with an invalid or unavailable input/state",
+          "then": "unavailable/disabled control or input error; no solver/config/time mutation and no false numerical output"
+        }
+      },
+      "rejectionDomains": [
+        "display-only",
+        "input-range"
+      ],
+      "tasks": [
+        14,
+        31
+      ],
+      "tests": {
+        "contract": "source coverage",
+        "delivery": "task-14/QTP-0904/happy+reject",
         "status": "planned/unimplemented"
       }
     }

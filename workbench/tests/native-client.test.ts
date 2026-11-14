@@ -14,11 +14,15 @@ import type {NativeRun} from '../src/native-client.ts';
 import {SessionStore} from '../src/session-store.ts';
 
 const root=fileURLToPath(new URL('../../',import.meta.url));
-const python='C:/Users/94720/AppData/Local/Programs/Python/Python312/python.exe';
+const python=process.env.WORKBENCH_PYTHON ?? (process.platform==='win32'?'python':'python3');
+const rtk=spawnSync('rtk',['--version'],{windowsHide:true});
+const nativeSkip=process.platform!=='win32'
+  ? 'Windows native fixture requires pywin32, MinGW DLLs and taskkill; '+(rtk.error?.code==='ENOENT'?'rtk is also missing':'use the Windows QA host')
+  : rtk.error?.code==='ENOENT'?'rtk is missing from PATH':false;
 const output=process.env.TASK13_EVIDENCE ?? await mkdtemp(path.join(tmpdir(),'native-client-test-'));
 const env={...process.env,PYTHONNOUSERSITE:'1',PYTHONDONTWRITEBYTECODE:'1',
-  WORKBENCH_RUNTIME_SITE:process.env.WORKBENCH_RUNTIME_SITE ?? 'D:/数字汽车/experiments/mcp-lab-runtime/.venv/Lib/site-packages',
-  VEHICLE_WORKER_BINARY:process.env.VEHICLE_WORKER_BINARY ?? path.join(root,'.omo/build/task-11/native/vehicle_workbench_worker.exe')};
+  WORKBENCH_RUNTIME_SITE:process.env.WORKBENCH_RUNTIME_SITE,
+  VEHICLE_WORKER_BINARY:process.env.VEHICLE_WORKER_BINARY};
 const assertions: {scenario:string;passed:boolean;actual:unknown;expected:unknown}[]=[];
 function check(actual:unknown,expected:unknown,scenario:string):void {assertions.push({scenario,actual,expected,passed:JSON.stringify(actual)===JSON.stringify(expected)});assert.deepEqual(actual,expected,scenario);}
 const children: {close:()=>Promise<void>}[]=[];
@@ -36,6 +40,7 @@ async function launch(label:string,args:readonly string[],environment=env):Promi
   await writeFile(path.join(output,label+'.command.json'),JSON.stringify({cwd:root,argv:['rtk',...args],pid:child.pid,ready},null,2));return ready;
 }
 before(async()=>{
+  if(nativeSkip)return;
   await mkdir(output,{recursive:true});
   const fixture=spawnSync('rtk',[python,'-X','utf8','-B','-m','tests.workbench_service.test_http_api','--fixture',output],{cwd:root,env,windowsHide:true,encoding:'utf8'});
   await writeFile(path.join(output,'fixture.json'),JSON.stringify({exitCode:fixture.status,stdout:fixture.stdout,stderr:fixture.stderr}));assert.equal(fixture.status,0,fixture.stderr);
@@ -57,7 +62,7 @@ class MemoryStorage {
   setItem(key:string,value:string):void{this.values.set(key,value);}
 }
 
-test('same native run and exact committed prefix survive refresh and reconnect',async()=>{
+test('same native run and exact committed prefix survive refresh and reconnect',{skip:nativeSkip},async()=>{
   // Given a template read through the real Node/Python route, with no client physics defaults.
   const identities=await client.connect();assert.ok(identities[0]);
   const template=await client.template(identities[0].configId), job=await client.submit(template,crypto.randomUUID());
@@ -79,7 +84,7 @@ test('same native run and exact committed prefix survive refresh and reconnect',
   check(nullable.length>0,true,'real native nullable points preserved');check(nullable.every(q=>q.pointUnavailableReason.length>0),true,'native missing point reasons retained');
 });
 
-test('malformed schema, late generations and changed payload hashes cannot overwrite an accepted prefix',async()=>{
+test('malformed schema, late generations and changed payload hashes cannot overwrite an accepted prefix',{skip:nativeSkip},async()=>{
   // Given an actual completed native prefix and a serialized browser boundary.
   assert.ok(complete);const memory=new MemoryStorage(),store=new SessionStore(memory);store.select(complete.job.runId);store.accept(complete);
   const before=JSON.stringify(store.records);
@@ -102,7 +107,7 @@ test('malformed schema, late generations and changed payload hashes cannot overw
   }
 });
 
-test('actual native process failure remains unknown with its original committed prefix',async()=>{
+test('actual native process failure remains unknown with its original committed prefix',{skip:nativeSkip},async()=>{
   // Given a new registered native worker held at Ready.
   const identities=await client.connect();assert.ok(identities[0]);const job=await client.submit(await client.template(identities[0].configId),crypto.randomUUID());
   const ready=await wait(job.runId,['ready','unknown']);assert.equal(ready.job.state,'ready');
@@ -118,7 +123,7 @@ test('actual native process failure remains unknown with its original committed 
   await writeFile(path.join(output,'worker-failure.json'),JSON.stringify(unknown,null,2));
 });
 
-test('actual ready and paused resets retain native generations and strictly increasing command sequences',async()=>{
+test('actual ready and paused resets retain native generations and strictly increasing command sequences',{skip:nativeSkip},async()=>{
   // Given a real native session at its initial committed boundary.
   const identities=await client.connect();assert.ok(identities[0]);
   const job=await client.submit(await client.template(identities[0].configId),crypto.randomUUID());
@@ -149,7 +154,7 @@ test('old browser index schema is refused without replacing the stored reference
   check(memory.getItem('vector-native-sessions-v1'),original,'unsupported browser schema never erased or migrated silently');
 });
 
-test('missing run recovery explicitly clears selection while preserving all saved boundaries',async()=>{
+test('missing run recovery explicitly clears selection while preserving all saved boundaries',{skip:nativeSkip},async()=>{
   const memory=new MemoryStorage(),store=new SessionStore(memory);
   store.accept(complete);store.select('run_task13_missing');
   const before=JSON.stringify(store.records),saved=memory.getItem('vector-native-sessions-v1');
@@ -163,7 +168,7 @@ test('missing run recovery explicitly clears selection while preserving all save
   check(restored.job.status,complete.job.status,'reselection after missing run preserves native journal and command sequence');
 });
 
-test('missing artifact is not a missing run recovery contract',async()=>{
+test('missing artifact is not a missing run recovery contract',{skip:nativeSkip},async()=>{
   const transport:typeof fetch=async(input,init)=>String(input).includes('/artifacts/')
     ? new Response(JSON.stringify({error:{code:'MissingValue',reason:'Controlled missing artifact'}}),{status:404})
     : fetch(input,init);
@@ -172,7 +177,7 @@ test('missing artifact is not a missing run recovery contract',async()=>{
   check((await client.read(complete.job.runId)).job.status,complete.job.status,'artifact failure leaves original native journal untouched');
 });
 
-test('real HTTP queued cancellation leaves the native slot owner and exact committed prefix unchanged',async()=>{
+test('real HTTP queued cancellation leaves the native slot owner and exact committed prefix unchanged',{skip:nativeSkip},async()=>{
   // Given an owned native Ready session holding the single worker slot.
   const identities=await client.connect();assert.ok(identities[0]);const template=await client.template(identities[0].configId);
   const owner=await client.submit(template,crypto.randomUUID());const before=await wait(owner.runId,['ready','unknown']);

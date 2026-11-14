@@ -1,3 +1,18 @@
+## Linux：快速检查与长测
+
+使用现有 CMake/Ninja 和 C++20 编译器，固定为 `Release`；下面的 Linux 配置不构建 Qt 桌面端：
+
+```sh
+cmake -S . -B build-linux -G Ninja -DCMAKE_BUILD_TYPE=Release -DVEHICLE_DESKTOP=OFF -DBUILD_TESTING=ON
+cmake --build build-linux --parallel 2
+ctest --test-dir build-linux -L '^fast$' -j 2 --output-on-failure --no-tests=error --output-junit fast.xml
+ctest --test-dir build-linux -L '^long$' --output-on-failure --no-tests=error --output-junit long.xml
+```
+
+`a7e4f38` 的 Linux Release 复验注册 379 项：372 项 `fast`，7 项 `long`，未标签 0。该轮 `fast` 372/372、71 s；`long` 七项都得到最终断言并通过。机器、编译器和逐项耗时见[当前状态](CURRENT_STATUS.md)。可用 `ctest --test-dir build-linux -N -L '^fast$'` 和 `-N -L '^long$'` 查看实际清单；额外启用的组件会增加注册项。`long` 包含 `prototype_drive.coupled_pitch`、`prototype_powertrain.integration_refinement` 以及 `suspension` 的 `static_equilibrium`、`accel_brake`、`left_right`、`coupled_energy`、`refinement`。`CMakeLists.txt` 把这七项标为 `RUN_SERIAL`，默认超时 3600 秒，`coupled_pitch` 和 `refinement` 为 7200 秒。超时仍是未取得最终断言，不能记为通过。物理输入、步长、断言和容差均未修改。
+
+`prototype_drive.coupled_pitch` 在 CTest 中设置 `TASK13_QA_CHANNEL=ctest`，中间轨迹写入该构建目录的 `Testing/Task13/ctest`（`CMakeLists.txt` 的 `TASK13_EVIDENCE_DIR`），不写入源码树里的历史证据。
+
 # Windows Qt 本机编译与启动
 
 > 以下是历史构建身份和路径。使用前核对目标工作树 HEAD、分支、修改、盘符映射及二进制身份；目录存在不证明仍在当时的分支或包含当时二进制。
