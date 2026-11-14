@@ -35,7 +35,8 @@
 |---|---|---|
 | 物理优先工作台改造计划（2026-10-30） | [需求](../specs/003-physics-first-workbench/spec.md)、[方案](../specs/003-physics-first-workbench/plan.md)、[42项任务](../specs/003-physics-first-workbench/tasks.md) | 先公式/数学、再稳定/性能、最后内容；本次仅任务规划，Qt与产品改造尚未执行 |
 | 物理公式审计与无桌面验证（2026-10-30） | [检查、修复与验证记录](design/PHYSICS_AUDIT_2026-10-30.md) | 侧向数值保护、三轴气动姿态准入、公式核对与二维烟流检查；软件结果不替代独立科学验收 |
-| 物理求解核心与 CLI（2026-10-30） | [求解核心总览与补齐计划](design/SOLVER_CORE_OVERVIEW.md) | 核对 `72baa10` 的模型、状态量、积分/耦合、CLI 与记录边界；纯文档核对，未运行仿真或 Qt，不继承科学验收 |
+| 核心物理求解器工程报告（2026-11-13） | [当前求解器报告](design/SOLVER_CORE_REPORT_2026-11-13.md) | 按当前源码与 macOS 工况 417 实测整理；联合 A5 仍 partial，科学验收 EXCLUDED |
+| 物理求解核心与 CLI（2026-10-30） | [求解核心总览与补齐计划](design/SOLVER_CORE_OVERVIEW.md) | `72baa10` 的历史源码核对；当前状态改读 2026-11-13 报告，不继承科学验收 |
 | 原创造型与 I4 工作台（2026-10-28） | [使用与构建](MODEL_STUDIO.md)、[本机路径](LOCAL_BUILD_GUIDE.md)、[REQ-053](requirements/REQ-053.md)、[DES-056](design/DES-056-model-studio.md) | 独立展示与教学视图；[工程证据](evidence/MODEL-STUDIO-001.md)及[代码复核](reviews/REV-077.md)不等于实车/CFD 科学验收 |
 | 卡片与显示部件（2026-10-26） | [REQ-052](requirements/REQ-052.md)、[DES-054](design/DES-054.md)、[能力快照 DES-055](design/DES-055.md) | 已批准实施契约与基线源码快照；区分待交付显示功能、未合并根工作区车体实验和离线网格失败，不继承运行/科学验收结论 |
 | 分层与技术路线 | [ARCHITECTURE](ARCHITECTURE.md)、[真实性状态](PHYSICS_AERO_STATUS.md) | 当前 Qt/OpenGL 降阶应用与未来 VTK/Chrono/CFD 分开 |
