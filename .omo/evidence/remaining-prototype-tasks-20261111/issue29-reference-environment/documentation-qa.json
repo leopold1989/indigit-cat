@@ -1,0 +1,324 @@
+{
+  "scope": "documentation and read-only inventory QA only",
+  "utc": "2026-11-14T18:18:23.524696+00:00",
+  "base": "4c38647c05bea0599fcf2f4d652aea68a111d839",
+  "checks": [
+    {
+      "check": "utf8_lf:docs/REFERENCE_ENVIRONMENT.md",
+      "pass_check": true,
+      "details": {
+        "bytes": 16246,
+        "sha256": "da4449e3b8ed49aa27e2600d3c26a9fe52d1746027b956c1d057f0041f25e3db"
+      }
+    },
+    {
+      "check": "utf8_lf:docs/ENVIRONMENT.md",
+      "pass_check": true,
+      "details": {
+        "bytes": 37299,
+        "sha256": "2fe115205f55e3db82368c591bd2830b2d83455bb6dd44b6aa0c78a245185758"
+      }
+    },
+    {
+      "check": "utf8_lf:docs/LOCAL_BUILD_GUIDE.md",
+      "pass_check": true,
+      "details": {
+        "bytes": 5736,
+        "sha256": "30fa9f2e583bdac8048a167090c2466c4c96ffe73db797bda7b623eb315e2f59"
+      }
+    },
+    {
+      "check": "utf8_lf:docs/README.md",
+      "pass_check": true,
+      "details": {
+        "bytes": 15342,
+        "sha256": "e38773874af172cf942aa9975d113fda42e5a67f24e13fc9d33ba1d5b7e3819b"
+      }
+    },
+    {
+      "check": "utf8_lf:.omo/plans/automotive-prototype-design-20261023.md",
+      "pass_check": true,
+      "details": {
+        "bytes": 84181,
+        "sha256": "c876cca79769d1d87d50a5aaae14ac2324fff9f326b290faeaefed94c84f1584"
+      }
+    },
+    {
+      "check": "utf8_lf:.omo/evidence/remaining-prototype-tasks-20261111/issue29-reference-environment/environment-commands.txt",
+      "pass_check": true,
+      "details": {
+        "bytes": 19708,
+        "sha256": "593fd4c3cd4b46c022e13eff0dabc8e3380eb26c7424c7825be5fa4e23c13d1e"
+      }
+    },
+    {
+      "check": "utf8_lf:.omo/evidence/remaining-prototype-tasks-20261111/issue29-reference-environment/prerequisites.json",
+      "pass_check": true,
+      "details": {
+        "bytes": 3181,
+        "sha256": "cef2f7e2f19f966868f8b69f513a81f7b91641df5cca23eacacc32ed81691f01"
+      }
+    },
+    {
+      "check": "utf8_lf:.omo/evidence/remaining-prototype-tasks-20261111/issue29-reference-environment/README.md",
+      "pass_check": true,
+      "details": {
+        "bytes": 4511,
+        "sha256": "5d47f9ec31810e119e6ff54cbd15153d790a91364f1ba610d6f79bee4bb114c3"
+      }
+    },
+    {
+      "check": "utf8_lf:.omo/evidence/remaining-prototype-tasks-20261111/issue29-reference-environment/git-prerequisite-commands.json",
+      "pass_check": true,
+      "details": {
+        "bytes": 3305,
+        "sha256": "bc15d0b9bfd6e118bcb48e3160529b033742dba6ee195e15c801bc076939b29e"
+      }
+    },
+    {
+      "check": "utf8_lf:.omo/evidence/remaining-prototype-tasks-20261111/issue29-reference-environment/environment-inventory.json",
+      "pass_check": true,
+      "details": {
+        "bytes": 4431,
+        "sha256": "91e6e961e390133223d9b4be824d1e4d9eafed2fefc6ea1d81d3c60e390afd67"
+      }
+    },
+    {
+      "check": "local_link",
+      "pass_check": true,
+      "details": "docs/REFERENCE_ENVIRONMENT.md: ACCEPTANCE_CONDITIONS.md"
+    },
+    {
+      "check": "local_link",
+      "pass_check": true,
+      "details": "docs/REFERENCE_ENVIRONMENT.md: ../.omo/evidence/remaining-prototype-tasks-20261111/issue29-reference-environment/README.md"
+    },
+    {
+      "check": "local_link",
+      "pass_check": true,
+      "details": "docs/REFERENCE_ENVIRONMENT.md: ENVIRONMENT.md"
+    },
+    {
+      "check": "local_link",
+      "pass_check": true,
+      "details": "docs/REFERENCE_ENVIRONMENT.md: CURRENT_STATUS.md"
+    },
+    {
+      "check": "local_link",
+      "pass_check": true,
+      "details": "docs/REFERENCE_ENVIRONMENT.md: ../.omo/evidence/remaining-prototype-tasks-20261111/issue29-reference-environment/environment-inventory.json"
+    },
+    {
+      "check": "local_link",
+      "pass_check": true,
+      "details": "docs/REFERENCE_ENVIRONMENT.md: ../.omo/evidence/remaining-prototype-tasks-20261111/issue29-reference-environment/environment-commands.txt"
+    },
+    {
+      "check": "local_link",
+      "pass_check": true,
+      "details": "docs/REFERENCE_ENVIRONMENT.md: ACCEPTANCE_CONDITIONS.md#3-其他性能条款"
+    },
+    {
+      "check": "local_link",
+      "pass_check": true,
+      "details": "docs/REFERENCE_ENVIRONMENT.md: evidence/PERF-001.md"
+    },
+    {
+      "check": "local_link",
+      "pass_check": true,
+      "details": "docs/REFERENCE_ENVIRONMENT.md: ENVIRONMENT.md"
+    },
+    {
+      "check": "local_link",
+      "pass_check": true,
+      "details": "docs/REFERENCE_ENVIRONMENT.md: evidence/status-change-drafts/BETA-PKG-001.md"
+    },
+    {
+      "check": "local_link",
+      "pass_check": true,
+      "details": ".omo/evidence/remaining-prototype-tasks-20261111/issue29-reference-environment/README.md: git-prerequisite-commands.json"
+    },
+    {
+      "check": "local_link",
+      "pass_check": true,
+      "details": ".omo/evidence/remaining-prototype-tasks-20261111/issue29-reference-environment/README.md: prerequisites.json"
+    },
+    {
+      "check": "local_link",
+      "pass_check": true,
+      "details": ".omo/evidence/remaining-prototype-tasks-20261111/issue29-reference-environment/README.md: ../../../../docs/CURRENT_STATUS.md"
+    },
+    {
+      "check": "local_link",
+      "pass_check": true,
+      "details": ".omo/evidence/remaining-prototype-tasks-20261111/issue29-reference-environment/README.md: ../../../../docs/REFERENCE_ENVIRONMENT.md"
+    },
+    {
+      "check": "local_link",
+      "pass_check": true,
+      "details": ".omo/evidence/remaining-prototype-tasks-20261111/issue29-reference-environment/README.md: environment-inventory.json"
+    },
+    {
+      "check": "local_link",
+      "pass_check": true,
+      "details": ".omo/evidence/remaining-prototype-tasks-20261111/issue29-reference-environment/README.md: environment-commands.txt"
+    },
+    {
+      "check": "bash_syntax_1",
+      "pass_check": true,
+      "details": {
+        "argv": [
+          "/bin/bash",
+          "-n"
+        ],
+        "exit_code": 0,
+        "stdout": "",
+        "stderr": ""
+      }
+    },
+    {
+      "check": "bash_syntax_2",
+      "pass_check": true,
+      "details": {
+        "argv": [
+          "/bin/bash",
+          "-n"
+        ],
+        "exit_code": 0,
+        "stdout": "",
+        "stderr": ""
+      }
+    },
+    {
+      "check": "bash_syntax_3",
+      "pass_check": true,
+      "details": {
+        "argv": [
+          "/bin/bash",
+          "-n"
+        ],
+        "exit_code": 0,
+        "stdout": "",
+        "stderr": ""
+      }
+    },
+    {
+      "check": "embedded_python_syntax",
+      "pass_check": true,
+      "details": "ast.parse only; not executed"
+    },
+    {
+      "check": "bash_syntax_4",
+      "pass_check": true,
+      "details": {
+        "argv": [
+          "/bin/bash",
+          "-n"
+        ],
+        "exit_code": 0,
+        "stdout": "",
+        "stderr": ""
+      }
+    },
+    {
+      "check": "bash_syntax_5",
+      "pass_check": true,
+      "details": {
+        "argv": [
+          "/bin/bash",
+          "-n"
+        ],
+        "exit_code": 0,
+        "stdout": "",
+        "stderr": ""
+      }
+    },
+    {
+      "check": "json_parse",
+      "pass_check": true,
+      "details": ".omo/evidence/remaining-prototype-tasks-20261111/issue29-reference-environment/prerequisites.json"
+    },
+    {
+      "check": "json_parse",
+      "pass_check": true,
+      "details": ".omo/evidence/remaining-prototype-tasks-20261111/issue29-reference-environment/git-prerequisite-commands.json"
+    },
+    {
+      "check": "json_parse",
+      "pass_check": true,
+      "details": ".omo/evidence/remaining-prototype-tasks-20261111/issue29-reference-environment/environment-inventory.json"
+    },
+    {
+      "check": "git_diff_check",
+      "pass_check": true,
+      "details": {
+        "exit_code": 0,
+        "stdout": "",
+        "stderr": ""
+      }
+    },
+    {
+      "check": "unchanged:CMakeLists.txt",
+      "pass_check": true,
+      "details": "137d5d9fa563c64bb93e1a3ea6b7db2791aefd654b26490f4f044cf98b8bec5a"
+    },
+    {
+      "check": "unchanged:src/headless.cpp",
+      "pass_check": true,
+      "details": "511839166fa415d74c392e44b5b2bbed5b1305eb5d33d04aa6084432fc0764ca"
+    },
+    {
+      "check": "unchanged:tests/package_install_test.cmake",
+      "pass_check": true,
+      "details": "f183c1dd9bd5f4419b55583eb7a8fa60534dfeafd383b75561c6774f470aae30"
+    },
+    {
+      "check": "unchanged:docs/ACCEPTANCE_CONDITIONS.md",
+      "pass_check": true,
+      "details": "5bcbcea9c9d080ef9b2300beaf667bd6d501562c75f1543effc583984c11a074"
+    },
+    {
+      "check": "unchanged:docs/PRD.md",
+      "pass_check": true,
+      "details": "3de5268d4ceea7e71084b12f7a603de5dbcf16925efe6e32a485ad620ac4845a"
+    },
+    {
+      "check": "unchanged:tools/versions.json",
+      "pass_check": true,
+      "details": "6d7a60b9620f28bcc69099be3717fc6307e4ea735d89d5bc4077d96ed99c8754"
+    },
+    {
+      "check": "unchanged:tools/requirements.txt",
+      "pass_check": true,
+      "details": "6f99afd79058faacb85e42f51cc9db047301ff97eaac9e2e7163d3c5ff97a3c5"
+    },
+    {
+      "check": "unchanged:CMakePresets.json",
+      "pass_check": true,
+      "details": "bcd1d6983f5f480e3be39b4b842c408c064f178d9fd949a4df89c1793a81c36b"
+    },
+    {
+      "check": "task34_partial",
+      "pass_check": true,
+      "details": "checkbox unchanged"
+    },
+    {
+      "check": "local_link",
+      "pass_check": true,
+      "details": ".omo/evidence/remaining-prototype-tasks-20261111/issue29-reference-environment/README.md: documentation-qa.json"
+    }
+  ],
+  "passed": 46,
+  "failed": 0,
+  "not_run": [
+    "configure",
+    "build",
+    "CTest",
+    "format-check",
+    "performance",
+    "package",
+    "scientific_acceptance"
+  ],
+  "manual_source_check": "Read src/headless.cpp performance CLI/report fields and CMakeLists/test package contract; matched documented commands. Verified #14 evidence still reports full-tree fail; fixed formatter existence distinction and Linux-negative N/A boundary before final QA.",
+  "correction": "Initial staged diff exposed a blank final line in the newly added command log; removed only that separator. Final base-to-tree whitespace check is recorded externally after commit."
+}
