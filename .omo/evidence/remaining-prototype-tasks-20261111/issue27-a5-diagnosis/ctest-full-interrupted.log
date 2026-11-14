@@ -1,0 +1,108 @@
+Internal ctest changing into directory: /tmp/issue27-validation.PhLU39/build
+Test project /tmp/issue27-validation.PhLU39/build
+        Start 259: cli.export
+        Start  55: suspension.refinement
+        Start  44: prototype_drive.coupled_pitch
+        Start  54: suspension.coupled_energy
+        Start  50: suspension.static_equilibrium
+        Start   1: studio.display
+  1/379 Test #259: cli.export .........................................   Passed    4.18 sec
+        Start   2: studio.geometry
+  2/379 Test   #2: studio.geometry ....................................   Passed   77.30 sec
+        Start   3: scene.studio_model
+  3/379 Test   #3: scene.studio_model .................................   Passed    3.76 sec
+        Start   4: studio.assembly
+  4/379 Test   #1: studio.display .....................................   Passed  219.60 sec
+        Start   5: studio.material_hotspot
+  5/379 Test   #5: studio.material_hotspot ............................   Passed    4.98 sec
+        Start   6: scene.display_parts
+  6/379 Test   #6: scene.display_parts ................................   Passed    0.57 sec
+        Start   7: direct_rate.oracle
+  7/379 Test   #7: direct_rate.oracle .................................   Passed    0.59 sec
+        Start   8: direct_rate.config_replay
+  8/379 Test   #8: direct_rate.config_replay ..........................   Passed    0.17 sec
+        Start   9: direct_rate.atomicity
+  9/379 Test   #9: direct_rate.atomicity ..............................   Passed    0.01 sec
+        Start  10: direct_rate.stage_quadrature
+ 10/379 Test  #10: direct_rate.stage_quadrature .......................   Passed    0.01 sec
+        Start  11: component_dynamics.straight_oracle
+ 11/379 Test  #11: component_dynamics.straight_oracle .................   Passed    5.06 sec
+        Start  12: component_dynamics.small_slip_limit
+ 12/379 Test  #12: component_dynamics.small_slip_limit ................   Passed    1.19 sec
+        Start  13: component_dynamics.yaw_moment
+ 13/379 Test  #13: component_dynamics.yaw_moment ......................   Passed    0.07 sec
+        Start  14: component_dynamics.closed_energy
+ 14/379 Test  #14: component_dynamics.closed_energy ...................   Passed    9.96 sec
+        Start  15: component_dynamics.refinement
+ 15/379 Test  #15: component_dynamics.refinement ......................   Passed    8.29 sec
+        Start  16: component_dynamics.domain_exit
+ 16/379 Test  #16: component_dynamics.domain_exit .....................   Passed    0.06 sec
+        Start  17: component_dynamics.rejected_stage_atomicity
+ 17/379 Test  #17: component_dynamics.rejected_stage_atomicity ........   Passed    0.14 sec
+        Start  18: component_dynamics.nonfinite_force
+ 18/379 Test  #18: component_dynamics.nonfinite_force .................   Passed    0.16 sec
+        Start  19: prototype_powertrain.shaft_balance
+ 19/379 Test  #19: prototype_powertrain.shaft_balance .................   Passed    0.84 sec
+        Start  20: prototype_powertrain.outside_map
+ 20/379 Test  #20: prototype_powertrain.outside_map ...................   Passed    0.49 sec
+        Start  21: prototype_powertrain.map_oracles
+ 21/379 Test  #21: prototype_powertrain.map_oracles ...................   Passed    0.01 sec
+        Start  22: prototype_powertrain.stage_derivatives
+ 22/379 Test  #22: prototype_powertrain.stage_derivatives .............   Passed    0.12 sec
+        Start  23: prototype_powertrain.ownership_atomicity
+ 23/379 Test  #23: prototype_powertrain.ownership_atomicity ...........   Passed    0.12 sec
+        Start  24: prototype_powertrain.integration_refinement
+ 24/379 Test   #4: studio.assembly ....................................   Passed  241.95 sec
+        Start  25: prototype_powertrain.prescribed_retention
+ 25/379 Test  #25: prototype_powertrain.prescribed_retention ..........   Passed    0.06 sec
+        Start  26: prototype_aero.wrench_transform
+ 26/379 Test  #26: prototype_aero.wrench_transform ....................   Passed    0.78 sec
+        Start  27: prototype_aero.reject_unconverged
+ 27/379 Test  #27: prototype_aero.reject_unconverged ..................   Passed    0.37 sec
+        Start  28: prototype_electrical.energy_cycle
+ 28/379 Test  #28: prototype_electrical.energy_cycle ..................   Passed    0.61 sec
+        Start  29: prototype_electrical.reject_infeasible
+ 29/379 Test  #29: prototype_electrical.reject_infeasible .............   Passed    0.01 sec
+        Start  30: prototype_electrical.reject_unmapped_negative_dc
+ 30/379 Test  #30: prototype_electrical.reject_unmapped_negative_dc ...   Passed    0.01 sec
+        Start  31: prototype_thermal.continuous_limit
+ 31/379 Test  #31: prototype_thermal.continuous_limit .................   Passed    0.60 sec
+        Start  32: prototype_thermal.rollback
+ 32/379 Test  #32: prototype_thermal.rollback .........................   Passed    0.01 sec
+        Start  33: prototype_session.run_replay
+ 33/379 Test  #33: prototype_session.run_replay .......................   Passed    1.44 sec
+        Start  34: prototype_session.cancel_atomic
+ 34/379 Test  #34: prototype_session.cancel_atomic ....................   Passed    0.30 sec
+        Start  35: prototype_session.joint_quadrature
+ 35/379 Test  #35: prototype_session.joint_quadrature .................   Passed    0.22 sec
+        Start  36: prototype_session.joint_auxiliary_rejection
+ 36/379 Test  #36: prototype_session.joint_auxiliary_rejection ........   Passed    3.73 sec
+        Start  37: prototype_session.joint_late_mechanical_rollback
+ 37/379 Test  #37: prototype_session.joint_late_mechanical_rollback ...   Passed    2.75 sec
+        Start  38: prototype_session.joint_stage_limits
+ 38/379 Test  #38: prototype_session.joint_stage_limits ...............   Passed    0.08 sec
+        Start  39: prototype_session.joint_snapshot_compatibility
+ 39/379 Test  #39: prototype_session.joint_snapshot_compatibility .....   Passed    0.22 sec
+        Start  40: prototype_recording.write_failure
+ 40/379 Test  #40: prototype_recording.write_failure ..................   Passed    0.23 sec
+        Start  41: prototype_drive.general_static
+ 41/379 Test  #41: prototype_drive.general_static .....................   Passed    0.02 sec
+        Start  42: prototype_drive.rotated_carrier
+ 42/379 Test  #42: prototype_drive.rotated_carrier ....................   Passed    0.02 sec
+        Start  43: prototype_drive.prescribed_work
+ 43/379 Test  #43: prototype_drive.prescribed_work ....................   Passed    1.69 sec
+        Start  45: prototype_drive.rejected_stage
+ 44/379 Test  #45: prototype_drive.rejected_stage .....................   Passed    1.38 sec
+        Start  46: prototype_drive.invalid_inputs
+ 45/379 Test  #46: prototype_drive.invalid_inputs .....................   Passed    0.06 sec
+        Start  47: suspension.momentum_cancellation
+ 46/379 Test  #47: suspension.momentum_cancellation ...................   Passed    0.11 sec
+        Start  48: suspension.static_load_oracle
+ 47/379 Test  #48: suspension.static_load_oracle ......................   Passed    0.02 sec
+        Start  49: suspension.ownership_oracle
+ 48/379 Test  #49: suspension.ownership_oracle ........................   Passed    0.02 sec
+        Start  51: suspension.accel_brake
+ 49/379 Test  #51: suspension.accel_brake .............................   Passed  262.40 sec
+        Start  52: suspension.left_right
+ 50/379 Test  #52: suspension.left_right ..............................   Passed  208.96 sec
+        Start  53: suspension.single_bump
