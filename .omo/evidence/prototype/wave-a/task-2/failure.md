@@ -1,16 +1,12 @@
-# task-2 failure: REQ-038 rejection cases
+# Task 2：REQ-038 文档反例
 
-- Reviewed SHA-256: `45d5365711aaae14e6edf4e4d6a3e967dbc8575ae320fac42c1cca005cb896f9`
-- Scientific acceptance: EXCLUDED
+- 文档：`docs/requirements/REQ-038.md`；当前 SHA-256：`0cc283887eb27b231a003140b20e53f9a0dc92af723e3687057e43b0e27f3824`
+- 方法：沿 REQ-038 §1.1、§1.2、§2.2、§2.3 手工走查以下输入的判定路径；产品测试 NOT-RUN。科学验收：EXCLUDED。
 
-## Required negative behavior
+| 输入 | 走查路径与文档规定的结果 | 不得给出的结果 |
+|---|---|---|
+| F1：其他字段有效，价格缺失，预算为必需约束 | .1 允许组件入目录 → .4 预算为 `unknown` → .15 不做成本排序、不得入可行前沿 → .18 报告缺失。独立的非成本分析可继续，须标明范围。 | 价格填零、免费或低价优胜、预算通过、候选可行。 |
+| F2：只有正扭矩域，请求再生且回收目标为必需 | .8 负扭矩域缺失，相关求值 `unsupported` → .9 禁止再生、目标 `unknown` → .12 不将拒绝记成成功 → .18 报告能力缺口。仅当 DES-062 允许且摩擦制动可用时，禁用再生的运行可记录实际回收 0 J；该值不消除缺口。 | 外推负扭矩、把轮端制动功算作电池回收、声称正回收能量或目标达标、候选可行。 |
+| F3：加速度目标给出数值但单位为未识别的 `mpsx` | §1.1/.4 目标不能规范化 → .6 拒绝冻结，诊断字段、原单位与期望维度 → .14 不启动该研究 → .18 不产生有效比较或可行结论。 | 猜用 SI 或无量纲、把输入无效算作物理不可行、候选可行。 |
 
-1. A missing price cannot win a cost ranking or be treated as zero cost.
-2. A missing motor negative-torque map cannot produce regeneration or recovered energy.
-3. An unknown unit cannot be silently accepted as a dimensionless value.
-4. Missing required inputs produce `unknown`, not physical `fail` or implied `pass`.
-5. No requirement row may change a frozen PRD/ACC threshold or promote a scientific state.
-
-These are document-contract expectations. No runtime implementation is claimed
-by this failure note. The independent reviewer must verify the wording against
-the current document bytes before source-plan task 2 can close.
+三例按文档合同均落在所需拒绝或限制路径；本次没有运行解析器、求解器、CTest 或 Qt，未取得运行时结果。独立 Hy4 仍待核验当前字节。

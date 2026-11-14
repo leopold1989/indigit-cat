@@ -1,0 +1,476 @@
+{
+  "schema": "prototype-task-2-coverage/1",
+  "source_plan_task": 2,
+  "base_head": "0f823a2a9a83165d8aa9b5d90ff7ed51d2df7296",
+  "branch": "codex/issue-25-task2-closure",
+  "document": {
+    "path": "docs/requirements/REQ-038.md",
+    "sha256": "0cc283887eb27b231a003140b20e53f9a0dc92af723e3687057e43b0e27f3824"
+  },
+  "source_plan": {
+    "path": ".omo/plans/automotive-prototype-design-20261023.md",
+    "sha256": "4f388b61d07b1f8c1a944af74d0a73c7b5225e2078c81bbb900aad7eec9f39b3",
+    "ideal_states_section": "Scope / Affected user and ideal state"
+  },
+  "requirement_mapping_sections": [
+    "1.2",
+    "2.1"
+  ],
+  "mapping": [
+    {
+      "ideal_state": "IS-1",
+      "source_description": "目标、设计变量、派生量、工况和不确定输入分开，自定义原型身份稳定。",
+      "links": [
+        {
+          "requirement": "REQ-038.1",
+          "task": 7,
+          "prd_reference": "§5.1/5.1.1",
+          "acceptance_reference": "A7/A8/A18"
+        },
+        {
+          "requirement": "REQ-038.4",
+          "task": 10,
+          "prd_reference": "§5.1/5.6",
+          "acceptance_reference": "A1/A7/A9/A18"
+        },
+        {
+          "requirement": "REQ-038.5",
+          "task": 11,
+          "prd_reference": "§5.1/5.6/5.8",
+          "acceptance_reference": "A7/A10/A18"
+        },
+        {
+          "requirement": "REQ-038.6",
+          "task": 12,
+          "prd_reference": "§5.1/5.8",
+          "acceptance_reference": "A7/A9/A10/A18"
+        }
+      ],
+      "prerequisite_tasks": []
+    },
+    {
+      "ideal_state": "IS-2",
+      "source_description": "组件改变后质量、完整CG/惯量、轴荷和空间检查一致更新。",
+      "links": [
+        {
+          "requirement": "REQ-038.1",
+          "task": 7,
+          "prd_reference": "§5.1/5.1.1",
+          "acceptance_reference": "A7/A8/A18"
+        },
+        {
+          "requirement": "REQ-038.2",
+          "task": 8,
+          "prd_reference": "§5.1/5.4",
+          "acceptance_reference": "A1/A7/A18"
+        },
+        {
+          "requirement": "REQ-038.3",
+          "task": 9,
+          "prd_reference": "§5.1/5.4",
+          "acceptance_reference": "A1/A9/A18"
+        },
+        {
+          "requirement": "REQ-038.6",
+          "task": 12,
+          "prd_reference": "§5.1/5.8",
+          "acceptance_reference": "A7/A9/A10/A18"
+        },
+        {
+          "requirement": "REQ-038.19",
+          "task": 25,
+          "prd_reference": "§5.1/5.7",
+          "acceptance_reference": "A7/A9/A11/A18/A19"
+        }
+      ],
+      "prerequisite_tasks": []
+    },
+    {
+      "ideal_state": "IS-3",
+      "source_description": "源机、轮胎、悬架与车身闭环，力和功唯一施加。",
+      "links": [
+        {
+          "requirement": "REQ-038.2",
+          "task": 8,
+          "prd_reference": "§5.1/5.4",
+          "acceptance_reference": "A1/A7/A18"
+        },
+        {
+          "requirement": "REQ-038.7",
+          "task": 13,
+          "prd_reference": "§5.4",
+          "acceptance_reference": "A1–A6/A18"
+        },
+        {
+          "requirement": "REQ-038.8",
+          "task": 14,
+          "prd_reference": "§5.2/5.3",
+          "acceptance_reference": "A1/A3/A5/A7/A9/A18"
+        },
+        {
+          "requirement": "REQ-038.11",
+          "task": 17,
+          "prd_reference": "§4/5.5",
+          "acceptance_reference": "A1/A7/A9/A12/A18"
+        },
+        {
+          "requirement": "REQ-038.12",
+          "task": 18,
+          "prd_reference": "§5.8/6",
+          "acceptance_reference": "A3/A5/A10/A11/A18"
+        },
+        {
+          "requirement": "REQ-038.25",
+          "task": 31,
+          "prd_reference": "§3.1/5.2–5.8",
+          "acceptance_reference": "A1–A11/A18/A19"
+        },
+        {
+          "requirement": "REQ-038.27",
+          "task": 33,
+          "prd_reference": "§4/7.1",
+          "acceptance_reference": "A1/A9/A14/A18"
+        }
+      ],
+      "prerequisite_tasks": [
+        5
+      ]
+    },
+    {
+      "ideal_state": "IS-4",
+      "source_description": "ICE/EV峰值、持续能力、SOC/热和能量能力边界可见。",
+      "links": [
+        {
+          "requirement": "REQ-038.8",
+          "task": 14,
+          "prd_reference": "§5.2/5.3",
+          "acceptance_reference": "A1/A3/A5/A7/A9/A18"
+        },
+        {
+          "requirement": "REQ-038.9",
+          "task": 15,
+          "prd_reference": "§5.3",
+          "acceptance_reference": "A1/A3/A5/A18"
+        },
+        {
+          "requirement": "REQ-038.10",
+          "task": 16,
+          "prd_reference": "§5.1.1/5.2/5.3",
+          "acceptance_reference": "A1/A3/A5/A18"
+        },
+        {
+          "requirement": "REQ-038.12",
+          "task": 18,
+          "prd_reference": "§5.8/6",
+          "acceptance_reference": "A3/A5/A10/A11/A18"
+        },
+        {
+          "requirement": "REQ-038.25",
+          "task": 31,
+          "prd_reference": "§3.1/5.2–5.8",
+          "acceptance_reference": "A1–A11/A18/A19"
+        }
+      ],
+      "prerequisite_tasks": []
+    },
+    {
+      "ideal_state": "IS-5",
+      "source_description": "多工况筛选可行候选，解释取舍、排序稳定性和下一测量。",
+      "links": [
+        {
+          "requirement": "REQ-038.4",
+          "task": 10,
+          "prd_reference": "§5.1/5.6",
+          "acceptance_reference": "A1/A7/A9/A18"
+        },
+        {
+          "requirement": "REQ-038.14",
+          "task": 20,
+          "prd_reference": "§5.6/5.8/6",
+          "acceptance_reference": "A10/A11/A18"
+        },
+        {
+          "requirement": "REQ-038.15",
+          "task": 21,
+          "prd_reference": "§5.6/5.8",
+          "acceptance_reference": "A7/A18"
+        },
+        {
+          "requirement": "REQ-038.16",
+          "task": 22,
+          "prd_reference": "§5.1.1/7.1",
+          "acceptance_reference": "A1/A5/A7/A8/A18"
+        },
+        {
+          "requirement": "REQ-038.17",
+          "task": 23,
+          "prd_reference": "§5.1.1/5.8",
+          "acceptance_reference": "A7/A8/A18"
+        },
+        {
+          "requirement": "REQ-038.18",
+          "task": 24,
+          "prd_reference": "§5.8/6/7.2",
+          "acceptance_reference": "A7–A11/A18/A19"
+        }
+      ],
+      "prerequisite_tasks": []
+    },
+    {
+      "ideal_state": "IS-6",
+      "source_description": "AI只编排受限实验并引用实际结果，数值代理有独立准入。",
+      "links": [
+        {
+          "requirement": "REQ-038.22",
+          "task": 28,
+          "prd_reference": "§5.8/6",
+          "acceptance_reference": "A10/A18/A20"
+        },
+        {
+          "requirement": "REQ-038.23",
+          "task": 29,
+          "prd_reference": "§5.8/6",
+          "acceptance_reference": "A7/A18/A20"
+        },
+        {
+          "requirement": "REQ-038.24",
+          "task": 30,
+          "prd_reference": "§4/5.1.1/6/7.1",
+          "acceptance_reference": "A7/A8/A13/A18/A20"
+        }
+      ],
+      "prerequisite_tasks": []
+    },
+    {
+      "ideal_state": "IS-7",
+      "source_description": "Qt设计、比较、教学和演示共享物理与记录。",
+      "links": [
+        {
+          "requirement": "REQ-038.13",
+          "task": 19,
+          "prd_reference": "§5.8",
+          "acceptance_reference": "A10/A18"
+        },
+        {
+          "requirement": "REQ-038.18",
+          "task": 24,
+          "prd_reference": "§5.8/6/7.2",
+          "acceptance_reference": "A7–A11/A18/A19"
+        },
+        {
+          "requirement": "REQ-038.19",
+          "task": 25,
+          "prd_reference": "§5.1/5.7",
+          "acceptance_reference": "A7/A9/A11/A18/A19"
+        },
+        {
+          "requirement": "REQ-038.20",
+          "task": 26,
+          "prd_reference": "§5.7",
+          "acceptance_reference": "A10/A11/A18/A19"
+        },
+        {
+          "requirement": "REQ-038.21",
+          "task": 27,
+          "prd_reference": "§2/5.6/5.7/5.8",
+          "acceptance_reference": "A7/A10/A18/A19"
+        },
+        {
+          "requirement": "REQ-038.25",
+          "task": 31,
+          "prd_reference": "§3.1/5.2–5.8",
+          "acceptance_reference": "A1–A11/A18/A19"
+        },
+        {
+          "requirement": "REQ-038.28",
+          "task": 34,
+          "prd_reference": "§6/6.1",
+          "acceptance_reference": "A15–A18/A20"
+        }
+      ],
+      "prerequisite_tasks": []
+    },
+    {
+      "ideal_state": "IS-8",
+      "source_description": "来源、权属、独立holdout、适用域和科学状态可审计。",
+      "links": [
+        {
+          "requirement": "REQ-038.1",
+          "task": 7,
+          "prd_reference": "§5.1/5.1.1",
+          "acceptance_reference": "A7/A8/A18"
+        },
+        {
+          "requirement": "REQ-038.11",
+          "task": 17,
+          "prd_reference": "§4/5.5",
+          "acceptance_reference": "A1/A7/A9/A12/A18"
+        },
+        {
+          "requirement": "REQ-038.16",
+          "task": 22,
+          "prd_reference": "§5.1.1/7.1",
+          "acceptance_reference": "A1/A5/A7/A8/A18"
+        },
+        {
+          "requirement": "REQ-038.18",
+          "task": 24,
+          "prd_reference": "§5.8/6/7.2",
+          "acceptance_reference": "A7–A11/A18/A19"
+        },
+        {
+          "requirement": "REQ-038.24",
+          "task": 30,
+          "prd_reference": "§4/5.1.1/6/7.1",
+          "acceptance_reference": "A7/A8/A13/A18/A20"
+        },
+        {
+          "requirement": "REQ-038.26",
+          "task": 32,
+          "prd_reference": "§5.1.1/7.1/7.2",
+          "acceptance_reference": "A7/A8/A13/A21"
+        },
+        {
+          "requirement": "REQ-038.27",
+          "task": 33,
+          "prd_reference": "§4/7.1",
+          "acceptance_reference": "A1/A9/A14/A18"
+        },
+        {
+          "requirement": "REQ-038.29",
+          "task": 35,
+          "prd_reference": "§4/7.1/7.2",
+          "acceptance_reference": "A7/A8/A13/A18/A21"
+        }
+      ],
+      "prerequisite_tasks": [
+        3,
+        4,
+        6
+      ]
+    },
+    {
+      "ideal_state": "IS-9",
+      "source_description": "冻结配置可复算，变更可追踪，失败/域外/取消无假成功。",
+      "links": [
+        {
+          "requirement": "REQ-038.5",
+          "task": 11,
+          "prd_reference": "§5.1/5.6/5.8",
+          "acceptance_reference": "A7/A10/A18"
+        },
+        {
+          "requirement": "REQ-038.6",
+          "task": 12,
+          "prd_reference": "§5.1/5.8",
+          "acceptance_reference": "A7/A9/A10/A18"
+        },
+        {
+          "requirement": "REQ-038.12",
+          "task": 18,
+          "prd_reference": "§5.8/6",
+          "acceptance_reference": "A3/A5/A10/A11/A18"
+        },
+        {
+          "requirement": "REQ-038.13",
+          "task": 19,
+          "prd_reference": "§5.8",
+          "acceptance_reference": "A10/A18"
+        },
+        {
+          "requirement": "REQ-038.14",
+          "task": 20,
+          "prd_reference": "§5.6/5.8/6",
+          "acceptance_reference": "A10/A11/A18"
+        },
+        {
+          "requirement": "REQ-038.18",
+          "task": 24,
+          "prd_reference": "§5.8/6/7.2",
+          "acceptance_reference": "A7–A11/A18/A19"
+        },
+        {
+          "requirement": "REQ-038.22",
+          "task": 28,
+          "prd_reference": "§5.8/6",
+          "acceptance_reference": "A10/A18/A20"
+        },
+        {
+          "requirement": "REQ-038.25",
+          "task": 31,
+          "prd_reference": "§3.1/5.2–5.8",
+          "acceptance_reference": "A1–A11/A18/A19"
+        },
+        {
+          "requirement": "REQ-038.28",
+          "task": 34,
+          "prd_reference": "§6/6.1",
+          "acceptance_reference": "A15–A18/A20"
+        }
+      ],
+      "prerequisite_tasks": []
+    },
+    {
+      "ideal_state": "IS-10",
+      "source_description": "方案包、构建证据和样车试验回流形成可复用成果。",
+      "links": [
+        {
+          "requirement": "REQ-038.18",
+          "task": 24,
+          "prd_reference": "§5.8/6/7.2",
+          "acceptance_reference": "A7–A11/A18/A19"
+        },
+        {
+          "requirement": "REQ-038.24",
+          "task": 30,
+          "prd_reference": "§4/5.1.1/6/7.1",
+          "acceptance_reference": "A7/A8/A13/A18/A20"
+        },
+        {
+          "requirement": "REQ-038.25",
+          "task": 31,
+          "prd_reference": "§3.1/5.2–5.8",
+          "acceptance_reference": "A1–A11/A18/A19"
+        },
+        {
+          "requirement": "REQ-038.26",
+          "task": 32,
+          "prd_reference": "§5.1.1/7.1/7.2",
+          "acceptance_reference": "A7/A8/A13/A21"
+        },
+        {
+          "requirement": "REQ-038.27",
+          "task": 33,
+          "prd_reference": "§4/7.1",
+          "acceptance_reference": "A1/A9/A14/A18"
+        },
+        {
+          "requirement": "REQ-038.28",
+          "task": 34,
+          "prd_reference": "§6/6.1",
+          "acceptance_reference": "A15–A18/A20"
+        },
+        {
+          "requirement": "REQ-038.29",
+          "task": 35,
+          "prd_reference": "§4/7.1/7.2",
+          "acceptance_reference": "A7/A8/A13/A18/A21"
+        },
+        {
+          "requirement": "REQ-038.30",
+          "task": 36,
+          "prd_reference": "§5.8/6/7.2",
+          "acceptance_reference": "A7/A10/A20/A21"
+        }
+      ],
+      "prerequisite_tasks": [
+        6
+      ]
+    }
+  ],
+  "document_qa": "PASS",
+  "independent_review": "PENDING",
+  "runtime": "NOT-RUN",
+  "scientific_acceptance": "EXCLUDED",
+  "commercial_acceptance": "NOT-ASSESSED"
+}
