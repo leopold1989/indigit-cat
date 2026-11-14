@@ -60,3 +60,5 @@ The finest numerical comparator was 30.52 µs fixed DP54, with 768/1536/3072 acc
 ## Temperature decision
 
 Keep `applicability=UNRESOLVED`, `thresholdApproval=missing`, `pass=null`. Recommend a separate engineering analytic check using DES-062/EVD-038: unforced one-node cooling, `Tref(t)=300+10 exp(−t/100) K`, 0–100 s sampled every second, reporting absolute K and `abs(Tcalc−Tref)/max(abs(Tref−300 K),1 K)`. The current ACC/PRD 0.1% analytic gate covers position/velocity. The user must decide whether to authorize an explicitly scoped temperature gate through the requirements revision process, or retain an informational check. Neither the 0.1% nor 1% gate is changed or approved here. Scientific acceptance remains **EXCLUDED**.
+
+**Repository evidence added:** 207,166 bytes across 10 files, including this report, `SHA256SUMS`, and the original Hy4 sidecar. The three diagnostic scripts add 35,303 bytes separately. Raw runs and the delta review sidecar stay outside the repository. The original receipts retain the previously reviewed hashes.
