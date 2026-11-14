@@ -55,7 +55,7 @@ async function proxy(req,res){
     upstream.end(body);
   });
 }
-const python=process.env.WORKBENCH_PYTHON??'python';
+const python=process.env.WORKBENCH_PYTHON??(process.platform==='win32'?'python':'python3');
 const version=spawnSync(python,['--version'],{encoding:'utf8',windowsHide:true});
 if(version.status!==0||!version.stdout.trim().startsWith('Python 3.12.6')) throw new Error('Python 3.12.6 required; set WORKBENCH_PYTHON to the verified executable.');
 let validating=false;
