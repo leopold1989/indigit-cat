@@ -2,7 +2,7 @@
 
 本页是接手索引，不代替各次验证的原始记录或冻结验收。先核对当前检出的 `git status`、HEAD、工作树和每项证据绑定的源码/二进制，不能把不同版本的测试结果拼成一次全套通过。
 
-**合入基线（PR 目标 `main` 的父版本）：`b72f0531bd0fc49d2c720eb348171d377a18e753`。** 这是状态更新前核对的 `main` HEAD；合并前由审阅者确认目标分支未前移。下面逐项注明实际验证版本，不能用此 SHA 替换测试日志的源码身份。
+**合入基线（PR 目标 `main` 的父版本）：`0f823a2a9a83165d8aa9b5d90ff7ed51d2df7296`。** 这是本次合并前核对的 `main` HEAD（此前记录的 `b72f0531bd0fc49d2c720eb348171d377a18e753` 已前移）。下面逐项注明实际验证版本，不能用此 SHA 替换测试日志的源码身份。
 
 2026-11-13 的 Linux 只读复验绑定 [`a7e4f38fc10fd59f4a452eb6243bfe5c2274d1cd`](https://github.com/leopold1989/indigit-cat/commit/a7e4f38fc10fd59f4a452eb6243bfe5c2274d1cd)。原始记录在 [Cursor 云端运行](https://cursor.com/agents/bc-01ad1c40-bacf-56bd-809e-ec64e2ad38e6) 与 Drive 摘要 [`verify_a7e4f38_summary.md`](https://drive.google.com/file/d/1tBHSxu9RsUUnpLGJ4lRcCyxdKcKaQmHT/view)（目录 [2026-11-13 复验](https://drive.google.com/drive/folders/1jLX_j72pFdCT0kyPwpb5k-m_j9rDLhdZ)）。仓库内没有该次构建日志副本。
 
@@ -14,6 +14,8 @@
 | 格式 | `a7e4f38` 未重跑 `format-check`，状态为未验证。开放任务见 [#14](https://github.com/leopold1989/indigit-cat/issues/14)。证据：上述云端运行与 Drive 摘要未包含格式检查日志。 |
 | 原型计划 / Task 16 | [源计划](../.omo/plans/automotive-prototype-design-20261023.md) 与[账本状态](../.omo/evidence/remaining-prototype-tasks-20261111/macos-task16-a5-single-vector-20261112/status.json)：closed **21** / partial **15** / open **0**。Task 16 为 **partial**，单工况全向量收敛未证实，**0.1% 温度门未批准**，科学验收 **EXCLUDED**。[macOS 21/21](../.omo/evidence/remaining-prototype-tasks-20261111/macos-task16-a5-single-vector-20261112/qa.md) 是定向回归子集，不是 Linux 379 项全量。 |
 | 架构与模型路由 | 当前开发方向是独立的 [Three.js Workbench](THREE_WORKBENCH.md)；Qt/C++ 保留为原生参考和对照。各模式及科学边界见 [ARCHITECTURE](ARCHITECTURE.md)。[MODEL_ROUTING](MODEL_ROUTING.md) 记录 GLM 已退役。 |
+
+2026-11-13 核心求解器工程状态见 [核心物理求解器工程报告](design/SOLVER_CORE_REPORT_2026-11-13.md)：自写降阶求解器存在，联合 DP54 已接入 prototype；单工况全向量收敛未建立。Task 16 仍为 partial，0.1% 温度门未批准，科学验收 **EXCLUDED**。以下历史记录不覆盖该报告绑定的源码与实测身份。
 
 以下是有日期的历史交接，不能覆盖上表的验证身份。
 

@@ -1,6 +1,6 @@
 # 数字汽车 · C++ / Qt 工程原型
 
-> 合入基线（PR 目标 `main` 的父版本）：`b72f0531bd0fc49d2c720eb348171d377a18e753`。构建、CTest、Workbench、格式和 Task 16 的实测范围与出处见[当前状态及证据表](docs/CURRENT_STATUS.md)。
+> 合入基线（PR 目标 `main` 的父版本）：`0f823a2a9a83165d8aa9b5d90ff7ed51d2df7296`。构建、CTest、Workbench、格式和 Task 16 的实测范围与出处见[当前状态及证据表](docs/CURRENT_STATUS.md)。
 
 用于车辆工程教学与可检查实验。当前开发方向是独立的 [Three.js Workbench](docs/THREE_WORKBENCH.md)；C++20 / Qt 桌面及原生求解器保留作参考和对照。参数和显示外形主要为 `assumed`；当前不是已验证的 BMW/Tesla 数字孪生或 CFD 平台。原创车壳的用途边界见[外形说明](docs/EXTERIOR_DESIGN_IP.md)。
 
