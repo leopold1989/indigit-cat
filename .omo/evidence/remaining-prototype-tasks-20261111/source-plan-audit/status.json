@@ -6,7 +6,7 @@
   "status_commit": "4255879",
   "document_closure_commit": "c48aed43187d042c40077d5c6217fba3cf91d2da",
   "source_plan": ".omo/plans/automotive-prototype-design-20261023.md",
-  "source_plan_sha256": "4379d48f11c436cab9f5f7f3153d237f10a50aea16fcd53bb0487e5595a67ae1",
+  "source_plan_sha256": "f77e66ddab67b86573212f1bc0bc44b0330667004bb4fe27e99ee3e5038afd9d",
   "remaining_plan": ".omo/plans/remaining-prototype-tasks-20261111.md",
   "remaining_plan_sha256": "1a10f1275dfa0ce0f8ec436ac3bc37daa2ac9446af68aa35214805e17bcbf3d8",
   "scientific_acceptance": "EXCLUDED",
@@ -15,12 +15,23 @@
   "document_tasks": [
     {
       "task": 2,
-      "status": "approved_with_bounded_limitations",
+      "status": "closed_with_bounded_limitations",
       "document": "docs/requirements/REQ-038.md",
       "review": ".omo/evidence/prototype/wave-a/task-2/adversarial-review.json",
       "verdict": "rejected",
-      "independent_rereview": ".omo/evidence/prototype/wave-a/task-2/independent-rereview-20261111.json",
-      "current_verdict": "APPROVED_WITH_BOUNDED_LIMITATIONS"
+      "independent_rereview": ".omo/evidence/prototype/wave-a/task-2/independent-rereview-20261114.json",
+      "current_verdict": "CORE_APPROVE",
+      "source_plan_checkbox": "[x]",
+      "document_sha256": "0cc283887eb27b231a003140b20e53f9a0dc92af723e3687057e43b0e27f3824",
+      "previous_independent_rereview": ".omo/evidence/prototype/wave-a/task-2/independent-rereview-20261111.json",
+      "previous_independent_rereview_verdict": "APPROVED_WITH_BOUNDED_LIMITATIONS",
+      "independent_rereview_sha256": "f1966f878f0c66a7bbc0c91053818b69c207880c502aec888bd54da089b66726",
+      "review_session_id": "01a1d91a-5350-7bc1-a90c-b408dd405105",
+      "evidence_commit": "12cd73b81795277b9bab3d2a21b08ebdfe95081f",
+      "review_scope": "preclosure requirements-document and evidence QA",
+      "runtime": "NOT-RUN",
+      "scientific_acceptance": "EXCLUDED",
+      "final_pr_review": "PENDING"
     },
     {
       "task": 3,

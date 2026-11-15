@@ -169,7 +169,7 @@ Implementation + directly relevant verification is one todo. Planned outputs and
   - Commit: Y; docs(plan): record prototype execution baseline
   - Verified delivery: .omo/evidence/prototype/wave-a/task-1/adversarial-review.json，confirmed；13项元数据核验通过。当前参考工具缺失，build/test/format均NOT-RUN；不构成科学验收。预留编号经核验后仍须在各写入者使用前检查占号。
 
-- [~] 2. 编号原型设计需求 — gap: REQ-038 adversarial review rejected; requirements document remains unaccepted
+- [x] 2. 编号原型设计需求 — 文档与证据缺口已关闭；最终 PR 待独立 Hy4 复核。
   - Recommended task executor category: deep-high
   - Owner: requirements-analyst；按AGENTS写入边界，同一时刻仅一个代码实现者。
   - Closes: GAP-2, GAP-3, GAP-7, GAP-9
@@ -181,6 +181,7 @@ Implementation + directly relevant verification is one todo. Planned outputs and
   - QA happy: RD REQ.PD：逐项把用户需求映射至验收和任务7–36，记录 coverage.json。 Evidence: E/task-2/happy。
   - QA failure: 用缺价格、缺电机负扭矩域、未知目标单位的反例走需求判定；不能得到低价/回收能量/可行。 Evidence: E/task-2/failure；附独立verdict与cleanup。
   - Commit: Y; docs(requirements): define prototype design acceptance
+  - Verified delivery: `.omo/evidence/prototype/wave-a/task-2/independent-rereview-20261114.json`（SHA-256 `f1966f878f0c66a7bbc0c91053818b69c207880c502aec888bd54da089b66726`；Hy4 预关闭 `CORE_APPROVE`）。REQ-038 文档 QA：IS-1–10 → REQ-038.1–30 → Tasks 7–36、三项文档反例及证据绑定；运行 NOT-RUN；科学验收 EXCLUDED。
 
 - [x] 3. 上游复用与依赖矩阵
   - Recommended task executor category: writing

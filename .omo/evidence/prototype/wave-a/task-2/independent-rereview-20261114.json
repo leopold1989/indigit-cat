@@ -1,0 +1,173 @@
+{
+  "schema": "issue25-hy4-preclosure/1",
+  "generated_at_utc": "2026-11-14T08:17:47Z",
+  "recommendation": "APPROVE",
+  "preclosure_verdict": "CORE_APPROVE",
+  "final_issue_closure": false,
+  "blockers": [],
+  "originalIntent": "Third independent Hy4/high pre-closure review of issue #25 Task 2 core documents and evidence, excluding still-missing PR/status/ledger work and reserving final PR review for another Hy4 session.",
+  "desiredOutcome": "A short CORE_APPROVE or REQUEST_CHANGES verdict backed by a <15KB /private/tmp sidecar with model receipt, hashes, command exits/outputs, and explicit limitations; candidate remains read-only.",
+  "userOutcomeReview": "All stated core criteria pass from fresh artifact reads and command runs. No stated success criterion fails. Final-state bytes remain deferred by the user's scope, not rejected here.",
+  "actual_session_receipt": {
+    "current": {
+      "session_id": "01a1d91a-5350-7bc1-a90c-b408dd405105",
+      "parent_thread_id": "01a1c837-4170-7cf0-9da5-ef496a2b8281",
+      "turn_id": "01a1d91a-53e3-7e10-bfec-1c9b2ad3899a",
+      "agent_role": "lazycodex-gate-reviewer",
+      "model": "ccs-opencode/hy4",
+      "effort": "high",
+      "thread_settings_reasoning_effort": "high",
+      "rollout_path": "/Users/wuray/.codex/sessions/2026/11/14/rollout-2026-11-14T00-09-03-01a1d91a-5350-7bc1-a90c-b408dd405105.jsonl",
+      "state_db": "/Users/wuray/.codex/state_5.sqlite threads row"
+    },
+    "writer": {
+      "session_id": "01a1d8ea-dbc1-7ca3-91a2-93524eb8bee1",
+      "model": "gpt-6.1-sol",
+      "effort": "medium",
+      "state_db_reasoning_effort": "medium",
+      "rollout_path": "/Users/wuray/.codex/sessions/2026/11/13/rollout-2026-11-13T23-17-12-01a1d8ea-dbc1-7ca3-91a2-93524eb8bee1.jsonl"
+    },
+    "first_round_reviewer": {
+      "session_id": "01a1d8ef-bebf-7f82-8a07-1101c08110b7",
+      "model": "ccs-opencode/hy4",
+      "effort": "high",
+      "sidecar_verdict": "REQUEST_CHANGES"
+    },
+    "second_round_reviewer": {
+      "session_id": "01a1d907-93d4-7b71-809e-9ca7e7b52c83",
+      "model": "ccs-opencode/hy4",
+      "effort": "high",
+      "sidecar_verdict": "REQUEST_CHANGES"
+    },
+    "provider_family_attestation": "not available; local rollout turn_context/thread_settings_applied and state DB only",
+    "routing_note": "User specified Hy4/high; no routing edit, fallback, or model substitution."
+  },
+  "candidate": {
+    "path": "/Users/wuray/.codex/worktrees/issue25-task2-closure/project",
+    "base_head": "0f823a2a9a83165d8aa9b5d90ff7ed51d2df7296",
+    "head": "0f823a2a9a83165d8aa9b5d90ff7ed51d2df7296",
+    "branch": "codex/issue-25-task2-closure",
+    "status_short": " M .omo/evidence/prototype/wave-a/task-2/cleanup.json\nA  .omo/evidence/prototype/wave-a/task-2/coverage.json\n M .omo/evidence/prototype/wave-a/task-2/failure.md\n M .omo/evidence/prototype/wave-a/task-2/happy.md\n M docs/requirements/REQ-038.md",
+    "diff_sha256": "af1800dc247374948184620a436715d63bda400334c71c979174d36921880edf",
+    "cached_diff_sha256": "390438be548d529f039201e5de9fdeced7ce1f1b0a83ae2b438b8f19ea734575",
+    "staged_index_blob": "3bd1cb0a55b0a7c4d63689cb3989e4af79e9c57a",
+    "staged_content_sha256": "a947e90aecf2ead378e29efd1f9a0de323665d88399fd56055deadeb7733b084",
+    "frozen_diff_exit": 0
+  },
+  "key_hashes_sha256": {
+    "docs/requirements/REQ-038.md": "0cc283887eb27b231a003140b20e53f9a0dc92af723e3687057e43b0e27f3824",
+    "docs/design/DES-062.md": "e9a825dc558013675e9a99149da07b5417f3b4ade7c634108b734c465ab3ae53",
+    ".omo/evidence/prototype/wave-a/task-5/independent-rereview-20261111.json": "b6a73b3cb721c9b9311263ff86278f5e6f9cbdb702b7f82e61621ea6316a3555",
+    ".omo/evidence/prototype/wave-a/task-2/coverage.json": "a947e90aecf2ead378e29efd1f9a0de323665d88399fd56055deadeb7733b084",
+    ".omo/evidence/prototype/wave-a/task-2/happy.md": "b59ca0e4f3fe14e294d2fea3a52f4704b9186c17682dc318f6a4d1ce8f06b19d",
+    ".omo/evidence/prototype/wave-a/task-2/failure.md": "816721112af910a1041757f53fc74e55f47a67b31e9ff42aac6d99409ad1f1bd",
+    ".omo/evidence/prototype/wave-a/task-2/cleanup.json": "b4a85f77c210808548bcb3fdaf4987a24879c86c8114e3ba716e98478a862c7d",
+    ".omo/plans/automotive-prototype-design-20261023.md": "4f388b61d07b1f8c1a944af74d0a73c7b5225e2078c81bbb900aad7eec9f39b3",
+    ".omo/ulw-execute/ledger.jsonl": "fd176b81d0044ee57184b12f7a603de5dbcf16925efe6e32a485ad620ac4845a",
+    "docs/PRD.md": "3de5268d4ceea7e71084b12f7a603de5dbcf16925efe6e32a485ad620ac4845a",
+    "docs/ACCEPTANCE_CONDITIONS.md": "5bcbcea9c9d080ef9b2300beaf667bd6d501562c75f1543effc583984c11a074",
+    "docs/PHYSICS_AERO_STATUS.md": "c8b81c3c84369286a14cd0f9147861e0deb264b6f511c52ef7d2cf36df5ed567",
+    "/private/tmp/issue25-hy4-review-sidecar.json": "a8475e6be0ad92a2e519f4d6ed9aa52d605770a2e9003c3c23b61021c73dfa25",
+    "/private/tmp/issue25-hy4-rereview-sidecar.json": "8cf134421bc8b1ee967a8b843695e9c467d238bc10d896d44d551977dd0f7b44"
+  },
+  "history": {
+    "round_1": {"verdict": "REQUEST_CHANGES", "sidecar_sha256": "a8475e6be0ad92a2e519f4d6ed9aa52d605770a2e9003c3c23b61021c73dfa25", "use": "history only"},
+    "round_2": {"verdict": "REQUEST_CHANGES", "sidecar_sha256": "8cf134421bc8b1ee967a8b843695e9c467d238bc10d896d44d551977dd0f7b44", "use": "history only"},
+    "round_2_B1": "fixed by state-independent happy.md command; isolated [~]->[x] copy exits 0",
+    "round_2_B2": "final-state bytes/status/ledger deferred to the final PR Hy4 session by this turn's explicit scope; not a blocker here",
+    "current_happy_md_revised_bytes": "b59ca0e4f3fe14e294d2fea3a52f4704b9186c17682dc318f6a4d1ce8f06b19d differs from round-2 bound a2f2a84d..."
+  },
+  "commands": {
+    "happy_command_source": ".omo/evidence/prototype/wave-a/task-2/happy.md fenced sh block",
+    "happy_command_sha256": "01a583331a73d2777729f5777c5dbcb9d411cc3ee5ccc410ae36a903731adca1",
+    "happy_command_bytes": 3323,
+    "original_candidate": {
+      "exit": 0,
+      "stdout": "PASS: coverage source-plan input SHA-256 4f388b61d07b1f8c1a944af74d0a73c7b5225e2078c81bbb900aad7eec9f39b3\nPASS: 10 IS rows match the source plan and REQ §2.1; 30 REQ/task rows match §1.2; A1–A21 retained.\nPASS: coverage, happy, failure and cleanup bind REQ SHA-256 0cc283887eb27b231a003140b20e53f9a0dc92af723e3687057e43b0e27f3824\n",
+      "stderr": "",
+      "stdout_sha256": "b6710861da8aeb53e4e9a67add41e0a1f6d4f1897cc862f9ec74fc063c6e551c"
+    },
+    "isolated_x_copy": {
+      "path": "/private/tmp/issue25-hy4-preclosure-x-af581f2a",
+      "head": "0f823a2a9a83165d8aa9b5d90ff7ed51d2df7296",
+      "only_change": "working-tree plan Task 2 [~] -> [x]",
+      "plan_sha256_before": "4f388b61d07b1f8c1a944af74d0a73c7b5225e2078c81bbb900aad7eec9f39b3",
+      "plan_sha256_after": "2e0ec1634428a89b6e12fa28dbb755e97852dd6700af37c2ea7c3184fee4321d",
+      "exit": 0,
+      "stdout": "PASS: coverage source-plan input SHA-256 4f388b61d07b1f8c1a944af74d0a73c7b5225e2078c81bbb900aad7eec9f39b3\nPASS: 10 IS rows match the source plan and REQ §2.1; 30 REQ/task rows match §1.2; A1–A21 retained.\nPASS: coverage, happy, failure and cleanup bind REQ SHA-256 0cc283887eb27b231a003140b20e53f9a0dc92af723e3687057e43b0e27f3824\n",
+      "stderr": "",
+      "stdout_sha256": "b6710861da8aeb53e4e9a67add41e0a1f6d4f1897cc862f9ec74fc063c6e551c"
+    },
+    "mutation_control": {
+      "change": "coverage.json mapping[0].links[0].task 7 -> 99 after required [x] run",
+      "exit": 1,
+      "stderr": "Traceback (most recent call last):\n  File \"<stdin>\", line 72, in <module>\nAssertionError: IS-1\n",
+      "assessment": "checker can fail on a real mapping error; not tautological"
+    },
+    "independent_rowwise_parser": {
+      "exit": 0,
+      "output": {"status": "PASS", "req_sha256": "0cc283887eb27b231a003140b20e53f9a0dc92af723e3687057e43b0e27f3824", "plan_sha256": "4f388b61d07b1f8c1a944af74d0a73c7b5225e2078c81bbb900aad7eec9f39b3", "IS_rows": 10, "REQ_rows": 30, "A_rows": 21, "task_union": [7, 36], "mapping_rowwise_equal": true, "prerequisites": [3, 4, 5, 6]}
+    }
+  },
+  "criteria_checked": {
+    "REQ_only_section_5_item_2": "PASS: one changed line at 179, line counts equal",
+    "DES062_and_old_limited_sidecar_full_hashes": "PASS: e9a825... and b6a73b... match file bytes and REQ-038:179/happy.md:10",
+    "coverage_staged_and_rowwise": "PASS: index blob 3bd1cb0..., staged SHA256 a947e90..., independent rowwise parser PASS",
+    "happy_failure_cleanup_bind_REQ_hash": "PASS: 0cc283... in all three and coverage.json",
+    "three_negative_examples": "PASS: F1 missing price, F2 missing negative-torque domain, F3 unknown unit mpsx; 3 rows in failure.md and REQ-038 section 2.3",
+    "happy_command_and_x_copy_exit0": "PASS: both exit 0 with identical stdout SHA256 b6710861...",
+    "frozen_gates_unchanged": "PASS: git diff --quiet base -- PRD/ACC/PHYSICS_AERO_STATUS/.gitignore/plan/ledger/DES-062/task5 sidecar exit 0",
+    "scientific_EXCLUDED": "PASS: coverage.json, cleanup.json, happy.md, failure.md and bounded task-5 sidecar retain EXCLUDED/NOT-RUN/PENDING states",
+    "true_diff_status": "PASS: five paths, one staged A, no ignored/untracked additions, final status unchanged",
+    "first_two_REQUEST_CHANGES_history": "PASS: both sidecars retain REQUEST_CHANGES and hashes match happy.md references; current bytes evaluated fresh",
+    "actual_model_receipt": "PASS: Hy4/high current and both prior reviewers; Sol/medium writer; raw rollouts and state DB agree"
+  },
+  "skill_perspective_and_direct_slop_pass": {
+    "loaded": ["omo:remove-ai-slops", "omo:programming", "programming/references/testing/README.md", "programming/references/testing/junk-classes.md", "omo:coding-agent-sessions", "omo:git-master"],
+    "diff_scope": "five documentation/JSON evidence files only; no src/include/tests/CMakeLists.txt changes",
+    "tests": "no test declaration added, reshaped, or deleted; no excessive/useless/deletion-only/removal-verification/tautological/implementation-mirroring test",
+    "production_code": "no production extraction, parsing, normalization, compatibility layer, dependency, or new abstraction introduced",
+    "happy_command": "machine-consumed data validator over independent sources (base plan via git show plus REQ sections 1.2/2.1); mutation control exits 1 on a wrong mapping row",
+    "programming_findings": "none creating maintenance burden, false confidence, or code scope drift",
+    "code_review_report_coverage": "docs/reviews/REV-080.md:39-41 and docs/reviews/REV-079.md:65-67 explicitly name both skills and enumerate overfit/slop classes; evidence directory read; report coverage does not replace this direct pass",
+    "manual_qa_matrix": "round-1 C1-C12; round-2 I1-I16/C1-C15; fresh runs supersede stale final-state failures",
+    "patch_specific_code_review_md": "absent; NOTE, not a stated success criterion failure"
+  },
+  "checked_artifact_paths": [
+    "/Users/wuray/.codex/worktrees/issue25-task2-closure/project/docs/requirements/REQ-038.md",
+    "/Users/wuray/.codex/worktrees/issue25-task2-closure/project/docs/design/DES-062.md",
+    "/Users/wuray/.codex/worktrees/issue25-task2-closure/project/.omo/evidence/prototype/wave-a/task-2/coverage.json",
+    "/Users/wuray/.codex/worktrees/issue25-task2-closure/project/.omo/evidence/prototype/wave-a/task-2/happy.md",
+    "/Users/wuray/.codex/worktrees/issue25-task2-closure/project/.omo/evidence/prototype/wave-a/task-2/failure.md",
+    "/Users/wuray/.codex/worktrees/issue25-task2-closure/project/.omo/evidence/prototype/wave-a/task-2/cleanup.json",
+    "/Users/wuray/.codex/worktrees/issue25-task2-closure/project/.omo/evidence/prototype/wave-a/task-2/independent-rereview-20261111.json",
+    "/Users/wuray/.codex/worktrees/issue25-task2-closure/project/.omo/evidence/prototype/wave-a/task-2/rereview-20261111.json",
+    "/Users/wuray/.codex/worktrees/issue25-task2-closure/project/.omo/evidence/prototype/wave-a/task-2/adversarial-review.json",
+    "/Users/wuray/.codex/worktrees/issue25-task2-closure/project/.omo/evidence/prototype/wave-a/task-5/independent-rereview-20261111.json",
+    "/Users/wuray/.codex/worktrees/issue25-task2-closure/project/.omo/plans/automotive-prototype-design-20261023.md",
+    "/Users/wuray/.codex/worktrees/issue25-task2-closure/project/.omo/ulw-execute/ledger.jsonl",
+    "/Users/wuray/.codex/worktrees/issue25-task2-closure/project/docs/reviews/REV-079.md",
+    "/Users/wuray/.codex/worktrees/issue25-task2-closure/project/docs/reviews/REV-080.md",
+    "/private/tmp/issue25-hy4-review-sidecar.json",
+    "/private/tmp/issue25-hy4-rereview-sidecar.json"
+  ],
+  "exact_evidence_gaps": [
+    "omo-agent-toolkit is absent from PATH; the cached Node CLI returns ULW_LOOP_PLAN_MISSING. No ulw-loop plan, currentAttemptDir, active goal ID, or notepad path exists. Fallback gate-review path used.",
+    "No provider-side Hy4 family attestation exists beyond local rollout turn_context/thread_settings_applied and state_5.sqlite.",
+    "No final PR, [x] plan, status.json, ledger event, or final-byte sidecar exists. Deferred to the final PR Hy4 session by this turn's explicit scope; not a blocker.",
+    "No runtime, CTest, Qt, solver, simulation, or scientific validation was run; candidate states remain NOT-RUN/EXCLUDED/PENDING/NOT-ASSESSED.",
+    "No patch-specific code-review.md exists; REV-080/REV-079 and the direct pass supply skill/overfit coverage. NOTE.",
+    "Live issue #25 body/comments were not independently read in this session; prior sidecars recorded limited GitHub API access."
+  ],
+  "limitations": [
+    "This is a pre-closure core document/evidence verdict, not final issue closure or PR approval.",
+    "Scientific acceptance remains EXCLUDED; document QA PASS is not runtime or scientific validation.",
+    "Independent review fields in coverage.json/cleanup.json remain PENDING because this read-only review cannot edit the candidate.",
+    "Only /private/tmp and the reviewer worktree fallback report path were written; no candidate repo path was modified, staged, committed, pushed, or merged.",
+    "The isolated [x] copy and mutation control live under /private/tmp and were not committed."
+  ],
+  "sidecar_path": "/private/tmp/issue25-hy4-preclosure-sidecar.json",
+  "gate_review_report_path": "/Users/wuray/.codex/worktrees/issue26-task5-oracle/project/.omo/evidence/issue25-hy4-preclosure-gate-review.md",
+  "candidate_repo_writes": false,
+  "git_add_commit_push_merge": false
+}
