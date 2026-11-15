@@ -483,7 +483,8 @@ struct PreparedDynamicRun::Impl {
         : experiment(std::move(c)), id(std::move(identity)), description(descriptor(id, experiment.snapshot())),
           derived(*available(experiment.snapshot()).endpoint.operatingPoint.source) {}
 };
-PreparedDynamicRun::PreparedDynamicRun(std::unique_ptr<Impl> p) : impl_(std::move(p)) {}
+PreparedDynamicRun::PreparedDynamicRun(std::unique_ptr<Impl> p)
+    : impl_(std::move(p)) {}
 PreparedDynamicRun::PreparedDynamicRun(PreparedDynamicRun&&) noexcept = default;
 PreparedDynamicRun& PreparedDynamicRun::operator=(PreparedDynamicRun&&) noexcept = default;
 PreparedDynamicRun::~PreparedDynamicRun() = default;

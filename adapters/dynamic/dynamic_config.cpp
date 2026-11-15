@@ -26,7 +26,8 @@ class Fields {
     }
 
   public:
-    explicit Fields(const Json* j, std::string identity = syntheticIdentity) : input(j), identity_(std::move(identity)) {
+    explicit Fields(const Json* j, std::string identity = syntheticIdentity)
+        : input(j), identity_(std::move(identity)) {
         if (j)
             require(j->kind == Json::Kind::Object, "expected object");
     }

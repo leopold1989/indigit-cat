@@ -52,7 +52,7 @@ std::uint64_t stepCount(const std::string& option, const std::string& value) {
 template <class ConfigType>
 struct NumericOption {
     const char* name;
-    double ConfigType::* member;
+    double ConfigType::*member;
 };
 // Canonical SI fields shared by parsing and frozen serialization. Legacy
 // display-unit aliases remain accepted below for old CLI/manifests.
