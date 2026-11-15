@@ -1,0 +1,345 @@
+{
+  "schema": "issue28-hy4-review/1",
+  "recommendation": "APPROVE",
+  "verdict": "APPROVE",
+  "final": "APPROVE",
+  "confidence": "HIGH",
+  "blockerCount": 0,
+  "blockers": [],
+  "violatedCriteria": [],
+  "recommendationRationale": "All stated M1 documentation criteria pass on the exact head. Every NOT_RUN item is explicitly excluded by the brief or is a parent/live-external action; none is a stated content criterion failure.",
+  "reviewedFullSha": "4a2b3ba0895a3a57b506ee51cee3952ac6a67221",
+  "baseFullSha": "0f823a2a9a83165d8aa9b5d90ff7ed51d2df7296",
+  "mergeBase": "0f823a2a9a83165d8aa9b5d90ff7ed51d2df7296",
+  "treeFullSha": "8fb76c809fa281509a6196450aacf5de97b0dca7",
+  "commitSubject": "docs(aero): freeze Task 17 M1 interface and DrivAer plan (#28)",
+  "worktree": "/Users/wuray/.codex/worktrees/issue28-hy4-review/project",
+  "branch": "HEAD (no branch)",
+  "statusClean": true,
+  "fullDiffSha256": "a58121aee51c23acbf89e22b467a890b02b7de9dfe3e08c0f1063eddec9b5b2e",
+  "fullDiffBytes": 95376,
+  "fullDiffLines": 559,
+  "changedFiles": 9,
+  "changedFileList": [
+    ".omo/evidence/remaining-prototype-tasks-20261111/issue28-drivaer-plan/README.md",
+    ".omo/evidence/remaining-prototype-tasks-20261111/issue28-drivaer-plan/commands.txt",
+    ".omo/evidence/remaining-prototype-tasks-20261111/issue28-drivaer-plan/des-036.diff",
+    ".omo/evidence/remaining-prototype-tasks-20261111/issue28-drivaer-plan/sha256.txt",
+    ".omo/evidence/remaining-prototype-tasks-20261111/issue28-drivaer-plan/source-access.tsv",
+    ".omo/plans/automotive-prototype-design-20261023.md",
+    "docs/design/DES-036-drivaer-sources.md",
+    "docs/design/DES-036-openfoam-grid-plan.md",
+    "docs/design/DES-036.md"
+  ],
+  "evidenceFiles": 5,
+  "evidenceBytes": 38533,
+  "newFilesBytes": 61096,
+  "sourceOriginalsAdded": false,
+  "repoWrites": false,
+  "commit": false,
+  "push": false,
+  "merge": false,
+  "githubComment": false,
+  "delegatedAgents": false,
+  "cfdRuns": false,
+  "largeDownloads": false,
+  "scientificAcceptance": "EXCLUDED",
+  "actualModel": {
+    "taskAssignment": "Hy4/high new separate session",
+    "requestedModel": "ccs-opencode/hy4",
+    "requestedEffort": "high",
+    "configuredModel": "ccs-opencode/hy4",
+    "configuredEffort": "high",
+    "observedActiveModel": "ccs-opencode/hy4",
+    "observedEffort": "high",
+    "modelProviderId": "openai",
+    "runtimeDeveloperIdentity": "Codex based on GPT-5 (developer instruction)",
+    "cliVersion": "0.167.0-alpha.4.1",
+    "providerSideAttestation": "none",
+    "providerFamilyIndependenceClaimed": false,
+    "note": "Observed identity comes from the session settings and session finder; no serving-backend family certificate was available."
+  },
+  "runtimeReceipt": {
+    "reviewSessionId": "01a1daff-3947-7ba1-b5bf-c04292a87346",
+    "parentThreadId": "01a1c837-4170-7cf0-9da5-ef496a2b8281",
+    "rolloutPath": "/Users/wuray/.codex/sessions/2026/11/14/rollout-2026-11-14T08-58-41-01a1daff-3947-7ba1-b5bf-c04292a87346.jsonl",
+    "threadSettingsLine": 7,
+    "threadSettingsOrdinal": 6,
+    "threadSettingsEvent": "thread_settings_applied: model=ccs-opencode/hy4, reasoning_effort=high",
+    "turnContextLine": 6,
+    "turnContextEvent": "model=ccs-opencode/hy4",
+    "userMessageLine": 8,
+    "first8LinesSha256": "519f7809dc2010b1a17785bacf9dda3bcbf2130d5e1a5894edf89a8b67b1dd40",
+    "writerSessionId": "01a1dae9-6542-7850-83b1-9ced56ed5e6c",
+    "writerRolloutPath": "/Users/wuray/.codex/sessions/2026/11/14/rollout-2026-11-14T08-34-51-01a1dae9-6542-7850-83b1-9ced56ed5e6c.jsonl",
+    "writerThreadSettingsLine": 9,
+    "writerThreadSettingsEvent": "thread_settings_applied: model=gpt-6.1-sol, reasoning_effort=high",
+    "separationFromWriter": "Distinct thread IDs; reviewer configured as ccs-opencode/hy4/high, writer configured as gpt-6.1-sol/high.",
+    "newSession": true,
+    "familyImpersonation": false
+  },
+  "originalIntent": "Independently review issue #28 Task 17 M1 documentation in a separate actual Hy4/high session, produce a verifiable APPROVE or REJECT, and write only /private/tmp sidecars. Do not change the repository, commit, push, run CFD, or delegate. The original M1 goal was to freeze the DES-036 engineering interface, record DrivAer source/license/hash metadata, and define a future OpenFOAM three-grid plan; full CFD and scientific acceptance remain outside this delivery.",
+  "desiredOutcome": "Two sidecars containing the actual requested/configured model, effort, independent session receipt path and line, reviewed full SHA, per-criterion PASS/FAIL/NOT_RUN, blockers, and known limits. The user can use this gate to let the parent thread open an unmerged PR; current PENDING is a parent action, not a content blocker.",
+  "userOutcomeReview": "The exact-head documentation satisfies every stated M1 criterion. The user receives a reproducible APPROVE with no blockers, the full SHA, direct evidence pointers, explicit exclusions, and no repo write or science claim. PR opening remains a parent action after approval.",
+  "criteria": [
+    {
+      "id": "C1",
+      "criterion": "Reference list covers each source/version/license, measured vs simulated, units/frame/reference point/hash; unclear rights marked unusable with explanation.",
+      "verdict": "PASS",
+      "blocker": false,
+      "evidencePointer": "DES-036-drivaer-sources.md:7-15,23-38; source-access.tsv:1-33; commands.txt; four local raw SHA-256 reproduced; car-data/drivaernet/SHA256SUMS.txt 6/6 OK. TUM asset version/hash explicitly missing and unusable; CC BY-NC sharing separated from project no-raw-file policy."
+    },
+    {
+      "id": "C2",
+      "criterion": "DES-036 interface is complete, with six components, frame/reference point, units/domain, provenance/admission, FROZEN vs PROPOSED, and separate pending approval thresholds.",
+      "verdict": "PASS",
+      "blocker": false,
+      "evidencePointer": "DES-036.md:13-18,43-97,122-136,152-164,168-219,289-328; DES-026.md:167-253 unchanged. S_C and quality profile remain PROPOSED/UNFROZEN, mapEligible false, 2% frozen ACC unchanged."
+    },
+    {
+      "id": "C3",
+      "criterion": "Three-grid plan includes refinement ratio/cell targets, residual and force windows, 2% invariance, GCI/Richardson diagnostics only, reference error, budget, pinned Linux commands, and pass/fail/order_unavailable rules.",
+      "verdict": "PASS",
+      "blocker": false,
+      "evidencePointer": "DES-036-openfoam-grid-plan.md:1-63; DES-036.md:132-150. 1:2/3:4/9 and 80k/270k/911250 planning values are labeled not measured; residual/force windows at line 53; 2% at 54; order_unavailable at 55; reference error at 59; budget at 61; pinned Ubuntu 22.04/OpenCFD 1912 commands at 14-42 and explicitly NOT_RUN at 46."
+    },
+    {
+      "id": "C4",
+      "criterion": "Consistency with Task 17 and EVD-032; Task 17 remains partial.",
+      "verdict": "PASS",
+      "blocker": false,
+      "evidencePointer": ".omo/plans/automotive-prototype-design-20261023.md:387 retains [~] with one inserted and one deleted line; DES-036.md:328 and EVD-032.md:1-38 agree on limited measured DrivAer, CSV/DAT same source, PIV not six-component, map_eligible=false."
+    },
+    {
+      "id": "C5",
+      "criterion": "PR open/unmerged is a parent action after approval; current PENDING is not a content blocker.",
+      "verdict": "PASS",
+      "blocker": false,
+      "evidencePointer": "issue28-drivaer-plan/README.md:3,11 and /private/tmp/issue28-pr-body.md mark Hy4/PR PENDING and parent ownership; brief explicitly excludes current PENDING as a content blocker."
+    },
+    {
+      "id": "C6",
+      "criterion": "Only docs/data metadata/plan; no Qt/C++/Actions/product behavior/tests/frozen gate changes; no original source files added.",
+      "verdict": "PASS",
+      "blocker": false,
+      "evidencePointer": "git diff --name-status base head = 9 documentation/evidence files; git diff --exit-code on PRD, ACCEPTANCE_CONDITIONS, EVD-032, DES-026, PHYSICS_AERO_STATUS, runtime.json, versions.json, CMakeLists.txt, package.json = 0; broad src/include/adapters/tests/tools/.github/workflows grep = no matches."
+    },
+    {
+      "id": "C7",
+      "criterion": "No new dependencies; fixed version commands are explicit, unverified, and not claimed runnable.",
+      "verdict": "PASS",
+      "blocker": false,
+      "evidencePointer": "DES-036.md:18 no new required dependency; DES-036-openfoam-grid-plan.md:14,16,44-46 points to already-registered ENVIRONMENT section 8, states Mac runtime not found, future -help/column/fixture checks, and actual execution NOT_RUN. ENVIRONMENT.md unchanged."
+    },
+    {
+      "id": "C8",
+      "criterion": "Fixed schema matches existing DES-026 section 12; mechanical work reference point and single-force application have no regression.",
+      "verdict": "PASS",
+      "blocker": false,
+      "evidencePointer": "DES-036.md:80,154,162,164,291 reuse DES-026.md:167-253; DES-026 unchanged. DES-036.md:168-219 retains Q/S/G, P_body/P_air_reference/P_wind and one application; git diff -U0 shows only the section 7.3 lead sentence changed, no power/force formula changed."
+    },
+    {
+      "id": "C9",
+      "criterion": "Actual model/session/read-only delivery criteria.",
+      "verdict": "PASS",
+      "blocker": false,
+      "evidencePointer": "Reviewer rollout line 7 ccs-opencode/hy4/high; writer rollout line 9 gpt-6.1-sol/high; git status clean; no repo writes, commit, push, merge, comment, delegation, CFD, or large download; two sidecars written under /private/tmp."
+    },
+    {
+      "id": "C10",
+      "criterion": "Parent QA claims are independently reproducible from artifacts.",
+      "verdict": "PASS",
+      "blocker": false,
+      "evidencePointer": "git diff rerun byte-identical to /private/tmp/issue28-review.diff (SHA a58121...); git diff --check 0; DES -U0 cmp 0; sha256.txt 10/10 OK; UTF-8/LF/BOM/final-newline 9/9; local links 33/33 plus 28 external skipped; Bash syntax 2 blocks exit 0; source-access.tsv 32 rows and 30 response files 0 mismatches; four raw files and six MIT tables reproduced; evidence 38533 bytes/5 files."
+    },
+    {
+      "id": "C11",
+      "criterion": "HTTP 200 is not treated as content validity; originals receipt/missing/history are separated; licensing distinctions are explicit.",
+      "verdict": "PASS",
+      "blocker": false,
+      "evidencePointer": "source-access.tsv statuses 200x22, 202x2, 401x2, 403x1, 404x3, 000x2 with response hashes; README.md:13 says non-2xx templates and 202 empty responses are not source success; DES-036-drivaer-sources.md:15,23-38 separates TUM registration terms, CC BY-NC noncommercial sharing, project no-raw-file constraint, publisher MD5, historical Windows hash, and current local recomputation."
+    },
+    {
+      "id": "C12",
+      "criterion": "remove-ai-slops/programming implementation tests.",
+      "verdict": "NOT_RUN",
+      "status": "N/A",
+      "blocker": false,
+      "evidencePointer": "User explicitly states this is a documentation-only change and implementation tests are not required. Diff contains no test declarations, production code, new parser/normalizer, unnecessary extraction, deletion-only tests, removal-verification tests, tautological tests, implementation-mirroring tests, or mock echoes. Direct gate inspection only; no implementation test run."
+    },
+    {
+      "id": "C13",
+      "criterion": "Full CFD, mesh, reference comparison, build/CTest, and scientific acceptance.",
+      "verdict": "NOT_RUN",
+      "status": "EXCLUDED",
+      "blocker": false,
+      "evidencePointer": "DES-036.md:14,328; DES-036-openfoam-grid-plan.md:1,46,63; issue28-parent-qa.json NOT_RUN list; brief explicitly marks full CFD NOT_RUN and scientific acceptance EXCLUDED."
+    },
+    {
+      "id": "C14",
+      "criterion": "Live remote GitHub PR open/unmerged verification.",
+      "verdict": "NOT_RUN",
+      "blocker": false,
+      "evidencePointer": "No live GitHub API/PR check in this read-only review; /private/tmp/issue28-pr-body.md and README.md:11 record PENDING parent action. Brief says current PENDING is not a content blocker."
+    },
+    {
+      "id": "C15",
+      "criterion": "Provider-side model-family attestation and live authoritative web re-fetch.",
+      "verdict": "NOT_RUN",
+      "blocker": false,
+      "evidencePointer": "No serving-backend certificate; model identity is from Codex session settings/finder. Local cached authoritative responses in /private/tmp/issue28-web.A8xy7q were hashed and content-checked, not re-fetched live. Brief accepts session receipt and allows local responses."
+    },
+    {
+      "id": "C16",
+      "criterion": "Standalone code-review report with explicit skill-perspective and overfit/slop coverage.",
+      "verdict": "NOT_RUN",
+      "status": "NOTE",
+      "blocker": false,
+      "evidencePointer": "Evidence directory and /private/tmp/issue28* contain no patch-specific code-review report naming the two perspectives; /private/tmp/issue28-parent-qa.json and PR body provide manual QA. The gate reviewer performed its own direct doc-only pass; user explicitly made implementation testing N/A. Missing prose coverage is not a stated success criterion and is not a blocker."
+    }
+  ],
+  "criteriaSummary": {
+    "PASS": 11,
+    "FAIL": 0,
+    "NOT_RUN": 5,
+    "BLOCKERS": 0
+  },
+  "verification": {
+    "gitRevParseHead": "4a2b3ba0895a3a57b506ee51cee3952ac6a67221",
+    "gitStatus": "## HEAD (no branch), clean",
+    "cmpSuppliedDiffRerun": "exit 0",
+    "gitDiffCheck": "exit 0",
+    "gitMergeBase": "0f823a2a9a83165d8aa9b5d90ff7ed51d2df7296",
+    "gitDiffNumstatPlan": "1 1 .omo/plans/automotive-prototype-design-20261023.md",
+    "freezeFileDiffExitCode": 0,
+    "sha256Manifest": "10/10 OK after skipping baseline stdin line",
+    "des036U0DiffCmp": "exit 0",
+    "utf8Lf": "9/9 files PASS",
+    "localLinks": "33 local PASS, 28 external skipped, 0 broken",
+    "bashSyntax": "2 Bash blocks, bash -n exit 0",
+    "sourceAccess": "32 rows; 30 local response files checked; 2 HTTP 000 files absent as recorded; 0 hash/byte mismatches",
+    "rawOriginals": "4/4 SHA-256 match DES-036-drivaer-sources.md section 3",
+    "mitTables": "6/6 SHA256SUMS.txt OK",
+    "evidenceSize": "38533 bytes in 5 files",
+    "commit": "4a2b3ba0895a3a57b506ee51cee3952ac6a67221 docs(aero): freeze Task 17 M1 interface and DrivAer plan (#28)"
+  },
+  "skillsAndDirectPass": {
+    "skillsLoaded": [
+      "omo:remove-ai-slops",
+      "omo:programming",
+      "omo:programming/references/testing/README.md",
+      "omo:programming/references/testing/junk-classes.md",
+      "omo:git-master",
+      "omo:coding-agent-sessions"
+    ],
+    "directSlopPass": "Documentation-only diff: no test declarations changed, no production code changed, no excessive/useless/deletion-only/removal-verifying/tautological/implementation-mirroring tests, no unnecessary production extraction/parsing/normalization. Five small evidence files are provenance/checksum artifacts, not junk tests.",
+    "programmingImplementationTests": "NOT_RUN / N/A per explicit user instruction; no code or tests in scope.",
+    "codeReviewReportCoverage": "No patch-specific standalone report explicitly showing skill-perspective/overfit coverage; direct gate pass supplies completion. Missing prose coverage is recorded as NOTE, not blocker.",
+    "maintenanceBurdenFindings": "None tied to stated criteria."
+  },
+  "adversarialClasses": [
+    "misleading success: PASS, no CFD/science completion claim",
+    "stale hashes: PASS, all manifests and raw files reproduced",
+    "acceptance inflation: PASS, 2% gate unchanged and S_C/quality profile unapproved",
+    "threshold drift: PASS, frozen files byte-identical",
+    "model substitution: PASS, configured Hy4 separate from Sol writer; no provider-side family claim",
+    "scope drift: PASS, 9 docs only",
+    "unit/frame/reference point: PASS, SI/B/W/Q definitions retained",
+    "command reproducibility: PASS, pinned version commands explicitly unverified/NOT_RUN",
+    "HTTP 200 as content validity: PASS, non-2xx/202 empty/000 separated",
+    "license confusion: PASS, TUM terms vs CC BY-NC vs project no-raw-file policy separated",
+    "history vs current receipt: PASS, historical Windows and current Mac/local hashes separated",
+    "single-force/mechanical work regression: PASS, equations unchanged",
+    "test junk: N/A, no tests or production code in diff",
+    "independence claim inflation: PASS, no provider-side family independence claimed"
+  ],
+  "manualQaMatrix": [
+    "/private/tmp/issue28-parent-qa.json",
+    "/private/tmp/issue28-pr-body.md",
+    "/Users/wuray/.codex/worktrees/issue28-hy4-review/project/.omo/evidence/remaining-prototype-tasks-20261111/issue28-drivaer-plan/README.md",
+    "/Users/wuray/.codex/worktrees/issue28-hy4-review/project/.omo/evidence/remaining-prototype-tasks-20261111/issue28-drivaer-plan/commands.txt"
+  ],
+  "codeReviewReport": null,
+  "notepadPath": "/Users/wuray/.codex/worktrees/issue28-hy4-review/project/.omo/notepads/prototype-product-ten-rounds-20261023.md (older plan only; no task-specific notepad)",
+  "ulw": {
+    "omoAgentToolkit": "command not found",
+    "getGoal": null,
+    "currentAttemptDir": null,
+    "goalId": "issue28-hy4-review",
+    "fallbackReportReason": "No ulw-loop plan or currentAttemptDir; developer fallback adapted to /private/tmp because user forbade repository writes."
+  },
+  "reportArtifact": {
+    "path": "/private/tmp/.omo/evidence/issue28-hy4-review-gate-review.md",
+    "requiredFields": [
+      "recommendation",
+      "blockers",
+      "originalIntent",
+      "desiredOutcome",
+      "userOutcomeReview",
+      "checkedArtifactPaths",
+      "exactEvidenceGaps"
+    ],
+    "written": true
+  },
+  "deliverablePaths": [
+    "/private/tmp/issue28-hy4-review.json",
+    "/private/tmp/issue28-hy4-review.md",
+    "/private/tmp/.omo/evidence/issue28-hy4-review-gate-review.md"
+  ],
+  "checkedArtifactPaths": [
+    "/Users/wuray/.codex/worktrees/issue28-hy4-review/project/AGENTS.md",
+    "/Users/wuray/.codex/worktrees/issue28-hy4-review/project/docs/ENVIRONMENT.md",
+    "/Users/wuray/.codex/worktrees/issue28-hy4-review/project/docs/MODEL_ROUTING.md",
+    "/Users/wuray/.codex/worktrees/issue28-hy4-review/project/docs/ACCEPTANCE_CONDITIONS.md",
+    "/Users/wuray/.codex/worktrees/issue28-hy4-review/project/docs/PRD.md",
+    "/Users/wuray/.codex/worktrees/issue28-hy4-review/project/docs/evidence/EVD-032.md",
+    "/Users/wuray/.codex/worktrees/issue28-hy4-review/project/docs/design/DES-026.md",
+    "/Users/wuray/.codex/worktrees/issue28-hy4-review/project/docs/design/DES-026-sources.md",
+    "/Users/wuray/.codex/worktrees/issue28-hy4-review/project/docs/design/DES-036.md",
+    "/Users/wuray/.codex/worktrees/issue28-hy4-review/project/docs/design/DES-036-drivaer-sources.md",
+    "/Users/wuray/.codex/worktrees/issue28-hy4-review/project/docs/design/DES-036-openfoam-grid-plan.md",
+    "/Users/wuray/.codex/worktrees/issue28-hy4-review/project/.omo/plans/automotive-prototype-design-20261023.md",
+    "/Users/wuray/.codex/worktrees/issue28-hy4-review/project/.omo/evidence/remaining-prototype-tasks-20261111/issue28-drivaer-plan/README.md",
+    "/Users/wuray/.codex/worktrees/issue28-hy4-review/project/.omo/evidence/remaining-prototype-tasks-20261111/issue28-drivaer-plan/commands.txt",
+    "/Users/wuray/.codex/worktrees/issue28-hy4-review/project/.omo/evidence/remaining-prototype-tasks-20261111/issue28-drivaer-plan/des-036.diff",
+    "/Users/wuray/.codex/worktrees/issue28-hy4-review/project/.omo/evidence/remaining-prototype-tasks-20261111/issue28-drivaer-plan/sha256.txt",
+    "/Users/wuray/.codex/worktrees/issue28-hy4-review/project/.omo/evidence/remaining-prototype-tasks-20261111/issue28-drivaer-plan/source-access.tsv",
+    "/Users/wuray/.codex/worktrees/issue28-hy4-review/project/car-data/drivaernet/SHA256SUMS.txt",
+    "/private/tmp/issue28-review.diff",
+    "/private/tmp/issue28-review-status.txt",
+    "/private/tmp/issue28-parent-qa.json",
+    "/private/tmp/issue28-pr-body.md",
+    "/private/tmp/issue28-des036-base.Vb5BrT",
+    "/private/tmp/issue28-des036-diff.qAHFxn",
+    "/private/tmp/issue28-web.A8xy7q",
+    "/private/tmp/issue31-mac-inventory.md",
+    "/Users/wuray/Downloads/digit-cat/project/external-cfd/drivaer/raw",
+    "/Users/wuray/.codex/sessions/2026/11/14/rollout-2026-11-14T08-58-41-01a1daff-3947-7ba1-b5bf-c04292a87346.jsonl",
+    "/Users/wuray/.codex/sessions/2026/11/14/rollout-2026-11-14T08-34-51-01a1dae9-6542-7850-83b1-9ced56ed5e6c.jsonl",
+    "/private/tmp/pr30-hy4-rereview-515863.json",
+    "/Users/wuray/.codex/plugins/cache/sisyphuslabs/omo/5.1.69/skills/remove-ai-slops/SKILL.md",
+    "/Users/wuray/.codex/plugins/cache/sisyphuslabs/omo/5.1.69/skills/programming/SKILL.md",
+    "/Users/wuray/.codex/plugins/cache/sisyphuslabs/omo/5.1.69/skills/programming/references/testing/README.md",
+    "/Users/wuray/.codex/plugins/cache/sisyphuslabs/omo/5.1.69/skills/programming/references/testing/junk-classes.md",
+    "/Users/wuray/.codex/plugins/cache/sisyphuslabs/omo/5.1.69/skills/git-master/SKILL.md",
+    "/Users/wuray/.codex/plugins/cache/sisyphuslabs/omo/5.1.69/skills/coding-agent-sessions/SKILL.md"
+  ],
+  "exactEvidenceGaps": [
+    "No provider-side model-family attestation; identity is from Codex thread_settings_applied and the local session finder.",
+    "No live GitHub REST/PR page check for open/unmerged status; PENDING parent action is recorded in the PR body and evidence README, and the brief says it is not a content blocker.",
+    "No live re-fetch of authoritative web pages in this review; hashed local HTTP response copies were inspected, and failure statuses are preserved.",
+    "No full CFD, mesh generation, solver smoke, reference comparison, build/CTest, or scientific acceptance; all are explicitly NOT_RUN/EXCLUDED.",
+    "No complete public dataset, matching geometry/moment point, approved quality profile, independent holdout, or real map admission; all are explicitly documented as missing.",
+    "No standalone patch-specific code-review report or manual QA matrix explicitly naming both skill perspectives; the direct gate pass and parent QA JSON/PR body cover the applicable checks. User made implementation testing N/A.",
+    "No task-specific notepad or ulw-loop plan/currentAttemptDir; omo-agent-toolkit command is unavailable and get_goal is null. Fallback gate report was adapted to /private/tmp due to read-only repo scope.",
+    "No legal opinion or commercial license; source/license notes are project decisions and metadata, not a legal conclusion."
+  ],
+  "knownLimitations": [
+    "Engineering gate review of documentation M1 only, not source-plan closure, implementation QA, scientific validation, or merge authorization.",
+    "CTest, screenshots, multiple model agreements, and this review are not scientific acceptance.",
+    "PR opening and final unmerged status are parent-thread actions after this gate.",
+    "Runtime model identifier is observed from session settings, not independently attested by the serving backend.",
+    "Future Linux/OpenFOAM commands are pinned but unverified in this Mac review; they are not claimed runnable."
+  ],
+  "finalMessageRequired": "APPROVE; no blockers."
+}

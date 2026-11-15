@@ -1,0 +1,149 @@
+{
+  "schema": "issue28-grok-review/1",
+  "recommendation": "APPROVE",
+  "codeQualityStatus": "CLEAR",
+  "verdict": "APPROVE",
+  "final": "APPROVE",
+  "blockers": [],
+  "blockerCount": 0,
+  "reportPath": "/private/tmp/issue28-grok-review.md",
+  "jsonPath": "/private/tmp/issue28-grok-review.json",
+  "repoWrite": false,
+  "codeReviewArtifactInRepo": false,
+  "codeReviewArtifactNote": "User forbade repo modification and named only /private/tmp/issue28-grok-review.json and .md. No ulw-loop attemptDir or .omo/evidence code-review file was written.",
+  "reviewedHead": "4a2b3ba0895a3a57b506ee51cee3952ac6a67221",
+  "base": "0f823a2a9a83165d8aa9b5d90ff7ed51d2df7296",
+  "parent": "0f823a2a9a83165d8aa9b5d90ff7ed51d2df7296",
+  "tree": "8fb76c809fa281509a6196450aacf5de97b0dca7",
+  "branch": "codex/issue-28-drivaer-plan",
+  "upstream": "origin/codex/issue-28-drivaer-plan",
+  "aheadBehind": "0 0",
+  "worktreeClean": true,
+  "changedFiles": 9,
+  "fullDiffSha256": "a58121aee51c23acbf89e22b467a890b02b7de9dfe3e08c0f1063eddec9b5b2e",
+  "fullDiffBytes": 95376,
+  "providedDiffEqual": true,
+  "des036U0DiffSha256": "68dd891bc60f6945a34cd6d65af1138865fd7ad3be0226f2db1b9d37d432111e",
+  "des036U0EvidenceEqual": true,
+  "scientificAcceptance": "EXCLUDED",
+  "task17": "[~]",
+  "prPublication": "NOT_RUN",
+  "prNotAContentBlocker": true,
+  "skillPerspective": {
+    "remove-ai-slops": "RAN",
+    "programming": "RAN",
+    "violation": false,
+    "note": "Loaded remove-ai-slops/SKILL.md and programming/SKILL.md plus programming/references/testing/junk-classes.md before judging. Diff has no production code and no test files. No deletion-only, tautological, implementation-mirroring, prose-pin, or source-grep tests. No new production parsing/normalization. Prose design docs are outside the junk-test authoring gate."
+  },
+  "criteria": [
+    {
+      "id": "sources_license_originals",
+      "verdict": "PASS",
+      "summary": "Public source identity, license, and no-originals-in-git check passed. Local HTTP copies matched 30/32 recorded hashes; two missing bodies are the failed GitHub fetches with sha '-'."
+    },
+    {
+      "id": "des036_faithful_to_des026_s12",
+      "verdict": "PASS",
+      "summary": "Engineering freeze reuses DES-026 §12 schemas, nine gates, mapEligible, error envelope, rate=zero_only, and staticExtension=false. It does not add fields or approve the quality profile."
+    },
+    {
+      "id": "openfoam_three_mesh_boundary",
+      "verdict": "PASS",
+      "summary": "Plan is a future offline contract: geometry BLOCKED, Mac runtime absent, commands stop if Ubuntu 22.04/OpenFOAM 1912 is not present, CFD NOT_RUN. Placeholder cell counts are labeled as such."
+    },
+    {
+      "id": "frozen_2_percent_unchanged",
+      "verdict": "PASS",
+      "summary": "ACCEPTANCE_CONDITIONS.md hash matches the recorded unchanged hash. §4 still says three grids and last-two-level key-coefficient difference ≤ 2%. Draft denominator is not approved."
+    },
+    {
+      "id": "draft_thresholds_unapproved",
+      "verdict": "PASS",
+      "summary": "DES-036 §4/§4.3 and the grid plan keep 2000 iterations, windows, S_C, six-term AND, and near-zero scale as PROPOSED/UNFROZEN."
+    },
+    {
+      "id": "task17_partial_science_excluded",
+      "verdict": "PASS",
+      "summary": "Plan line 387 remains [~]. DES-036, sources, and grid plan mark scientific acceptance EXCLUDED and map_eligible=false. EVD-032 bytes unchanged."
+    },
+    {
+      "id": "cfd_build_ctest",
+      "verdict": "NOT_RUN",
+      "summary": "Not required. simpleFoam/blockMesh not on PATH; /usr/share/openfoam absent. No solver, mesh, build, or CTest was run."
+    },
+    {
+      "id": "pr_open_unmerged",
+      "verdict": "NOT_RUN",
+      "summary": "Parent publication action. Explicitly not a documentation-review blocker."
+    },
+    {
+      "id": "provider_family_certificate",
+      "verdict": "NOT_RUN",
+      "summary": "Session settings record ccs-xai/grok-4.7 high versus writer gpt-6.1-sol high. No serving-backend family certificate was available."
+    }
+  ],
+  "findings": {
+    "CRITICAL": [],
+    "HIGH": [],
+    "MEDIUM": [],
+    "LOW": [
+      {
+        "id": "L1",
+        "file": "docs/design/DES-036-drivaer-sources.md",
+        "line": 11,
+        "summary": "Table 6 constants U=30 m/s, rho=1.184, nu=1.56e-5, q=532.8 are not in this round's fetched abstract or HF API body. The cited PDF was not in source-access.tsv. They match unchanged REQ-008 and are not used to admit a map. Not a blocker."
+      },
+      {
+        "id": "L2",
+        "file": "docs/design/DES-036-drivaer-sources.md",
+        "line": 11,
+        "summary": "The sentence that code is MIT-licensed was not re-fetched: GitHub curl exit 35 and HF raw README 401. Dataset card license cc-by-nc-4.0 was verified. The sentence does not authorize redistribution and already exists in CAR_3D_DATA_SOURCES.md."
+      },
+      {
+        "id": "L3",
+        "file": ".omo/evidence/remaining-prototype-tasks-20261111/issue28-drivaer-plan/README.md",
+        "line": 3,
+        "summary": "Author snapshot says this round had not committed. The parent later committed that snapshot. It does not claim scientific acceptance or an open PR."
+      }
+    ]
+  },
+  "knownLimitations": [
+    "This APPROVE covers the documentation M1 contract only. Scientific acceptance remains EXCLUDED. CTest, screenshots, and model agreement are not scientific acceptance.",
+    "User authorization to use Grok takes priority over MODEL_ROUTING's DeepSeek gate for this review. MODEL_ROUTING itself was not amended. No DeepSeek gate was run here.",
+    "Configured model string is ccs-xai/grok-4.7 with reasoning_effort high. model_provider and model_provider_id are openai. There is no provider-side attestation that the serving backend was xAI.",
+    "Reviewer and writer are distinct threads under the same parent orchestrator session 01a1c837-4170-7cf0-9da5-ef496a2b8281. Separation is by thread id and configured model, not by an unrelated account certificate.",
+    "MDPI paper fetch was HTTP 403. 40 m/s and Re_L 2.94e6 were checked on the NWTF page (HTTP 200), not on the blocked paper body. Figshare description supports 25%, five-spoke wheels, porous radiator, geometric 0 yaw ±0.1°, no blockage correction, and the floor origin.",
+    "CSV rows re-hashed here are about 39.8–40.2 m/s, consistent with a nominal 40 m/s inlet, not a claim that every sample is exactly 40. Force DAT 0.13560/0.69675 was not re-opened; EVD-032, which states it, is byte-unchanged.",
+    "TUM terms were read from the registration checkbox in the fetched Confluence HTML, not from a separate license deed. The checkbox supports stated-purpose use, no third-party transfer, and TUM chair attribution. The adjacent privacy paragraph is about personal data and was not used as the geometry clause.",
+    "NWTF page text says unrestricted use while linking CC BY-NC. The delivery correctly follows Figshare license.value=10 / CC BY-NC 4.0 and does not adopt that unrestricted paraphrase.",
+    "Prior Hy4 APPROVE was read after this review's own checks and was not used as evidence. This verdict is independent.",
+    "Full Mean Results ZIP, TUM CAD, REQ-033 A/C raw packages, and DrivAerNet++ full fields remain absent from this checkout and were not downloaded."
+  ],
+  "runtimeReceipt": {
+    "configuredModel": "ccs-xai/grok-4.7",
+    "configuredEffort": "high",
+    "modelProviderInSessionMeta": "openai",
+    "modelProviderIdInThreadSettings": "openai",
+    "providerSideAttestation": "none",
+    "reviewThreadId": "01a1db28-9b4a-73f1-80ee-18623d4a452a",
+    "parentThreadId": "01a1c837-4170-7cf0-9da5-ef496a2b8281",
+    "codexSessionIdEnv": "01a1c837-4170-7cf0-9da5-ef496a2b8281",
+    "codexVersion": "0.167.0-alpha.4.1",
+    "rolloutPath": "/Users/wuray/.codex/sessions/2026/11/14/rollout-2026-11-14T09-43-53-01a1db28-9b4a-73f1-80ee-18623d4a452a.jsonl",
+    "rolloutBytesAtRead": 1199333,
+    "rolloutSha256AtRead": "29f12997b437ec7623a0c9caeff47ee87715aabb123c33164fecd72025b9ba24",
+    "turnContextLine": 6,
+    "turnContext": "model=ccs-xai/grok-4.7, effort=high",
+    "threadSettingsLine": 7,
+    "threadSettings": "model=ccs-xai/grok-4.7, reasoning_effort=high, model_provider_id=openai",
+    "sessionMetaLine": 1,
+    "sessionMeta": "model_provider=openai; base_instructions provenance model=ccs-xai/grok-4.7; agent_role=lazycodex-code-reviewer; parent_thread_id=01a1c837-4170-7cf0-9da5-ef496a2b8281",
+    "writerThreadId": "01a1dae9-6542-7850-83b1-9ced56ed5e6c",
+    "writerRolloutPath": "/Users/wuray/.codex/sessions/2026/11/14/rollout-2026-11-14T08-34-51-01a1dae9-6542-7850-83b1-9ced56ed5e6c.jsonl",
+    "writerTurnContextLine": 8,
+    "writerThreadSettingsLine": 9,
+    "writerConfiguredModel": "gpt-6.1-sol",
+    "writerConfiguredEffort": "high",
+    "separation": "Distinct thread IDs and configured model strings. No serving-backend certificate."
+  }
+}

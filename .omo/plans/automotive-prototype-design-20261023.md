@@ -169,7 +169,7 @@ Implementation + directly relevant verification is one todo. Planned outputs and
   - Commit: Y; docs(plan): record prototype execution baseline
   - Verified delivery: .omo/evidence/prototype/wave-a/task-1/adversarial-review.json，confirmed；13项元数据核验通过。当前参考工具缺失，build/test/format均NOT-RUN；不构成科学验收。预留编号经核验后仍须在各写入者使用前检查占号。
 
-- [x] 2. 编号原型设计需求 — 文档与证据缺口已关闭；最终 PR 待独立 Hy4 复核。
+- [x] 2. 编号原型设计需求 — 文档与证据缺口已关闭；014831c 最终 PR 的独立 Hy4 复核 APPROVE，回执归档 recent-main-integration-20261115。
   - Recommended task executor category: deep-high
   - Owner: requirements-analyst；按AGENTS写入边界，同一时刻仅一个代码实现者。
   - Closes: GAP-2, GAP-3, GAP-7, GAP-9
@@ -615,7 +615,7 @@ Implementation + directly relevant verification is one todo. Planned outputs and
   - QA failure: 不相容MSVC/MinGW直连、T3COv2+FASTSim3、未知参数或跨域比较应拒绝；同错一致仍不科学通过。 Evidence: E/task-33/failure；附独立verdict与cleanup。
   - Commit: Y; docs(evidence): record optional solver crosschecks
 
-- [~] 34. 当前构建、性能与分发验证 — gap: issue #29 Linux/Mac reference definition recorded; completion/format blocked by #14, current runtime/distribution not run; Windows packaging deferred
+- [~] 34. 当前构建、性能与分发验证 — gap: issue #29 Linux/Mac reference definition recorded; format verified on e31c22d; macOS seven-long 5 PASS / 2 TIMEOUT; two-timeout diagnosis completed, optimization/rerun pending; remaining runtime/distribution incomplete; Windows packaging deferred
   - Recommended task executor category: deep-low
   - Owner: build-runner；cpp-implementer仅处理另派缺陷；按AGENTS写入边界，同一时刻仅一个代码实现者。
   - Closes: GAP-7, GAP-8, GAP-9

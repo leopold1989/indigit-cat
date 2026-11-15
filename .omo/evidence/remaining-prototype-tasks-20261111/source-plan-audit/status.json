@@ -6,7 +6,7 @@
   "status_commit": "4255879",
   "document_closure_commit": "c48aed43187d042c40077d5c6217fba3cf91d2da",
   "source_plan": ".omo/plans/automotive-prototype-design-20261023.md",
-  "source_plan_sha256": "68be5c9bc3b659f3d56e3487e15877dba285b968c2f2e0dc47a9a96bbb63e6cb",
+  "source_plan_sha256": "656ec797b16e40aa8b7812a2c9863b6f13d021f5cd27b0c9af301101667223b2",
   "remaining_plan": ".omo/plans/remaining-prototype-tasks-20261111.md",
   "remaining_plan_sha256": "1a10f1275dfa0ce0f8ec436ac3bc37daa2ac9446af68aa35214805e17bcbf3d8",
   "scientific_acceptance": "EXCLUDED",
@@ -31,7 +31,9 @@
       "review_scope": "preclosure requirements-document and evidence QA",
       "runtime": "NOT-RUN",
       "scientific_acceptance": "EXCLUDED",
-      "final_pr_review": "PENDING"
+      "final_pr_review": "APPROVE",
+      "final_pr_sidecar": ".omo/evidence/recent-main-integration-20261115/issue25-hy4-final-pr-sidecar.json",
+      "final_pr_sidecar_sha256": "3451d23707ccfdf382d10ddea00e131bde340e94f55106cdd4732158855a7816"
     },
     {
       "task": 3,
@@ -59,7 +61,9 @@
       "oracle_evidence": ".omo/evidence/prototype/wave-a/task-5/independent-oracle/README.md",
       "scientific_acceptance": "EXCLUDED",
       "product_runtime": "macOS targeted CTest 1/1 (AngleDomain); product F1/F2 and exact F3 reference fixture NOT-RUN",
-      "final_pr_review": "PENDING"
+      "final_pr_review": "APPROVE",
+      "final_pr_sidecar": ".omo/evidence/recent-main-integration-20261115/issue26-hy4-final-pr-sidecar.json",
+      "final_pr_sidecar_sha256": "68be44108fd4c335f4944da1d48d5f020a1289fa52ba03e2c2d93de68df501b1"
     },
     {
       "task": 6,
@@ -73,22 +77,86 @@
     }
   ],
   "landed_source_tasks": [
-    {"task": 7, "status": "implemented", "evidence": ".omo/evidence/remaining-prototype-tasks-20261111/task-1/rerun.json"},
-    {"task": 8, "status": "implemented", "evidence": ".omo/evidence/remaining-prototype-tasks-20261111/task-1/rerun.json"},
-    {"task": 9, "status": "implemented", "evidence": ".omo/evidence/remaining-prototype-tasks-20261111/task-2/rerun.json"},
-    {"task": 10, "status": "implemented", "evidence": ".omo/evidence/remaining-prototype-tasks-20261111/task-2/rerun.json"},
-    {"task": 11, "status": "implemented", "evidence": ".omo/evidence/remaining-prototype-tasks-20261111/task-2/rerun.json"},
-    {"task": 12, "status": "implemented", "evidence": ".omo/evidence/remaining-prototype-tasks-20261111/task-3/rerun.json"},
-    {"task": 13, "status": "implemented", "evidence": ".omo/evidence/remaining-prototype-tasks-20261111/task-3/timeout-rerun.json"},
-    {"task": 15, "status": "implemented", "evidence": ".omo/evidence/remaining-prototype-tasks-20261111/task-5/hy4-rereview.json"},
-    {"task": 16, "status": "implemented", "evidence": ".omo/evidence/remaining-prototype-tasks-20261111/task-7/hy4-review.json"},
-    {"task": 18, "status": "implemented", "evidence": ".omo/evidence/remaining-prototype-tasks-20261111/task-8/hy4-review.json"},
-    {"task": 19, "status": "implemented", "evidence": ".omo/evidence/remaining-prototype-tasks-20261111/task-19/audit.json"},
-    {"task": 20, "status": "implemented", "evidence": ".omo/evidence/remaining-prototype-tasks-20261111/task-10/hy4-rereview.json"},
-    {"task": 21, "status": "implemented", "evidence": ".omo/evidence/remaining-prototype-tasks-20261111/task-10/hy4-rereview.json"},
-    {"task": 22, "status": "implemented", "evidence": ".omo/evidence/remaining-prototype-tasks-20261111/task-11/hy4-review.json"},
-    {"task": 23, "status": "implemented", "evidence": ".omo/evidence/remaining-prototype-tasks-20261111/task-11/hy4-review.json"},
-    {"task": 24, "status": "implemented", "evidence": ".omo/evidence/remaining-prototype-tasks-20261111/task-11/hy4-review.json"}
+    {
+      "task": 7,
+      "status": "implemented",
+      "evidence": ".omo/evidence/remaining-prototype-tasks-20261111/task-1/rerun.json"
+    },
+    {
+      "task": 8,
+      "status": "implemented",
+      "evidence": ".omo/evidence/remaining-prototype-tasks-20261111/task-1/rerun.json"
+    },
+    {
+      "task": 9,
+      "status": "implemented",
+      "evidence": ".omo/evidence/remaining-prototype-tasks-20261111/task-2/rerun.json"
+    },
+    {
+      "task": 10,
+      "status": "implemented",
+      "evidence": ".omo/evidence/remaining-prototype-tasks-20261111/task-2/rerun.json"
+    },
+    {
+      "task": 11,
+      "status": "implemented",
+      "evidence": ".omo/evidence/remaining-prototype-tasks-20261111/task-2/rerun.json"
+    },
+    {
+      "task": 12,
+      "status": "implemented",
+      "evidence": ".omo/evidence/remaining-prototype-tasks-20261111/task-3/rerun.json"
+    },
+    {
+      "task": 13,
+      "status": "implemented",
+      "evidence": ".omo/evidence/remaining-prototype-tasks-20261111/task-3/timeout-rerun.json"
+    },
+    {
+      "task": 15,
+      "status": "implemented",
+      "evidence": ".omo/evidence/remaining-prototype-tasks-20261111/task-5/hy4-rereview.json"
+    },
+    {
+      "task": 16,
+      "status": "implemented",
+      "evidence": ".omo/evidence/remaining-prototype-tasks-20261111/task-7/hy4-review.json"
+    },
+    {
+      "task": 18,
+      "status": "implemented",
+      "evidence": ".omo/evidence/remaining-prototype-tasks-20261111/task-8/hy4-review.json"
+    },
+    {
+      "task": 19,
+      "status": "implemented",
+      "evidence": ".omo/evidence/remaining-prototype-tasks-20261111/task-19/audit.json"
+    },
+    {
+      "task": 20,
+      "status": "implemented",
+      "evidence": ".omo/evidence/remaining-prototype-tasks-20261111/task-10/hy4-rereview.json"
+    },
+    {
+      "task": 21,
+      "status": "implemented",
+      "evidence": ".omo/evidence/remaining-prototype-tasks-20261111/task-10/hy4-rereview.json"
+    },
+    {
+      "task": 22,
+      "status": "implemented",
+      "evidence": ".omo/evidence/remaining-prototype-tasks-20261111/task-11/hy4-review.json"
+    },
+    {
+      "task": 23,
+      "status": "implemented",
+      "evidence": ".omo/evidence/remaining-prototype-tasks-20261111/task-11/hy4-review.json"
+    },
+    {
+      "task": 24,
+      "status": "implemented",
+      "evidence": ".omo/evidence/remaining-prototype-tasks-20261111/task-11/hy4-review.json"
+    }
   ],
   "explicit_source_gaps": {
     "17": "DES-036 unfrozen; full source-plan aero scope unmet",

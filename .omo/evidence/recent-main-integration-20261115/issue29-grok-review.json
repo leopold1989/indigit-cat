@@ -1,0 +1,89 @@
+{
+  "verdict": "APPROVE",
+  "codeQualityStatus": "CLEAR",
+  "recommendation": "APPROVE",
+  "reportPath": "/private/tmp/issue29-grok-review.md",
+  "jsonPath": "/private/tmp/issue29-grok-review.json",
+  "blockers": [],
+  "head": "7cd22adbc79fbdfdc27d07792a16fe6d706e0a41",
+  "base": "4c38647c05bea0599fcf2f4d652aea68a111d839",
+  "worktree": "/Users/wuray/.codex/worktrees/issue29-grok-review/project",
+  "changedFiles": 11,
+  "repositoryEdits": false,
+  "runtimeExecuted": false,
+  "scientificAcceptance": "EXCLUDED",
+  "task34": "[~]",
+  "sessionReceipt": {
+    "kind": "runtime_configuration_not_provider_attestation",
+    "threadId": "01a1db48-cade-76d1-8aa8-106de3a2b43c",
+    "parentSessionId": "01a1c837-4170-7cf0-9da5-ef496a2b8281",
+    "distinctFromProductionSession": "01a1db38-e9b9-7c10-b839-556ae99de39f",
+    "model": "ccs-xai/grok-4.7",
+    "effort": "high",
+    "modelProviderId": "openai",
+    "threadSettingsAppliedAt": "2026-11-14T18:19:05.176Z",
+    "effortSource": "same rollout turn_context collaboration_mode.settings.reasoning_effort",
+    "rollout": "/Users/wuray/.codex/sessions/2026/11/14/rollout-2026-11-14T10-19-03-01a1db48-cade-76d1-8aa8-106de3a2b43c.jsonl",
+    "parentReceiptAgrees": "/private/tmp/issue29-session-receipts.json"
+  },
+  "skillPerspective": {
+    "ran": true,
+    "skills": ["remove-ai-slops", "programming"],
+    "references": [
+      "programming/references/testing/README.md",
+      "programming/references/testing/junk-classes.md"
+    ],
+    "violation": false,
+    "reason": "No production code or test files in the diff; documentation-qa.json is an evidence receipt, not a junk test."
+  },
+  "ulwLoop": "unavailable; repository report path not used because the assignment allows only /private/tmp artifacts",
+  "findings": {
+    "CRITICAL": [],
+    "HIGH": [],
+    "MEDIUM": [],
+    "LOW": [
+      {
+        "file": "docs/README.md",
+        "line": 30,
+        "summary": "Index phrase 版本实测 can be read as a new Linux measurement; the handbook limits new measurement to the Mac inventory."
+      },
+      {
+        "file": "docs/REFERENCE_ENVIRONMENT.md",
+        "line": 86,
+        "summary": "Future perf loop uses set -e, so it will not retain later failure samples promised at line 83. Fail-closed; runs were not executed."
+      }
+    ]
+  },
+  "goalBreakdown": [
+    {"item": 1, "status": "definition_recorded", "windows": "DEFERRED", "review": "holds"},
+    {"item": 2, "status": "definition_only", "execution": "NOT_RUN", "review": "holds"},
+    {"item": 3, "status": "NOT_RUN", "longTestsInCmake": 7, "review": "holds"},
+    {"item": 4, "status": "BLOCKED_BY_14_NOT_RUN", "review": "holds"},
+    {"item": 5, "status": "NOT_RUN", "review": "fields_match_headless"},
+    {"item": 6, "status": "NOT_RUN", "dependencyNegativeNaCannotPass": true, "review": "holds"},
+    {"item": 7, "status": "PENDING_not_claimed_open", "review": "holds"}
+  ],
+  "prerequisites": {
+    "pr30Merge": "4c38647c05bea0599fcf2f4d652aea68a111d839",
+    "pr30Parents": [
+      "0f823a2a9a83165d8aa9b5d90ff7ed51d2df7296",
+      "515863e22d300a3867926a3e0f2ac80443da6616"
+    ],
+    "issue23ImplementationAncestor": true,
+    "issue23Commit": "7486397f84a263d3cd805d2657b503aa97b8f47e",
+    "issue14HeadAncestor": false,
+    "issue14Head": "d2b0f6756b6d33acea1811a467dd479b95e6be0a",
+    "githubRefetched": false
+  },
+  "qa": {
+    "documentationQaChecks": 46,
+    "hashMismatches": 0,
+    "documentationQaSha256": "8f7e39444a0dda65d3eea0d6aa1f9c0857d61b4abf303cafe553ece2d9ce11e2",
+    "localLinksMissing": 0,
+    "bashSyntaxBlocks": 5,
+    "bashSyntaxFailures": 0,
+    "embeddedPythonSyntax": "ok",
+    "diffCheckExit": 0,
+    "notRun": ["configure", "build", "CTest", "format-check", "performance", "package", "scientific_acceptance"]
+  }
+}

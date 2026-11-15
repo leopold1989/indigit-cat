@@ -1,0 +1,141 @@
+{
+  "goalId": "issue14-hy4-final-pr",
+  "recommendation": "APPROVE",
+  "verdict": "APPROVE",
+  "prReviewVerdict": "APPROVE",
+  "science": "EXCLUDED",
+  "blockers": [],
+  "blockerSchema": ["violatedCriterion", "evidencePointer"],
+  "base": "0f823a2a9a83165d8aa9b5d90ff7ed51d2df7296",
+  "head": "d2b0f6756b6d33acea1811a467dd479b95e6be0a",
+  "reviewWorktree": "/Users/wuray/.codex/worktrees/issue14-format/project",
+  "prUrl": "https://github.com/leopold1989/indigit-cat/pull/32",
+  "reportArtifact": "/private/tmp/issue14-hy4-final-pr-gate-review.md",
+  "sidecarPath": "/private/tmp/issue14-hy4-final-pr-sidecar.json",
+  "noRepoWrites": true,
+  "noCommentsPushMerge": true,
+  "modelSessionReceipt": {
+    "rolloutPath": "/Users/wuray/.codex/sessions/2026/11/14/rollout-2026-11-14T01-04-30-01a1d94d-16cf-7e42-a93f-f63251fbb2cc.jsonl",
+    "threadId": "01a1d94d-16cf-7e42-a93f-f63251fbb2cc",
+    "sessionId": "01a1c837-4170-7cf0-9da5-ef496a2b8281",
+    "parentThreadId": "01a1c837-4170-7cf0-9da5-ef496a2b8281",
+    "toolCallId": "chatcmpl-tool-b123ed8c5459b9fde",
+    "appliedModel": "ccs-opencode/hy4",
+    "modelProviderId": "openai",
+    "reasoningEffort": "high",
+    "approvalPolicy": "on-request",
+    "threadSettingsTimestamp": "2026-11-14T09:04:33.704Z",
+    "sessionMetaTimestamp": "2026-11-14T09:04:30.641Z",
+    "agentRole": "lazycodex-gate-reviewer",
+    "agentNickname": "Gate Reviewer the 11th",
+    "implementationChild": {
+      "rolloutPath": "/Users/wuray/.codex/sessions/2026/11/13/rollout-2026-11-13T21-39-12-01a1d891-2174-7a13-bff1-6ab6f4b56547.jsonl",
+      "threadId": "01a1d891-2174-7a13-bff1-6ab6f4b56547",
+      "appliedModel": "gpt-6.1-sol",
+      "reasoningEffort": "medium",
+      "threadSettingsTimestamp": "2026-11-14T05:39:15.347Z"
+    },
+    "parentSpawnRecord": "/Users/wuray/.codex/sessions/2026/11/13/rollout-2026-11-13T02-25-33-01a1c837-4170-7cf0-9da5-ef496a2b8281_01a1d470-ef49-7242-b962-d9f1543c4403.jsonl:1550",
+    "providerRuntimeCertificate": "none beyond applied Codex settings and session metadata"
+  },
+  "originalIntent": "Repair GitHub issue #14 on branch codex/issue-14-format-macos from exact main 0f823a2, using pinned clang-format 18.1.3 to format only the eight named paths, preserve full before/after commands, output and exit codes in .omo/evidence, prove format-only changes, run focused affected tests, avoid GitHub Actions, logic, test assertions, tolerances, deleted tests, and other repo files, and leave head d2b0f67 accessible. Current request: independent Hy4/high read-only final PR review with exact evidence and verdict, science excluded.",
+  "desiredOutcome": "A trustworthy read-only verdict that PR #32 delivers the eight-path scoped formatting repair with honest evidence: exact base/head, six changed source files, two already-passing paths, pinned formatter, reproduced base failure and scoped after pass, 25/25 targeted CTest, accurate 202/36 residual global failure, no CI/test/threshold changes, no scientific claim, model/session receipt, and a compact sidecar.",
+  "userOutcomeReview": "APPROVE. Fresh isolated base/head reproductions from git archive show base eight-path dry-run exit 1 with 19 diagnostics in 6 files, head eight-path dry-run exit 0, base global format-check exit 1 with 221 diagnostics in 42 files, head global format-check exit 1 with 202 diagnostics in 36 files and none in the eight paths. All eight head files equal pinned formatter output from base; non-whitespace byte sequences match. Fresh build and exact targeted ctest pass 25/25. No test, threshold, CI, logic, or protected-document changes. Repository-wide format-check remains red by design outside scope. Science excluded.",
+  "criteria": [
+    {"id": "C1", "name": "exact SHAs and clean worktree", "status": "PASS", "evidencePointer": "git rev-parse/merge-base/status transcript; parent spawn record line 1550"},
+    {"id": "C2", "name": "eight source paths only, six changed, two unchanged, five evidence artifacts", "status": "PASS", "evidencePointer": "paths.txt; git diff --name-status; git show --stat 572dfdc and d2b0f67; identical blob hashes"},
+    {"id": "C3", "name": "formatting only, no logic changes", "status": "PASS", "evidencePointer": "git diff --unified=0; git diff --check; word-diff token proof; formatter output equals head 8/8; stripped bytes equal 8/8"},
+    {"id": "C4", "name": "pinned clang-format 18.1.3", "status": "PASS", "evidencePointer": "formatter.lock; install.log; tool-source.txt; METADATA; binary version and SHA-256 9a86b62f...dba85d9ac"},
+    {"id": "C5", "name": "reproduce original main format-check fail", "status": "PASS", "evidencePointer": "committed before.log.gz equals raw before.log; /private/tmp/issue14-hy4-final-pr-base-format-check.log exit 1, 221/42; -base-scoped.log exit 1, 19/6"},
+    {"id": "C6", "name": "targeted after pass on eight paths", "status": "PASS", "evidencePointer": "committed after.log.gz first command exit 0; /private/tmp/issue14-hy4-final-pr-head-scoped.log exit 0"},
+    {"id": "C7", "name": "global still fails for 36 out-of-scope files / 202 diagnostics", "status": "PASS", "evidencePointer": "committed after.log.gz; /private/tmp/issue14-hy4-final-pr-head-format-check.log exit 1, 202/36; zero in paths.txt; set equals after-files.txt"},
+    {"id": "C8", "name": "exact commands/logs and exit codes in evidence", "status": "PASS", "evidencePointer": ".omo/evidence/issue14-format-20261113/README.md; before.log.gz; after.log.gz; final-scope.log; tests.log; gzip SHA-256 equals raw logs"},
+    {"id": "C9", "name": "25/25 targeted CTest", "status": "PASS", "evidencePointer": "committed tests.log; /private/tmp/issue14-hy4-final-pr-build.log exit 0; /private/tmp/issue14-hy4-final-pr-ctest.log 25/25 exit 0"},
+    {"id": "C10", "name": "no GitHub Actions, no tests removed, no threshold changed", "status": "PASS", "evidencePointer": "allowed-path set check 0; deleted-file count 0; workflow count 0; protected-file diff empty; no changed non-whitespace token"},
+    {"id": "C11", "name": "science excluded", "status": "PASS", "evidencePointer": "evidence README says EXCLUDED; no PRD, acceptance, threshold, or status change"},
+    {"id": "C12", "name": "reviewer read-only, no comments/push/merge", "status": "PASS", "evidencePointer": "clean git status in both worktrees; all reviewer artifacts under /private/tmp"},
+    {"id": "C13", "name": "independent Hy4/high session separate from Sol writer", "status": "PASS", "evidencePointer": "current thread 01a1d94d ccs-opencode/hy4 high; implementation child 01a1d891 gpt-6.1-sol medium; parent spawn line 1550"},
+    {"id": "C14", "name": "sidecar with receipt/base/head/criteria/evidence/verdict under 20KB", "status": "PASS", "evidencePointer": "/private/tmp/issue14-hy4-final-pr-sidecar.json; jq empty and wc -c after writing"},
+    {"id": "C15", "name": "skill-perspective and overfit/slop coverage", "status": "PASS_WITH_NOTE", "evidencePointer": "direct pass in report; prior gate-report copy has Manual QA Matrix and Direct Skill-Perspective Pass; no candidate-specific code-review.md is a NOTE"}
+  ],
+  "evidence": {
+    "authorizedPaths": [
+      "adapters/dynamic/dynamic_config.cpp",
+      "adapters/dynamic/strict_json.cpp",
+      "include/vehicle/tire.hpp",
+      "src/desktop.cpp",
+      "src/dynamic_recording.cpp",
+      "src/manifest.cpp",
+      "src/tire.cpp",
+      "tests/tire_tests.cpp"
+    ],
+    "changedSourceFiles": [
+      "adapters/dynamic/dynamic_config.cpp",
+      "adapters/dynamic/strict_json.cpp",
+      "src/desktop.cpp",
+      "src/dynamic_recording.cpp",
+      "src/manifest.cpp",
+      "tests/tire_tests.cpp"
+    ],
+    "unchangedAuthorizedFiles": ["include/vehicle/tire.hpp", "src/tire.cpp"],
+    "evidenceArtifacts": [
+      ".omo/evidence/issue14-format-20261113/README.md",
+      ".omo/evidence/issue14-format-20261113/after.log.gz",
+      ".omo/evidence/issue14-format-20261113/before.log.gz",
+      ".omo/evidence/issue14-format-20261113/final-scope.log",
+      ".omo/evidence/issue14-format-20261113/tests.log"
+    ],
+    "committedLogHashes": {
+      "beforeGzStream": "020a8e28c8d7f7a28bf7bf071ae3251d61b5685055cd6bd8cf5d0ab4c7d329aa",
+      "afterGzStream": "1fc79fc99ad30af42e12e3108792b5c9d0c498678320a06a1da9d1ed65d1b609"
+    },
+    "formatter": {
+      "version": "18.1.3",
+      "binarySha256": "9a86b62fabad710562090621f7e75f6663b3455b3dc10b9625f78abdba85d9ac",
+      "wheelLock": "clang-format==18.1.3 --hash=sha256:fcc2635a4659aa482531c8573f52d0baacc13fed36182f89ae0b832d1bd5261d"
+    },
+    "freshReproduction": {
+      "baseTree": "/private/tmp/issue14-hy4-final-pr-repro/base",
+      "headTree": "/private/tmp/issue14-hy4-final-pr-repro/head",
+      "baseScoped": "/private/tmp/issue14-hy4-final-pr-base-scoped.log exit=1 19 diagnostics 6 files",
+      "headScoped": "/private/tmp/issue14-hy4-final-pr-head-scoped.log exit=0",
+      "baseGlobal": "/private/tmp/issue14-hy4-final-pr-base-format-check.log exit=1 221 diagnostics 42 files",
+      "headGlobal": "/private/tmp/issue14-hy4-final-pr-head-format-check.log exit=1 202 diagnostics 36 files",
+      "build": "/private/tmp/issue14-hy4-final-pr-build.log exit=0",
+      "ctest": "/private/tmp/issue14-hy4-final-pr-ctest.log 25/25 exit=0",
+      "setComparison": "fresh head 36-file set equals /private/tmp/issue14-format-20261113/after-files.txt; intersection with paths.txt is empty"
+    },
+    "githubAccess": "gh command not found; mcp__codex_apps__github___compare_commits returned 404; local exact commits used and disclosed",
+    "ulwStatus": "omo-agent-toolkit command not found; .omo/evidence/ulw absent; no currentAttemptDir or notepad path"
+  },
+  "skillPerspective": {
+    "skillsConsulted": ["omo:remove-ai-slops", "omo:programming", "omo:git-master", "omo:coding-agent-sessions", "programming/references/testing/README.md", "programming/references/testing/junk-classes.md", "coding-agent-sessions/references/codex.md"],
+    "directPass": "No new/deleted/reshaped test; no junk-test class; no tautology, deletion-only test, requested-removal test, implementation mirror, production extraction, parsing, normalization, abstraction, compatibility layer, default, swallowed error, retry, defensive branch, or test-only seam. One whitespace-only test-file hunk. Pre-existing >250 pure-LOC modules are a NOTE only. bun/node unavailable, so static junk detector not run.",
+    "codeReviewCoverage": "No candidate-specific code-review.md or manual-qa.md in evidence directory. Prior gate-report copy explicitly contains Manual QA Matrix and Direct Skill-Perspective Pass. Direct pass, not report coverage, supplies candidate completion."
+  },
+  "adversarialClasses": {
+    "staleState": "reproduced from fresh git archive base/head trees and fresh CMake builds",
+    "misleadingSuccess": "global format-check remains exit 1 with 202/36 outside-scope diagnostics",
+    "acceptanceInflation": "science excluded; no PRD/acceptance/threshold/status change",
+    "scopeDrift": "allowed-path set, protected-file diff, deleted-file and workflow counts all clean",
+    "modelSubstitution": "separate Hy4/high and Sol/medium thread settings applied receipts",
+    "testWeakening": "no deleted tests, no changed non-whitespace token, fresh 25/25",
+    "pushCommentProhibition": "no repository writes, comments, push, merge, or PR mutation"
+  },
+  "evidenceGaps": [
+    "Remote GitHub PR/issue body not independently read: gh missing and connector compare returned 404; local exact commits and parent brief used.",
+    "No fresh remote ls-remote by this reviewer; local origin/main, merge-base, ancestry, and claim.log earlier success used.",
+    "No ULW plan, currentAttemptDir, goal ID, or notepad path; CLI unavailable and .omo/evidence/ulw absent. Report artifact kept in /private/tmp due no-repo-writes instruction.",
+    "No candidate-specific code-review.md or standalone manual-QA matrix in evidence directory; prior gate-report coverage and direct pass supply skill coverage.",
+    "No provider-side Hy4 runtime certificate beyond applied Codex settings and session metadata.",
+    "No full CTest suite, Qt/GUI build, broad simulation rerun, or scientific validation; only 25 targeted engineering tests and formatting checks.",
+    "bun and node unavailable; TypeScript junk-test detector not executed; direct manual pass applied.",
+    "Repository-wide format-check remains failed by design with 202 diagnostics in 36 out-of-scope files.",
+    "Pre-existing touched C++ modules exceed 250 pure LOC; no stated success criterion requires refactoring here."
+  ],
+  "notes": [
+    "Approval is limited to bounded issue #14 engineering formatting change and evidence; not a global format-check pass or scientific acceptance.",
+    "No approach optimality, architecture taste, or hypothetical future requirement was judged.",
+    "The worktree remained clean after all checks."
+  ]
+}

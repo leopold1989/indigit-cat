@@ -1,0 +1,393 @@
+{
+  "schemaVersion": 1,
+  "review": {
+    "type": "independent_gate_review",
+    "terminal": true,
+    "verdict": "APPROVE",
+    "confidence": "HIGH",
+    "scope": "engineering_gate_only",
+    "reviewedAt": "2026-11-14",
+    "sessionId": "01a1d972-ba65-78e3-8ee3-41d832ac5ac1",
+    "threadId": "01a1d972-ba65-78e3-8ee3-41d832ac5ac1",
+    "sourceThreadId": "01a1d949-2bfc-7ef3-89d8-52fe96059d8a",
+    "model": "ccs-opencode/hy4",
+    "effort": "high",
+    "reasoningEffort": "high",
+    "modelRouteVerifiedBy": [
+      "thread_settings_applied event in /Users/wuray/.codex/sessions/2026/11/14/rollout-2026-11-14T01-45-37-01a1d972-ba65-78e3-8ee3-41d832ac5ac1.jsonl",
+      "parent create_thread arguments: model=ccs-opencode/hy4, thinking=high",
+      "/Users/wuray/.codex/agents/lazycodex-gate-reviewer.toml"
+    ],
+    "fallback": false,
+    "substitution": false,
+    "otherReviewersSpawned": false,
+    "readOnlyRepo": true
+  },
+  "candidate": {
+    "checkout": "/Users/wuray/.codex/worktrees/issue27-a5-diagnosis/project",
+    "branch": "codex/issue-27-a5-diagnosis",
+    "base": "0f823a2",
+    "baseFull": "0f823a2a9a83165d8aa9b5d90ff7ed51d2df7296",
+    "candidatePatchPath": "/private/tmp/issue27-staging/candidate.patch",
+    "candidatePatchSha256": "8aa31cadd23921a0bc344e27431d6d960799392efeb1ed54a02949f5fe179709",
+    "patchFileCount": 12,
+    "patchFiles": [
+      "tools/issue27_a5_analyze.py",
+      "tools/issue27_a5_controls.py",
+      "tools/issue27_a5_diagnose.py",
+      ".omo/evidence/remaining-prototype-tasks-20261111/issue27-a5-diagnosis/SHA256SUMS",
+      ".omo/evidence/remaining-prototype-tasks-20261111/issue27-a5-diagnosis/ctest-full-interrupted.log",
+      ".omo/evidence/remaining-prototype-tasks-20261111/issue27-a5-diagnosis/ctest-targeted.log",
+      ".omo/evidence/remaining-prototype-tasks-20261111/issue27-a5-diagnosis/receipts.json",
+      ".omo/evidence/remaining-prototype-tasks-20261111/issue27-a5-diagnosis/report.md",
+      ".omo/evidence/remaining-prototype-tasks-20261111/issue27-a5-diagnosis/reproduction.md",
+      ".omo/evidence/remaining-prototype-tasks-20261111/issue27-a5-diagnosis/run-manifest.json",
+      ".omo/evidence/remaining-prototype-tasks-20261111/issue27-a5-diagnosis/summary.json",
+      ".omo/evidence/remaining-prototype-tasks-20261111/issue27-a5-diagnosis/validation.md"
+    ],
+    "gitBlobIdsMatchPatch": true,
+    "evidenceSHA256SUMSVerified": true,
+    "worktreeStatus": [
+      "?? tools/issue27_a5_analyze.py",
+      "?? tools/issue27_a5_controls.py",
+      "?? tools/issue27_a5_diagnose.py"
+    ],
+    "productionDiff": "empty",
+    "archivedEvidence": "unchanged and hash verified",
+    "generatedDiagnostics": "outside repo in /private/tmp"
+  },
+  "statusCounts": {
+    "PASS": 15,
+    "FAIL": 0,
+    "NOT_RUN": 5
+  },
+  "failedCriteria": [],
+  "acceptance": [
+    {
+      "id": "A1",
+      "criterion": "Explain why formal-417 has only 14/53 counterexample-free columns",
+      "status": "PASS",
+      "evidence": "Recomputed 54 vector keys, 53 active, 37 exception columns, 2 floor columns, 14 clean; 69 raw increases and 46 above-screen increases. report.md:9 and summary.json."
+    },
+    {
+      "id": "A2",
+      "criterion": "Explain the origin of the pitch angle sign flip",
+      "status": "PASS",
+      "evidence": "Pitch-rate at 15.625 ms -8.159e-13/+1.492e-13 rad/s, final angle -3.669e-14/+1.356e-14 rad, trapezoidal integrals -3.745e-14/+1.382e-14 rad; camber splits remove reversals."
+    },
+    {
+      "id": "A3",
+      "criterion": "Explain why RF steer/wheel-spin maximum gap grows",
+      "status": "PASS",
+      "evidence": "wheel_angle_fr_rad is integrated relative wheel spin, not steer; prescribed RF steer is about -0.012 to -0.008625 rad. Spin-rate integrals +4.10e-14/-5.94e-13 rad; spin-rate maximum shrinks 2.370e-11 to 1.163e-11 rad/s while angle gap grows."
+    },
+    {
+      "id": "A4",
+      "criterion": "Classify each finding confirmed/likely/unresolved with reproducible commands, output, and table/chart",
+      "status": "PASS",
+      "evidence": "report.md contains the control table and classifications; receipts.json records 41 command exits and hashes; summary.json is byte-identical to both raw analysis.stdout files."
+    },
+    {
+      "id": "A5",
+      "criterion": "Individually test all six candidate causes",
+      "status": "PASS",
+      "evidence": "sixCauses array and summary.json controls for trace-417, initial-only, tight, half-public, nested, offset, reference, mesh-replay, mesh-split-joins, mesh-wide-sum, camber-joins, and no-camber-cusp."
+    },
+    {
+      "id": "A6",
+      "criterion": "Use only allowed diagnostic fixed step, tighter rtol/atol, forced nesting, event localization, and alternate grid methods",
+      "status": "PASS",
+      "evidence": "tools/issue27_a5_controls.py generates isolated diagnostic source copies; tools/issue27_a5_diagnose.py records A5_MESH, A5_SUBDIVISIONS, A5_CAMBER_JOINS, A5_REPLAY_DIR, and A5_WIDE_SUM in receipts.json."
+    },
+    {
+      "id": "A7",
+      "criterion": "One-command reproducible script on macOS",
+      "status": "PASS",
+      "evidence": "python3 tools/issue27_a5_diagnose.py with pinned project tools exited 0; 40/40 command receipts exited 0; raw /private/tmp/issue27-runs-a3ytdrb5."
+    },
+    {
+      "id": "A8",
+      "criterion": "One-command reproducible script on Linux",
+      "status": "NOT_RUN",
+      "evidence": "reproduction.md documents the Linux-compatible command, and validation.md explicitly says Linux execution was not observed in this macOS session."
+    },
+    {
+      "id": "A9",
+      "criterion": "Report OS, compiler, build type, exit codes, hashes, and evidence bytes",
+      "status": "PASS",
+      "evidence": "validation.md gives macOS 26.7.3, Apple clang 21.0.0, CMake/CTest 3.31.6, Ninja, Python 3.12.6, Release/Qt off/C++20; receipts.json and run-manifest.json carry bytes, hashes, and exits."
+    },
+    {
+      "id": "A10",
+      "criterion": "Keep large raw trajectories out of git; summarize plus hash, with raw data outside repo",
+      "status": "PASS",
+      "evidence": "Candidate patch has 12 small files and no raw trajectory CSVs; 83,642,326 bytes of raw manifest payload stay under /private/tmp/issue27-runs-lt1dmn23."
+    },
+    {
+      "id": "A11",
+      "criterion": "Recommend temperature gate applicability with an explicit user decision",
+      "status": "PASS",
+      "evidence": "report.md:62 recommends a separate scoped analytic check and says the user must decide whether to authorize a temperature gate or retain an informational check."
+    },
+    {
+      "id": "A12",
+      "criterion": "Do not approve or change frozen 0.1% temperature or 1% thresholds",
+      "status": "PASS",
+      "evidence": "report.md:62 says neither gate is changed or approved; docs/ACCEPTANCE_CONDITIONS.md and docs/PHYSICS_AERO_STATUS.md are unchanged."
+    },
+    {
+      "id": "A13",
+      "criterion": "Keep original 417 data evidence and changed experiments distinct",
+      "status": "PASS",
+      "evidence": "11 archived/fresh/trace files are byte-identical; trace-417 and mesh-replay h/h2/h4 numeric fields and contact CSVs match; separate controls are named and hashed in run-manifest.json."
+    },
+    {
+      "id": "A14",
+      "criterion": "Run the coordinator-accepted regression tests",
+      "status": "PASS",
+      "evidence": "Targeted CTest 13/13 passed, exit 0, in ctest-targeted.log and receipts.json; one-command no-format reproduction exited 0."
+    },
+    {
+      "id": "A15",
+      "criterion": "Run optional full CTest suite to completion",
+      "status": "NOT_RUN",
+      "evidence": "Interrupted by SIGINT at coordinator direction: session exit 130, 50/379 completed and passed, zero completed failures, no coupled_pitch completion; documented as interrupted_not_pass and outside the Issue #27 gate."
+    },
+    {
+      "id": "A16",
+      "criterion": "Do not claim scientific acceptance",
+      "status": "PASS",
+      "evidence": "report.md repeatedly says no full-vector convergence or scientific acceptance; validation.md says no policy change or scientific acceptance; scientific status remains EXCLUDED."
+    },
+    {
+      "id": "A17",
+      "criterion": "Produce draft PR only after full acceptance and this separate Hy4 review",
+      "status": "NOT_RUN",
+      "evidence": "No draft PR was opened during this read-only review; this sidecar records the terminal Hy4 gate verdict for coordinator follow-up."
+    },
+    {
+      "id": "A18",
+      "criterion": "Do not self-review, merge, push main, force push, or add Actions",
+      "status": "PASS",
+      "evidence": "Candidate remains uncommitted; no commit, push, merge, comment, PR, or workflow action was performed by this reviewer."
+    },
+    {
+      "id": "A19",
+      "criterion": "Scientific acceptance",
+      "status": "NOT_RUN",
+      "evidence": "Explicitly EXCLUDED; CTest and engineering reproduction do not constitute scientific validation."
+    },
+    {
+      "id": "A20",
+      "criterion": "Temperature gate approval",
+      "status": "NOT_RUN",
+      "evidence": "applicability=UNRESOLVED, thresholdApproval=missing, pass=null; no gate was approved."
+    }
+  ],
+  "sixCauses": [
+    {
+      "id": "C1",
+      "cause": "Rounding and screen threshold",
+      "classification": "CONFIRMED",
+      "status": "PASS",
+      "evidence": "Screen multipliers 0/.25/.5/1/2/4 give 11/13/14/14/19/22 clean; 15/16/17 significant digits give 14 clean each; decimal subtraction max 0.0204728751104 screen; wider stage sum retains 14 clean and 47/129 exceptions."
+    },
+    {
+      "id": "C2",
+      "cause": "Nonnested accepted steps versus common public/dense grid",
+      "classification": "CONFIRMED",
+      "status": "PASS",
+      "evidence": "Accepted 143/181/347, rejected 23/9/11, 12 shared public boundaries; quintic Hermite preserves pitch/RF maxima while cubic gives spurious larger gaps; nested shares 384/768 endpoints, offset shares 192/384."
+    },
+    {
+      "id": "C3",
+      "cause": "Controller tolerance and initial step schedule",
+      "classification": "CONFIRMED",
+      "status": "PASS",
+      "evidence": "Initial-only 166/205/370 accepted, tight 358/358/368; all 43 original embedded rejections are mechanical-dominated; accepted-step replay has zero rejections and matches numeric trajectories."
+    },
+    {
+      "id": "C4",
+      "cause": "Contact/piecewise camber event",
+      "classification": "CONFIRMED",
+      "status": "PASS",
+      "evidence": "Crossings bracket 12.210-12.740 ms; three roots 12.260872141684292/12.360886176293821/12.587719525449442 ms added to each mesh; accepted 146/184/350 and clean 30; PKY3=0 control clean 32."
+    },
+    {
+      "id": "C5",
+      "cause": "Near-zero scale normalization",
+      "classification": "CONFIRMED",
+      "status": "PASS",
+      "evidence": "Removing 1-SI-unit floor changes worst fine-pair pitch ratio 1.356e-14 to 9.469e-13; RF stays 1.890e-13; temperature absolute-K ratio 1.256e-15 versus rise-based 2.383e-14."
+    },
+    {
+      "id": "C6",
+      "cause": "Actual nonconvergence against finest reference",
+      "classification": "LIKELY_WITH_UNRESOLVED_REMAINDER",
+      "status": "PASS",
+      "evidence": "30.52 us reference uses 768/1536/3072 accepted steps, norms 0.2004/0.1487/0.0424; pitch/RF errors are non-monotone and slip work shrinks. This supports small truncation differences, not asymptotic order or full-vector convergence."
+    }
+  ],
+  "namedFindings": [
+    {
+      "id": "F1",
+      "finding": "14/53 clean columns",
+      "status": "PASS",
+      "evidence": "53 active columns = 37 exception columns + 2 floor columns + 14 clean; exception union is 3 increase-only, 16 reversal-only, 18 both; 46 screened increases from 69 raw; 54 selected frozen ratios are within 1% with worst 4.170109622502491e-9 slip_J at 15.625 ms, plus a separate 55th temperature-rise diagnostic."
+    },
+    {
+      "id": "F2",
+      "finding": "Pitch sign flip",
+      "status": "PASS",
+      "evidence": "Final pitch gaps -3.669e-14/+1.356e-14 rad; pitch-rate at 15.625 ms -8.159e-13/+1.492e-13 rad/s; trapezoidal rate integrals -3.745e-14/+1.382e-14 rad; split final pair +4.269e-15/+1.443e-15 rad with no screened reversals."
+    },
+    {
+      "id": "F3",
+      "finding": "RF wheel-spin angle gap",
+      "status": "PASS",
+      "evidence": "Angle gaps 1.723e-13 to 5.511e-13 rad grow while maximum spin-rate gap shrinks 2.370e-11 to 1.163e-11 rad/s; split final angle gaps -2.989e-13/-1.217e-13 rad and both maxima shrink."
+    }
+  ],
+  "splitEndpointAudit": {
+    "levels": [1, 2, 4],
+    "acceptedBefore": [143, 181, 347],
+    "acceptedAfter": [146, 184, 350],
+    "addedPerMesh": 3,
+    "addedEndpointsS": [
+      0.012260872141684292,
+      0.012360886176293821,
+      0.012587719525449442
+    ],
+    "originalEndpointsRemoved": 0,
+    "originalEndpointOrderedSubsequence": true,
+    "evidence": "STEP lines in /private/tmp/issue27-runs-lt1dmn23/mesh-replay.stderr and mesh-split-joins.stderr."
+  },
+  "identityAudit": {
+    "archiveFreshByteIdenticalFiles": 11,
+    "freshTraceByteIdenticalFiles": 11,
+    "traceReplayNumericEqual": [true, true, true],
+    "traceReplayContactFilesEqual": [true, true, true],
+    "snapshotHashesDifferAsDocumented": true
+  },
+  "reproducibility": {
+    "documentedCommand": "python3 tools/issue27_a5_diagnose.py",
+    "installedCommand": "/Users/wuray/Downloads/digit-cat/project/tools/.venv/bin/python tools/issue27_a5_diagnose.py --build /private/tmp/issue27-a5-build --jobs 6 --cmake /Users/wuray/Downloads/digit-cat/project/tools/.venv/bin/cmake --ninja /Users/wuray/Downloads/digit-cat/project/tools/.venv/bin/ninja",
+    "installedExit": 0,
+    "installedRawDir": "/private/tmp/issue27-runs-a3ytdrb5",
+    "diagnosticRawDir": "/private/tmp/issue27-runs-lt1dmn23",
+    "analysisSha256": "1fe9fee797b3c1278403dad09cea57709d4e7d764e6b35de248ca11251c3c973",
+    "summaryJsonSha256": "1fe9fee797b3c1278403dad09cea57709d4e7d764e6b35de248ca11251c3c973",
+    "byteIdenticalAnalysisCount": 2,
+    "rawManifestPayloadBytes": 83642326
+  },
+  "regressionGate": {
+    "coordinatorAccepted": true,
+    "targetedCTest": {
+      "passed": 13,
+      "total": 13,
+      "exit": 0,
+      "logSha256": "5f458fbb3bcf15abf2fcfa10beaed8d131328b6400a451c086c9b9284689e0a2"
+    },
+    "oneCommandReproduction": {
+      "exit": 0,
+      "commandReceiptsTotal": 40,
+      "commandReceiptsExit0": 40
+    },
+    "diagnosticRunWithOptionalFormatGate": {
+      "commandReceiptsTotal": 41,
+      "commandReceiptsExit0": 40,
+      "nonzero": [
+        {
+          "name": "format-check.json",
+          "exit": 1
+        }
+      ]
+    }
+  },
+  "boundaries": {
+    "temperatureDecision": {
+      "applicability": "UNRESOLVED",
+      "thresholdApproval": "missing",
+      "pass": null
+    },
+    "scientificStatus": "EXCLUDED",
+    "scienceAcceptanceStatus": "NOT_RUN",
+    "temperatureGateApprovalStatus": "NOT_RUN",
+    "frozenThresholdsUnchanged": true,
+    "fullVectorConvergence": "UNRESOLVED",
+    "asymptoticOrder": "NOT_PROVEN",
+    "independentSolver": "NOT_USED"
+  },
+  "blockers": [],
+  "limits": [
+    {
+      "id": "L1",
+      "item": "Optional full CTest suite",
+      "state": "interrupted_not_pass",
+      "sessionExit": 130,
+      "stopSignal": "SIGINT",
+      "registered": 379,
+      "completedPassed": 50,
+      "completedFailed": 0,
+      "coupledPitchCompletionObserved": false,
+      "logSha256": "d9900db44911bc2d1be0479ce7f47624b1fee5b94c0297cd9289f24ec49955d0",
+      "issue27Blocker": false
+    },
+    {
+      "id": "L2",
+      "item": "Repository-wide format-check on unchanged C++ base",
+      "state": "exit_1_unchanged_base",
+      "diagnostics": 171,
+      "productionFilesChanged": false,
+      "issue27Blocker": false
+    },
+    {
+      "id": "L3",
+      "item": "Linux one-command execution",
+      "state": "NOT_RUN",
+      "documented": true,
+      "issue27Blocker": false
+    },
+    {
+      "id": "L4",
+      "item": "Scientific acceptance and temperature gate approval",
+      "state": "NOT_RUN",
+      "scientificStatus": "EXCLUDED",
+      "temperatureDecision": "UNRESOLVED/missing/null",
+      "issue27Blocker": false
+    },
+    {
+      "id": "L5",
+      "item": "Full-vector convergence, asymptotic order, and remaining piecewise contributions",
+      "state": "UNRESOLVED",
+      "issue27Blocker": false
+    }
+  ],
+  "actions": {
+    "repoEdits": false,
+    "commit": false,
+    "comment": false,
+    "push": false,
+    "merge": false,
+    "draftPR": false,
+    "scientificAcceptanceClaimed": false,
+    "temperatureGateApproved": false,
+    "otherReviewersSpawned": false,
+    "sidecarWritten": true
+  },
+  "evidencePaths": [
+    "/private/tmp/issue27-staging/hy4-handoff.md",
+    "/private/tmp/issue27-staging/candidate.patch",
+    "/private/tmp/issue27-staging/worktree-status.txt",
+    "/Users/wuray/.codex/worktrees/issue27-a5-diagnosis/project/.omo/evidence/remaining-prototype-tasks-20261111/issue27-a5-diagnosis/report.md",
+    "/Users/wuray/.codex/worktrees/issue27-a5-diagnosis/project/.omo/evidence/remaining-prototype-tasks-20261111/issue27-a5-diagnosis/validation.md",
+    "/Users/wuray/.codex/worktrees/issue27-a5-diagnosis/project/.omo/evidence/remaining-prototype-tasks-20261111/issue27-a5-diagnosis/reproduction.md",
+    "/Users/wuray/.codex/worktrees/issue27-a5-diagnosis/project/.omo/evidence/remaining-prototype-tasks-20261111/issue27-a5-diagnosis/summary.json",
+    "/Users/wuray/.codex/worktrees/issue27-a5-diagnosis/project/.omo/evidence/remaining-prototype-tasks-20261111/issue27-a5-diagnosis/receipts.json",
+    "/Users/wuray/.codex/worktrees/issue27-a5-diagnosis/project/.omo/evidence/remaining-prototype-tasks-20261111/issue27-a5-diagnosis/run-manifest.json",
+    "/Users/wuray/.codex/worktrees/issue27-a5-diagnosis/project/.omo/evidence/remaining-prototype-tasks-20261111/issue27-a5-diagnosis/SHA256SUMS",
+    "/private/tmp/issue27-runs-lt1dmn23",
+    "/private/tmp/issue27-runs-a3ytdrb5"
+  ],
+  "finalVerdict": "APPROVE"
+}
