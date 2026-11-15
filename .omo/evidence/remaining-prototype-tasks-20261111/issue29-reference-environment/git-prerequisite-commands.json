@@ -1,0 +1,98 @@
+[
+  {
+    "argv": [
+      "git",
+      "status",
+      "--short",
+      "--branch"
+    ],
+    "cwd": "/Users/wuray/.codex/worktrees/issue29-reference-environment/project",
+    "utc": "2026-11-14T18:03:54.421847+00:00",
+    "exit_code": 0,
+    "stdout": "## codex/issue-29-reference-environment\n",
+    "stderr": ""
+  },
+  {
+    "argv": [
+      "git",
+      "rev-parse",
+      "HEAD",
+      "origin/main"
+    ],
+    "cwd": "/Users/wuray/.codex/worktrees/issue29-reference-environment/project",
+    "utc": "2026-11-14T18:03:54.493582+00:00",
+    "exit_code": 0,
+    "stdout": "4c38647c05bea0599fcf2f4d652aea68a111d839\n4c38647c05bea0599fcf2f4d652aea68a111d839\n",
+    "stderr": ""
+  },
+  {
+    "argv": [
+      "git",
+      "show",
+      "--no-patch",
+      "--format=fuller",
+      "4c38647c05bea0599fcf2f4d652aea68a111d839"
+    ],
+    "cwd": "/Users/wuray/.codex/worktrees/issue29-reference-environment/project",
+    "utc": "2026-11-14T18:03:54.591497+00:00",
+    "exit_code": 0,
+    "stdout": "commit 4c38647c05bea0599fcf2f4d652aea68a111d839\nMerge: 0f823a2 515863e\nAuthor:     leopold1989 <65523756+leopold1989@users.noreply.github.com>\nAuthorDate: Sat Nov 14 09:15:29 2026 -0800\nCommit:     GitHub <noreply@github.com>\nCommitDate: Sat Nov 14 09:15:29 2026 -0800\n\n    docs: record a7e4f38 Linux verification (#24) (#30)\n    \n    docs: record a7e4f38 Linux verification (#24)\n",
+    "stderr": ""
+  },
+  {
+    "argv": [
+      "git",
+      "merge-base",
+      "--is-ancestor",
+      "515863e",
+      "HEAD"
+    ],
+    "cwd": "/Users/wuray/.codex/worktrees/issue29-reference-environment/project",
+    "utc": "2026-11-14T18:03:54.676271+00:00",
+    "exit_code": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "argv": [
+      "git",
+      "merge-base",
+      "--is-ancestor",
+      "d2b0f6756b6d33acea1811a467dd479b95e6be0a",
+      "HEAD"
+    ],
+    "cwd": "/Users/wuray/.codex/worktrees/issue29-reference-environment/project",
+    "utc": "2026-11-14T18:03:54.752246+00:00",
+    "exit_code": 1,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "argv": [
+      "git",
+      "merge-base",
+      "--is-ancestor",
+      "7486397f84a263d3cd805d2657b503aa97b8f47e",
+      "HEAD"
+    ],
+    "cwd": "/Users/wuray/.codex/worktrees/issue29-reference-environment/project",
+    "utc": "2026-11-14T18:03:54.827653+00:00",
+    "exit_code": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "argv": [
+      "git",
+      "show",
+      "--format=fuller",
+      "--stat",
+      "7486397f84a263d3cd805d2657b503aa97b8f47e"
+    ],
+    "cwd": "/Users/wuray/.codex/worktrees/issue29-reference-environment/project",
+    "utc": "2026-11-14T18:03:54.921385+00:00",
+    "exit_code": 0,
+    "stdout": "commit 7486397f84a263d3cd805d2657b503aa97b8f47e\nAuthor:     Wu Ray <wuray@WudeMacBook-Pro.local>\nAuthorDate: Fri Nov 13 01:28:34 2026 -0800\nCommit:     Wu Ray <wuray@WudeMacBook-Pro.local>\nCommitDate: Fri Nov 13 01:28:34 2026 -0800\n\n    ci: split fast CTest and nightly simulation checks\n\n .github/workflows/linux-verification.yml | 105 +++++++++++++++++++++++++++++++\n CMakeLists.txt                           |  26 +++++++-\n docs/LOCAL_BUILD_GUIDE.md                |  15 +++++\n tests/package_install_test.cmake         |   8 ++-\n 4 files changed, 152 insertions(+), 2 deletions(-)\n",
+    "stderr": ""
+  }
+]

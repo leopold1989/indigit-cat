@@ -27,6 +27,7 @@
 | [PRD](PRD.md) / [ACCEPTANCE_CONDITIONS](ACCEPTANCE_CONDITIONS.md) | 冻结范围与门槛，本轮逐字保留 |
 | [AGENTS](../AGENTS.md) / [项目指令](../.github/copilot-instructions.md) | 角色写入范围、物理/数据契约与独立性 |
 | [ENVIRONMENT](ENVIRONMENT.md) / [MODEL_ROUTING](MODEL_ROUTING.md) | 参考机工具清单 / 仓内模型声明及历史入口限制 |
+| [替代参考环境](REFERENCE_ENVIRONMENT.md) | #29 / Task 34：Linux/Mac 定义、版本实测与 blocked 复跑条件；Windows 打包延后，非验收通过 |
 | [EXTERIOR_DESIGN_IP](EXTERIOR_DESIGN_IP.md) | 原创外形与对外使用边界；本轮不作新的法律结论 |
 
 ## 模型与工程实现

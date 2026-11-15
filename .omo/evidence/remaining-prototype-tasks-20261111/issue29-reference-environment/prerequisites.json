@@ -1,0 +1,61 @@
+{
+  "schema": "issue29-prerequisites/1",
+  "checked_at_utc": "2026-11-14T18:08:27.035119+00:00",
+  "user_date": "2026-11-14",
+  "user_timezone": "America/Los_Angeles",
+  "claim_main": "4c38647c05bea0599fcf2f4d652aea68a111d839",
+  "branch": "codex/issue-29-reference-environment",
+  "scope": "environment definition and documentation; no runtime acceptance in this increment",
+  "scientific_acceptance": "EXCLUDED",
+  "checks": [
+    {
+      "id": "issue14",
+      "state": "BLOCKED",
+      "url": "https://github.com/leopold1989/indigit-cat/issues/14",
+      "pr_url": "https://github.com/leopold1989/indigit-cat/pull/32",
+      "observed_pr_state": "Draft, unmerged",
+      "head": "d2b0f6756b6d33acea1811a467dd479b95e6be0a",
+      "head_in_claim_main": false,
+      "evidence": "Safari refreshed PR32 shows Draft and head; git merge-base --is-ancestor exit 1",
+      "impact": "format acceptance and issue29 completion blocked until user-approved merge; do not cherry-pick or merge here",
+      "historical_format_limitation": {
+        "source": "https://github.com/leopold1989/indigit-cat/blob/d2b0f6756b6d33acea1811a467dd479b95e6be0a/.omo/evidence/issue14-format-20261113/README.md",
+        "scope_eight_files_exit": 0,
+        "repository_wide_exit": 1,
+        "remaining_out_of_scope_files": 36,
+        "note": "Historical #14 evidence only; merge alone does not establish current all-repo format0."
+      }
+    },
+    {
+      "id": "pr30",
+      "state": "SATISFIED",
+      "url": "https://github.com/leopold1989/indigit-cat/pull/30",
+      "merge": "4c38647c05bea0599fcf2f4d652aea68a111d839",
+      "parent_head": "515863e",
+      "evidence": "fresh SSH git fetch main; actual merge commit parents 0f823a2 and 515863e; Safari issue29 and issue23 cross-reference shows Merged",
+      "direct_page_access": "Safari PR30 direct navigation failed TLS; no direct PR page verification claimed"
+    },
+    {
+      "id": "issue23",
+      "state": "SATISFIED_FOR_DEPENDENCY",
+      "url": "https://github.com/leopold1989/indigit-cat/issues/23",
+      "observed_issue_state": "Open",
+      "implementation_commit": "7486397f84a263d3cd805d2657b503aa97b8f47e",
+      "implementation_in_claim_main": true,
+      "acceptance_comment": "https://github.com/leopold1989/indigit-cat/issues/23#issuecomment-6852159213",
+      "historical_acceptance": "2026-11-13 a7e4f38: Linux Release, fast372/372 71s, long7/7 final assertions; issue comment records acceptance; current CMake retains labels",
+      "impact": "Do not label as unmerged merely because issue remains Open. Historical execution is not issue29 current-candidate test evidence."
+    }
+  ],
+  "runtime_status": {
+    "current_build": "NOT_RUN",
+    "current_ctest_fast": "NOT_RUN",
+    "current_ctest_long": "NOT_RUN",
+    "current_format": "BLOCKED_BY_14_NOT_RUN",
+    "current_performance": "NOT_RUN",
+    "current_package_positive_negative": "NOT_RUN",
+    "qt_frames": "NOT_RUN",
+    "windows_packaging": "DEFERRED"
+  },
+  "network_note": "GitHub connector fetch issue29 returned404; Safari successful issue29/issue23 and refreshed PR32 reads interleaved with TLS failures; no credentials or security settings changed."
+}

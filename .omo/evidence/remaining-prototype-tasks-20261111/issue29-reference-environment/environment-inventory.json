@@ -1,0 +1,114 @@
+{
+  "task": "GitHub #29 / Task 34",
+  "observed_utc": "2026-11-14",
+  "source": {
+    "worktree": "/Users/wuray/.codex/worktrees/issue29-reference-environment/project",
+    "branch": "codex/issue-29-reference-environment",
+    "head": "4c38647c05bea0599fcf2f4d652aea68a111d839",
+    "pr30_parent": "515863e22d300a3867926a3e0f2ac80443da6616",
+    "issue23_commit": "7486397",
+    "issue23_dependency": "satisfied",
+    "issue14_draft_head": "d2b0f67",
+    "issue14_head_in_base": false,
+    "prerequisite_index": "README.md"
+  },
+  "scope": {
+    "mode": "read_only_inventory",
+    "commands": "environment-commands.txt",
+    "searched_roots": [
+      "/Users/wuray/Downloads/digit-cat/project/tools",
+      "/usr/local",
+      "/Library/Frameworks"
+    ],
+    "missing_lookup_maxdepth": 10,
+    "system_tools": "Apple-provided /usr/bin, /usr/sbin and the selected CLT",
+    "linux": "candidate_not_run",
+    "macos": "inventory_only",
+    "windows_desktop_package": "deferred",
+    "completion": "blocked_issue_14",
+    "format_gate": "blocked_issue_14_not_run",
+    "build_ctest_performance_install_package": "not_run",
+    "scientific_acceptance": "excluded"
+  },
+  "macos": {
+    "version": "26.7.3",
+    "build": "25G342",
+    "kernel": "Darwin 25.6.0",
+    "arch": "x86_64",
+    "machine_model": "MacBookPro16,1",
+    "cpu": "Intel(R) Core(TM) i9-9980HK CPU @ 2.40GHz",
+    "physical_cores": 8,
+    "logical_cores": 16,
+    "ram_bytes": 34359738368,
+    "tool_root": "/Users/wuray/Downloads/digit-cat/project/tools",
+    "tools": {
+      "compiler": {
+        "path": "/usr/bin/clang++",
+        "version": "Apple clang 21.0.0 (clang-2100.1.1.101)",
+        "clt_receipt_version": "26.6.0.0.1781586589",
+        "sdk_version": "26.5",
+        "sdk": "/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk",
+        "license_metadata": "Apple CLT package identity observed; license text not verified"
+      },
+      "cmake_suite": {
+        "paths_relative_to_tool_root": [
+          ".venv/bin/cmake",
+          ".venv/bin/ctest",
+          ".venv/bin/cpack"
+        ],
+        "version": "3.31.6",
+        "license_metadata": "Wheel METADATA: Apache 2.0; bundled LICENSE_BSD_3 and LICENSE_Apache_20 observed"
+      },
+      "ninja": {
+        "path_relative_to_tool_root": ".venv/bin/ninja",
+        "version": "1.11.1.git.kitware.jobserver-1",
+        "wheel": "1.11.1.3",
+        "license_metadata": "Bundled LICENSE_Apache_20 observed"
+      },
+      "python": {
+        "path_relative_to_tool_root": "python/cpython-3.12.6-macos-x86_64-none/bin/python3.12",
+        "version": "3.12.6",
+        "license_metadata": "Bundled lib/python3.12/LICENSE.txt observed; CPython PSF terms"
+      },
+      "node": {
+        "path_relative_to_tool_root": "node/bin/node",
+        "version": "24.20.0",
+        "license_metadata": "Bundled node/LICENSE (Node.js license and dependency notices) observed"
+      },
+      "npm": {
+        "path_relative_to_tool_root": "node/bin/npm",
+        "version": "10.9.2",
+        "license_metadata": "Bundled node/lib/node_modules/npm/LICENSE: Artistic License 2.0 and dependency terms"
+      },
+      "clang_format": {
+        "required_issue14_version": "18.1.3",
+        "status": "not_found_in_regular_roots_private_issue14_binary_identity_verified",
+        "license_metadata": "Existing wheel METADATA: Apache 2.0; LICENSE.md and COPYING.md present",
+        "private_temporary_path": "/private/tmp/issue14-format-20261113/tool/clang_format/data/bin/clang-format",
+        "observed_version": "18.1.3",
+        "sha256": "9a86b62fabad710562090621f7e75f6663b3455b3dc10b9625f78abdba85d9ac",
+        "matches_issue14_receipt": true,
+        "reuse": "Temporary prefix, recheck version, SHA-256 and license metadata before reuse; format-check not run"
+      },
+      "qt": {
+        "requested_version": "6.8.3",
+        "path_relative_to_tool_root": "qt/6.8.3",
+        "status": "directory_only_no_sdk_tools_or_version_file_found_in_bounded_search",
+        "license_metadata": "Local SDK license metadata not found"
+      }
+    }
+  },
+  "linux_candidate": {
+    "os": "Ubuntu 24.04 LTS",
+    "arch": "x86_64",
+    "compiler": "GCC/G++ 13.3.0",
+    "cmake_ctest_cpack": "3.28.3",
+    "ninja": "1.11.1",
+    "python": "3.12.6",
+    "clang_format": "18.1.3",
+    "build_type": "Release",
+    "vehicle_desktop": false,
+    "build_testing": true,
+    "vehicle_internal_original_body": false
+  }
+}

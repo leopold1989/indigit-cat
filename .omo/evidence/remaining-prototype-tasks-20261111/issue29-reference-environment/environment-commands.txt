@@ -1,0 +1,479 @@
+Issue #29 | macOS inventory and read-only prerequisite checks | no acceptance commands run
+
+[os]
+argv: ["/usr/bin/sw_vers"]
+cwd: "/Users/wuray/.codex/worktrees/issue29-reference-environment/project"
+started_utc: "2026-11-14T18:05:22.573+00:00"
+ended_utc: "2026-11-14T18:05:22.617+00:00"
+exitcode: 0
+stdout:
+ProductName:		macOS
+ProductVersion:		26.7.3
+BuildVersion:		25G342
+stderr:
+
+
+[kernel]
+argv: ["/usr/bin/uname", "-srm"]
+cwd: "/Users/wuray/.codex/worktrees/issue29-reference-environment/project"
+started_utc: "2026-11-14T18:05:22.617+00:00"
+ended_utc: "2026-11-14T18:05:22.627+00:00"
+exitcode: 0
+stdout:
+Darwin 25.6.0 x86_64
+stderr:
+
+
+[cpu_ram]
+argv: ["/usr/sbin/sysctl", "hw.model", "machdep.cpu.brand_string", "hw.physicalcpu", "hw.logicalcpu", "hw.memsize"]
+cwd: "/Users/wuray/.codex/worktrees/issue29-reference-environment/project"
+started_utc: "2026-11-14T18:05:22.627+00:00"
+ended_utc: "2026-11-14T18:05:22.640+00:00"
+exitcode: 1
+stdout:
+
+stderr:
+sysctl: sysctl fmt -1 1024 1: Operation not permitted
+
+[developer_dir]
+argv: ["/usr/bin/xcode-select", "-p"]
+cwd: "/Users/wuray/.codex/worktrees/issue29-reference-environment/project"
+started_utc: "2026-11-14T18:05:22.641+00:00"
+ended_utc: "2026-11-14T18:05:22.659+00:00"
+exitcode: 0
+stdout:
+/Library/Developer/CommandLineTools
+stderr:
+
+
+[clang]
+argv: ["/usr/bin/clang++", "--version"]
+cwd: "/Users/wuray/.codex/worktrees/issue29-reference-environment/project"
+started_utc: "2026-11-14T18:05:22.659+00:00"
+ended_utc: "2026-11-14T18:05:22.762+00:00"
+exitcode: 0
+stdout:
+Apple clang version 21.0.0 (clang-2100.1.1.101)
+Target: x86_64-apple-darwin25.6.0
+Thread model: posix
+InstalledDir: /Library/Developer/CommandLineTools/usr/bin
+stderr:
+
+
+[sdk_path]
+argv: ["/usr/bin/xcrun", "--no-cache", "--sdk", "macosx", "--show-sdk-path"]
+cwd: "/Users/wuray/.codex/worktrees/issue29-reference-environment/project"
+started_utc: "2026-11-14T18:05:22.763+00:00"
+ended_utc: "2026-11-14T18:05:22.799+00:00"
+exitcode: 0
+stdout:
+/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk
+stderr:
+
+
+[sdk_version]
+argv: ["/usr/bin/xcrun", "--no-cache", "--sdk", "macosx", "--show-sdk-version"]
+cwd: "/Users/wuray/.codex/worktrees/issue29-reference-environment/project"
+started_utc: "2026-11-14T18:05:22.799+00:00"
+ended_utc: "2026-11-14T18:05:22.839+00:00"
+exitcode: 0
+stdout:
+26.5
+stderr:
+
+
+[clt_receipt]
+argv: ["/usr/sbin/pkgutil", "--pkg-info", "com.apple.pkg.CLTools_Executables"]
+cwd: "/Users/wuray/.codex/worktrees/issue29-reference-environment/project"
+started_utc: "2026-11-14T18:05:22.840+00:00"
+ended_utc: "2026-11-14T18:05:22.901+00:00"
+exitcode: 0
+stdout:
+package-id: com.apple.pkg.CLTools_Executables
+version: 26.6.0.0.1781586589
+volume: /
+location: /
+install-time: 1794361498
+stderr:
+
+
+[cmake]
+argv: ["/Users/wuray/Downloads/digit-cat/project/tools/.venv/bin/cmake", "--version"]
+cwd: "/Users/wuray/.codex/worktrees/issue29-reference-environment/project"
+started_utc: "2026-11-14T18:05:22.901+00:00"
+ended_utc: "2026-11-14T18:05:24.001+00:00"
+exitcode: 0
+stdout:
+cmake version 3.31.6
+
+CMake suite maintained and supported by Kitware (kitware.com/cmake).
+stderr:
+
+
+[ctest]
+argv: ["/Users/wuray/Downloads/digit-cat/project/tools/.venv/bin/ctest", "--version"]
+cwd: "/Users/wuray/.codex/worktrees/issue29-reference-environment/project"
+started_utc: "2026-11-14T18:05:24.002+00:00"
+ended_utc: "2026-11-14T18:05:24.815+00:00"
+exitcode: 0
+stdout:
+ctest version 3.31.6
+
+CMake suite maintained and supported by Kitware (kitware.com/cmake).
+stderr:
+
+
+[cpack]
+argv: ["/Users/wuray/Downloads/digit-cat/project/tools/.venv/bin/cpack", "--version"]
+cwd: "/Users/wuray/.codex/worktrees/issue29-reference-environment/project"
+started_utc: "2026-11-14T18:05:24.816+00:00"
+ended_utc: "2026-11-14T18:05:30.436+00:00"
+exitcode: 0
+stdout:
+cpack version 3.31.6
+
+CMake suite maintained and supported by Kitware (kitware.com/cmake).
+stderr:
+
+
+[ninja]
+argv: ["/Users/wuray/Downloads/digit-cat/project/tools/.venv/bin/ninja", "--version"]
+cwd: "/Users/wuray/.codex/worktrees/issue29-reference-environment/project"
+started_utc: "2026-11-14T18:05:30.436+00:00"
+ended_utc: "2026-11-14T18:05:30.465+00:00"
+exitcode: 0
+stdout:
+1.11.1.git.kitware.jobserver-1
+stderr:
+
+
+[python]
+argv: ["/Users/wuray/Downloads/digit-cat/project/tools/python/cpython-3.12.6-macos-x86_64-none/bin/python3.12", "-I", "-B", "--version"]
+cwd: "/Users/wuray/.codex/worktrees/issue29-reference-environment/project"
+started_utc: "2026-11-14T18:05:30.465+00:00"
+ended_utc: "2026-11-14T18:05:30.507+00:00"
+exitcode: 0
+stdout:
+Python 3.12.6
+stderr:
+
+
+[node]
+argv: ["/Users/wuray/Downloads/digit-cat/project/tools/node/bin/node", "--version"]
+cwd: "/Users/wuray/.codex/worktrees/issue29-reference-environment/project"
+started_utc: "2026-11-14T18:05:30.508+00:00"
+ended_utc: "2026-11-14T18:05:31.017+00:00"
+exitcode: 0
+stdout:
+v24.20.0
+stderr:
+
+
+[npm]
+argv: ["/usr/bin/env", "PATH=/Users/wuray/Downloads/digit-cat/project/tools/node/bin:/usr/bin:/bin", "npm_config_userconfig=/dev/null", "npm_config_globalconfig=/dev/null", "npm_config_logs_max=0", "npm_config_update_notifier=false", "/Users/wuray/Downloads/digit-cat/project/tools/node/bin/node", "/Users/wuray/Downloads/digit-cat/project/tools/node/bin/npm", "--version"]
+cwd: "/Users/wuray/.codex/worktrees/issue29-reference-environment/project"
+started_utc: "2026-11-14T18:05:31.017+00:00"
+ended_utc: "2026-11-14T18:05:31.758+00:00"
+exitcode: 1
+stdout:
+
+stderr:
+Exit prior to config file resolving
+cause
+double-loading config "/dev/null" as "global", previously loaded as "user"
+
+[machine_arch_binaries]
+argv: ["/usr/bin/file", "-L", "/Users/wuray/Downloads/digit-cat/project/tools/python/cpython-3.12.6-macos-x86_64-none/bin/python3.12", "/Users/wuray/Downloads/digit-cat/project/tools/node/bin/node", "/Users/wuray/Downloads/digit-cat/project/tools/.venv/bin/ninja", "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/cmake"]
+cwd: "/Users/wuray/.codex/worktrees/issue29-reference-environment/project"
+started_utc: "2026-11-14T18:05:31.758+00:00"
+ended_utc: "2026-11-14T18:05:31.800+00:00"
+exitcode: 0
+stdout:
+/Users/wuray/Downloads/digit-cat/project/tools/python/cpython-3.12.6-macos-x86_64-none/bin/python3.12:  Mach-O 64-bit executable x86_64
+/Users/wuray/Downloads/digit-cat/project/tools/node/bin/node:                                           Mach-O 64-bit executable x86_64
+/Users/wuray/Downloads/digit-cat/project/tools/.venv/bin/ninja:                                         Mach-O universal binary with 2 architectures: [x86_64:Mach-O 64-bit executable x86_64] [arm64:Mach-O 64-bit executable arm64]
+/Users/wuray/Downloads/digit-cat/project/tools/.venv/bin/ninja (for architecture x86_64):	Mach-O 64-bit executable x86_64
+/Users/wuray/Downloads/digit-cat/project/tools/.venv/bin/ninja (for architecture arm64):	Mach-O 64-bit executable arm64
+/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/cmake: Mach-O universal binary with 2 architectures: [x86_64:Mach-O 64-bit executable x86_64] [arm64]
+/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/cmake (for architecture x86_64):	Mach-O 64-bit executable x86_64
+/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake/data/bin/cmake (for architecture arm64):	Mach-O 64-bit executable arm64
+stderr:
+
+
+[lookup_roots]
+argv: ["/bin/ls", "-ld", "/Users/wuray/Downloads/digit-cat/project/tools", "/usr/local", "/Library/Frameworks"]
+cwd: "/Users/wuray/.codex/worktrees/issue29-reference-environment/project"
+started_utc: "2026-11-14T18:05:31.800+00:00"
+ended_utc: "2026-11-14T18:05:31.818+00:00"
+exitcode: 0
+stdout:
+drwxr-xr-x   3 root   wheel    96 Nov  5 21:12 /Library/Frameworks
+drwxr-xr-x@ 43 wuray  staff  1376 Nov 10 17:39 /Users/wuray/Downloads/digit-cat/project/tools
+drwxr-xr-x   2 root   wheel    64 Nov  5 21:12 /usr/local
+stderr:
+
+
+[qt_683_layout]
+argv: ["/usr/bin/find", "/Users/wuray/Downloads/digit-cat/project/tools/qt/6.8.3", "-maxdepth", "3", "-print"]
+cwd: "/Users/wuray/.codex/worktrees/issue29-reference-environment/project"
+started_utc: "2026-11-14T18:05:31.818+00:00"
+ended_utc: "2026-11-14T18:05:31.830+00:00"
+exitcode: 0
+stdout:
+/Users/wuray/Downloads/digit-cat/project/tools/qt/6.8.3
+stderr:
+
+
+[formatter_qt_lookup]
+argv: ["/usr/bin/find", "/Users/wuray/Downloads/digit-cat/project/tools", "/usr/local", "/Library/Frameworks", "-maxdepth", "10", "(", "-type", "f", "-o", "-type", "l", ")", "(", "-name", "clang-format", "-o", "-name", "clang-format-18", "-o", "-name", "clang-format-18.1.3", "-o", "-name", "clang-format-23", "-o", "-name", "clang-format-23.1.3", "-o", "-name", "clang-format.exe", "-o", "-name", "qmake", "-o", "-name", "qmake6", "-o", "-name", "qtpaths", "-o", "-name", "qtpaths6", "-o", "-name", "macdeployqt", "-o", "-name", "Qt6ConfigVersion.cmake", ")", "-print"]
+cwd: "/Users/wuray/.codex/worktrees/issue29-reference-environment/project"
+started_utc: "2026-11-14T18:05:31.831+00:00"
+ended_utc: "2026-11-14T18:05:34.456+00:00"
+exitcode: 0
+stdout:
+
+stderr:
+
+
+[cmake_ninja_metadata]
+argv: ["/usr/bin/awk", "/^$/{exit} /^(Name|Version|License|License-Expression|License-File):/{print}", "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake-3.31.6.dist-info/METADATA"]
+cwd: "/Users/wuray/.codex/worktrees/issue29-reference-environment/project"
+started_utc: "2026-11-14T18:05:34.456+00:00"
+ended_utc: "2026-11-14T18:05:34.472+00:00"
+exitcode: 0
+stdout:
+Name: cmake
+Version: 3.31.6
+License: Apache 2.0
+stderr:
+
+
+[ninja_metadata]
+argv: ["/usr/bin/awk", "/^$/{exit} /^(Name|Version|License|License-Expression|License-File):/{print}", "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/ninja-1.11.1.3.dist-info/METADATA"]
+cwd: "/Users/wuray/.codex/worktrees/issue29-reference-environment/project"
+started_utc: "2026-11-14T18:05:34.473+00:00"
+ended_utc: "2026-11-14T18:05:34.485+00:00"
+exitcode: 0
+stdout:
+Name: ninja
+Version: 1.11.1.3
+stderr:
+
+
+[license_file_paths]
+argv: ["/bin/ls", "-d", "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake-3.31.6.dist-info/licenses/LICENSE_BSD_3", "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake-3.31.6.dist-info/licenses/LICENSE_Apache_20", "/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/ninja-1.11.1.3.dist-info/licenses/LICENSE_Apache_20", "/Users/wuray/Downloads/digit-cat/project/tools/python/cpython-3.12.6-macos-x86_64-none/lib/python3.12/LICENSE.txt", "/Users/wuray/Downloads/digit-cat/project/tools/node/LICENSE", "/Users/wuray/Downloads/digit-cat/project/tools/node/lib/node_modules/npm/LICENSE"]
+cwd: "/Users/wuray/.codex/worktrees/issue29-reference-environment/project"
+started_utc: "2026-11-14T18:05:34.486+00:00"
+ended_utc: "2026-11-14T18:05:34.496+00:00"
+exitcode: 0
+stdout:
+/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake-3.31.6.dist-info/licenses/LICENSE_Apache_20
+/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/cmake-3.31.6.dist-info/licenses/LICENSE_BSD_3
+/Users/wuray/Downloads/digit-cat/project/tools/.venv/lib/python3.12/site-packages/ninja-1.11.1.3.dist-info/licenses/LICENSE_Apache_20
+/Users/wuray/Downloads/digit-cat/project/tools/node/LICENSE
+/Users/wuray/Downloads/digit-cat/project/tools/node/lib/node_modules/npm/LICENSE
+/Users/wuray/Downloads/digit-cat/project/tools/python/cpython-3.12.6-macos-x86_64-none/lib/python3.12/LICENSE.txt
+stderr:
+
+
+[python_license_header]
+argv: ["/usr/bin/head", "-n", "3", "/Users/wuray/Downloads/digit-cat/project/tools/python/cpython-3.12.6-macos-x86_64-none/lib/python3.12/LICENSE.txt"]
+cwd: "/Users/wuray/.codex/worktrees/issue29-reference-environment/project"
+started_utc: "2026-11-14T18:05:34.497+00:00"
+ended_utc: "2026-11-14T18:05:34.507+00:00"
+exitcode: 0
+stdout:
+A. HISTORY OF THE SOFTWARE
+==========================
+
+stderr:
+
+
+[node_license_header]
+argv: ["/usr/bin/head", "-n", "5", "/Users/wuray/Downloads/digit-cat/project/tools/node/LICENSE"]
+cwd: "/Users/wuray/.codex/worktrees/issue29-reference-environment/project"
+started_utc: "2026-11-14T18:05:34.507+00:00"
+ended_utc: "2026-11-14T18:05:34.517+00:00"
+exitcode: 0
+stdout:
+Node.js is licensed for use as follows:
+
+"""
+Copyright Node.js contributors. All rights reserved.
+
+stderr:
+
+
+[npm_license_header]
+argv: ["/usr/bin/head", "-n", "5", "/Users/wuray/Downloads/digit-cat/project/tools/node/lib/node_modules/npm/LICENSE"]
+cwd: "/Users/wuray/.codex/worktrees/issue29-reference-environment/project"
+started_utc: "2026-11-14T18:05:34.518+00:00"
+ended_utc: "2026-11-14T18:05:34.528+00:00"
+exitcode: 0
+stdout:
+The npm application
+Copyright (c) npm, Inc. and Contributors
+Licensed on the terms of The Artistic License 2.0
+
+Node package dependencies of the npm application
+stderr:
+
+
+[git_status_before]
+argv: ["/usr/bin/env", "GIT_OPTIONAL_LOCKS=0", "/usr/bin/git", "status", "--short"]
+cwd: "/Users/wuray/.codex/worktrees/issue29-reference-environment/project"
+started_utc: "2026-11-14T18:05:34.528+00:00"
+ended_utc: "2026-11-14T18:05:34.722+00:00"
+exitcode: 0
+stdout:
+
+stderr:
+
+
+[git_branch]
+argv: ["/usr/bin/git", "branch", "--show-current"]
+cwd: "/Users/wuray/.codex/worktrees/issue29-reference-environment/project"
+started_utc: "2026-11-14T18:05:34.722+00:00"
+ended_utc: "2026-11-14T18:05:34.782+00:00"
+exitcode: 0
+stdout:
+codex/issue-29-reference-environment
+stderr:
+
+
+[git_head_tracking]
+argv: ["/usr/bin/git", "rev-parse", "HEAD", "origin/main"]
+cwd: "/Users/wuray/.codex/worktrees/issue29-reference-environment/project"
+started_utc: "2026-11-14T18:05:34.782+00:00"
+ended_utc: "2026-11-14T18:05:34.842+00:00"
+exitcode: 0
+stdout:
+4c38647c05bea0599fcf2f4d652aea68a111d839
+4c38647c05bea0599fcf2f4d652aea68a111d839
+stderr:
+
+
+[git_head_parents]
+argv: ["/usr/bin/git", "show", "-s", "--format=%H %P %s", "HEAD"]
+cwd: "/Users/wuray/.codex/worktrees/issue29-reference-environment/project"
+started_utc: "2026-11-14T18:05:34.842+00:00"
+ended_utc: "2026-11-14T18:05:34.913+00:00"
+exitcode: 0
+stdout:
+4c38647c05bea0599fcf2f4d652aea68a111d839 0f823a2a9a83165d8aa9b5d90ff7ed51d2df7296 515863e22d300a3867926a3e0f2ac80443da6616 docs: record a7e4f38 Linux verification (#24) (#30)
+stderr:
+
+
+[git_format_ancestry]
+argv: ["/usr/bin/git", "merge-base", "--is-ancestor", "d2b0f67", "HEAD"]
+cwd: "/Users/wuray/.codex/worktrees/issue29-reference-environment/project"
+started_utc: "2026-11-14T18:05:34.913+00:00"
+ended_utc: "2026-11-14T18:05:34.979+00:00"
+exitcode: 1
+stdout:
+
+stderr:
+
+
+[git_ctest_ancestry]
+argv: ["/usr/bin/git", "merge-base", "--is-ancestor", "7486397", "HEAD"]
+cwd: "/Users/wuray/.codex/worktrees/issue29-reference-environment/project"
+started_utc: "2026-11-14T18:05:34.979+00:00"
+ended_utc: "2026-11-14T18:05:35.046+00:00"
+exitcode: 0
+stdout:
+
+stderr:
+
+
+[issue14_receipt]
+argv: ["/bin/cat", "/Users/wuray/.codex/worktrees/issue14-format/project/.omo/evidence/issue14-format-20261113/README.md"]
+cwd: "/Users/wuray/.codex/worktrees/issue29-reference-environment/project"
+started_utc: "2026-11-14T18:05:35.046+00:00"
+ended_utc: "2026-11-14T18:05:35.056+00:00"
+exitcode: 0
+stdout:
+# Issue #14 macOS format verification
+
+- Claimed `main` HEAD: `0f823a2a9a83165d8aa9b5d90ff7ed51d2df7296`.
+- Formatter: `clang-format 18.1.3` from the pinned `clang-format==18.1.3` Python wheel, installed only under `/private/tmp/issue14-format-20261113/tool`; executable SHA-256 `9a86b62fabad710562090621f7e75f6663b3455b3dc10b9625f78abdba85d9ac`.
+- `before.log.gz` and `after.log.gz` preserve the complete raw configure, formatter and `format-check` command outputs and exit codes. Read with `gzip -dc`. `tests.log` preserves the build and selected CTest command outputs. `final-scope.log` records the committed diff scope and whitespace-only check.
+- Within the eight issue paths, six files had violations and were reformatted; `include/vehicle/tire.hpp` and `src/tire.cpp` already passed. The pinned formatter now passes all eight (`exit=0`).
+- The repository-wide `format-check` remains **failed** (`exit=1`): at the claimed main HEAD it reported 221 diagnostics in 42 files, and after this scoped fix 202 diagnostics in 36 other files. These other files were outside the authorized eight-file repair. This PR does not close the repository-wide formatting gate.
+- The selected tire, dynamic, and manifest CTest cases passed; these tests and formatting are engineering checks only. Scientific acceptance remains `EXCLUDED`.
+stderr:
+
+
+[cpu_ram_allowed]
+argv: ["/usr/sbin/sysctl", "hw.model", "machdep.cpu.brand_string", "hw.physicalcpu", "hw.logicalcpu", "hw.memsize"]
+cwd: "/Users/wuray/.codex/worktrees/issue29-reference-environment/project"
+started_utc: "2026-11-14T18:06:12Z"
+ended_utc: "2026-11-14T18:06:12Z"
+exitcode: 0
+stdout:
+hw.model: MacBookPro16,1
+machdep.cpu.brand_string: Intel(R) Core(TM) i9-9980HK CPU @ 2.40GHz
+hw.physicalcpu: 8
+hw.logicalcpu: 16
+hw.memsize: 34359738368
+stderr:
+
+
+[npm_isolated_config]
+argv: ["/usr/bin/env", "PATH=/Users/wuray/Downloads/digit-cat/project/tools/node/bin:/usr/bin:/bin", "npm_config_userconfig=/dev/null", "npm_config_globalconfig=/private/tmp/issue29-reference-environment.27Aq2lga/nonexistent-global.npmrc", "npm_config_logs_max=0", "npm_config_update_notifier=false", "/Users/wuray/Downloads/digit-cat/project/tools/node/bin/node", "/Users/wuray/Downloads/digit-cat/project/tools/node/bin/npm", "--version"]
+cwd: "/Users/wuray/.codex/worktrees/issue29-reference-environment/project"
+started_utc: "2026-11-14T18:06:37.243+00:00"
+ended_utc: "2026-11-14T18:06:37.397+00:00"
+exitcode: 0
+stdout:
+10.9.2
+stderr:
+
+
+[issue14_private_formatter_version]
+argv: ["/private/tmp/issue14-format-20261113/tool/clang_format/data/bin/clang-format", "--version"]
+cwd: "/Users/wuray/.codex/worktrees/issue29-reference-environment/project"
+started_utc: "2026-11-14T18:13:49.493+00:00"
+ended_utc: "2026-11-14T18:13:49.512+00:00"
+exitcode: 0
+stdout:
+clang-format version 18.1.3
+stderr:
+
+
+[issue14_private_formatter_sha256]
+argv: ["/usr/bin/shasum", "-a", "256", "/private/tmp/issue14-format-20261113/tool/clang_format/data/bin/clang-format"]
+cwd: "/Users/wuray/.codex/worktrees/issue29-reference-environment/project"
+started_utc: "2026-11-14T18:13:49.512+00:00"
+ended_utc: "2026-11-14T18:13:49.570+00:00"
+exitcode: 0
+stdout:
+9a86b62fabad710562090621f7e75f6663b3455b3dc10b9625f78abdba85d9ac  /private/tmp/issue14-format-20261113/tool/clang_format/data/bin/clang-format
+stderr:
+
+
+[issue14_private_formatter_license_metadata]
+argv: ["/usr/bin/awk", "/^$/{exit} /^(Name|Version|License|License-Expression|License-File|Classifier: License):/{print}", "/private/tmp/issue14-format-20261113/tool/clang_format-18.1.3.dist-info/METADATA"]
+cwd: "/Users/wuray/.codex/worktrees/issue29-reference-environment/project"
+started_utc: "2026-11-14T18:13:49.571+00:00"
+ended_utc: "2026-11-14T18:13:49.577+00:00"
+exitcode: 0
+stdout:
+Name: clang-format
+Version: 18.1.3
+License: Apache 2.0
+License-File: LICENSE.md
+License-File: COPYING.md
+stderr:
+
+
+[issue14_private_formatter_license_files]
+argv: ["/usr/bin/find", "/private/tmp/issue14-format-20261113/tool/clang_format-18.1.3.dist-info", "-maxdepth", "3", "-type", "f", "(", "-iname", "*license*", "-o", "-iname", "*copying*", "-o", "-iname", "*notice*", ")", "-print"]
+cwd: "/Users/wuray/.codex/worktrees/issue29-reference-environment/project"
+started_utc: "2026-11-14T18:13:49.577+00:00"
+ended_utc: "2026-11-14T18:13:49.583+00:00"
+exitcode: 0
+stdout:
+/private/tmp/issue14-format-20261113/tool/clang_format-18.1.3.dist-info/licenses/LICENSE.md
+/private/tmp/issue14-format-20261113/tool/clang_format-18.1.3.dist-info/licenses/COPYING.md
+stderr:

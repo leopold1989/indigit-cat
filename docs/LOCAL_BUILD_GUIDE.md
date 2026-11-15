@@ -1,3 +1,7 @@
+# 本地构建入口
+
+2026-11-14：issue #29 / Task 34 的 [Linux/Mac 替代参考环境与运行手册](REFERENCE_ENVIRONMENT.md) 给出候选版本、显式工具路径、可复跑命令、前置阻断及 Windows 打包恢复条件。本轮仅环境定义和文档；下面的 Linux 历史测试与 Windows 快照不计为当前候选通过。
+
 ## Linux：快速检查与长测
 
 使用现有 CMake/Ninja 和 C++20 编译器，固定为 `Release`；下面的 Linux 配置不构建 Qt 桌面端：
