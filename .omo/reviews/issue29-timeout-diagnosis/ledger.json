@@ -1,0 +1,42 @@
+{
+  "head": "e31c22d8b5375b0972279c73999f667b195ee36f",
+  "task": "issue29-timeout-diagnosis",
+  "evidence": "/Users/wuray/.codex/worktrees/issue29-full-format/project/.omo/evidence/issue29-timeout-diagnosis-20261115",
+  "manifest_sha256": "cd4cd4597340071d29ac391d6844165129091ccdd92e6052502924673b1bcd45",
+  "execution": "DIAGNOSIS_COMPLETE",
+  "review": "APPROVE",
+  "review_agent": "01a1dff8-e1e3-7852-97f6-0d77b33f1e5d",
+  "original_long_gate": "FAILED",
+  "science": "EXCLUDED",
+  "merge": false,
+  "source_changed": false,
+  "updated_utc": "2026-11-15T16:25:56.918102+00:00",
+  "review_report": "grok-review-v2.md",
+  "review_report_sha256": "7be493d786b6ca003347ea82b72ed44b0c390c64a8475ab4d3381fef3ae71d3b",
+  "prior_review_manifest_sha256": "bf3b294e868a58ab790ab010bfe1f34c0d4c5e1af04ab798e3297f0b45e8404f",
+  "delta_review_agent": "01a1e003-7592-7960-bf56-cb82835aa290",
+  "delta_review": "APPROVE",
+  "report_sha256": "77fc50a49f84c8d4cba97ff30647ae65d935850e1a0299a656f8e52170e0f7d2",
+  "lanes": [
+    {
+      "lane": "bounded_diagnostic_execution",
+      "head": "e31c22d8b5375b0972279c73999f667b195ee36f",
+      "verdict": "PASS_DIAGNOSTIC_SCOPE_ONLY",
+      "artifact": ".omo/evidence/issue29-timeout-diagnosis-20261115/REPORT.md"
+    },
+    {
+      "lane": "grok_independent_full_evidence_review",
+      "head": "e31c22d8b5375b0972279c73999f667b195ee36f",
+      "verdict": "APPROVE_WITH_LOW_NOTES",
+      "artifact": ".omo/reviews/issue29-timeout-diagnosis/grok-review-v1.md",
+      "reviewed_manifest_sha256": "bf3b294e868a58ab790ab010bfe1f34c0d4c5e1af04ab798e3297f0b45e8404f"
+    },
+    {
+      "lane": "fresh_grok_wording_delta_review",
+      "head": "e31c22d8b5375b0972279c73999f667b195ee36f",
+      "verdict": "APPROVE",
+      "artifact": ".omo/reviews/issue29-timeout-diagnosis/grok-review-v2.md",
+      "reviewed_manifest_sha256": "cd4cd4597340071d29ac391d6844165129091ccdd92e6052502924673b1bcd45"
+    }
+  ]
+}

@@ -1,0 +1,31 @@
+--- REPORT-v1.md
++++ REPORT.md
+@@ -4,7 +4,7 @@
+ 
+ ## 1. 证据边界
+ 
+-新实测：22 个不带采样器的固定 0.2 秒前缀均退出 0；2 个独立栈采样前缀及采样器均退出 0。另保留两个 `time -l` 试运行的工具退出 1，不能算成功计时；切换 `time -p` 后才开始正式 ABBA。两个隔离 CTest 超时对照均退出 8，这是预期失败，不是产品测试通过。
++新实测：22 个不带采样器的固定 0.2 秒前缀均退出 0；2 个独立栈采样前缀及采样器均退出 0。另保留两个 `time -lp` 试运行的工具退出 1，不能算成功计时；切换 `time -p` 后才开始正式 ABBA。两个隔离 CTest 超时对照均退出 8，这是预期失败，不是产品测试通过。
+ 
+ `prefix.cpp` 用宏重命名原 test main，包含未经修改的原测试夹具，链接原 `libvehicle_core.a` / `libvehicle_common.a`；配置、初态、0.02 秒公共网格、求解器和容差不变，只执行前 10 个公共步。它不是原测试完整断言的替身，未执行完整 10 秒能量、解析解和末两档验收。原测试的诊断 main 包装、末端完整断言和常规输出未作为性能前缀的一部分执行。程序内墙钟/CPU 计时在初始化和首个 evaluate 后开始；外层 time 还包含进程启动和初始化。
+ 
+@@ -15,11 +15,11 @@
+ | 判断 | 等级 | 证据与边界 |
+ |---|---|---|
+ | 误跑未优化构建 | 本候选排除 | Ninja 中两个测试、component_suspension/prototype_dynamics 的实际 FLAGS 都为 `-O3 -DNDEBUG`；原核心库/可执行文件哈希未变。 |
+-| 当前显式省电/系统限制 | 当前未见 | Intel i9-9980HK / 8 核16线程 / 32 GiB；AC，lowpowermode=0；各次热状态快照 Scheduler/Speed Limit=100。没有连续实际频率/温度记录，不能外推上一轮或排除正常 Turbo 波动。 |
++| 当前显式省电/系统限制 | 当前未见 | Intel i9-9980HK / 8 核16线程 / 32 GiB；AC，lowpowermode=0；可读的原生快照及运行前快照中 Scheduler/Speed Limit=100；沙箱 A 组快照返回 `0xe00002bc`，未取得这些字段。没有连续实际频率/温度记录，不能外推上一轮或排除正常 Turbo 波动。 |
+ | 沙箱显著增加物理计算耗时 | 本前缀对照不支持 | 同一二进制、初态、3220 步，ABBA 下原生/沙箱平均墙钟比悬架 1.0044，prototype 1.0174；CPU/墙钟接近。样本少、单机有背景进程，不能推广为任何场景均无沙箱开销。 |
+ | `/bin/ps` 警告导致两小时计算超时 | 对照不支持 | 隔离 `cmake -E sleep 3`，TIMEOUT=1：沙箱出现同一 ps 警告，1.01s Timeout；原生无警告，1.05s Timeout；两者 exit=8。确认警告可由超时收尾权限触发，不能把它当成原计算慢的原因。 |
+ | 求解器速率上限决定前缀步数 | confirmed（本前缀） | Rfast0=2809.1986165304861；`0.9*0.2/(divisor*Rfast)` 与实测首步一致；r1 请求 max_h=.004，实际首步约6.4075e-5。三档接受数近1:2:4，拒绝均0，模态最大误差范数约1.28e-7/6.40e-8/3.16e-8，远低于1。 |
+-| 原测试自身包含大量计算工作 | confirmed | 每项均串行执行两类工况×三档×10s。原悬架失败轮次仅模态三档接受1,149,304步、消耗6915.54s，7200s内只剩284.46s给驱动工况；并非“单个10秒运行”。 |
++| 原测试自身包含大量计算工作 | confirmed | 每项均串行执行两类工况×三档×10s。原悬架失败轮次仅模态三档接受1,149,304步、消耗6915.54s，7200s 减三段内部墙钟约为284.46s，仅为剩余预算估算，未计初始化及其他开销；原日志显示驱动 r1 在5s公共样本时内部墙钟约245.83s，之后被超时终止。并非“单个10秒运行”。 |
+ | 几何/雅可比临时对象与内存操作是性能优化重点 | likely | 原核心库的独立采样显示 evaluateAt / trialAt 内大量 geometry/liftGeometry/mechanics、清零、拷贝，驱动工况还有 WideDual 和 madvise。尚未做改变对象复用策略的因果试验，不能称已证明某个分配点是唯一超时根因。 |
+ | 原轮次中变慢来自热降频、负载或其他环境变化 | unresolved | 原模态三档每接受步约4.86/7.29/5.67ms，当前相同短前缀约4ms量级；固定前缀跨组也有时变。原轮次缺少连续频率/温度/竞争负载数据，不能确定原因或贡献比例。 |
+ 
+@@ -64,4 +64,4 @@
+ 
+ `execution-policy.json` 记录 A/B 的工具权限请求，脚本标签本身不能证明沙箱策略。隔离 CTest 夹具为 `timeout-control.cmake`，命令为 `ctest --test-dir build-format-macos/issue29-diagnostic/ctest-{sandbox,native} -VV`，与原工程注册分离。环境读取命令为 `sysctl -n machdep.cpu.brand_string hw.physicalcpu hw.logicalcpu hw.memsize`、`pmset -g batt/custom/therm`、`uptime`、只显示comm的ps；`prior-power-events.log` 来自 `pmset -g log` 按上述本地日期范围和 Thermal/Performance/Sleep/Wake/CPU 过滤。
+ 
+-独立 Grok 复核：待完成，最终回执另存 `.omo/reviews/issue29-timeout-diagnosis/`。诊断证据批准不等于科学验收或两个长测通过。
++独立 Grok 复核回执及最终状态另存 `.omo/reviews/issue29-timeout-diagnosis/`。诊断证据批准不等于科学验收或两个长测通过。

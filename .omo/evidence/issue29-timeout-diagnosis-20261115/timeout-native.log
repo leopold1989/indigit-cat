@@ -1,0 +1,27 @@
+Internal ctest changing into directory: /Users/wuray/.codex/worktrees/issue29-full-format/project/build-format-macos/issue29-diagnostic/ctest-native
+UpdateCTestConfiguration  from :/Users/wuray/.codex/worktrees/issue29-full-format/project/build-format-macos/issue29-diagnostic/ctest-native/DartConfiguration.tcl
+UpdateCTestConfiguration  from :/Users/wuray/.codex/worktrees/issue29-full-format/project/build-format-macos/issue29-diagnostic/ctest-native/DartConfiguration.tcl
+Test project /Users/wuray/.codex/worktrees/issue29-full-format/project/build-format-macos/issue29-diagnostic/ctest-native
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 1
+    Start 1: timeout_cleanup_probe
+
+1: Test command: /Users/wuray/Downloads/digit-cat/project/tools/.venv/bin/cmake "-E" "sleep" "3"
+1: Working Directory: /Users/wuray/.codex/worktrees/issue29-full-format/project/build-format-macos/issue29-diagnostic/ctest-native
+1: Test timeout computed to be: 1
+1/1 Test #1: timeout_cleanup_probe ............***Timeout   1.05 sec
+
+0% tests passed, 1 tests failed out of 1
+
+Total Test time (real) =   1.05 sec
+
+The following tests FAILED:
+	  1 - timeout_cleanup_probe (Timeout)
+Errors while running CTest
+Output from these tests are in: /Users/wuray/.codex/worktrees/issue29-full-format/project/build-format-macos/issue29-diagnostic/ctest-native/Testing/Temporary/LastTest.log
+Use "--rerun-failed --output-on-failure" to re-run the failed cases verbosely.

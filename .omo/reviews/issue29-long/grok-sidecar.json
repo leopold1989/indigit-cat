@@ -1,0 +1,34 @@
+{
+  "head": "e31c22d8b5375b0972279c73999f667b195ee36f",
+  "run_dir": "/Users/wuray/.codex/worktrees/issue29-full-format/project/.omo/evidence/issue29-long-20261115T040035Z",
+  "evidence_manifest_sha256": "b20f820960c3edafe8061fcfdc923737a15a3889b2e8bf9cbff789dca16940b0",
+  "reviewed_artifacts_unchanged": true,
+  "review_scope": "Accuracy and integrity of the completed current failed-run evidence; not approval of test gate, merge, issue closure or science",
+  "evidence_verdict": "APPROVE",
+  "test_gate": "FAILED",
+  "science": "EXCLUDED",
+  "confidence": "HIGH",
+  "agent_id": "01a1de67-e285-70b1-8b8f-5500050663a6",
+  "fork_context": false,
+  "runtime_model": "ccs-xai/grok-4.7",
+  "runtime_effort": "high",
+  "runtime_receipt_path": "/Users/wuray/.codex/worktrees/issue29-full-format/project/.omo/reviews/issue29-long/session-receipt.json",
+  "runtime_receipt_sha256": "abe1c03bd53612b9ed22da10c50111643c78cf6ea57ec00e5eea8ec303b66744",
+  "report_path": "/Users/wuray/.codex/worktrees/issue29-full-format/project/.omo/reviews/issue29-long/grok-review.md",
+  "report_sha256": "c4fc562aa7b33a515d71e39b3a2c12b9d13edc36ebe72a69e826c5c925d50dac",
+  "recorded_utc": "2026-11-15T09:00:04.757748+00:00",
+  "limitations": [
+    "Individual child numeric wait statuses not separately captured; aggregate exit 8 is captured.",
+    "Auxiliary ps check and monitor exceptions exist only in executor conversation, not independently verified raw artifacts.",
+    "failure_xml is ElementTree serialization, not a byte-exact quote; whitespace difference has no status effect.",
+    "No independent proof of runtime root cause; permission warnings do not establish causality."
+  ],
+  "actions": {
+    "merge": false,
+    "push": false,
+    "source_change": false,
+    "test_restart": false,
+    "tolerance_change": false,
+    "timeout_change": false
+  }
+}

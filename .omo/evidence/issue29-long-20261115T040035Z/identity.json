@@ -1,0 +1,75 @@
+{
+  "head": "e31c22d8b5375b0972279c73999f667b195ee36f",
+  "branch": "codex/issue-29-full-format",
+  "created_utc": "2026-11-15T04:00:36.323777+00:00",
+  "root": "/Users/wuray/.codex/worktrees/issue29-full-format/project",
+  "build": "/Users/wuray/.codex/worktrees/issue29-full-format/project/build-format-macos",
+  "tests": [
+    {
+      "name": "prototype_powertrain.integration_refinement",
+      "command": [
+        "/Users/wuray/.codex/worktrees/issue29-full-format/project/build-format-macos/vehicle_prototype_powertrain_tests",
+        "integration_refinement"
+      ],
+      "timeout_s": 3600.0,
+      "binary_sha256": "7d22d046cc5aacaad4aa49367ab285065841419f6d1bc64714868593e718b518"
+    },
+    {
+      "name": "prototype_drive.coupled_pitch",
+      "command": [
+        "/Users/wuray/.codex/worktrees/issue29-full-format/project/build-format-macos/vehicle_prototype_drive_tests",
+        "coupled_pitch"
+      ],
+      "timeout_s": 7200.0,
+      "binary_sha256": "cc5d057c81a94e713eada0cfde0f7cf5f11a58e1684c2793273974b77b3a527f"
+    },
+    {
+      "name": "suspension.static_equilibrium",
+      "command": [
+        "/Users/wuray/.codex/worktrees/issue29-full-format/project/build-format-macos/vehicle_component_suspension_tests",
+        "static_equilibrium"
+      ],
+      "timeout_s": 3600.0,
+      "binary_sha256": "a846fef87f8dc25b12c4acded2005053540412c1433071c6ce50c9ff88a84380"
+    },
+    {
+      "name": "suspension.accel_brake",
+      "command": [
+        "/Users/wuray/.codex/worktrees/issue29-full-format/project/build-format-macos/vehicle_component_suspension_tests",
+        "accel_brake"
+      ],
+      "timeout_s": 3600.0,
+      "binary_sha256": "a846fef87f8dc25b12c4acded2005053540412c1433071c6ce50c9ff88a84380"
+    },
+    {
+      "name": "suspension.left_right",
+      "command": [
+        "/Users/wuray/.codex/worktrees/issue29-full-format/project/build-format-macos/vehicle_component_suspension_tests",
+        "left_right"
+      ],
+      "timeout_s": 3600.0,
+      "binary_sha256": "a846fef87f8dc25b12c4acded2005053540412c1433071c6ce50c9ff88a84380"
+    },
+    {
+      "name": "suspension.coupled_energy",
+      "command": [
+        "/Users/wuray/.codex/worktrees/issue29-full-format/project/build-format-macos/vehicle_component_suspension_tests",
+        "coupled_energy"
+      ],
+      "timeout_s": 3600.0,
+      "binary_sha256": "a846fef87f8dc25b12c4acded2005053540412c1433071c6ce50c9ff88a84380"
+    },
+    {
+      "name": "suspension.refinement",
+      "command": [
+        "/Users/wuray/.codex/worktrees/issue29-full-format/project/build-format-macos/vehicle_component_suspension_tests",
+        "refinement"
+      ],
+      "timeout_s": 7200.0,
+      "binary_sha256": "a846fef87f8dc25b12c4acded2005053540412c1433071c6ce50c9ff88a84380"
+    }
+  ],
+  "science": "EXCLUDED",
+  "status": "PREPARED",
+  "automatic_retries": 0
+}

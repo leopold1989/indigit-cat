@@ -1,0 +1,328 @@
+{
+  "backtraceGraph" : 
+  {
+    "commands" : 
+    [
+      "add_test"
+    ],
+    "files" : 
+    [
+      "/Users/wuray/.codex/worktrees/issue29-full-format/project/CMakeLists.txt"
+    ],
+    "nodes" : 
+    [
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 385,
+        "parent" : 0
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 414,
+        "parent" : 2
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 420,
+        "parent" : 4
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 420,
+        "parent" : 6
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 420,
+        "parent" : 8
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 420,
+        "parent" : 10
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 420,
+        "parent" : 12
+      }
+    ]
+  },
+  "kind" : "ctestInfo",
+  "tests" : 
+  [
+    {
+      "backtrace" : 1,
+      "command" : 
+      [
+        "/Users/wuray/.codex/worktrees/issue29-full-format/project/build-format-macos/vehicle_prototype_powertrain_tests",
+        "integration_refinement"
+      ],
+      "name" : "prototype_powertrain.integration_refinement",
+      "properties" : 
+      [
+        {
+          "name" : "LABELS",
+          "value" : 
+          [
+            "long"
+          ]
+        },
+        {
+          "name" : "RUN_SERIAL",
+          "value" : true
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 3600.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "/Users/wuray/.codex/worktrees/issue29-full-format/project/build-format-macos"
+        }
+      ]
+    },
+    {
+      "backtrace" : 3,
+      "command" : 
+      [
+        "/Users/wuray/.codex/worktrees/issue29-full-format/project/build-format-macos/vehicle_prototype_drive_tests",
+        "coupled_pitch"
+      ],
+      "name" : "prototype_drive.coupled_pitch",
+      "properties" : 
+      [
+        {
+          "name" : "COST",
+          "value" : 900.0
+        },
+        {
+          "name" : "ENVIRONMENT",
+          "value" : 
+          [
+            "TASK13_QA_CHANNEL=ctest"
+          ]
+        },
+        {
+          "name" : "LABELS",
+          "value" : 
+          [
+            "long"
+          ]
+        },
+        {
+          "name" : "RUN_SERIAL",
+          "value" : true
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 7200.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "/Users/wuray/.codex/worktrees/issue29-full-format/project/build-format-macos"
+        }
+      ]
+    },
+    {
+      "backtrace" : 5,
+      "command" : 
+      [
+        "/Users/wuray/.codex/worktrees/issue29-full-format/project/build-format-macos/vehicle_component_suspension_tests",
+        "static_equilibrium"
+      ],
+      "name" : "suspension.static_equilibrium",
+      "properties" : 
+      [
+        {
+          "name" : "COST",
+          "value" : 700.0
+        },
+        {
+          "name" : "LABELS",
+          "value" : 
+          [
+            "long"
+          ]
+        },
+        {
+          "name" : "RUN_SERIAL",
+          "value" : true
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 3600.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "/Users/wuray/.codex/worktrees/issue29-full-format/project/build-format-macos"
+        }
+      ]
+    },
+    {
+      "backtrace" : 7,
+      "command" : 
+      [
+        "/Users/wuray/.codex/worktrees/issue29-full-format/project/build-format-macos/vehicle_component_suspension_tests",
+        "accel_brake"
+      ],
+      "name" : "suspension.accel_brake",
+      "properties" : 
+      [
+        {
+          "name" : "LABELS",
+          "value" : 
+          [
+            "long"
+          ]
+        },
+        {
+          "name" : "RUN_SERIAL",
+          "value" : true
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 3600.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "/Users/wuray/.codex/worktrees/issue29-full-format/project/build-format-macos"
+        }
+      ]
+    },
+    {
+      "backtrace" : 9,
+      "command" : 
+      [
+        "/Users/wuray/.codex/worktrees/issue29-full-format/project/build-format-macos/vehicle_component_suspension_tests",
+        "left_right"
+      ],
+      "name" : "suspension.left_right",
+      "properties" : 
+      [
+        {
+          "name" : "LABELS",
+          "value" : 
+          [
+            "long"
+          ]
+        },
+        {
+          "name" : "RUN_SERIAL",
+          "value" : true
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 3600.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "/Users/wuray/.codex/worktrees/issue29-full-format/project/build-format-macos"
+        }
+      ]
+    },
+    {
+      "backtrace" : 11,
+      "command" : 
+      [
+        "/Users/wuray/.codex/worktrees/issue29-full-format/project/build-format-macos/vehicle_component_suspension_tests",
+        "coupled_energy"
+      ],
+      "name" : "suspension.coupled_energy",
+      "properties" : 
+      [
+        {
+          "name" : "COST",
+          "value" : 800.0
+        },
+        {
+          "name" : "LABELS",
+          "value" : 
+          [
+            "long"
+          ]
+        },
+        {
+          "name" : "RUN_SERIAL",
+          "value" : true
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 3600.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "/Users/wuray/.codex/worktrees/issue29-full-format/project/build-format-macos"
+        }
+      ]
+    },
+    {
+      "backtrace" : 13,
+      "command" : 
+      [
+        "/Users/wuray/.codex/worktrees/issue29-full-format/project/build-format-macos/vehicle_component_suspension_tests",
+        "refinement"
+      ],
+      "name" : "suspension.refinement",
+      "properties" : 
+      [
+        {
+          "name" : "COST",
+          "value" : 1000.0
+        },
+        {
+          "name" : "LABELS",
+          "value" : 
+          [
+            "long"
+          ]
+        },
+        {
+          "name" : "RUN_SERIAL",
+          "value" : true
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 7200.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "/Users/wuray/.codex/worktrees/issue29-full-format/project/build-format-macos"
+        }
+      ]
+    }
+  ],
+  "version" : 
+  {
+    "major" : 1,
+    "minor" : 0
+  }
+}

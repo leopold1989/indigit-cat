@@ -1,0 +1,34 @@
+{
+  "scope": "Issue29 bounded timeout diagnosis, not product or scientific acceptance",
+  "source_head": "e31c22d8b5375b0972279c73999f667b195ee36f",
+  "report_sha256": "77fc50a49f84c8d4cba97ff30647ae65d935850e1a0299a656f8e52170e0f7d2",
+  "manifest_sha256": "cd4cd4597340071d29ac391d6844165129091ccdd92e6052502924673b1bcd45",
+  "reviews": [
+    {
+      "agent_id": "01a1dff8-e1e3-7852-97f6-0d77b33f1e5d",
+      "model": "ccs-xai/grok-4.7",
+      "effort": "high",
+      "fork_context": false,
+      "report": "grok-review-v1.md",
+      "report_sha256": "74e8e62c8d1c486f0d7a5e2e8cc9641b5c448de119ad228d8d2229798d0fe024",
+      "session_receipt": "session-receipt.json",
+      "session_receipt_sha256": "a8d9f7248239664d84550fa59d6c516f63ee805389e70c88fee3ead7ec773f35",
+      "verdict": "APPROVE_WITH_LOW_NOTES"
+    },
+    {
+      "agent_id": "01a1e003-7592-7960-bf56-cb82835aa290",
+      "model": "ccs-xai/grok-4.7",
+      "effort": "high",
+      "fork_context": false,
+      "report": "grok-review-v2.md",
+      "report_sha256": "7be493d786b6ca003347ea82b72ed44b0c390c64a8475ab4d3381fef3ae71d3b",
+      "session_receipt": "delta-session-receipt.json",
+      "session_receipt_sha256": "64f5e5ce4b04e49f1e6767b0e32826d8f07b19843c97d77c3ccdcd544d8b1b3a",
+      "verdict": "APPROVE"
+    }
+  ],
+  "original_long_gate": "FAILED",
+  "science": "EXCLUDED",
+  "merge": false,
+  "push": false
+}

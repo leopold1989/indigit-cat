@@ -1,0 +1,58 @@
+.omo/evidence/issue29-timeout-diagnosis-20261115/prefix.cpp:25:14: error: use of undeclared identifier 'definition'; did you mean 'full_test::definition'?
+   25 |     auto d = definition(mode ? 0 : 2000);
+      |              ^~~~~~~~~~
+      |              full_test::definition
+/Users/wuray/.codex/worktrees/issue29-full-format/project/tests/component_suspension_tests.cpp:523:19: note: 'full_test::definition' declared here
+  523 | f::FullDefinition definition(double damping = 2000, double stiffness = 40000, bool a = false, double height = .55, bool offset = false) {
+      |                   ^
+.omo/evidence/issue29-timeout-diagnosis-20261115/prefix.cpp:26:5: error: use of undeclared identifier 'tight'; did you mean 'full_test::tight'?
+   26 |     tight(d);
+      |     ^~~~~
+      |     full_test::tight
+/Users/wuray/.codex/worktrees/issue29-full-format/project/tests/component_suspension_tests.cpp:627:6: note: 'full_test::tight' declared here
+  627 | void tight(f::FullDefinition& d) {
+      |      ^
+.omo/evidence/issue29-timeout-diagnosis-20261115/prefix.cpp:28:69: error: use of undeclared identifier 'pulse'; did you mean 'full_test::pulse'?
+   28 |         for (auto& wheel : d.program->wheels) wheel.driveTorqueNm = pulse(80, 2, 4);
+      |                                                                     ^~~~~
+      |                                                                     full_test::pulse
+/Users/wuray/.codex/worktrees/issue29-full-format/project/tests/component_suspension_tests.cpp:467:17: note: 'full_test::pulse' declared here
+  467 | f::TimeFunction pulse(double a, double duration, unsigned power) {
+      |                 ^
+.omo/evidence/issue29-timeout-diagnosis-20261115/prefix.cpp:29:9: error: use of undeclared identifier 'bindProgram'; did you mean 'full_test::bindProgram'?
+   29 |         bindProgram(d);
+      |         ^~~~~~~~~~~
+      |         full_test::bindProgram
+/Users/wuray/.codex/worktrees/issue29-full-format/project/tests/component_suspension_tests.cpp:498:6: note: 'full_test::bindProgram' declared here
+  498 | void bindProgram(f::FullDefinition& d) {
+      |      ^
+.omo/evidence/issue29-timeout-diagnosis-20261115/prefix.cpp:38:11: error: use of undeclared identifier 'f'; did you mean 'full_test::f'?
+   38 |     const f::SevenVerticalVehicle model(d);
+      |           ^
+      |           full_test::f
+/Users/wuray/.codex/worktrees/issue29-full-format/project/tests/component_suspension_tests.cpp:356:11: note: 'full_test::f' declared here
+  356 | namespace f = vehicle::component_suspension;
+      |           ^
+.omo/evidence/issue29-timeout-diagnosis-20261115/prefix.cpp:39:17: error: use of undeclared identifier 'initial'; did you mean 'full_test::initial'?
+   39 |     auto init = initial(model, !mode, mode ? .005 : 0);
+      |                 ^~~~~~~
+      |                 full_test::initial
+/Users/wuray/.codex/worktrees/issue29-full-format/project/tests/component_suspension_tests.cpp:634:16: note: 'full_test::initial' declared here
+  634 | f::FullInitial initial(const f::SevenVerticalVehicle& m, bool moving = false, double modeAmplitude = 0) {
+      |                ^
+.omo/evidence/issue29-timeout-diagnosis-20261115/prefix.cpp:40:52: error: use of undeclared identifier 'setInitial'; did you mean 'full_test::setInitial'?
+   40 |     if (!mode) for (std::size_t w = 0; w < 4; ++w) setInitial(init.v[10 + w], (1 + 1. / 9) * 3.2 / .32);
+      |                                                    ^~~~~~~~~~
+      |                                                    full_test::setInitial
+/Users/wuray/.codex/worktrees/issue29-full-format/project/tests/component_suspension_tests.cpp:658:6: note: 'full_test::setInitial' declared here
+  658 | void setInitial(Parameter<double>& p, double v) {
+      |      ^
+.omo/evidence/issue29-timeout-diagnosis-20261115/prefix.cpp:65:31: error: use of undeclared identifier 'f'; did you mean 'full_test::f'?
+   65 |         if (result.outcome != f::Outcome::TargetReached) return 4;
+      |                               ^
+      |                               full_test::f
+/Users/wuray/.codex/worktrees/issue29-full-format/project/tests/component_suspension_tests.cpp:356:11: note: 'full_test::f' declared here
+  356 | namespace f = vehicle::component_suspension;
+      |           ^
+8 errors generated.
+exit=1

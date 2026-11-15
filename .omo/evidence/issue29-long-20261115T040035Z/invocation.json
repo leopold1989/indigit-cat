@@ -1,0 +1,30 @@
+{
+  "argv": [
+    "/Users/wuray/Downloads/digit-cat/project/tools/.venv/bin/ctest",
+    "--test-dir",
+    "build-format-macos",
+    "-L",
+    "^long$",
+    "-j",
+    "1",
+    "-VV",
+    "--no-tests=error",
+    "--output-junit",
+    "/Users/wuray/.codex/worktrees/issue29-full-format/project/.omo/evidence/issue29-long-20261115T040035Z/long.xml"
+  ],
+  "cwd": "/Users/wuray/.codex/worktrees/issue29-full-format/project",
+  "stdout_stderr": "/Users/wuray/.codex/worktrees/issue29-full-format/project/.omo/evidence/issue29-long-20261115T040035Z/long.log",
+  "runner_pid": 31457,
+  "recorded_utc": "2026-11-15T04:06:57.142690+00:00",
+  "note": "Structured transcription of the already running invocation; not a new execution. command.txt uses <run_dir> as a placeholder.",
+  "sleep_assertion": {
+    "command": [
+      "/usr/bin/caffeinate",
+      "-i",
+      "-w",
+      "31457"
+    ],
+    "session_id": 39205,
+    "scope": "idle sleep only, lifetime bound to runner"
+  }
+}
