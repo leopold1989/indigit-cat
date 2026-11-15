@@ -1,0 +1,129 @@
+
+$ git rev-parse HEAD
+0f823a2a9a83165d8aa9b5d90ff7ed51d2df7296
+exit=0
+
+$ cmake --version
+cmake version 3.31.6
+
+CMake suite maintained and supported by Kitware (kitware.com/cmake).
+exit=0
+
+$ ninja --version
+1.11.1.git.kitware.jobserver-1
+exit=0
+
+$ ctest --version
+ctest version 3.31.6
+
+CMake suite maintained and supported by Kitware (kitware.com/cmake).
+exit=0
+
+$ clang++ --version
+Apple clang version 21.0.0 (clang-2100.1.1.101)
+Target: x86_64-apple-darwin25.6.0
+Thread model: posix
+InstalledDir: /Library/Developer/CommandLineTools/usr/bin
+exit=0
+
+$ cmake -S . -B /private/tmp/issue26-task5-build.m60c7m -G Ninja -DVEHICLE_DESKTOP=OFF -DBUILD_TESTING=ON
+-- The CXX compiler identification is AppleClang 21.0.0.21000101
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: /Library/Developer/CommandLineTools/usr/bin/c++ - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+-- Configuring done (0.6s)
+-- Generating done (0.1s)
+-- Build files have been written to: /tmp/issue26-task5-build.m60c7m
+exit=0
+
+$ cmake --build /private/tmp/issue26-task5-build.m60c7m --target vehicle_prototype_session_tests --parallel 4
+[0/2] Re-checking globbed directories...
+[1/51] Building CXX object CMakeFiles/vehicle_json.dir/adapters/dynamic/strict_json.cpp.o
+[2/51] Building CXX object CMakeFiles/vehicle_core.dir/src/simulation.cpp.o
+[3/51] Linking CXX static library libvehicle_json.a
+[4/51] Building CXX object CMakeFiles/vehicle_common.dir/src/common/sha256.cpp.o
+[5/51] Building CXX object CMakeFiles/vehicle_common.dir/src/common/io.cpp.o
+[6/51] Linking CXX static library libvehicle_common.a
+[7/51] Building CXX object CMakeFiles/vehicle_core.dir/src/lateral.cpp.o
+[8/51] Building CXX object CMakeFiles/vehicle_core.dir/src/tire.cpp.o
+[9/51] Building CXX object CMakeFiles/vehicle_core.dir/src/aero.cpp.o
+[10/51] Building CXX object CMakeFiles/vehicle_core.dir/src/cycle.cpp.o
+[11/51] Building CXX object CMakeFiles/vehicle_core.dir/src/extended.cpp.o
+[12/51] Building CXX object CMakeFiles/vehicle_core.dir/src/fuel.cpp.o
+[13/51] Building CXX object CMakeFiles/vehicle_core.dir/src/rwd.cpp.o
+[14/51] Building CXX object CMakeFiles/vehicle_core.dir/src/dynamic_fuel.cpp.o
+[15/51] Building CXX object CMakeFiles/vehicle_core.dir/src/component_vehicle.cpp.o
+[16/51] Building CXX object CMakeFiles/vehicle_core.dir/src/prototype_catalog.cpp.o
+[17/51] Building CXX object CMakeFiles/vehicle_core.dir/src/wheel_contact.cpp.o
+[18/51] Building CXX object CMakeFiles/vehicle_core.dir/src/component_dynamics.cpp.o
+[19/51] Building CXX object CMakeFiles/vehicle_core.dir/src/prototype_assembly.cpp.o
+[20/51] Building CXX object CMakeFiles/vehicle_core.dir/src/prototype_layout.cpp.o
+[21/51] Building CXX object CMakeFiles/vehicle_core.dir/src/prototype_constraints.cpp.o
+[22/51] Building CXX object CMakeFiles/vehicle_core.dir/src/component_suspension.cpp.o
+[23/51] Building CXX object CMakeFiles/vehicle_core.dir/src/prototype_study.cpp.o
+[24/51] Building CXX object CMakeFiles/vehicle_core.dir/src/prototype_uncertainty.cpp.o
+[25/51] Building CXX object CMakeFiles/vehicle_core.dir/src/prototype_measurement_plan.cpp.o
+[26/51] Building CXX object CMakeFiles/vehicle_core.dir/src/prototype_design_space.cpp.o
+[27/51] Building CXX object CMakeFiles/vehicle_core.dir/src/prototype_dynamics.cpp.o
+[28/51] Building CXX object CMakeFiles/vehicle_core.dir/src/prototype_stage_ports.cpp.o
+[29/51] Building CXX object CMakeFiles/vehicle_core.dir/src/prototype_definition.cpp.o
+[30/51] Building CXX object CMakeFiles/vehicle_core.dir/src/prototype_powertrain.cpp.o
+[31/51] Building CXX object CMakeFiles/vehicle_core.dir/src/prototype_aero.cpp.o
+[32/51] Building CXX object CMakeFiles/vehicle_core.dir/src/prototype_electrical.cpp.o
+[33/51] Building CXX object CMakeFiles/vehicle_core.dir/src/prototype_thermal.cpp.o
+[34/51] Linking CXX static library libvehicle_core.a
+[35/51] Building CXX object CMakeFiles/vehicle_aero_import.dir/adapters/aero/aero_import.cpp.o
+[36/51] Linking CXX static library libvehicle_aero_import.a
+[37/51] Building CXX object CMakeFiles/vehicle_dynamic_config.dir/adapters/dynamic/dynamic_config.cpp.o
+[38/51] Linking CXX static library libvehicle_dynamic_config.a
+[39/51] Building CXX object CMakeFiles/vehicle_recording.dir/src/dynamic_application.cpp.o
+[40/51] Building CXX object CMakeFiles/vehicle_prototype_import.dir/adapters/prototype/prototype_import.cpp.o
+[41/51] Linking CXX static library libvehicle_prototype_import.a
+[42/51] Building CXX object CMakeFiles/vehicle_recording.dir/src/manifest.cpp.o
+[43/51] Building CXX object CMakeFiles/vehicle_recording.dir/src/dynamic_recording.cpp.o
+[44/51] Building CXX object CMakeFiles/vehicle_recording.dir/src/prototype_joint_stage.cpp.o
+[45/51] Building CXX object CMakeFiles/vehicle_recording.dir/src/prototype_recording.cpp.o
+[46/51] Building CXX object CMakeFiles/vehicle_recording.dir/src/prototype_application.cpp.o
+[47/51] Building CXX object CMakeFiles/vehicle_recording.dir/src/prototype_joint_integrator.cpp.o
+[48/51] Linking CXX static library libvehicle_recording.a
+[49/51] Building CXX object CMakeFiles/vehicle_prototype_session_tests.dir/tests/prototype_joint_tests.cpp.o
+[50/51] Building CXX object CMakeFiles/vehicle_prototype_session_tests.dir/tests/prototype_session_tests.cpp.o
+[51/51] Linking CXX executable vehicle_prototype_session_tests
+exit=0
+
+$ shasum -a 256 /private/tmp/issue26-task5-build.m60c7m/vehicle_prototype_session_tests
+78ebce152d76bcd4021c678f4ee5980f463f92c1ba0e373de2afaa17be2887cb  /private/tmp/issue26-task5-build.m60c7m/vehicle_prototype_session_tests
+exit=0
+
+$ ctest --test-dir /private/tmp/issue26-task5-build.m60c7m -V --no-tests=error -R ^prototype_session\.joint_late_mechanical_rollback$
+Internal ctest changing into directory: /tmp/issue26-task5-build.m60c7m
+UpdateCTestConfiguration  from :/tmp/issue26-task5-build.m60c7m/DartConfiguration.tcl
+Parse Config file:/tmp/issue26-task5-build.m60c7m/DartConfiguration.tcl
+UpdateCTestConfiguration  from :/tmp/issue26-task5-build.m60c7m/DartConfiguration.tcl
+Parse Config file:/tmp/issue26-task5-build.m60c7m/DartConfiguration.tcl
+Test project /tmp/issue26-task5-build.m60c7m
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 37
+    Start 37: prototype_session.joint_late_mechanical_rollback
+
+37: Test command: /tmp/issue26-task5-build.m60c7m/vehicle_prototype_session_tests "joint_late_mechanical_rollback"
+37: Working Directory: /tmp/issue26-task5-build.m60c7m
+37: Test timeout computed to be: 1500
+37: mechanical-failure stage=public-step-2/trial6/3 time=0.00545 private-time=0.00525 private-accepted=5
+37: PASS prototype_session.joint_late_mechanical_rollback scientific_acceptance=EXCLUDED
+1/1 Test #37: prototype_session.joint_late_mechanical_rollback ...   Passed   15.38 sec
+
+The following tests passed:
+	prototype_session.joint_late_mechanical_rollback
+
+100% tests passed, 0 tests failed out of 1
+
+Total Test time (real) =  15.40 sec
+exit=0

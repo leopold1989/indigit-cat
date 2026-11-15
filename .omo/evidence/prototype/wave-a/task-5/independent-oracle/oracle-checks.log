@@ -1,0 +1,58 @@
+$ python3 --version
+Python 3.9.6
+exit=0
+
+$ python3 .omo/evidence/prototype/wave-a/task-5/independent-oracle/oracle.py > .omo/evidence/prototype/wave-a/task-5/independent-oracle/result.csv
+exit=0; complete stdout: result.csv; stderr: empty
+
+$ python3 .omo/evidence/prototype/wave-a/task-5/independent-oracle/oracle.py > repeat.csv
+exit=0; stderr: empty
+$ cmp result.csv repeat.csv
+exit=0
+Mutation (reference): mass, 5) -> mass, 6)
+$ python3 /private/tmp/issue26-r3-oracle.EuRfDJ/.omo/evidence/prototype/wave-a/task-5/independent-oracle/oracle.py
+FINDING (field, calculated, reference): ('O1.M', 5, 6)
+O1.M,kg,5,6,-1,1/6,FAIL
+exit=1; stdout: first 3 lines of result.csv plus the FAIL row above
+
+Mutation: appended one newline to the isolated DES-062 copy.
+$ python3 /private/tmp/issue26-r3-oracle.EuRfDJ/.omo/evidence/prototype/wave-a/task-5/independent-oracle/oracle.py
+FINDING (field, calculated, reference): ('DES-062.sha256', '20dd1eaa41b8238c31cde558a327cd675903c0be739a033353f0c2772e0c556e', 'e9a825dc558013675e9a99149da07b5417f3b4ade7c634108b734c465ab3ae53')
+DES-062.sha256,exact,20dd1eaa41b8238c31cde558a327cd675903c0be739a033353f0c2772e0c556e,e9a825dc558013675e9a99149da07b5417f3b4ade7c634108b734c465ab3ae53,different,,FAIL
+exit=1; stdout: first 1 lines of result.csv plus the FAIL row above
+
+Mutation (inertia_pd): if min(principal) <= 0 or largest > sum(principal) - largest: -> if largest > sum(principal) - largest:
+$ python3 /private/tmp/issue26-r3-oracle.EuRfDJ/.omo/evidence/prototype/wave-a/task-5/independent-oracle/oracle.py
+FINDING (field, calculated, reference): ('F1.singular.decision', 'Accept', 'InvalidInertia')
+F1.singular.decision,exact,Accept,InvalidInertia,different,,FAIL
+exit=1; stdout: first 255 lines of result.csv plus the FAIL row above
+
+Mutation (inertia_triangle): if min(principal) <= 0 or largest > sum(principal) - largest: -> if min(principal) <= 0:
+$ python3 /private/tmp/issue26-r3-oracle.EuRfDJ/.omo/evidence/prototype/wave-a/task-5/independent-oracle/oracle.py
+FINDING (field, calculated, reference): ('F1.spd_unrealizable.decision', 'Accept', 'InvalidInertia')
+F1.spd_unrealizable.decision,exact,Accept,InvalidInertia,different,,FAIL
+exit=1; stdout: first 251 lines of result.csv plus the FAIL row above
+
+Mutation (direct_duplicate): for mass_id in (*direct_ids, *pack_members): -> for mass_id in (*dict.fromkeys(direct_ids), *pack_members):
+$ python3 /private/tmp/issue26-r3-oracle.EuRfDJ/.omo/evidence/prototype/wave-a/task-5/independent-oracle/oracle.py
+FINDING (field, calculated, reference): ('F2.direct.decision', 'Accept', 'DuplicateMassOwnership')
+F2.direct.decision,exact,Accept,DuplicateMassOwnership,different,,FAIL
+exit=1; stdout: first 263 lines of result.csv plus the FAIL row above
+
+Mutation (pack_overlap): for mass_id in (*direct_ids, *pack_members): -> for mass_id in direct_ids:
+$ python3 /private/tmp/issue26-r3-oracle.EuRfDJ/.omo/evidence/prototype/wave-a/task-5/independent-oracle/oracle.py
+FINDING (field, calculated, reference): ('F2.pack_overlap.decision', 'Accept', 'DuplicateMassOwnership')
+F2.pack_overlap.decision,exact,Accept,DuplicateMassOwnership,different,,FAIL
+exit=1; stdout: first 267 lines of result.csv plus the FAIL row above
+
+Mutation (charge): return before, MechanicalSolveFailure -> return before._replace(y=before.y[:40] + (trial.y[40],) + before.y[41:]), MechanicalSolveFailure
+$ python3 /private/tmp/issue26-r3-oracle.EuRfDJ/.omo/evidence/prototype/wave-a/task-5/independent-oracle/oracle.py
+FINDING (field, calculated, reference): ('F3.public.Y[40]', Fraction(1, 100000), Fraction(0, 1))
+F3.public.Y[40],exact,1/100000,0,different,,FAIL
+exit=1; stdout: first 334 lines of result.csv plus the FAIL row above
+
+Mutation (heat): return before, MechanicalSolveFailure -> return before._replace(y=before.y[:44] + (trial.y[44],) + before.y[45:]), MechanicalSolveFailure
+$ python3 /private/tmp/issue26-r3-oracle.EuRfDJ/.omo/evidence/prototype/wave-a/task-5/independent-oracle/oracle.py
+FINDING (field, calculated, reference): ('F3.public.Y[44]', Fraction(1, 100000), Fraction(0, 1))
+F3.public.Y[44],exact,1/100000,0,different,,FAIL
+exit=1; stdout: first 338 lines of result.csv plus the FAIL row above

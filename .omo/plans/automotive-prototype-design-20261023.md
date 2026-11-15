@@ -211,7 +211,7 @@ Implementation + directly relevant verification is one todo. Planned outputs and
   - Commit: Y; docs(evidence): catalog prototype data gaps
   - Verified delivery: EVD-031及E/task-4/adversarial-review.json，confirmed。五份hash和同源导出泄漏/null反例独立复现；仅文档来源审计，真实calibration/holdout仍空，科学未验证/未经跨家族复核。
 
-- [~] 5. 一般布置与联合求解设计 — gap: DES-062 adversarial review rejected; joint-state design remains unaccepted
+- [x] 5. 一般布置与联合求解设计 — closed with bounded design evidence; product F1/F2 and the exact F3 reference fixture were not run in production; science EXCLUDED
   - Recommended task executor category: ultrabrain
   - Owner: physics-architect；按AGENTS写入边界，同一时刻仅一个代码实现者。
   - Closes: GAP-1, GAP-2, GAP-4, GAP-8
@@ -223,6 +223,7 @@ Implementation + directly relevant verification is one todo. Planned outputs and
   - QA happy: RD DES.PD；独立手算两质量偏置及旋转惯量、静态四轮载荷、端口功平衡；与旧v1可表达几何逐项同值。 Evidence: E/task-5/happy。
   - QA failure: 横向偏置CG、非对称轮位不得被清零；负惯量/重复质量被拒；试步SOC变化后机械失败不得残留电荷。 Evidence: E/task-5/failure；附独立verdict与cleanup。
   - Commit: Y; docs(physics): define joint prototype state and geometry
+  - Verified delivery: `.omo/evidence/prototype/wave-a/task-5/independent-rereview-20261114.json` (SHA-256 `a415ebe73100b12e973cd747872f93676e5aa2993d0fb604ec86149b1126c508`), Hy4 `APPROVE / PRE-CLOSURE CORE_APPROVE`. Independent O1–O4/F1–F3 cover assumed design fixtures, including typed rejections and exact reference-transaction rollback. Separate macOS targeted CTest `prototype_session.joint_late_mechanical_rollback` passed 1/1 using `AngleDomain`; product F1/F2, the 1 µs `MechanicalSolveFailure` fixture in production, and the full suite were NOT-RUN. Final PR review pending; science EXCLUDED.
 
 - [x] 6. 分级验证、误差预算和证据协议
   - Recommended task executor category: deep-high
