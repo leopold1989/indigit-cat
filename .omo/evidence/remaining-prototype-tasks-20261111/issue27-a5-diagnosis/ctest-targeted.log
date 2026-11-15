@@ -1,0 +1,32 @@
+Internal ctest changing into directory: /tmp/issue27-a5-build
+Test project /tmp/issue27-a5-build
+      Start 36: prototype_session.joint_auxiliary_rejection
+      Start 37: prototype_session.joint_late_mechanical_rollback
+      Start 33: prototype_session.run_replay
+      Start 31: prototype_thermal.continuous_limit
+      Start 34: prototype_session.cancel_atomic
+      Start 29: prototype_electrical.reject_infeasible
+ 1/13 Test #31: prototype_thermal.continuous_limit .................   Passed    0.03 sec
+      Start 28: prototype_electrical.energy_cycle
+ 2/13 Test #29: prototype_electrical.reject_infeasible .............   Passed    0.02 sec
+      Start 30: prototype_electrical.reject_unmapped_negative_dc
+ 3/13 Test #28: prototype_electrical.energy_cycle ..................   Passed    0.02 sec
+      Start 35: prototype_session.joint_quadrature
+ 4/13 Test #30: prototype_electrical.reject_unmapped_negative_dc ...   Passed    0.02 sec
+      Start 39: prototype_session.joint_snapshot_compatibility
+ 5/13 Test #35: prototype_session.joint_quadrature .................   Passed    1.50 sec
+      Start 40: prototype_recording.write_failure
+ 6/13 Test #39: prototype_session.joint_snapshot_compatibility .....   Passed    1.66 sec
+      Start 32: prototype_thermal.rollback
+ 7/13 Test #32: prototype_thermal.rollback .........................   Passed    0.02 sec
+      Start 38: prototype_session.joint_stage_limits
+ 8/13 Test #38: prototype_session.joint_stage_limits ...............   Passed    0.39 sec
+ 9/13 Test #34: prototype_session.cancel_atomic ....................   Passed    2.42 sec
+10/13 Test #33: prototype_session.run_replay .......................   Passed    2.90 sec
+11/13 Test #40: prototype_recording.write_failure ..................   Passed    1.65 sec
+12/13 Test #37: prototype_session.joint_late_mechanical_rollback ...   Passed   19.83 sec
+13/13 Test #36: prototype_session.joint_auxiliary_rejection ........   Passed   24.90 sec
+
+100% tests passed, 0 tests failed out of 13
+
+Total Test time (real) =  25.02 sec
