@@ -62,20 +62,20 @@ void validatePorts(const std::vector<ThermalHeatPort>& ports) {
 
 std::string_view thermalErrorName(ThermalErrorCode code) {
     switch (code) {
-        case ThermalErrorCode::MissingMetadata:
-            return "MissingMetadata";
-        case ThermalErrorCode::InvalidDomain:
-            return "InvalidDomain";
-        case ThermalErrorCode::NonFinite:
-            return "NonFinite";
-        case ThermalErrorCode::TemperatureDomain:
-            return "TemperatureDomain";
-        case ThermalErrorCode::PowerDomain:
-            return "PowerDomain";
-        case ThermalErrorCode::PortOwnershipViolation:
-            return "PortOwnershipViolation";
-        case ThermalErrorCode::AtomicityFailure:
-            return "AtomicityFailure";
+    case ThermalErrorCode::MissingMetadata:
+        return "MissingMetadata";
+    case ThermalErrorCode::InvalidDomain:
+        return "InvalidDomain";
+    case ThermalErrorCode::NonFinite:
+        return "NonFinite";
+    case ThermalErrorCode::TemperatureDomain:
+        return "TemperatureDomain";
+    case ThermalErrorCode::PowerDomain:
+        return "PowerDomain";
+    case ThermalErrorCode::PortOwnershipViolation:
+        return "PortOwnershipViolation";
+    case ThermalErrorCode::AtomicityFailure:
+        return "AtomicityFailure";
     }
     return "UnknownThermalError";
 }
@@ -86,7 +86,8 @@ ThermalError::ThermalError(ThermalErrorCode code, std::string path, std::string 
       code_(code), path_(std::move(path)), reason_(std::move(reason)), accepted_(std::move(accepted)),
       privatePrefix_(std::move(privatePrefix)) {}
 
-ThermalModel::ThermalModel(ThermalDefinition definition) : definition_(std::move(definition)) {
+ThermalModel::ThermalModel(ThermalDefinition definition)
+    : definition_(std::move(definition)) {
     required(definition_.id, "thermal.id");
     required(definition_.version, "thermal.version");
     validatePortSource(definition_.source);
@@ -133,7 +134,7 @@ ThermalModel::ThermalModel(ThermalDefinition definition) : definition_(std::move
 
 ThermalCapability ThermalModel::capability() const {
     const double continuous = definition_.heatTransferCoefficientWPerK *
-        (definition_.continuousTemperatureK - definition_.boundaryTemperatureK);
+                              (definition_.continuousTemperatureK - definition_.boundaryTemperatureK);
     ThermalCapability result;
     result.peakPowerW = definition_.peakPowerW;
     result.continuousPowerW = std::min(definition_.peakPowerW, continuous);
@@ -145,7 +146,7 @@ ThermalCapability ThermalModel::capability() const {
 }
 
 ThermalRate ThermalModel::evaluateRate(const ThermalState& state, const std::vector<ThermalHeatPort>& ports,
-                                     bool continuousOnly) const {
+                                       bool continuousOnly) const {
     validateState(state, definition_.timeS, definition_.temperatureK);
     if (!ports.empty())
         validatePorts(ports);
@@ -208,11 +209,11 @@ ThermalStageResult ThermalModel::integrateStage(const ThermalState& accepted,
     for (const auto& [owner, heat] : result.energy.portHeatJ)
         result.energy.portHeatTotalJ += heat;
     const double environmentHeatJ = heatPowerW * durationS +
-        capacity * (initialRise - equilibriumRise) * (1 - coolingFactor);
+                                    capacity * (initialRise - equilibriumRise) * (1 - coolingFactor);
     result.energy.capacityChangeJ = capacity * (finalTemperature - accepted.temperatureK);
     result.energy.environmentHeatJ = environmentHeatJ;
     result.energy.closureJ = result.energy.portHeatTotalJ - result.energy.environmentHeatJ -
-        result.energy.capacityChangeJ;
+                             result.energy.capacityChangeJ;
     if (!std::isfinite(result.energy.environmentHeatJ) || !std::isfinite(result.energy.closureJ))
         fail(ThermalErrorCode::NonFinite, "thermal.energy", "energy ledger overflow");
     result.initialTemperatureK = accepted.temperatureK;

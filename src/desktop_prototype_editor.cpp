@@ -32,7 +32,8 @@ using detail::rejectMessage;
 using detail::shortHash;
 } // namespace
 
-PrototypeEditorPanel::PrototypeEditorPanel(QWidget* parent) : QWidget(parent) {
+PrototypeEditorPanel::PrototypeEditorPanel(QWidget* parent)
+    : QWidget(parent) {
     setObjectName(QStringLiteral("prototypeEditorPanel"));
     auto* root = new QVBoxLayout(this);
     root->setContentsMargins(8, 8, 8, 8);
@@ -154,7 +155,8 @@ bool PrototypeEditorPanel::loadDefinition(const QString& path, QString* error) {
         auto definition = prototype_io::readDefinition(pathFromQt(path));
         baselineHash_ = definition.configurationSha256();
         draft_.emplace(std::move(definition));
-        definitionPath_ = path; definitionPathEdit_->setText(path);
+        definitionPath_ = path;
+        definitionPathEdit_->setText(path);
         refresh();
         diagnostic_->setText(
             QStringLiteral("定义已加载；修改先进入新草稿，运行中的会话不会被改写。"));
@@ -192,7 +194,7 @@ bool PrototypeEditorPanel::setComponentLocalCgY(const QString& instanceId,
                           QStringLiteral("未找到组件实例：%1").arg(instanceId));
         if (!found->localCgM.value)
             return reject(error, QStringLiteral(
-                              "组件局部 CG 缺失；拒绝写入，不会补成 0。"));
+                                     "组件局部 CG 缺失；拒绝写入，不会补成 0。"));
         (*found->localCgM.value)[1] = y;
         prototype::PrototypeDefinition candidate(std::move(input));
         draft_.emplace(std::move(candidate));
@@ -225,7 +227,8 @@ bool PrototypeEditorPanel::commitAsNewDefinition(const QString& path,
         return reject(error, QStringLiteral("草稿没有变化；未创建重复定义。"));
     try {
         prototype_io::writeDefinition(*draft_, pathFromQt(path));
-        definitionPath_ = path; definitionPathEdit_->setText(path);
+        definitionPath_ = path;
+        definitionPathEdit_->setText(path);
         baselineHash_ = draft_->configurationSha256();
         refresh();
         diagnostic_->setText(
@@ -238,11 +241,13 @@ bool PrototypeEditorPanel::commitAsNewDefinition(const QString& path,
 }
 
 void PrototypeEditorPanel::setSolverRunning(bool running) {
-    solverRunning_ = running; refresh();
+    solverRunning_ = running;
+    refresh();
 }
 
 void PrototypeEditorPanel::setFrozenSessionHash(const QString& hash) {
-    frozenSessionHash_ = hash; refresh();
+    frozenSessionHash_ = hash;
+    refresh();
 }
 
 PrototypeEditorSummary PrototypeEditorPanel::summary() const {
@@ -258,8 +263,9 @@ PrototypeEditorSummary PrototypeEditorPanel::summary() const {
 }
 
 void PrototypeEditorPanel::refresh() {
-    const auto value = summary(); saveButton_->setEnabled(draft_.has_value() &&
-        value.dirty && !solverRunning_);
+    const auto value = summary();
+    saveButton_->setEnabled(draft_.has_value() &&
+                            value.dirty && !solverRunning_);
     if (!draft_) {
         derivedMass_->setText(QStringLiteral("UNKNOWN"));
         derivedCg_->setText(QStringLiteral("UNKNOWN"));

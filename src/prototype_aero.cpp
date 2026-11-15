@@ -16,8 +16,12 @@ constexpr int kHistory = 2000;
 [[noreturn]] void fail(AeroErrorCode code, const char* path, const char* reason) {
     throw AeroError(code, path, reason);
 }
-bool finite(double value) { return std::isfinite(value); }
-bool finite(AeroVector value) { return finite(value.x) && finite(value.y) && finite(value.z); }
+bool finite(double value) {
+    return std::isfinite(value);
+}
+bool finite(AeroVector value) {
+    return finite(value.x) && finite(value.y) && finite(value.z);
+}
 void append(std::string& out, std::string_view text) {
     out.append(text);
     out.push_back('\n');
@@ -48,9 +52,15 @@ void append(std::string& out, const AeroCoefficients& value) {
     append(out, value.cmyPresent ? "1" : "0");
     append(out, value.cmzPresent ? "1" : "0");
 }
-AeroVector add(AeroVector a, AeroVector b) { return {a.x + b.x, a.y + b.y, a.z + b.z}; }
-AeroVector sub(AeroVector a, AeroVector b) { return {a.x - b.x, a.y - b.y, a.z - b.z}; }
-double dot(AeroVector a, AeroVector b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+AeroVector add(AeroVector a, AeroVector b) {
+    return {a.x + b.x, a.y + b.y, a.z + b.z};
+}
+AeroVector sub(AeroVector a, AeroVector b) {
+    return {a.x - b.x, a.y - b.y, a.z - b.z};
+}
+double dot(AeroVector a, AeroVector b) {
+    return a.x * b.x + a.y * b.y + a.z * b.z;
+}
 AeroVector cross(AeroVector a, AeroVector b) {
     return {a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x};
 }

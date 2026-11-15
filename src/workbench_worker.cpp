@@ -41,7 +41,8 @@ J null() {
 }
 struct ProtocolError : std::runtime_error {
     std::string code;
-    ProtocolError(std::string c, const std::string& reason) : std::runtime_error(reason), code(std::move(c)) {}
+    ProtocolError(std::string c, const std::string& reason)
+        : std::runtime_error(reason), code(std::move(c)) {}
 };
 [[noreturn]] void fail(const std::string& code, const std::string& reason) {
     throw ProtocolError(code, reason);

@@ -175,7 +175,8 @@ DesignCase::DesignCase(PrototypeAssembly assembly, std::map<std::string, std::st
     }
     binding_.caseId = common::sha256(canonical_);
 }
-PrototypeDesignSpace::PrototypeDesignSpace(DesignSpaceInput input) : input_(std::move(input)) {
+PrototypeDesignSpace::PrototypeDesignSpace(DesignSpaceInput input)
+    : input_(std::move(input)) {
     std::sort(input_.components.begin(), input_.components.end(), [](const auto& a, const auto& b) { return a.instanceId < b.instanceId; });
     std::sort(input_.placements.begin(), input_.placements.end(), [](const auto& a, const auto& b) { return std::tie(a.mountId, a.target) < std::tie(b.mountId, b.target); });
     std::set<std::string> componentIds;

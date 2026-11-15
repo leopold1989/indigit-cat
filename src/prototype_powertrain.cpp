@@ -98,7 +98,8 @@ void fixedCondition(const std::optional<double>& required, const std::optional<d
         fail(StagePortErrorCode::ConditionMismatch, "map.condition", "unsupported fixed condition");
 }
 } // namespace
-PowerMap::PowerMap(PowerMapDefinition d) : definition_(std::move(d)) {
+PowerMap::PowerMap(PowerMapDefinition d)
+    : definition_(std::move(d)) {
     const auto& m = definition_;
     validatePortSource(m.source);
     if (m.id.empty() || m.version.empty() || m.sourceBytes.empty() || m.sourceBytes.size() > 4194304)
@@ -274,7 +275,8 @@ PowerMapSample PowerMap::evaluate(const PowerMapQuery& q) const {
     }
     return {value, gradient, efficiency};
 }
-PowertrainStagePort::PowertrainStagePort(PowertrainDefinition d) : definition_(std::move(d)) {
+PowertrainStagePort::PowertrainStagePort(PowertrainDefinition d)
+    : definition_(std::move(d)) {
     auto& p = definition_;
     validatePortSource(p.source);
     if (!p.map || p.id.empty() || p.version.empty())

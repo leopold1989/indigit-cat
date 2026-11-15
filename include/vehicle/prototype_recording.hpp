@@ -38,7 +38,12 @@ std::filesystem::path prototypeManifestPathFor(const std::filesystem::path&);
 PrototypeExportSummary exportPrototypeCompleted(PrototypeInteractiveSession&,
                                                 const std::filesystem::path&);
 namespace testing {
-enum class PrototypeIoPhase { InitialWrite, AcceptedWrite, Flush, Close, ManifestWrite, ManifestPublish };
+enum class PrototypeIoPhase { InitialWrite,
+                              AcceptedWrite,
+                              Flush,
+                              Close,
+                              ManifestWrite,
+                              ManifestPublish };
 using PrototypeIoHook = std::function<void(PrototypeIoPhase, std::uint64_t)>;
 PrototypeExportSummary exportPrototypeCompleted(PrototypeInteractiveSession&,
                                                 const std::filesystem::path&,

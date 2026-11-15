@@ -1,0 +1,210 @@
+Internal ctest changing into directory: /Users/wuray/.codex/worktrees/issue29-full-format/project/build-format-macos
+UpdateCTestConfiguration  from :/Users/wuray/.codex/worktrees/issue29-full-format/project/build-format-macos/DartConfiguration.tcl
+Parse Config file:/Users/wuray/.codex/worktrees/issue29-full-format/project/build-format-macos/DartConfiguration.tcl
+UpdateCTestConfiguration  from :/Users/wuray/.codex/worktrees/issue29-full-format/project/build-format-macos/DartConfiguration.tcl
+Parse Config file:/Users/wuray/.codex/worktrees/issue29-full-format/project/build-format-macos/DartConfiguration.tcl
+Test project /Users/wuray/.codex/worktrees/issue29-full-format/project/build-format-macos
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 55
+    Start 55: suspension.refinement
+
+55: Test command: /Users/wuray/.codex/worktrees/issue29-full-format/project/build-format-macos/vehicle_component_suspension_tests "refinement"
+55: Working Directory: /Users/wuray/.codex/worktrees/issue29-full-format/project/build-format-macos
+55: Test timeout computed to be: 7200
+55: contract=DES033-9/DES037 provenance=assumed validation=UNVALIDATED scale=1_SI tolerance=1e-10
+55: run_progress=refine-mode-r1 config=b958ccd93612a752805333977455d4b5718083bf2e12f03e850c0308727f0ae3 sample=50/500 time_s=1 accepted=16492 rejected=0 trials=16492 wall_s=71.636245505000005
+55: run_progress=refine-mode-r1 config=b958ccd93612a752805333977455d4b5718083bf2e12f03e850c0308727f0ae3 sample=100/500 time_s=2 accepted=32788 rejected=0 trials=32788 wall_s=143.64731869400001
+55: run_progress=refine-mode-r1 config=b958ccd93612a752805333977455d4b5718083bf2e12f03e850c0308727f0ae3 sample=150/500 time_s=3 accepted=49265 rejected=0 trials=49265 wall_s=215.15572645
+55: run_progress=refine-mode-r1 config=b958ccd93612a752805333977455d4b5718083bf2e12f03e850c0308727f0ae3 sample=200/500 time_s=4 accepted=65770 rejected=0 trials=65770 wall_s=287.470839496
+55: run_progress=refine-mode-r1 config=b958ccd93612a752805333977455d4b5718083bf2e12f03e850c0308727f0ae3 sample=250/500 time_s=5 accepted=82071 rejected=0 trials=82071 wall_s=358.46431055300002
+55: run_progress=refine-mode-r1 config=b958ccd93612a752805333977455d4b5718083bf2e12f03e850c0308727f0ae3 sample=300/500 time_s=6 accepted=98532 rejected=0 trials=98532 wall_s=431.36382212199999
+55: run_progress=refine-mode-r1 config=b958ccd93612a752805333977455d4b5718083bf2e12f03e850c0308727f0ae3 sample=350/500 time_s=7 accepted=115050 rejected=0 trials=115050 wall_s=507.80689962100001
+55: run_progress=refine-mode-r1 config=b958ccd93612a752805333977455d4b5718083bf2e12f03e850c0308727f0ae3 sample=400/500 time_s=8 accepted=131354 rejected=0 trials=131354 wall_s=592.98940403799998
+55: run_progress=refine-mode-r1 config=b958ccd93612a752805333977455d4b5718083bf2e12f03e850c0308727f0ae3 sample=450/500 time_s=9 accepted=147798 rejected=0 trials=147798 wall_s=702.86712068099996
+55: run_progress=refine-mode-r1 config=b958ccd93612a752805333977455d4b5718083bf2e12f03e850c0308727f0ae3 sample=500/500 time_s=10 accepted=164328 rejected=0 trials=164328 wall_s=799.02169444200001
+55: run=refine-mode-r1 config=b958ccd93612a752805333977455d4b5718083bf2e12f03e850c0308727f0ae3 initial=7979f7528a7ed556d9c0004886b42d53a14ddc12c5aad3411198479de0e038ad samples=501 accepted=164328 rejected=0 trials=164328 min_h=1.6933352209314023e-07 max_h=6.407522529114323e-05 mean_h=6.0853901952193171e-05 wall_s=799.02170628399995 budget_normalized_max=9.27581425741517e-12
+55: run_progress=refine-mode-r2 config=352f6f7f9883f7d13f6bd4ea97746db9f9fecf1cf4f9f35532d8d9280f53eb76 sample=50/500 time_s=1 accepted=32960 rejected=0 trials=32960 wall_s=219.48546851099999
+55: run_progress=refine-mode-r2 config=352f6f7f9883f7d13f6bd4ea97746db9f9fecf1cf4f9f35532d8d9280f53eb76 sample=100/500 time_s=2 accepted=65527 rejected=0 trials=65527 wall_s=574.440345751
+55: run_progress=refine-mode-r2 config=352f6f7f9883f7d13f6bd4ea97746db9f9fecf1cf4f9f35532d8d9280f53eb76 sample=150/500 time_s=3 accepted=98457 rejected=0 trials=98457 wall_s=908.82089544300004
+55: run_progress=refine-mode-r2 config=352f6f7f9883f7d13f6bd4ea97746db9f9fecf1cf4f9f35532d8d9280f53eb76 sample=200/500 time_s=4 accepted=131444 rejected=0 trials=131444 wall_s=1205.8711788349999
+55: run_progress=refine-mode-r2 config=352f6f7f9883f7d13f6bd4ea97746db9f9fecf1cf4f9f35532d8d9280f53eb76 sample=250/500 time_s=5 accepted=164017 rejected=0 trials=164017 wall_s=1465.5345930599999
+55: run_progress=refine-mode-r2 config=352f6f7f9883f7d13f6bd4ea97746db9f9fecf1cf4f9f35532d8d9280f53eb76 sample=300/500 time_s=6 accepted=196916 rejected=0 trials=196916 wall_s=1684.929024544
+55: run_progress=refine-mode-r2 config=352f6f7f9883f7d13f6bd4ea97746db9f9fecf1cf4f9f35532d8d9280f53eb76 sample=350/500 time_s=7 accepted=229926 rejected=0 trials=229926 wall_s=1860.7742459799999
+55: run_progress=refine-mode-r2 config=352f6f7f9883f7d13f6bd4ea97746db9f9fecf1cf4f9f35532d8d9280f53eb76 sample=400/500 time_s=8 accepted=262510 rejected=0 trials=262510 wall_s=2034.344081015
+55: run_progress=refine-mode-r2 config=352f6f7f9883f7d13f6bd4ea97746db9f9fecf1cf4f9f35532d8d9280f53eb76 sample=450/500 time_s=9 accepted=295372 rejected=0 trials=295372 wall_s=2211.5526129049999
+55: run_progress=refine-mode-r2 config=352f6f7f9883f7d13f6bd4ea97746db9f9fecf1cf4f9f35532d8d9280f53eb76 sample=500/500 time_s=10 accepted=328409 rejected=0 trials=328409 wall_s=2393.0263505480002
+55: run=refine-mode-r2 config=352f6f7f9883f7d13f6bd4ea97746db9f9fecf1cf4f9f35532d8d9280f53eb76 initial=0d9589a69b5ae09d319e3749770001268011fb8c1e5a6bb3f11d6c9c0d266069 samples=501 accepted=328409 rejected=0 trials=328409 min_h=4.430618005812903e-08 max_h=3.2037612646640204e-05 mean_h=3.0449835418639563e-05 wall_s=2393.0263900129999 budget_normalized_max=4.910725195102149e-12
+55: run_progress=refine-mode-r4 config=cc7428f1140c2d4d64cf0449173d3447a6f25ef31981762c5cc0a1a8ff55acf4 sample=50/500 time_s=1 accepted=65896 rejected=0 trials=65896 wall_s=373.24412952099999
+55: run_progress=refine-mode-r4 config=cc7428f1140c2d4d64cf0449173d3447a6f25ef31981762c5cc0a1a8ff55acf4 sample=100/500 time_s=2 accepted=131005 rejected=0 trials=131005 wall_s=743.386145167
+55: run_progress=refine-mode-r4 config=cc7428f1140c2d4d64cf0449173d3447a6f25ef31981762c5cc0a1a8ff55acf4 sample=150/500 time_s=3 accepted=196838 rejected=0 trials=196838 wall_s=1114.803075136
+55: run_progress=refine-mode-r4 config=cc7428f1140c2d4d64cf0449173d3447a6f25ef31981762c5cc0a1a8ff55acf4 sample=200/500 time_s=4 accepted=262788 rejected=0 trials=262788 wall_s=1487.1753877430001
+55: run_progress=refine-mode-r4 config=cc7428f1140c2d4d64cf0449173d3447a6f25ef31981762c5cc0a1a8ff55acf4 sample=250/500 time_s=5 accepted=327911 rejected=0 trials=327911 wall_s=1858.681245476
+55: run_progress=refine-mode-r4 config=cc7428f1140c2d4d64cf0449173d3447a6f25ef31981762c5cc0a1a8ff55acf4 sample=300/500 time_s=6 accepted=393681 rejected=0 trials=393681 wall_s=2230.9725143119999
+55: run_progress=refine-mode-r4 config=cc7428f1140c2d4d64cf0449173d3447a6f25ef31981762c5cc0a1a8ff55acf4 sample=350/500 time_s=7 accepted=459679 rejected=0 trials=459679 wall_s=2610.6019257409998
+55: run_progress=refine-mode-r4 config=cc7428f1140c2d4d64cf0449173d3447a6f25ef31981762c5cc0a1a8ff55acf4 sample=400/500 time_s=8 accepted=524820 rejected=0 trials=524820 wall_s=2979.4555799730001
+55: run_progress=refine-mode-r4 config=cc7428f1140c2d4d64cf0449173d3447a6f25ef31981762c5cc0a1a8ff55acf4 sample=450/500 time_s=9 accepted=590521 rejected=0 trials=590521 wall_s=3350.7371543170002
+55: run_progress=refine-mode-r4 config=cc7428f1140c2d4d64cf0449173d3447a6f25ef31981762c5cc0a1a8ff55acf4 sample=500/500 time_s=10 accepted=656567 rejected=0 trials=656567 wall_s=3723.4945190550002
+55: run=refine-mode-r4 config=cc7428f1140c2d4d64cf0449173d3447a6f25ef31981762c5cc0a1a8ff55acf4 initial=42fa40791fca739de0b6917a6ed6f68125f99ae731f6400df65f19318ef1bca3 samples=501 accepted=656567 rejected=0 trials=656567 min_h=4.6552570687197203e-08 max_h=1.6018806323323179e-05 mean_h=1.5230738066335957e-05 wall_s=3723.4947656909999 budget_normalized_max=1.3640903319728192e-11
+55: refinement driven=0 last_two_max=6.4557213741434083e-13 actual_counts=164328,328409,656567 order=not_claimed_roundoff_or_nonmonotone
+55: run_progress=drive-sign1.000000-r1 config=5580582a4c84e42c0ece190ba7ecd15bf307cb107e2ba9da295aea5de4061ffc sample=50/500 time_s=1 accepted=2653 rejected=0 trials=2653 wall_s=55.221874645
+55: run_progress=drive-sign1.000000-r1 config=5580582a4c84e42c0ece190ba7ecd15bf307cb107e2ba9da295aea5de4061ffc sample=100/500 time_s=2 accepted=5039 rejected=0 trials=5039 wall_s=105.32368189
+55: run_progress=drive-sign1.000000-r1 config=5580582a4c84e42c0ece190ba7ecd15bf307cb107e2ba9da295aea5de4061ffc sample=150/500 time_s=3 accepted=7289 rejected=0 trials=7289 wall_s=152.01781739099999
+55: run_progress=drive-sign1.000000-r1 config=5580582a4c84e42c0ece190ba7ecd15bf307cb107e2ba9da295aea5de4061ffc sample=200/500 time_s=4 accepted=9539 rejected=0 trials=9539 wall_s=199.09400272100001
+55: run_progress=drive-sign1.000000-r1 config=5580582a4c84e42c0ece190ba7ecd15bf307cb107e2ba9da295aea5de4061ffc sample=250/500 time_s=5 accepted=11789 rejected=0 trials=11789 wall_s=245.82703734899999
+sh: /bin/ps: Operation not permitted
+1/7 Test #55: suspension.refinement .........................***Timeout 7200.02 sec
+test 44
+    Start 44: prototype_drive.coupled_pitch
+
+44: Test command: /Users/wuray/.codex/worktrees/issue29-full-format/project/build-format-macos/vehicle_prototype_drive_tests "coupled_pitch"
+44: Working Directory: /Users/wuray/.codex/worktrees/issue29-full-format/project/build-format-macos
+44: Environment variables: 
+44:  TASK13_QA_CHANNEL=ctest
+44: Test timeout computed to be: 7200
+sh: /bin/ps: Operation not permitted
+2/7 Test #44: prototype_drive.coupled_pitch .................***Timeout 7200.02 sec
+test 54
+    Start 54: suspension.coupled_energy
+
+54: Test command: /Users/wuray/.codex/worktrees/issue29-full-format/project/build-format-macos/vehicle_component_suspension_tests "coupled_energy"
+54: Working Directory: /Users/wuray/.codex/worktrees/issue29-full-format/project/build-format-macos
+54: Test timeout computed to be: 3600
+54: contract=DES033-9/DES037 provenance=assumed validation=UNVALIDATED scale=1_SI tolerance=1e-10
+54: run_progress=conservative-mode config=1a14e7301c923a76df79e234491807a3aa32ed99c106d7cc2a48d5264a1fb738 sample=50/500 time_s=1 accepted=16492 rejected=0 trials=16492 wall_s=63.276877280000001
+54: run_progress=conservative-mode config=1a14e7301c923a76df79e234491807a3aa32ed99c106d7cc2a48d5264a1fb738 sample=100/500 time_s=2 accepted=32788 rejected=0 trials=32788 wall_s=125.986617466
+54: run_progress=conservative-mode config=1a14e7301c923a76df79e234491807a3aa32ed99c106d7cc2a48d5264a1fb738 sample=150/500 time_s=3 accepted=49265 rejected=0 trials=49265 wall_s=190.067507414
+54: run_progress=conservative-mode config=1a14e7301c923a76df79e234491807a3aa32ed99c106d7cc2a48d5264a1fb738 sample=200/500 time_s=4 accepted=65770 rejected=0 trials=65770 wall_s=253.42861043100001
+54: run_progress=conservative-mode config=1a14e7301c923a76df79e234491807a3aa32ed99c106d7cc2a48d5264a1fb738 sample=250/500 time_s=5 accepted=82071 rejected=0 trials=82071 wall_s=316.31593019600001
+54: run_progress=conservative-mode config=1a14e7301c923a76df79e234491807a3aa32ed99c106d7cc2a48d5264a1fb738 sample=300/500 time_s=6 accepted=98532 rejected=0 trials=98532 wall_s=379.56400219400001
+54: run_progress=conservative-mode config=1a14e7301c923a76df79e234491807a3aa32ed99c106d7cc2a48d5264a1fb738 sample=350/500 time_s=7 accepted=115050 rejected=0 trials=115050 wall_s=443.15793633800001
+54: run_progress=conservative-mode config=1a14e7301c923a76df79e234491807a3aa32ed99c106d7cc2a48d5264a1fb738 sample=400/500 time_s=8 accepted=131354 rejected=0 trials=131354 wall_s=506.21356181099998
+54: run_progress=conservative-mode config=1a14e7301c923a76df79e234491807a3aa32ed99c106d7cc2a48d5264a1fb738 sample=450/500 time_s=9 accepted=147798 rejected=0 trials=147798 wall_s=569.51657101599994
+54: run_progress=conservative-mode config=1a14e7301c923a76df79e234491807a3aa32ed99c106d7cc2a48d5264a1fb738 sample=500/500 time_s=10 accepted=164328 rejected=0 trials=164328 wall_s=635.03634064100004
+54: run=conservative-mode config=1a14e7301c923a76df79e234491807a3aa32ed99c106d7cc2a48d5264a1fb738 initial=22570ab8b0a83f01826cac8318e0386f63c2363b5de9a09adf5538c376272ad6 samples=501 accepted=164328 rejected=0 trials=164328 min_h=1.6933352209314023e-07 max_h=6.407522529114323e-05 mean_h=6.0853901952193171e-05 wall_s=635.03634923300001 budget_normalized_max=9.27581425741517e-12
+54: run_progress=open-dissipative config=c1c55d43a029fccf3e6b258ff3f6ce04e96679e2a07cf5e0574a4431f3a0d715 sample=50/500 time_s=1 accepted=2602 rejected=0 trials=2602 wall_s=27.975148644000001
+54: run_progress=open-dissipative config=c1c55d43a029fccf3e6b258ff3f6ce04e96679e2a07cf5e0574a4431f3a0d715 sample=100/500 time_s=2 accepted=5202 rejected=0 trials=5202 wall_s=56.322170419999999
+54: run_progress=open-dissipative config=c1c55d43a029fccf3e6b258ff3f6ce04e96679e2a07cf5e0574a4431f3a0d715 sample=150/500 time_s=3 accepted=7802 rejected=0 trials=7802 wall_s=84.470604363000007
+54: run_progress=open-dissipative config=c1c55d43a029fccf3e6b258ff3f6ce04e96679e2a07cf5e0574a4431f3a0d715 sample=200/500 time_s=4 accepted=10402 rejected=0 trials=10402 wall_s=112.747843696
+54: run_progress=open-dissipative config=c1c55d43a029fccf3e6b258ff3f6ce04e96679e2a07cf5e0574a4431f3a0d715 sample=250/500 time_s=5 accepted=13002 rejected=0 trials=13002 wall_s=141.05354211100001
+54: run_progress=open-dissipative config=c1c55d43a029fccf3e6b258ff3f6ce04e96679e2a07cf5e0574a4431f3a0d715 sample=300/500 time_s=6 accepted=15602 rejected=0 trials=15602 wall_s=169.65030892199999
+54: run_progress=open-dissipative config=c1c55d43a029fccf3e6b258ff3f6ce04e96679e2a07cf5e0574a4431f3a0d715 sample=350/500 time_s=7 accepted=18202 rejected=0 trials=18202 wall_s=197.99199863699999
+54: run_progress=open-dissipative config=c1c55d43a029fccf3e6b258ff3f6ce04e96679e2a07cf5e0574a4431f3a0d715 sample=400/500 time_s=8 accepted=20802 rejected=0 trials=20802 wall_s=226.10897569799999
+54: run_progress=open-dissipative config=c1c55d43a029fccf3e6b258ff3f6ce04e96679e2a07cf5e0574a4431f3a0d715 sample=450/500 time_s=9 accepted=23402 rejected=0 trials=23402 wall_s=254.91146274600001
+54: run_progress=open-dissipative config=c1c55d43a029fccf3e6b258ff3f6ce04e96679e2a07cf5e0574a4431f3a0d715 sample=500/500 time_s=10 accepted=26002 rejected=0 trials=26002 wall_s=283.306469585
+54: run=open-dissipative config=c1c55d43a029fccf3e6b258ff3f6ce04e96679e2a07cf5e0574a4431f3a0d715 initial=4424cd81e6ca68be8ad35d1c614e9028b3e1d9cd93d5d14d4d80ef1828a69658 samples=501 accepted=26002 rejected=0 trials=26002 min_h=9.9621038112118754e-05 max_h=0.0003902050439480156 mean_h=0.00038458580109222365 wall_s=283.30647887999999 budget_normalized_max=1.4285339577924105e-10
+54: oracle_pass=true selector=coupled_energy mutations_rejected=0
+3/7 Test #54: suspension.coupled_energy .....................   Passed  918.39 sec
+test 50
+    Start 50: suspension.static_equilibrium
+
+50: Test command: /Users/wuray/.codex/worktrees/issue29-full-format/project/build-format-macos/vehicle_component_suspension_tests "static_equilibrium"
+50: Working Directory: /Users/wuray/.codex/worktrees/issue29-full-format/project/build-format-macos
+50: Test timeout computed to be: 3600
+50: contract=DES033-9/DES037 provenance=assumed validation=UNVALIDATED scale=1_SI tolerance=1e-10
+50: anchor=traction sign=1 ax=1.0829633251818955 pitch=-0.20888385606263898
+50: anchor=traction sign=-1 ax=-1.0829633251818942 pitch=0.20888385606263873
+50: anchor=finite_steer roll=0.02279430560706467 pitch=-5.9383000684416266e-05
+50: anchor=servo power=0.19984152139461178
+50: run_progress=static10 config=c1c55d43a029fccf3e6b258ff3f6ce04e96679e2a07cf5e0574a4431f3a0d715 sample=50/500 time_s=1 accepted=16400 rejected=0 trials=16400 wall_s=64.612877240000003
+50: run_progress=static10 config=c1c55d43a029fccf3e6b258ff3f6ce04e96679e2a07cf5e0574a4431f3a0d715 sample=100/500 time_s=2 accepted=32800 rejected=0 trials=32800 wall_s=128.72856898200001
+50: run_progress=static10 config=c1c55d43a029fccf3e6b258ff3f6ce04e96679e2a07cf5e0574a4431f3a0d715 sample=150/500 time_s=3 accepted=49200 rejected=0 trials=49200 wall_s=193.25038329500001
+50: run_progress=static10 config=c1c55d43a029fccf3e6b258ff3f6ce04e96679e2a07cf5e0574a4431f3a0d715 sample=200/500 time_s=4 accepted=65600 rejected=0 trials=65600 wall_s=257.50982968800002
+50: run_progress=static10 config=c1c55d43a029fccf3e6b258ff3f6ce04e96679e2a07cf5e0574a4431f3a0d715 sample=250/500 time_s=5 accepted=82000 rejected=0 trials=82000 wall_s=321.76754505299999
+50: run_progress=static10 config=c1c55d43a029fccf3e6b258ff3f6ce04e96679e2a07cf5e0574a4431f3a0d715 sample=300/500 time_s=6 accepted=98400 rejected=0 trials=98400 wall_s=386.37680414599998
+50: run_progress=static10 config=c1c55d43a029fccf3e6b258ff3f6ce04e96679e2a07cf5e0574a4431f3a0d715 sample=350/500 time_s=7 accepted=114800 rejected=0 trials=114800 wall_s=450.65469851
+50: run_progress=static10 config=c1c55d43a029fccf3e6b258ff3f6ce04e96679e2a07cf5e0574a4431f3a0d715 sample=400/500 time_s=8 accepted=131200 rejected=0 trials=131200 wall_s=515.10775329600006
+50: run_progress=static10 config=c1c55d43a029fccf3e6b258ff3f6ce04e96679e2a07cf5e0574a4431f3a0d715 sample=450/500 time_s=9 accepted=147600 rejected=0 trials=147600 wall_s=579.595654943
+50: run_progress=static10 config=c1c55d43a029fccf3e6b258ff3f6ce04e96679e2a07cf5e0574a4431f3a0d715 sample=500/500 time_s=10 accepted=164000 rejected=0 trials=164000 wall_s=643.67448761100002
+50: run=static10 config=c1c55d43a029fccf3e6b258ff3f6ce04e96679e2a07cf5e0574a4431f3a0d715 initial=e50605a20440d8db2a1077610a83f3e14e890d34316bfdc5427e84e4046efe16 samples=501 accepted=164000 rejected=0 trials=164000 min_h=4.534904261355166e-05 max_h=6.1023397422333603e-05 mean_h=6.0975609756097561e-05 wall_s=643.67449588099998 budget_normalized_max=0
+50: oracle_pass=true selector=static_equilibrium mutations_rejected=0
+4/7 Test #50: suspension.static_equilibrium .................   Passed  643.76 sec
+test 24
+    Start 24: prototype_powertrain.integration_refinement
+
+24: Test command: /Users/wuray/.codex/worktrees/issue29-full-format/project/build-format-macos/vehicle_prototype_powertrain_tests "integration_refinement"
+24: Working Directory: /Users/wuray/.codex/worktrees/issue29-full-format/project/build-format-macos
+24: Test timeout computed to be: 3600
+24: integration_refinement duration_s=10 kind=EDU assumed_engineering_only=true accepted=13500,27000,54000 max_h=0.00074503292139763925,0.00037251646069881962,0.00018625823034940981 budget=7.1609275644580503e-13,9.4608150891557458e-13,7.4655801738665304e-13 coarse_difference=5.4614646138873013e-13 fine_difference=2.3008977300574737e-13 replay_equal=true threshold_budget=.001 threshold_refinement=.01
+24: prototype_powertrain.integration_refinement PASS assumed_engineering_only=true
+5/7 Test #24: prototype_powertrain.integration_refinement ...   Passed  1066.47 sec
+test 51
+    Start 51: suspension.accel_brake
+
+51: Test command: /Users/wuray/.codex/worktrees/issue29-full-format/project/build-format-macos/vehicle_component_suspension_tests "accel_brake"
+51: Working Directory: /Users/wuray/.codex/worktrees/issue29-full-format/project/build-format-macos
+51: Test timeout computed to be: 3600
+51: contract=DES033-9/DES037 provenance=assumed validation=UNVALIDATED scale=1_SI tolerance=1e-10
+51: anchor=traction sign=1 ax=1.0829633251818955 pitch=-0.20888385606263898
+51: anchor=traction sign=-1 ax=-1.0829633251818942 pitch=0.20888385606263873
+51: anchor=finite_steer roll=0.02279430560706467 pitch=-5.9383000684416266e-05
+51: anchor=servo power=0.19984152139461178
+51: series ks=40000 cs=2000 signed_epsilon=0.10000000000000001 theta_gain=-5.110294827184676e-07 N_gain=-0.031253425504473853
+51: series ks=40000 cs=2000 signed_epsilon=0.050000000000000003 theta_gain=-5.1102951516672931e-07 N_gain=-0.031253429606294958
+51: series ks=40000 cs=2000 signed_epsilon=0.025000000000000001 theta_gain=-5.1102953139736236e-07 N_gain=-0.031253432243829593
+51: series ks=40000 cs=2000 signed_epsilon=-0.10000000000000001 theta_gain=-5.1102961236724872e-07 N_gain=-0.031253442953129706
+51: series ks=40000 cs=2000 signed_epsilon=-0.050000000000000003 theta_gain=-5.1102957998616933e-07 N_gain=-0.031253438746716711
+51: series ks=40000 cs=2000 signed_epsilon=-0.025000000000000001 theta_gain=-5.1102956380046609e-07 N_gain=-0.0312534358818084
+51: series ks=48000 cs=2000 signed_epsilon=0.10000000000000001 theta_gain=-5.1063202875075099e-07 N_gain=-0.031740111862745835
+51: series ks=48000 cs=2000 signed_epsilon=0.050000000000000003 theta_gain=-5.1063206118309461e-07 N_gain=-0.031740116073706304
+51: series ks=48000 cs=2000 signed_epsilon=0.025000000000000001 theta_gain=-5.1063207739854968e-07 N_gain=-0.031740118502057157
+51: series ks=48000 cs=2000 signed_epsilon=-0.10000000000000001 theta_gain=-5.1063215832959598e-07 N_gain=-0.031740129866193456
+51: series ks=48000 cs=2000 signed_epsilon=-0.050000000000000003 theta_gain=-5.1063212597082331e-07 N_gain=-0.031740125214128057
+51: series ks=48000 cs=2000 signed_epsilon=-0.025000000000000001 theta_gain=-5.1063210979856407e-07 N_gain=-0.031740122558403527
+51: series ks=40000 cs=2400 signed_epsilon=0.10000000000000001 theta_gain=-5.0744017269049367e-07 N_gain=-0.03550570314473589
+51: series ks=40000 cs=2400 signed_epsilon=0.050000000000000003 theta_gain=-5.0744020492015989e-07 N_gain=-0.035505707692209398
+51: series ks=40000 cs=2400 signed_epsilon=0.025000000000000001 theta_gain=-5.0744022103877442e-07 N_gain=-0.035505710329744034
+51: series ks=40000 cs=2400 signed_epsilon=-0.10000000000000001 theta_gain=-5.0744030151560799e-07 N_gain=-0.035505721039044147
+51: series ks=40000 cs=2400 signed_epsilon=-0.050000000000000003 theta_gain=-5.0744026934527167e-07 N_gain=-0.035505716386978747
+51: series ks=40000 cs=2400 signed_epsilon=-0.025000000000000001 theta_gain=-5.0744025324079962e-07 N_gain=-0.035505714404280297
+51: run_progress=drive-sign1.000000-r1 config=3eff7d16a1e85d0d0c98c7d2bfb16b7120a0e26fbcb8fca5780abba903a6a53c sample=50/100 time_s=1 accepted=2653 rejected=0 trials=2653 wall_s=28.976635489
+51: run_progress=drive-sign1.000000-r1 config=3eff7d16a1e85d0d0c98c7d2bfb16b7120a0e26fbcb8fca5780abba903a6a53c sample=100/100 time_s=2 accepted=5039 rejected=0 trials=5039 wall_s=55.224432657999998
+51: run=drive-sign1.000000-r1 config=3eff7d16a1e85d0d0c98c7d2bfb16b7120a0e26fbcb8fca5780abba903a6a53c initial=c058c2fb1a7cc3336f8ffaad2bdcf98bcb8a024d58abb3a28e904f9bcf0ed19c samples=101 accepted=5039 rejected=0 trials=5039 min_h=6.3526737942298794e-07 max_h=0.00045430221177804368 mean_h=0.00039690414764834294 wall_s=55.224459817000003 budget_normalized_max=1.0470413598639983e-11
+51: run_progress=drive-sign-1.000000-r1 config=b28073022563e029be3ddb4e5b6853723d37268f3eb0b7b48d88bf49e21618a6 sample=50/100 time_s=1 accepted=2661 rejected=0 trials=2661 wall_s=28.858902099000002
+51: run_progress=drive-sign-1.000000-r1 config=b28073022563e029be3ddb4e5b6853723d37268f3eb0b7b48d88bf49e21618a6 sample=100/100 time_s=2 accepted=5700 rejected=0 trials=5700 wall_s=62.542874734999998
+51: run=drive-sign-1.000000-r1 config=b28073022563e029be3ddb4e5b6853723d37268f3eb0b7b48d88bf49e21618a6 initial=f52b30278c197013a68971a27056bc550f285619e55124a0fd98974dc92e5adb samples=101 accepted=5700 rejected=0 trials=5700 min_h=5.4573303860383504e-06 max_h=0.00040005876647878713 mean_h=0.00035087719298245611 wall_s=62.542884555000001 budget_normalized_max=3.0939029116439087e-11
+51: oracle_pass=true selector=accel_brake mutations_rejected=0
+6/7 Test #51: suspension.accel_brake ........................   Passed  128.00 sec
+test 52
+    Start 52: suspension.left_right
+
+52: Test command: /Users/wuray/.codex/worktrees/issue29-full-format/project/build-format-macos/vehicle_component_suspension_tests "left_right"
+52: Working Directory: /Users/wuray/.codex/worktrees/issue29-full-format/project/build-format-macos
+52: Test timeout computed to be: 3600
+52: contract=DES033-9/DES037 provenance=assumed validation=UNVALIDATED scale=1_SI tolerance=1e-10
+52: anchor=traction sign=1 ax=1.0829633251818955 pitch=-0.20888385606263898
+52: anchor=traction sign=-1 ax=-1.0829633251818942 pitch=0.20888385606263873
+52: anchor=finite_steer roll=0.02279430560706467 pitch=-5.9383000684416266e-05
+52: anchor=servo power=0.19984152139461178
+52: run_progress=steer-fixed config=b1a2f343c635b8aadf82b5a414a2acd58219c6fc7cea888cc66d90b61397bf16 sample=1/1 time_s=0.02 accepted=53 rejected=0 trials=53 wall_s=0.58637224899999996
+52: run=steer-fixed config=b1a2f343c635b8aadf82b5a414a2acd58219c6fc7cea888cc66d90b61397bf16 initial=d9009051f0db4540765f8112cea15ce07890856d2c81399b46c5eb869be897de samples=2 accepted=53 rejected=0 trials=53 min_h=0.00014332072860634426 max_h=0.00038189669107707009 mean_h=0.00037735849056603772 wall_s=0.58638099300000002 budget_normalized_max=7.8177013122382596e-12
+52: run_progress=steer-fixed config=63c0b356fd852b70d6b0137581b313bf3ec7badf81a467629d948e766fbf543f sample=1/1 time_s=0.02 accepted=53 rejected=0 trials=53 wall_s=0.58041690199999996
+52: run=steer-fixed config=63c0b356fd852b70d6b0137581b313bf3ec7badf81a467629d948e766fbf543f initial=6d15ae6785c29ee091defeccc14514a3088c52b5737ae9455ab6e1071c2c71aa samples=2 accepted=53 rejected=0 trials=53 min_h=0.00014332072860634773 max_h=0.00038189669107707003 mean_h=0.00037735849056603772 wall_s=0.58042565899999998 budget_normalized_max=7.8177013130852925e-12
+52: run_progress=steer-pulse config=935f3f4edcf5d52990aca8023d4e6e0296f786efef691175361885fbc61b6d8d sample=50/100 time_s=1 accepted=2615 rejected=0 trials=2615 wall_s=28.529622168
+52: run_progress=steer-pulse config=935f3f4edcf5d52990aca8023d4e6e0296f786efef691175361885fbc61b6d8d sample=100/100 time_s=2 accepted=5229 rejected=0 trials=5229 wall_s=57.197709719999999
+52: run=steer-pulse config=935f3f4edcf5d52990aca8023d4e6e0296f786efef691175361885fbc61b6d8d initial=b45ede43224e0e13d4ced340180df02467949a2252312fbf01f414bb44e82a65 samples=101 accepted=5229 rejected=0 trials=5229 min_h=4.6748172410904232e-06 max_h=0.00039021052146602416 mean_h=0.00038248231019315357 wall_s=57.197719661999997 budget_normalized_max=3.9811450306109081e-11
+52: run_progress=steer-pulse config=21070e22e161ddb92bec3b48dd5914571044fb29fb7f11e0ea0b291f0b6b0710 sample=50/100 time_s=1 accepted=2615 rejected=0 trials=2615 wall_s=28.533469842999999
+52: run_progress=steer-pulse config=21070e22e161ddb92bec3b48dd5914571044fb29fb7f11e0ea0b291f0b6b0710 sample=100/100 time_s=2 accepted=5229 rejected=0 trials=5229 wall_s=57.186784031000002
+52: run=steer-pulse config=21070e22e161ddb92bec3b48dd5914571044fb29fb7f11e0ea0b291f0b6b0710 initial=2acfa71c0ca4509811bdc5f339bfda5a9670aa8abaaf7482fcfba282201ae97f samples=101 accepted=5229 rejected=0 trials=5229 min_h=4.6748172410904232e-06 max_h=0.00039021052146602416 mean_h=0.00038248231019315357 wall_s=57.186792500999999 budget_normalized_max=3.9811445942195337e-11
+52: run_progress=servo-work config=43f0830f46cbabd9f244a298e7ca40665dfdb027c7903730c7280b50cd33a753 sample=5/5 time_s=0.10000000000000001 accepted=261 rejected=0 trials=261 wall_s=2.7920686670000001
+52: run=servo-work config=43f0830f46cbabd9f244a298e7ca40665dfdb027c7903730c7280b50cd33a753 initial=f6eac8b1eb2e8a4b36faa9bbc4616de97432ee69c8609c49b21a4765aef82342 samples=6 accepted=261 rejected=0 trials=261 min_h=1.5357131709484162e-05 max_h=0.00039008249597799049 mean_h=0.00038314176245210729 wall_s=2.7920779759999999 budget_normalized_max=2.3037265867999982e-11
+52: oracle_pass=true selector=left_right mutations_rejected=0
+7/7 Test #52: suspension.left_right .........................   Passed  118.47 sec
+
+71% tests passed, 2 tests failed out of 7
+
+Label Time Summary:
+long    = 17275.13 sec*proc (7 tests)
+
+Total Test time (real) = 17275.18 sec
+
+The following tests FAILED:
+	 44 - prototype_drive.coupled_pitch (Timeout)           long
+	 55 - suspension.refinement (Timeout)                   long
+Errors while running CTest
+Output from these tests are in: /Users/wuray/.codex/worktrees/issue29-full-format/project/build-format-macos/Testing/Temporary/LastTest.log
+Use "--rerun-failed --output-on-failure" to re-run the failed cases verbosely.

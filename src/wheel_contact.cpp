@@ -38,7 +38,8 @@ std::string_view errorCodeName(ErrorCode c) {
     }
     throw std::invalid_argument("wheel_contact:InvalidReference:errorCode:unknown error code");
 }
-WheelContactError::WheelContactError(ErrorCode c, std::string p, std::optional<WheelId> id, std::string reason) : std::invalid_argument("wheel_contact:" + std::string(errorCodeName(c)) + ":" + p + ":" + reason), code_(c), path_(std::move(p)), wheelId_(id), reason_(std::move(reason)) {}
+WheelContactError::WheelContactError(ErrorCode c, std::string p, std::optional<WheelId> id, std::string reason)
+    : std::invalid_argument("wheel_contact:" + std::string(errorCodeName(c)) + ":" + p + ":" + reason), code_(c), path_(std::move(p)), wheelId_(id), reason_(std::move(reason)) {}
 namespace {
 using Id = std::optional<WheelId>;
 [[noreturn]] void fail(ErrorCode c, const std::string& p, Id id, const std::string& why) {
@@ -95,10 +96,11 @@ Vector3 cross(Vector3 a, Vector3 b) {
 }
 struct Field {
     std::string_view name;
-    double tire::Parameters::* member;
+    double tire::Parameters::*member;
 };
-constexpr std::array<Field, 100> fields{{
-#define WC_FIELD(n) {#n, &tire::Parameters::n}
+constexpr std::array<Field, 100> fields {{
+#define WC_FIELD(n) \
+    { #n, &tire::Parameters::n }
     WC_FIELD(PCX1), WC_FIELD(PDX1), WC_FIELD(PDX2), WC_FIELD(PDX3), WC_FIELD(PEX1), WC_FIELD(PEX2), WC_FIELD(PEX3), WC_FIELD(PEX4), WC_FIELD(PKX1), WC_FIELD(PKX2), WC_FIELD(PKX3), WC_FIELD(PHX1), WC_FIELD(PHX2), WC_FIELD(PVX1), WC_FIELD(PVX2),
     WC_FIELD(RBX1), WC_FIELD(RBX2), WC_FIELD(RBX3), WC_FIELD(RCX1), WC_FIELD(REX1), WC_FIELD(REX2), WC_FIELD(RHX1), WC_FIELD(PTX1), WC_FIELD(PTX2), WC_FIELD(PTX3),
     WC_FIELD(PCY1), WC_FIELD(PDY1), WC_FIELD(PDY2), WC_FIELD(PDY3), WC_FIELD(PEY1), WC_FIELD(PEY2), WC_FIELD(PEY3), WC_FIELD(PEY4), WC_FIELD(PKY1), WC_FIELD(PKY2), WC_FIELD(PKY3), WC_FIELD(PHY1), WC_FIELD(PHY2), WC_FIELD(PHY3), WC_FIELD(PVY1), WC_FIELD(PVY2), WC_FIELD(PVY3), WC_FIELD(PVY4),
@@ -329,7 +331,8 @@ void bindCoefficient(TireDefinition& d, std::string_view name, double value) {
     d.model->parameters.*it->member = value;
     d.coefficientBindings[std::string(name)] = value;
 }
-FourWheelContact::FourWheelContact(ContactDefinition definition) : definition_(std::move(definition)) {
+FourWheelContact::FourWheelContact(ContactDefinition definition)
+    : definition_(std::move(definition)) {
     const auto& d = definition_;
     if (d.schema != configSchema)
         fail(ErrorCode::UnknownSchema, "schema", std::nullopt, "unsupported version");

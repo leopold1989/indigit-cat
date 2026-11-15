@@ -1,0 +1,18 @@
+{
+  "sandbox_runs": [
+    "A1-suspension",
+    "A1-prototype",
+    "ABBA-A1-suspension",
+    "ABBA-A1-prototype",
+    "ABBA-A2-suspension",
+    "ABBA-A2-prototype",
+    "timeout-sandbox"
+  ],
+  "native_runs": "ABBA-B1/B2, scale, drive, IO, profiles, timeout-native",
+  "evidence_basis": "Executor tool-call sandbox_permissions receipt; script label alone does not establish sandbox policy",
+  "concurrency": "Solver probes serial; independent read-only environment collection may overlap. No other solver test intentionally launched.",
+  "tests_changed": false,
+  "project_timeout_changed": false,
+  "full_tests_rerun": false,
+  "science": "EXCLUDED"
+}

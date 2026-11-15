@@ -1,0 +1,36 @@
+{
+  "task": "issue29-full-format",
+  "base": "4c38647c05bea0599fcf2f4d652aea68a111d839",
+  "branch": "codex/issue-29-full-format",
+  "writer_scope": "42 inventory-listed C++ files, formatter-only; compact evidence",
+  "format_target": "231 files; exit 0",
+  "manual_qa": {
+    "verdict": "PASS",
+    "head": "e31c22d8b5375b0972279c73999f667b195ee36f",
+    "artifact": ".omo/evidence/issue29-full-format-20261114/results.json",
+    "fast": "372/372 exit 0",
+    "format": "231 files exit 0"
+  },
+  "grok_review": {
+    "verdict": "APPROVE",
+    "head": "e31c22d8b5375b0972279c73999f667b195ee36f",
+    "session": "01a1db85-8b18-75c1-9e8d-f1dce0fbec39",
+    "report": "grok-gate-review.md",
+    "sidecar": "published-sidecar.json"
+  },
+  "pr": {
+    "url": "https://github.com/leopold1989/indigit-cat/pull/38",
+    "draft": true,
+    "head": "e31c22d8b5375b0972279c73999f667b195ee36f",
+    "ui_verified": true
+  },
+  "science": "EXCLUDED",
+  "merge": "NOT_PERFORMED",
+  "head": "e31c22d8b5375b0972279c73999f667b195ee36f",
+  "state": "PUBLISHED_DRAFT_AND_ISSUE_RECEIPT",
+  "issue_receipt": {
+    "url": "https://github.com/leopold1989/indigit-cat/issues/29#issuecomment-6883315586",
+    "published_once": true,
+    "link_format_corrected_in_place": true
+  }
+}

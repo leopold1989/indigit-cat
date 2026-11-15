@@ -1,0 +1,110 @@
+{
+  "task": "issue29-seven-long-current-run",
+  "head": "e31c22d8b5375b0972279c73999f667b195ee36f",
+  "run_dir": "/Users/wuray/.codex/worktrees/issue29-full-format/project/.omo/evidence/issue29-long-20261115T040035Z",
+  "started_utc": "2026-11-15T04:00:36Z",
+  "updated_utc": "2026-11-15T09:00:04.757748+00:00",
+  "test_execution": "COMPLETED",
+  "test_result": "FAILED",
+  "review": "COMPLETED",
+  "review_model_requested": "Grok",
+  "review_worktree": "/Users/wuray/.codex/worktrees/issue29-long-grok-review/project",
+  "runner_session_id": 52455,
+  "runner_pid": 31457,
+  "restarts": 0,
+  "science": "EXCLUDED",
+  "merge": "NOT_AUTHORIZED",
+  "previous_results_used_as_current": false,
+  "completed_tests": [
+    {
+      "name": "prototype_powertrain.integration_refinement",
+      "ctest_status": "PASSED",
+      "seconds": 1066.47,
+      "failure_xml": null,
+      "process_exit_code": null,
+      "exit_code_note": "Individual numeric child wait status not separately captured. CTest status and aggregate exit are authoritative. Timeout is not normal exit."
+    },
+    {
+      "name": "prototype_drive.coupled_pitch",
+      "ctest_status": "TIMEOUT",
+      "seconds": 7200.02,
+      "failure_xml": "<failure message=\"Timeout\" />",
+      "process_exit_code": null,
+      "exit_code_note": "Individual numeric child wait status not separately captured. CTest status and aggregate exit are authoritative. Timeout is not normal exit."
+    },
+    {
+      "name": "suspension.static_equilibrium",
+      "ctest_status": "PASSED",
+      "seconds": 643.761,
+      "failure_xml": null,
+      "process_exit_code": null,
+      "exit_code_note": "Individual numeric child wait status not separately captured. CTest status and aggregate exit are authoritative. Timeout is not normal exit."
+    },
+    {
+      "name": "suspension.accel_brake",
+      "ctest_status": "PASSED",
+      "seconds": 127.998,
+      "failure_xml": null,
+      "process_exit_code": null,
+      "exit_code_note": "Individual numeric child wait status not separately captured. CTest status and aggregate exit are authoritative. Timeout is not normal exit."
+    },
+    {
+      "name": "suspension.left_right",
+      "ctest_status": "PASSED",
+      "seconds": 118.471,
+      "failure_xml": null,
+      "process_exit_code": null,
+      "exit_code_note": "Individual numeric child wait status not separately captured. CTest status and aggregate exit are authoritative. Timeout is not normal exit."
+    },
+    {
+      "name": "suspension.coupled_energy",
+      "ctest_status": "PASSED",
+      "seconds": 918.391,
+      "failure_xml": null,
+      "process_exit_code": null,
+      "exit_code_note": "Individual numeric child wait status not separately captured. CTest status and aggregate exit are authoritative. Timeout is not normal exit."
+    },
+    {
+      "name": "suspension.refinement",
+      "ctest_status": "TIMEOUT",
+      "seconds": 7200.02,
+      "failure_xml": "<failure message=\"Timeout\" />",
+      "process_exit_code": null,
+      "exit_code_note": "Individual numeric child wait status not separately captured. CTest status and aggregate exit are authoritative. Timeout is not normal exit."
+    }
+  ],
+  "completed_result_lines": [
+    "1/7 Test #55: suspension.refinement .........................***Timeout 7200.02 sec",
+    "2/7 Test #44: prototype_drive.coupled_pitch .................***Timeout 7200.02 sec"
+  ],
+  "ctest_exit_code": 8,
+  "runner_observed_exit_code": 8,
+  "review_agent_id": "01a1de67-e285-70b1-8b8f-5500050663a6",
+  "review_agent_name": "Code Reviewer the 16th",
+  "review_scope": "accuracy of current failed-run evidence; not test approval",
+  "finished_utc": "2026-11-15T08:48:32Z",
+  "evidence_review": "APPROVE",
+  "test_gate": "FAILED",
+  "review_report": "/Users/wuray/.codex/worktrees/issue29-full-format/project/.omo/reviews/issue29-long/grok-review.md",
+  "review_report_sha256": "c4fc562aa7b33a515d71e39b3a2c12b9d13edc36ebe72a69e826c5c925d50dac",
+  "sidecar_sha256": "52b91e2ed5468bf2d923b686a83968647519486581b90369b1bf634aa98bbb9e",
+  "issue29": "INCOMPLETE",
+  "publication": "LOCAL_EVIDENCE_ONLY",
+  "lane_records": [
+    {
+      "lane": "current-seven-long-test-execution",
+      "head": "e31c22d8b5375b0972279c73999f667b195ee36f",
+      "verdict": "FAILED",
+      "artifact": "/Users/wuray/.codex/worktrees/issue29-full-format/project/.omo/evidence/issue29-long-20261115T040035Z/results.json"
+    },
+    {
+      "lane": "grok-independent-evidence-audit",
+      "head": "e31c22d8b5375b0972279c73999f667b195ee36f",
+      "verdict": "APPROVE",
+      "scope": "evidence accuracy only",
+      "artifact": "/Users/wuray/.codex/worktrees/issue29-full-format/project/.omo/reviews/issue29-long/grok-review.md"
+    }
+  ],
+  "final_report": "/Users/wuray/.codex/worktrees/issue29-full-format/project/.omo/reviews/issue29-long/FINAL.md",
+  "final_report_sha256": "e89ac51907244799c2a574fb2f97d30d513bfc2defcb4043ffd6fb19e7f13600"
+}

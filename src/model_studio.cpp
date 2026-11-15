@@ -287,7 +287,8 @@ class StudioView final : public QOpenGLWidget {
         glCallList(lists_ + id);
         appendTrace(compiledDisplay_[id]);
     }
-    explicit StudioView(QWidget* p = nullptr) : QOpenGLWidget(p) {
+    explicit StudioView(QWidget* p = nullptr)
+        : QOpenGLWidget(p) {
         setMinimumSize(340, 320);
         setFocusPolicy(Qt::StrongFocus);
         setObjectName("studioViewport");
@@ -574,7 +575,8 @@ class StudioWindow final : public QDialog {
     QTimer timer;
     QElapsedTimer clock;
     QLabel* detail;
-    explicit StudioWindow(QWidget* parent) : QDialog(parent), timer(this) {
+    explicit StudioWindow(QWidget* parent)
+        : QDialog(parent), timer(this) {
         setWindowTitle(QStringLiteral("数字汽车 · 造型与发动机工作台"));
         resize(1440, 900);
         setMinimumSize(920, 650);

@@ -578,7 +578,8 @@ void outsideMap() {
 }
 class LinearWrench final : public p::StagePortProvider {
   public:
-    explicit LinearWrench(bool stale = false) : stale_(stale) {
+    explicit LinearWrench(bool stale = false)
+        : stale_(stale) {
         auto meta = source("N;N*m", "full-1", "B", "S", 6);
         meta.sourceHash = vehicle::common::sha256("Fx[N]=100+2[N/m]*XG+3[N*s/m]*vX+5[N/s]*t;M=0;bodyS");
         descriptor_ = {"analytic-wrench", "assumed-1", p::StagePortRole::BodyWrench, meta, {0, 10}, {}, {}, Vector3{.4, .2, 71. / 120}, "S", {}};

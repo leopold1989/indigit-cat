@@ -1,0 +1,73 @@
+{
+  "head": "e31c22d8b5375b0972279c73999f667b195ee36f",
+  "started_utc": "2026-11-15T04:00:36Z",
+  "finished_utc": "2026-11-15T08:48:32Z",
+  "ctest_exit_code": 8,
+  "runner_observed_exit_code": 8,
+  "total_seconds": 17275.18,
+  "tests": [
+    {
+      "name": "prototype_powertrain.integration_refinement",
+      "ctest_status": "PASSED",
+      "seconds": 1066.47,
+      "failure_xml": null,
+      "process_exit_code": null,
+      "exit_code_note": "Individual numeric child wait status not separately captured. CTest status and aggregate exit are authoritative. Timeout is not normal exit."
+    },
+    {
+      "name": "prototype_drive.coupled_pitch",
+      "ctest_status": "TIMEOUT",
+      "seconds": 7200.02,
+      "failure_xml": "<failure message=\"Timeout\" />",
+      "process_exit_code": null,
+      "exit_code_note": "Individual numeric child wait status not separately captured. CTest status and aggregate exit are authoritative. Timeout is not normal exit."
+    },
+    {
+      "name": "suspension.static_equilibrium",
+      "ctest_status": "PASSED",
+      "seconds": 643.761,
+      "failure_xml": null,
+      "process_exit_code": null,
+      "exit_code_note": "Individual numeric child wait status not separately captured. CTest status and aggregate exit are authoritative. Timeout is not normal exit."
+    },
+    {
+      "name": "suspension.accel_brake",
+      "ctest_status": "PASSED",
+      "seconds": 127.998,
+      "failure_xml": null,
+      "process_exit_code": null,
+      "exit_code_note": "Individual numeric child wait status not separately captured. CTest status and aggregate exit are authoritative. Timeout is not normal exit."
+    },
+    {
+      "name": "suspension.left_right",
+      "ctest_status": "PASSED",
+      "seconds": 118.471,
+      "failure_xml": null,
+      "process_exit_code": null,
+      "exit_code_note": "Individual numeric child wait status not separately captured. CTest status and aggregate exit are authoritative. Timeout is not normal exit."
+    },
+    {
+      "name": "suspension.coupled_energy",
+      "ctest_status": "PASSED",
+      "seconds": 918.391,
+      "failure_xml": null,
+      "process_exit_code": null,
+      "exit_code_note": "Individual numeric child wait status not separately captured. CTest status and aggregate exit are authoritative. Timeout is not normal exit."
+    },
+    {
+      "name": "suspension.refinement",
+      "ctest_status": "TIMEOUT",
+      "seconds": 7200.02,
+      "failure_xml": "<failure message=\"Timeout\" />",
+      "process_exit_code": null,
+      "exit_code_note": "Individual numeric child wait status not separately captured. CTest status and aggregate exit are authoritative. Timeout is not normal exit."
+    }
+  ],
+  "passed": 5,
+  "failed": 2,
+  "test_gate": "FAILED",
+  "science": "EXCLUDED",
+  "review": "PENDING",
+  "source_identity_unchanged": true,
+  "automatic_retries": 0
+}

@@ -1,0 +1,26 @@
+{
+  "source": ".omo/evidence/issue29-long-20261115T040035Z/long.log",
+  "interpretation": "Prior failing run workload decomposition only, not new execution or new pass",
+  "mode_runs": [
+    {
+      "label": "refine-mode-r1",
+      "accepted": 164328,
+      "wall_s": 799.021706284,
+      "ms_per_accepted": 4.862358857188062
+    },
+    {
+      "label": "refine-mode-r2",
+      "accepted": 328409,
+      "wall_s": 2393.026390013,
+      "ms_per_accepted": 7.2867259728357014
+    },
+    {
+      "label": "refine-mode-r4",
+      "accepted": 656567,
+      "wall_s": 3723.494765691,
+      "ms_per_accepted": 5.67115734676126
+    }
+  ],
+  "mode_wall_sum_s": 6915.5428619879995,
+  "mode_accepted_sum": 1149304
+}

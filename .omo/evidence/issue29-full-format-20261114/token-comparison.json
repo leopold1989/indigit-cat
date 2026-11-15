@@ -1,0 +1,307 @@
+{
+  "command": "/usr/bin/clang++ -std=c++20 -x c++ -Xclang -dump-raw-tokens -fsyntax-only -",
+  "normalization": "Drop whitespace unknown tokens and location/spacing flags; compare every other noncomment token kind and spelling, including string literals. Compare comments separately. Raw lexing ignores includes; not a whole-program equivalence proof.",
+  "files": [
+    {
+      "path": "adapters/dynamic/dynamic_config.cpp",
+      "noncomment_raw_token_stream_identical": true,
+      "token_sha256": "0f735ba22264a4752a2e35eb2fdd47d8ea27c1e5758fe427541f4e25a899d582",
+      "comment_changes": [],
+      "location_sensitive_identifiers": []
+    },
+    {
+      "path": "adapters/dynamic/strict_json.cpp",
+      "noncomment_raw_token_stream_identical": true,
+      "token_sha256": "befbd8ced38a6041f6f62477e53769d49cef6b099c08a094ab816c3f30f9be14",
+      "comment_changes": [],
+      "location_sensitive_identifiers": []
+    },
+    {
+      "path": "include/vehicle/prototype_application.hpp",
+      "noncomment_raw_token_stream_identical": true,
+      "token_sha256": "01d4f8f03e9b1f995bcc868719e0c8bf42ace4053ac4f0f9051481ced663d966",
+      "comment_changes": [],
+      "location_sensitive_identifiers": []
+    },
+    {
+      "path": "include/vehicle/prototype_electrical.hpp",
+      "noncomment_raw_token_stream_identical": true,
+      "token_sha256": "c3da3da11af0e27119d1822606695afa986565b80bd068ed7953314f7e4518a8",
+      "comment_changes": [],
+      "location_sensitive_identifiers": []
+    },
+    {
+      "path": "include/vehicle/prototype_recording.hpp",
+      "noncomment_raw_token_stream_identical": true,
+      "token_sha256": "62f9cc05f2884bd33100097cb48d44f29a6a493e84ae53010ffb4fa7104b6b5b",
+      "comment_changes": [],
+      "location_sensitive_identifiers": []
+    },
+    {
+      "path": "include/vehicle/road.hpp",
+      "noncomment_raw_token_stream_identical": true,
+      "token_sha256": "adbc630d5206a763c92db3cc165fb13962d3910b6289cb566b88f5e87283e884",
+      "comment_changes": [],
+      "location_sensitive_identifiers": []
+    },
+    {
+      "path": "src/component_dynamics.cpp",
+      "noncomment_raw_token_stream_identical": true,
+      "token_sha256": "baff2f3c18f7c85d456def91557201e7a2a15241ee87560871b52581c6b9e837",
+      "comment_changes": [],
+      "location_sensitive_identifiers": []
+    },
+    {
+      "path": "src/component_suspension.cpp",
+      "noncomment_raw_token_stream_identical": true,
+      "token_sha256": "1e3c6f27fd080028b85f928e95bf726cc4afdd7fb41d432c1409f6c0ce71e042",
+      "comment_changes": [],
+      "location_sensitive_identifiers": []
+    },
+    {
+      "path": "src/component_vehicle.cpp",
+      "noncomment_raw_token_stream_identical": true,
+      "token_sha256": "0f6f59912350a7f0ab125d608e591fc49dd1e9d065cea91db9650a987f0ed6ef",
+      "comment_changes": [],
+      "location_sensitive_identifiers": []
+    },
+    {
+      "path": "src/desktop.cpp",
+      "noncomment_raw_token_stream_identical": true,
+      "token_sha256": "2c5ad1a93dcc82ab06bebb480c14e1a9695996c7c603e1ab8071c44c6b75a071",
+      "comment_changes": [],
+      "location_sensitive_identifiers": []
+    },
+    {
+      "path": "src/desktop_prototype_comparison.cpp",
+      "noncomment_raw_token_stream_identical": true,
+      "token_sha256": "25ad1d76584aab62c87dcd741e0dde3b85a6640e8ab22d150c006062efad5a71",
+      "comment_changes": [],
+      "location_sensitive_identifiers": []
+    },
+    {
+      "path": "src/desktop_prototype_editor.cpp",
+      "noncomment_raw_token_stream_identical": true,
+      "token_sha256": "8d321992b8f23baeb74e6dddeea24b0b2b4e66dea1f5587b266b380769c64b74",
+      "comment_changes": [],
+      "location_sensitive_identifiers": []
+    },
+    {
+      "path": "src/dynamic_recording.cpp",
+      "noncomment_raw_token_stream_identical": true,
+      "token_sha256": "e59b19ff67bc9cc18733d21a55ec457771ec61c23442bfcdb3709db774120dc8",
+      "comment_changes": [],
+      "location_sensitive_identifiers": []
+    },
+    {
+      "path": "src/headless.cpp",
+      "noncomment_raw_token_stream_identical": true,
+      "token_sha256": "91fb685ae070f51d77c8cd52fcf318c2440c414cd8a82b6c7e3b15dc40270f1e",
+      "comment_changes": [],
+      "location_sensitive_identifiers": []
+    },
+    {
+      "path": "src/manifest.cpp",
+      "noncomment_raw_token_stream_identical": true,
+      "token_sha256": "247727b3e96014b694d4d5519c90e0d4732a3c37c06093dad0ef624debbb54d4",
+      "comment_changes": [],
+      "location_sensitive_identifiers": []
+    },
+    {
+      "path": "src/model_studio.cpp",
+      "noncomment_raw_token_stream_identical": true,
+      "token_sha256": "09b98bd37209b215c3bf9c0c75e157eff30c2b0eb29d1ea3f83aeeafe4d1eff9",
+      "comment_changes": [],
+      "location_sensitive_identifiers": []
+    },
+    {
+      "path": "src/paired_experiment.cpp",
+      "noncomment_raw_token_stream_identical": true,
+      "token_sha256": "0bb6ea5babb059fba7e97108cfda628fd7c452987ea36e067fdfd49e26f3f7f3",
+      "comment_changes": [],
+      "location_sensitive_identifiers": []
+    },
+    {
+      "path": "src/paired_window.cpp",
+      "noncomment_raw_token_stream_identical": true,
+      "token_sha256": "ae9e721491a388fa54d482f016f3ea5523da9ab2cf33d56f6ff37b3d9f1009b1",
+      "comment_changes": [],
+      "location_sensitive_identifiers": []
+    },
+    {
+      "path": "src/prototype_aero.cpp",
+      "noncomment_raw_token_stream_identical": true,
+      "token_sha256": "ae5be17a627f61f7fdd3c222b1e3f658d72574ab753638148affb8612b16cc71",
+      "comment_changes": [],
+      "location_sensitive_identifiers": []
+    },
+    {
+      "path": "src/prototype_application.cpp",
+      "noncomment_raw_token_stream_identical": true,
+      "token_sha256": "22b67a07caeea9b8fd2fa9b1e35ee1dbeb34412aa99ce15459bf09fcb64c3952",
+      "comment_changes": [],
+      "location_sensitive_identifiers": []
+    },
+    {
+      "path": "src/prototype_catalog.cpp",
+      "noncomment_raw_token_stream_identical": true,
+      "token_sha256": "c0ed6e72541fa6709ae3e5ea8534fd1a5265a7cf47ec8819c535ab8eb725276e",
+      "comment_changes": [],
+      "location_sensitive_identifiers": []
+    },
+    {
+      "path": "src/prototype_design_space.cpp",
+      "noncomment_raw_token_stream_identical": true,
+      "token_sha256": "e5919c0359b9129ee8a7126d353b48a8e381e8b3d6f98bf3dbc0a1c2361313ce",
+      "comment_changes": [],
+      "location_sensitive_identifiers": []
+    },
+    {
+      "path": "src/prototype_dynamics.cpp",
+      "noncomment_raw_token_stream_identical": true,
+      "token_sha256": "eca55e29801a1daa95813b696c709c3e5f75207ee3590270c0fecea0128f9688",
+      "comment_changes": [],
+      "location_sensitive_identifiers": []
+    },
+    {
+      "path": "src/prototype_electrical.cpp",
+      "noncomment_raw_token_stream_identical": true,
+      "token_sha256": "f4b58208f9a412d134e286cbf13ca8ddca82996605356b4bce8997cd6199f8c9",
+      "comment_changes": [],
+      "location_sensitive_identifiers": []
+    },
+    {
+      "path": "src/prototype_joint_integrator.cpp",
+      "noncomment_raw_token_stream_identical": true,
+      "token_sha256": "e8ac433b882609046ae1071489da89e612193fcdcb34d925123780a2ffb751d4",
+      "comment_changes": [],
+      "location_sensitive_identifiers": []
+    },
+    {
+      "path": "src/prototype_joint_internal.hpp",
+      "noncomment_raw_token_stream_identical": true,
+      "token_sha256": "c2b3df2253339bed7b4e3c3b248a97365877dc219d04dd562c1500064fc53f4c",
+      "comment_changes": [],
+      "location_sensitive_identifiers": []
+    },
+    {
+      "path": "src/prototype_joint_stage.cpp",
+      "noncomment_raw_token_stream_identical": true,
+      "token_sha256": "4e1dcef9227cfd801a902d17fab2dc6c84d752ff65748969c10aee7ccc346f44",
+      "comment_changes": [],
+      "location_sensitive_identifiers": []
+    },
+    {
+      "path": "src/prototype_powertrain.cpp",
+      "noncomment_raw_token_stream_identical": true,
+      "token_sha256": "ed3d75dc41a11ef13e3a9765079d92212caa1d696558f863fa51f300db5c51d6",
+      "comment_changes": [],
+      "location_sensitive_identifiers": []
+    },
+    {
+      "path": "src/prototype_recording.cpp",
+      "noncomment_raw_token_stream_identical": true,
+      "token_sha256": "1d8916d7b7b675b7e9b6a24f02a80d3c5e4cac0161ade03e35803f82e69b02d1",
+      "comment_changes": [],
+      "location_sensitive_identifiers": []
+    },
+    {
+      "path": "src/prototype_teaching_config.cpp",
+      "noncomment_raw_token_stream_identical": true,
+      "token_sha256": "40cc10b0cb00a7bf9372865064cda7ceb16eae973a0fad0adfe009799eeffa42",
+      "comment_changes": [],
+      "location_sensitive_identifiers": []
+    },
+    {
+      "path": "src/prototype_thermal.cpp",
+      "noncomment_raw_token_stream_identical": true,
+      "token_sha256": "1f773ee6b00443da343e2410c56b8948ba177b88b6b20d8808e7cf6048643e24",
+      "comment_changes": [],
+      "location_sensitive_identifiers": []
+    },
+    {
+      "path": "src/studio_display.cpp",
+      "noncomment_raw_token_stream_identical": true,
+      "token_sha256": "5bbf4e5b9f260e0a9fb11722f6efa7926e0c2621a1952c6ef4e069c5df341663",
+      "comment_changes": [],
+      "location_sensitive_identifiers": []
+    },
+    {
+      "path": "src/vehicle_scene.cpp",
+      "noncomment_raw_token_stream_identical": true,
+      "token_sha256": "ca7e3968fe203215627913de7713503ab72b8a9e3a6e7473e1cdde59004df87a",
+      "comment_changes": [],
+      "location_sensitive_identifiers": []
+    },
+    {
+      "path": "src/wheel_contact.cpp",
+      "noncomment_raw_token_stream_identical": true,
+      "token_sha256": "bc23d01814db1ba9bcc5c801a0a8a604cc7d597e2363841db33bcc2d55ec728b",
+      "comment_changes": [],
+      "location_sensitive_identifiers": []
+    },
+    {
+      "path": "src/workbench_session.cpp",
+      "noncomment_raw_token_stream_identical": true,
+      "token_sha256": "1073a27a0c87ce22fb57d8782e9b5f1234c9c5cdd5bebec9274ac80bad0cb8d8",
+      "comment_changes": [],
+      "location_sensitive_identifiers": []
+    },
+    {
+      "path": "src/workbench_worker.cpp",
+      "noncomment_raw_token_stream_identical": true,
+      "token_sha256": "e12058931339f92e552a72efa5c180a57a8679686926e5302ea789a28d6b2d3f",
+      "comment_changes": [],
+      "location_sensitive_identifiers": []
+    },
+    {
+      "path": "tests/prototype_joint_tests.cpp",
+      "noncomment_raw_token_stream_identical": true,
+      "token_sha256": "e021bd67ece1da525262e1e65e7777d55678aa0e100a12b95464848e975acaf9",
+      "comment_changes": [],
+      "location_sensitive_identifiers": []
+    },
+    {
+      "path": "tests/prototype_powertrain_tests.cpp",
+      "noncomment_raw_token_stream_identical": true,
+      "token_sha256": "385c49ab990886c640d4cea09a3d6780af2a7dfb21d264867ce2ccc30a28e01c",
+      "comment_changes": [],
+      "location_sensitive_identifiers": []
+    },
+    {
+      "path": "tests/prototype_session_tests.cpp",
+      "noncomment_raw_token_stream_identical": true,
+      "token_sha256": "dcc2e33f59e0a179ec687a89ab45e8429d7ae79e36562fcfcef80a82fc406ee4",
+      "comment_changes": [
+        {
+          "before": "'// namespace'",
+          "after": "'// namespace prototype_session_test'"
+        }
+      ],
+      "location_sensitive_identifiers": []
+    },
+    {
+      "path": "tests/prototype_teaching_tests.cpp",
+      "noncomment_raw_token_stream_identical": true,
+      "token_sha256": "f2b923e3f43eee96c6ee76a237323687d90f6afa640ea91edaffe324d032cd18",
+      "comment_changes": [],
+      "location_sensitive_identifiers": []
+    },
+    {
+      "path": "tests/prototype_thermal_tests.cpp",
+      "noncomment_raw_token_stream_identical": true,
+      "token_sha256": "cb7c53967a62edc7433996020e67c608c2d67933c5da531223cfdb39917fb4d5",
+      "comment_changes": [],
+      "location_sensitive_identifiers": []
+    },
+    {
+      "path": "tests/tire_tests.cpp",
+      "noncomment_raw_token_stream_identical": true,
+      "token_sha256": "73f85261275001f4ec0481b4778e28b498908e4c8f38ea7f37aa94a3724de2bb",
+      "comment_changes": [],
+      "location_sensitive_identifiers": [
+        "__FILE__"
+      ]
+    }
+  ]
+}

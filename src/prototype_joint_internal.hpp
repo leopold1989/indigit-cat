@@ -5,7 +5,7 @@ namespace vehicle::app::joint {
 namespace f = component_suspension;
 namespace p = prototype;
 inline constexpr std::size_t socSlot = 38, chargeSlot = 39, dcSlot = 40, drawSlot = 41,
-    returnSlot = 42, ohmicSlot = 43, temperatureSlot = 44, heatSlot = 45, boundarySlot = 48;
+                             returnSlot = 42, ohmicSlot = 43, temperatureSlot = 44, heatSlot = 45, boundarySlot = 48;
 using Vector = std::array<double, 49>;
 inline constexpr std::array<const char*, 3> heatOwners{"powertrain-source", "transmission", "battery-ohmic"};
 struct System {

@@ -118,8 +118,8 @@ void requireRejection(const p::ThermalModel& model, const p::ThermalState& start
         expectUnchanged(error.accepted(), saved, reasonToken);
         expectUnchanged(start, saved, reasonToken);
         require((error.privatePrefix().temperatureK != saved.temperatureK ||
-                    error.privatePrefix().timeS != saved.timeS) == prefixAdvances,
-            std::string(reasonToken) + " private prefix");
+                 error.privatePrefix().timeS != saved.timeS) == prefixAdvances,
+                std::string(reasonToken) + " private prefix");
         if (prefixAdvances)
             require(!error.privatePrefix().portHeatJ.empty(), "private port heat did not advance");
     }
@@ -129,12 +129,12 @@ void rollback() {
     modelDefinition.temperatureK = {250, 350};
     auto model = p::ThermalModel(modelDefinition);
     require(model.configurationSha256() == p::ThermalModel(modelDefinition).configurationSha256(),
-        "definition hash unstable");
+            "definition hash unstable");
     require(model.configurationSha256().size() == 64, "definition hash");
     const auto start = initial();
     requireRejection(model, start,
-        {{durationS, {port(900)}}, {50, {port(2000, "loss")}}},
-        p::ThermalErrorCode::TemperatureDomain, "leave the temperature domain", true);
+                     {{durationS, {port(900)}}, {50, {port(2000, "loss")}}},
+                     p::ThermalErrorCode::TemperatureDomain, "leave the temperature domain", true);
     requireRejection(model, start, {{durationS, {port(3000)}}}, p::ThermalErrorCode::PowerDomain, "peak", false);
     const p::ThermalInterval continuousRequest{durationS, {port(1200)}, true};
     requireRejection(model, start, {continuousRequest}, p::ThermalErrorCode::PowerDomain, "continuous", false);

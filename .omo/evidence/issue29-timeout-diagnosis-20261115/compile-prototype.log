@@ -1,0 +1,13 @@
+Undefined symbols for architecture x86_64:
+  "vehicle::common::sha256(std::__1::basic_string_view<char, std::__1::char_traits<char>>)", referenced from:
+      (anonymous namespace)::source(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>, unsigned long) in prefix-231ad9.o
+      vehicle::component::ComponentVehicle::ComponentVehicle(vehicle::component::VehicleDefinition) in libvehicle_core.a[11](component_vehicle.cpp.o)
+      vehicle::prototype::ComponentCatalog::modelSha256(vehicle::prototype::ModelKey const&) const in libvehicle_core.a[12](prototype_catalog.cpp.o)
+      vehicle::prototype::ComponentCatalog::sha256() const in libvehicle_core.a[12](prototype_catalog.cpp.o)
+      vehicle::wheel_contact::FourWheelContact::FourWheelContact(vehicle::wheel_contact::ContactDefinition) in libvehicle_core.a[13](wheel_contact.cpp.o)
+      vehicle::component_suspension::SevenVerticalVehicle::SevenVerticalVehicle(vehicle::component_suspension::FullDefinition) in libvehicle_core.a[15](component_suspension.cpp.o)
+      vehicle::component_suspension::(anonymous namespace)::anchorHash(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&, vehicle::component_suspension::InitialAnchor const&) in libvehicle_core.a[15](component_suspension.cpp.o)
+      ...
+ld: symbol(s) not found for architecture x86_64
+clang++: error: linker command failed with exit code 1 (use -v to see invocation)
+exit=1

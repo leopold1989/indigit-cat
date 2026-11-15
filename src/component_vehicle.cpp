@@ -456,7 +456,8 @@ const Vector3& ReferenceGeometry::rearContactPoint(WheelSide side) const {
         fail(ErrorCode::InvalidParameter, "wheelSide", "unknown side");
     return contactPointM[side == WheelSide::Left ? 2 : 3];
 }
-ComponentVehicle::ComponentVehicle(VehicleDefinition definition) : definition_(std::move(definition)) {
+ComponentVehicle::ComponentVehicle(VehicleDefinition definition)
+    : definition_(std::move(definition)) {
     const auto& d = definition_;
     for (const auto& [path, value, expected] : std::array<std::array<std::string_view, 3>, 3>{{{"definitionSchema", d.definitionSchema, component::definitionSchema},
                                                                                                {"geometryContract", d.geometryContract, component::geometryContract},

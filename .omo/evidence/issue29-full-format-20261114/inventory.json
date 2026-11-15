@@ -1,0 +1,339 @@
+{
+  "base": "4c38647c05bea0599fcf2f4d652aea68a111d839",
+  "formatter": "/private/tmp/issue14-format-20261113/tool/clang_format/data/bin/clang-format",
+  "formatter_sha256": "9a86b62fabad710562090621f7e75f6663b3455b3dc10b9625f78abdba85d9ac",
+  "historical_remaining36": [
+    "include/vehicle/prototype_application.hpp",
+    "include/vehicle/prototype_electrical.hpp",
+    "include/vehicle/prototype_recording.hpp",
+    "include/vehicle/road.hpp",
+    "src/component_dynamics.cpp",
+    "src/component_suspension.cpp",
+    "src/component_vehicle.cpp",
+    "src/desktop_prototype_comparison.cpp",
+    "src/desktop_prototype_editor.cpp",
+    "src/headless.cpp",
+    "src/model_studio.cpp",
+    "src/paired_experiment.cpp",
+    "src/paired_window.cpp",
+    "src/prototype_aero.cpp",
+    "src/prototype_application.cpp",
+    "src/prototype_catalog.cpp",
+    "src/prototype_design_space.cpp",
+    "src/prototype_dynamics.cpp",
+    "src/prototype_electrical.cpp",
+    "src/prototype_joint_integrator.cpp",
+    "src/prototype_joint_internal.hpp",
+    "src/prototype_joint_stage.cpp",
+    "src/prototype_powertrain.cpp",
+    "src/prototype_recording.cpp",
+    "src/prototype_teaching_config.cpp",
+    "src/prototype_thermal.cpp",
+    "src/studio_display.cpp",
+    "src/vehicle_scene.cpp",
+    "src/wheel_contact.cpp",
+    "src/workbench_session.cpp",
+    "src/workbench_worker.cpp",
+    "tests/prototype_joint_tests.cpp",
+    "tests/prototype_powertrain_tests.cpp",
+    "tests/prototype_session_tests.cpp",
+    "tests/prototype_teaching_tests.cpp",
+    "tests/prototype_thermal_tests.cpp"
+  ],
+  "files": [
+    {
+      "path": "adapters/dynamic/dynamic_config.cpp",
+      "group": "PR32-overlap",
+      "before_sha256": "ed66026465fa4439d52c6741fa0f7367660cdf06bffaeb6e61bddeed94586941",
+      "after_sha256": "7732684a81693387bdded1969bb3d7923281233180eb9a77b98a3c649ce3b0e6",
+      "passes_to_stable": 1
+    },
+    {
+      "path": "adapters/dynamic/strict_json.cpp",
+      "group": "PR32-overlap",
+      "before_sha256": "4bdf57a15785c0d1d583c8b1c2fd356bf5ce7b1511d4e4041e71198ca72845b4",
+      "after_sha256": "26b667d8c4528fefdb757eab144f3984bb74d3901d2f29f4fd40f179ddca5c1c",
+      "passes_to_stable": 1
+    },
+    {
+      "path": "include/vehicle/prototype_application.hpp",
+      "group": "remaining36",
+      "before_sha256": "d6fb2b98c332552672fcd978f33a9571d67f3cc8b0f6317269cbddb1f0de0efa",
+      "after_sha256": "5f0a85ab7bf47d574d10e805c814e68a4d4039150109ec2776e2e576ab826ceb",
+      "passes_to_stable": 1
+    },
+    {
+      "path": "include/vehicle/prototype_electrical.hpp",
+      "group": "remaining36",
+      "before_sha256": "a395928d70eb2ecdc566261d93e76d08c3b530b39be754b673489249972a2672",
+      "after_sha256": "15688335482ffcd17a4809a900f90a871584fee1ff1551065c91736d68fd52a9",
+      "passes_to_stable": 1
+    },
+    {
+      "path": "include/vehicle/prototype_recording.hpp",
+      "group": "remaining36",
+      "before_sha256": "41cd2b4744c20ca44cbcf3ef0921b5adda525e860c8218c2097e618d63c48ef8",
+      "after_sha256": "e032763da44c2c2da8fb12a8e93f226983c872f2fecd689228ed686f1d9efb99",
+      "passes_to_stable": 1
+    },
+    {
+      "path": "include/vehicle/road.hpp",
+      "group": "remaining36",
+      "before_sha256": "9bd16d67b71fa53a6158ea07142630fcd5b2983fe78759475762e0b118a74cea",
+      "after_sha256": "629e185b7ab6fa703c78c21bcea721118639765817e55c854050df95f13a0f61",
+      "passes_to_stable": 1
+    },
+    {
+      "path": "src/component_dynamics.cpp",
+      "group": "remaining36",
+      "before_sha256": "5b0bea5d52c0e1ff347c67144624624e6668211d41678e8d3a328daf1f970f76",
+      "after_sha256": "94fa2995a59ff375485e0ba9f03108dd7ad3d0340d5b49a7f97a9276c60cf17c",
+      "passes_to_stable": 1
+    },
+    {
+      "path": "src/component_suspension.cpp",
+      "group": "remaining36",
+      "before_sha256": "ab778fe97ad679350e492905064caa6604f16c1d24709fac3947583c0424fed8",
+      "after_sha256": "c1b2bc4ab64e8bda34225917c277a922843241979607f43803ee6d1f00b2bd67",
+      "passes_to_stable": 1
+    },
+    {
+      "path": "src/component_vehicle.cpp",
+      "group": "remaining36",
+      "before_sha256": "a2ddb4711b4076e0b8d69e6902a0b28c38d17f0f1edf23b6524c0322fed5c324",
+      "after_sha256": "a363a2c25d27c2af99697444ba8324c2ec719bf82792892cc353edce398bbac0",
+      "passes_to_stable": 1
+    },
+    {
+      "path": "src/desktop.cpp",
+      "group": "PR32-overlap",
+      "before_sha256": "329aa352b97633af411eaa5693c2f008b555b12188e56598cc9eca30f0cbfa52",
+      "after_sha256": "655cd711bc2f808d0a4cd4f53c61f98ac7b2a207eab8a14431a24fe8b85f56c5",
+      "passes_to_stable": 1
+    },
+    {
+      "path": "src/desktop_prototype_comparison.cpp",
+      "group": "remaining36",
+      "before_sha256": "c041e8fd500ea1830bfb450254d3240066382b53f7b700ace498a8f0812d802b",
+      "after_sha256": "c174c80c6e825fd07136a16eaca853578f792171c331a4001253c775410e51cc",
+      "passes_to_stable": 1
+    },
+    {
+      "path": "src/desktop_prototype_editor.cpp",
+      "group": "remaining36",
+      "before_sha256": "78053cf1b80cade268492e4ea8b0c8953a4f7ce2e4221b7fc5719a98e1c886f9",
+      "after_sha256": "a6b91d6c495d1dd551c3ef4a1331ccd64e88423cf7e038a1e2f4c17ced2a669a",
+      "passes_to_stable": 1
+    },
+    {
+      "path": "src/dynamic_recording.cpp",
+      "group": "PR32-overlap",
+      "before_sha256": "e843dd6cbf2da37d512f918352efb0d2f3d1c904b92e3b14b7427de6f3e3a7af",
+      "after_sha256": "d53177115a4defa30e378526f83942c69cc811515fcd2c36484e9a9f7f8430ca",
+      "passes_to_stable": 1
+    },
+    {
+      "path": "src/headless.cpp",
+      "group": "remaining36",
+      "before_sha256": "511839166fa415d74c392e44b5b2bbed5b1305eb5d33d04aa6084432fc0764ca",
+      "after_sha256": "e74935baceeb5da853a5cead440fd3ac9b544da1fc3bb3d4eeaf033b8e2100ec",
+      "passes_to_stable": 1
+    },
+    {
+      "path": "src/manifest.cpp",
+      "group": "PR32-overlap",
+      "before_sha256": "377541f3e102631f3f60c9de757e121adb1c4dee2531e875fcf37494c3dfe56a",
+      "after_sha256": "c41e0b739f0b53e89a9588b3d89ee3a089ece48bb9e5c04355310e95984c8331",
+      "passes_to_stable": 1
+    },
+    {
+      "path": "src/model_studio.cpp",
+      "group": "remaining36",
+      "before_sha256": "4ecf8d1cf5699db30e56ce47e5e1c4bff45977f008d34562d6f1b8cc1e0d5266",
+      "after_sha256": "8fd6d028493b1d3bb170f2049eb8679cf8d61568bcead39c405adb13b166c7e7",
+      "passes_to_stable": 1
+    },
+    {
+      "path": "src/paired_experiment.cpp",
+      "group": "remaining36",
+      "before_sha256": "e0b6d016954b337b26229113855a858006fb7366fd6c0968b32bc88d783df2c1",
+      "after_sha256": "fdd3f2cb96c553a62a9ebc2913525474faf9e7ad1223adba6746e2e1ca78df68",
+      "passes_to_stable": 1
+    },
+    {
+      "path": "src/paired_window.cpp",
+      "group": "remaining36",
+      "before_sha256": "2d0354c595a8ed60e6fadd4838a27206c8fcf5e8c42d869fda2a4f5028483b87",
+      "after_sha256": "3cf7b2ebb0f72f701b40548633db8fee2237d454a1b910cb7ecb50ed8dc020de",
+      "passes_to_stable": 1
+    },
+    {
+      "path": "src/prototype_aero.cpp",
+      "group": "remaining36",
+      "before_sha256": "5df7d6ed6792236fa98eb94e5a8cf0ba57343e87acd2e53e1b2f505c3bbd2d7f",
+      "after_sha256": "b26c65b026896543722f18d19202e23361e1583903bbd4f611b19546019d94ee",
+      "passes_to_stable": 1
+    },
+    {
+      "path": "src/prototype_application.cpp",
+      "group": "remaining36",
+      "before_sha256": "452dbcaf0de9ef3fd2ec8b25ea238abc1fece32d64bf5f1cee611f3342ffbc2a",
+      "after_sha256": "aa42be34a49a0937a4b03326de0d6f7d7679628e46c5cfae5a8ceafcc7fa9ca5",
+      "passes_to_stable": 1
+    },
+    {
+      "path": "src/prototype_catalog.cpp",
+      "group": "remaining36",
+      "before_sha256": "091d57ab0f18e7fdb895a36f85734356c7202b96490bb9a8b5c8a90df5ae1b74",
+      "after_sha256": "efc93415ef59bf05deb70036662fc834aa932c392b66c4ac0ef9faffee81228a",
+      "passes_to_stable": 1
+    },
+    {
+      "path": "src/prototype_design_space.cpp",
+      "group": "remaining36",
+      "before_sha256": "a05539dc9abd6eab36cfa7e05fb9a10076ee4d4e56fb4d1017e9845f345b67b1",
+      "after_sha256": "357edca0a2944133d8baff773347f6a88b35dfed64e67ed3ded5e4f9e92f7ebc",
+      "passes_to_stable": 1
+    },
+    {
+      "path": "src/prototype_dynamics.cpp",
+      "group": "remaining36",
+      "before_sha256": "3b92df5ca0354d23832b1c97705039785a59a89d03b2bc98f353119cc1b4e694",
+      "after_sha256": "ce404bf686505befd755ac25df037994cb97aea36ace6529cca4eb483ac59032",
+      "passes_to_stable": 1
+    },
+    {
+      "path": "src/prototype_electrical.cpp",
+      "group": "remaining36",
+      "before_sha256": "3c0c67f1ddf0729c83f085c08b1e63bf4aedba301a866505294b268ff46bb710",
+      "after_sha256": "2876af937d4beca95ad46a24bd682e1f4dc1c5f7d156ea65dd26f60f92942f9b",
+      "passes_to_stable": 1
+    },
+    {
+      "path": "src/prototype_joint_integrator.cpp",
+      "group": "remaining36",
+      "before_sha256": "cbecca8c939bf37c97f4ac88d8606b6edce6d78498a0b25a1322dde361863952",
+      "after_sha256": "b2e798ea7fa30693265cc82786eb7a6ec2979c914bfed19c526bb8ef7a1ad439",
+      "passes_to_stable": 1
+    },
+    {
+      "path": "src/prototype_joint_internal.hpp",
+      "group": "remaining36",
+      "before_sha256": "ced644de60a3be31a3f79a1bd64676c95110c34ac5bc66c1fe2af5c60d05a0a5",
+      "after_sha256": "550ff73af85d6fdba7454e985c5813c204e33a4008ea8648c836295a86420517",
+      "passes_to_stable": 1
+    },
+    {
+      "path": "src/prototype_joint_stage.cpp",
+      "group": "remaining36",
+      "before_sha256": "3bf7d817ed1754b894b73ebb3a2017e4b81bf0b7eea40b5ff47ad5bfd2ef7f06",
+      "after_sha256": "3b90567ccb16db9ca7f0eee5aae02f3921892272d6da08f063b9d1d46af03c7b",
+      "passes_to_stable": 1
+    },
+    {
+      "path": "src/prototype_powertrain.cpp",
+      "group": "remaining36",
+      "before_sha256": "02491dd1c6bab1f5a0a22d61d781f6c4a28d0358071e2147963fb60349aa7af2",
+      "after_sha256": "b5c69db0b6ce698b75fd5a0f94a204747872c308edcec77d7bcdcfa1b5ff61bb",
+      "passes_to_stable": 1
+    },
+    {
+      "path": "src/prototype_recording.cpp",
+      "group": "remaining36",
+      "before_sha256": "aee88656bb7ac62a40602864b67c7a90c9958644a3dbaece2380d858b16850f5",
+      "after_sha256": "e9b5eb166e16c7d3880a0e80cecdd486f49f2002dbfbd02587f133f3d91d51f4",
+      "passes_to_stable": 1
+    },
+    {
+      "path": "src/prototype_teaching_config.cpp",
+      "group": "remaining36",
+      "before_sha256": "36b480b2dbd55a923d51794d4a504be376fb85a9b2fa01861727582d930a07eb",
+      "after_sha256": "86aaaf07a47591a641360b26f4f8e46fd455bfd352877dcb56db14a75e72c2bd",
+      "passes_to_stable": 1
+    },
+    {
+      "path": "src/prototype_thermal.cpp",
+      "group": "remaining36",
+      "before_sha256": "98e55efdbff548e81833e839e9780c9dd3db1c451785f1ee2cebd98f6e9cc246",
+      "after_sha256": "076b5dfa5fc26344a93dc76fcc6bff9193dcac5c77e30f5314088b96e00c6c19",
+      "passes_to_stable": 1
+    },
+    {
+      "path": "src/studio_display.cpp",
+      "group": "remaining36",
+      "before_sha256": "9430806775298c34b4f2528201cfdb86cd4cb47ed6f19a90e671807b91c3ea2f",
+      "after_sha256": "7493571dad12eeda416cbb1b447b8200d33aaf84914a20940c2470e5b9cb0b10",
+      "passes_to_stable": 1
+    },
+    {
+      "path": "src/vehicle_scene.cpp",
+      "group": "remaining36",
+      "before_sha256": "5b4b83ed98be1aa702135257c89e80678482f8f04e82653b6f5b87ff1853cac4",
+      "after_sha256": "a89e686c2d22c3b1c8a9ba840d287d9ab500a4f3d4289ef6daf11021b08025ed",
+      "passes_to_stable": 1
+    },
+    {
+      "path": "src/wheel_contact.cpp",
+      "group": "remaining36",
+      "before_sha256": "895a3cb23156e95a63ae14e77e615639c9d31aa83d44dff62ffb80daffcb0c74",
+      "after_sha256": "1d6b9e5b2a6d50b315a09d3f1ea47fd92d3600affbc1dc56730b5b91a6254eca",
+      "passes_to_stable": 2
+    },
+    {
+      "path": "src/workbench_session.cpp",
+      "group": "remaining36",
+      "before_sha256": "63908692386c2d81037a6139edd8eee7fb0956a4a657e4ec5d6f2bcf3b797e80",
+      "after_sha256": "8bf71476fd4345e40b0b215ed8cde186e30dce8e8f7ab73c4447577f65438e5d",
+      "passes_to_stable": 1
+    },
+    {
+      "path": "src/workbench_worker.cpp",
+      "group": "remaining36",
+      "before_sha256": "5e70ed8ac96f1797aa1dbf25f1a3ca930b9a1cfccf928494ae18e1bce931947d",
+      "after_sha256": "9e05d208d5ce77b15877f2403d9de6849920ecc7e0aab276b2de447f7cf656c1",
+      "passes_to_stable": 1
+    },
+    {
+      "path": "tests/prototype_joint_tests.cpp",
+      "group": "remaining36",
+      "before_sha256": "caba9f9a878f99c106c3b95c514f6487eee32ec04de43bb1bf5f76aad531c9fa",
+      "after_sha256": "37be5b642056715d8ab0d0330115112355b81251e14d687ef25e673d7d223d17",
+      "passes_to_stable": 1
+    },
+    {
+      "path": "tests/prototype_powertrain_tests.cpp",
+      "group": "remaining36",
+      "before_sha256": "0b424cfb171268e414e702632e8da358e15711c64fc7693dc7e999c302f168f3",
+      "after_sha256": "77d8f532e96be584f8a1507c87d18dc2b7fe159b6c31a40306c2b47722a94b58",
+      "passes_to_stable": 1
+    },
+    {
+      "path": "tests/prototype_session_tests.cpp",
+      "group": "remaining36",
+      "before_sha256": "39f840fcd90a2474ba2e00a9d6bfa7e6aea2c7ffc12af960bddedd3614534c9f",
+      "after_sha256": "7443b21e212b8ffe05084ccb1a317cb1bfa14b78228bb3c598c56cefd05c4e8f",
+      "passes_to_stable": 1
+    },
+    {
+      "path": "tests/prototype_teaching_tests.cpp",
+      "group": "remaining36",
+      "before_sha256": "6ba8036ea74d1d4c4f46ae69bbad56ee5a524daecef72eeaaf63eed6b94e1644",
+      "after_sha256": "10cb11d9b326e1afb2e0b97044fcb5c685b5d197b0b917f3c0298c9ea45f36ca",
+      "passes_to_stable": 1
+    },
+    {
+      "path": "tests/prototype_thermal_tests.cpp",
+      "group": "remaining36",
+      "before_sha256": "2ddfb09037ed23778b8e8eb91c94af3ebb670fbded24b20549e2d7843ef31c26",
+      "after_sha256": "a0aa677b64622669fd8a670d02745f9be3507fa310d3ae612bb26d9b845d8ab0",
+      "passes_to_stable": 1
+    },
+    {
+      "path": "tests/tire_tests.cpp",
+      "group": "PR32-overlap",
+      "before_sha256": "705da2f4319a145b32d9b3194bc4911bf9017c3e55eec0acc9dfa67b99e49b87",
+      "after_sha256": "5059d573b4f2f089a49f6f3b0280c70eba3718bae8bf1d2a725a0475a84a70c9",
+      "passes_to_stable": 1
+    }
+  ]
+}

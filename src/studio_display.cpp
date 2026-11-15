@@ -1795,7 +1795,8 @@ class HoodTree {
     }
 
   public:
-    explicit HoodTree(const std::vector<HoodTriangle>& t) : triangles(t), order(t.size()) {
+    explicit HoodTree(const std::vector<HoodTriangle>& t)
+        : triangles(t), order(t.size()) {
         std::iota(order.begin(), order.end(), 0);
         if (!t.empty())
             build(0, t.size());

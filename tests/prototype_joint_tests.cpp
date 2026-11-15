@@ -137,7 +137,8 @@ void jointLateMechanicalRollback() {
                 after.snapshot->electrical() == before.snapshot->electrical() && after.snapshot->thermal() == before.snapshot->thermal() &&
                 after.recordedSamples == before.recordedSamples && after.epoch == before.epoch &&
                 after.snapshot->canonicalBytes() == before.snapshot->canonicalBytes() && session.journal().bytes() == journal &&
-                !after.recordingComplete && !session.journal().sealed(), "late failure leaked public state/journal/anchor");
+                !after.recordingComplete && !session.journal().sealed(),
+            "late failure leaked public state/journal/anchor");
     std::cout << "mechanical-failure stage=" << failure->stageId << " time=" << failure->timeS
               << " private-time=" << failure->privatePrefix->timeS() << " private-accepted=" << failure->acceptedInternalSteps << '\n';
     session.reset();
@@ -148,13 +149,15 @@ void jointLateMechanicalRollback() {
     finish(recovered);
     finish(clean);
     require(recovered.state().snapshot->canonicalBytes() == clean.state().snapshot->canonicalBytes() &&
-                recovered.journal().bytes() == clean.journal().bytes(), "clean reruns after domain restoration differ");
+                recovered.journal().bytes() == clean.journal().bytes(),
+            "clean reruns after domain restoration differ");
 }
 
 void jointStageLimits() {
     for (unsigned kind = 0; kind < 3; ++kind) {
         auto d = definition();
-        const char* code = kind == 0 ? "CurrentDomain" : kind == 1 ? "PowerDomain" : "NoRealCurrentRoot";
+        const char* code = kind == 0 ? "CurrentDomain" : kind == 1 ? "PowerDomain"
+                                                                   : "NoRealCurrentRoot";
         if (kind == 0)
             d.battery->dischargeCurrentA.hi = 9;
         else if (kind == 1)
@@ -167,7 +170,8 @@ void jointStageLimits() {
         failedStep(session);
         require(session.state().jointFailure && session.state().jointFailure->code == code &&
                     session.state().jointFailure->acceptedInternalSteps == 0 && session.state().snapshot == before &&
-                    session.journal().bytes() == journal, "joint stage bypassed a configured physical power/current limit");
+                    session.journal().bytes() == journal,
+                "joint stage bypassed a configured physical power/current limit");
     }
 }
 
@@ -184,7 +188,8 @@ void jointSnapshotCompatibility() {
         const auto& bytes = snapshot.canonicalBytes();
         const auto replay = app::PrototypeSnapshot::fromCanonicalBytes(bytes);
         require(replay->canonicalBytes() == bytes && replay->sha256() == snapshot.sha256() &&
-                    replay->solverTrace() == snapshot.solverTrace(), "archival bytes/hash/trace did not round-trip");
+                    replay->solverTrace() == snapshot.solverTrace(),
+                "archival bytes/hash/trace did not round-trip");
         require(bytes.starts_with(coupled ? "prototype-snapshot-2" : "prototype-snapshot-1"), "wrong archival schema");
         if (coupled) {
             require(replay->mechanical() == snapshot.mechanical(), "joint archival anchor/state was lost");
@@ -198,7 +203,8 @@ void jointSnapshotCompatibility() {
             vehicle::prototype::PrototypeDynamics mechanical(d.mechanical);
             const auto expected = mechanical.advance(mechanical.initialize(d.initial), {"public-step-1", d.stepS});
             require(snapshot.mechanical() == expected.finalState && session.identity().integrator == f::integratorContract &&
-                        snapshot.solverTrace().empty(), "mechanical-only solver/identity changed");
+                        snapshot.solverTrace().empty(),
+                    "mechanical-only solver/identity changed");
         }
     }
 }

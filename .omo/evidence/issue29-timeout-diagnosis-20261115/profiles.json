@@ -1,0 +1,142 @@
+[
+  {
+    "file": "profile-suspension-drive.sample.gz",
+    "raw_sha256": "907dd16fcd512fe3a059773e6aa57c19997bbad2db544e0d6a9ea3e3c8e0e4ef",
+    "raw_bytes": 574377,
+    "compressed_sha256": "db30554867795d972f8956112604acda246c697e1e5d4bf5d19a9bc14c7f8bcc",
+    "compressed_bytes": 25613,
+    "thread_samples": 2119,
+    "top_frames": [
+      {
+        "symbol": "_platform_bzero$VARIANT$Haswell  (in libsystem_platform.dylib)",
+        "samples": 632,
+        "percent": 29.82538933459179
+      },
+      {
+        "symbol": "madvise  (in libsystem_kernel.dylib)",
+        "samples": 482,
+        "percent": 22.746578574799432
+      },
+      {
+        "symbol": "_platform_memmove$VARIANT$Haswell  (in libsystem_platform.dylib)",
+        "samples": 291,
+        "percent": 13.732892873997168
+      },
+      {
+        "symbol": "vehicle::component_suspension::(anonymous namespace)::mechanics<vehicle::component_suspension::(anonymous namespace)::WideDual>(vehicle::component_suspension::FullDefinition const&, vehicle::component_suspension::Preload const&, std::array<vehicle::component_suspension::(anonymous namespace)::WideDual, 18ul> const&, std::array<vehicle::component_suspension::(anonymous namespace)::WideDual, 18ul> const&, vehicle::component_suspension::FullInputs const&)  (in suspension-prefix)",
+        "samples": 146,
+        "percent": 6.890042472864558
+      },
+      {
+        "symbol": "vehicle::component_suspension::SevenVerticalVehicle::evaluateAt(vehicle::component_suspension::FullState const&, vehicle::component_suspension::ErrorContext, bool, std::array<int, 4ul> const*) const  (in suspension-prefix)",
+        "samples": 56,
+        "percent": 2.642756016989146
+      },
+      {
+        "symbol": "vehicle::component_suspension::(anonymous namespace)::Jet2<vehicle::component_suspension::(anonymous namespace)::WideDual> vehicle::component_suspension::(anonymous namespace)::operator*<vehicle::component_suspension::(anonymous namespace)::WideDual>(vehicle::component_suspension::(anonymous namespace)::Jet2<vehicle::component_suspension::(anonymous namespace)::WideDual> const&, vehicle::component_suspension::(anonymous namespace)::Jet2<vehicle::component_suspension::(anonymous namespace)::WideDual> const&)  (in suspension-prefix)",
+        "samples": 45,
+        "percent": 2.1236432279377064
+      },
+      {
+        "symbol": "vehicle::component_suspension::(anonymous namespace)::WideDual vehicle::component_suspension::(anonymous namespace)::bias<vehicle::component_suspension::(anonymous namespace)::WideDual>(vehicle::component_suspension::(anonymous namespace)::Jet2<vehicle::component_suspension::(anonymous namespace)::WideDual> const&, std::array<vehicle::component_suspension::(anonymous namespace)::WideDual, 18ul> const&)  (in suspension-prefix)",
+        "samples": 39,
+        "percent": 1.8404907975460123
+      },
+      {
+        "symbol": "vehicle::component_suspension::(anonymous namespace)::mechanics<double>(vehicle::component_suspension::FullDefinition const&, vehicle::component_suspension::Preload const&, std::array<double, 18ul> const&, std::array<double, 18ul> const&, vehicle::component_suspension::FullInputs const&)  (in suspension-prefix)",
+        "samples": 35,
+        "percent": 1.651722510618216
+      },
+      {
+        "symbol": "vehicle::component_suspension::(anonymous namespace)::Jet2<double> vehicle::component_suspension::(anonymous namespace)::operator+<double>(vehicle::component_suspension::(anonymous namespace)::Jet2<double> const&, vehicle::component_suspension::(anonymous namespace)::Jet2<double> const&)  (in suspension-prefix)",
+        "samples": 27,
+        "percent": 1.2741859367626238
+      },
+      {
+        "symbol": "vehicle::component_suspension::(anonymous namespace)::biases<double>(std::array<vehicle::component_suspension::(anonymous namespace)::Jet2<double>, 3ul> const&, std::array<double, 18ul> const&)  (in suspension-prefix)",
+        "samples": 27,
+        "percent": 1.2741859367626238
+      },
+      {
+        "symbol": "vehicle::component_suspension::(anonymous namespace)::First<vehicle::component_suspension::(anonymous namespace)::WideDual> vehicle::component_suspension::(anonymous namespace)::operator*<vehicle::component_suspension::(anonymous namespace)::WideDual>(vehicle::component_suspension::(anonymous namespace)::First<vehicle::component_suspension::(anonymous namespace)::WideDual> const&, vehicle::component_suspension::(anonymous namespace)::First<vehicle::component_suspension::(anonymous namespace)::WideDual> const&)  (in suspension-prefix)",
+        "samples": 26,
+        "percent": 1.2269938650306749
+      },
+      {
+        "symbol": "vehicle::component_suspension::(anonymous namespace)::Jet2<vehicle::component_suspension::(anonymous namespace)::WideDual> vehicle::component_suspension::(anonymous namespace)::operator+<vehicle::component_suspension::(anonymous namespace)::WideDual>(vehicle::component_suspension::(anonymous namespace)::Jet2<vehicle::component_suspension::(anonymous namespace)::WideDual> const&, vehicle::component_suspension::(anonymous namespace)::Jet2<vehicle::component_suspension::(anonymous namespace)::WideDual> const&)  (in suspension-prefix)",
+        "samples": 23,
+        "percent": 1.0854176498348278
+      }
+    ]
+  },
+  {
+    "file": "profile-prototype-mode.sample.gz",
+    "raw_sha256": "cdf32c544686fbdcbd53f7018711c20bea607db26d2f2c98e438aade2ce36bd3",
+    "raw_bytes": 484806,
+    "compressed_sha256": "7c81d2459e9f879c97dada8382d50dd6873bff8b29753df12a04778cd8843411",
+    "compressed_bytes": 25558,
+    "thread_samples": 2138,
+    "top_frames": [
+      {
+        "symbol": "_platform_bzero$VARIANT$Haswell  (in libsystem_platform.dylib)",
+        "samples": 414,
+        "percent": 19.363891487371376
+      },
+      {
+        "symbol": "_platform_memmove$VARIANT$Haswell  (in libsystem_platform.dylib)",
+        "samples": 350,
+        "percent": 16.37043966323667
+      },
+      {
+        "symbol": "vehicle::component_suspension::(anonymous namespace)::liftGeometry<double>(vehicle::component_suspension::(anonymous namespace)::Geometry<double> const&, std::optional<unsigned long>)::'lambda'(vehicle::component_suspension::(anonymous namespace)::Jet2<double> const&)::operator()(vehicle::component_suspension::(anonymous namespace)::Jet2<double> const&) const  (in prototype-prefix)",
+        "samples": 243,
+        "percent": 11.36576239476146
+      },
+      {
+        "symbol": "vehicle::component_suspension::(anonymous namespace)::liftGeometry<double>(vehicle::component_suspension::(anonymous namespace)::Geometry<double> const&, std::optional<unsigned long>)  (in prototype-prefix)",
+        "samples": 137,
+        "percent": 6.407857811038354
+      },
+      {
+        "symbol": "vehicle::component_suspension::(anonymous namespace)::ForceData<vehicle::component_suspension::(anonymous namespace)::Dual> vehicle::component_suspension::(anonymous namespace)::forces<vehicle::component_suspension::(anonymous namespace)::Dual>(vehicle::component_suspension::FullDefinition const&, vehicle::component_suspension::Preload const&, vehicle::component_suspension::(anonymous namespace)::Geometry<vehicle::component_suspension::(anonymous namespace)::Dual> const&, std::array<vehicle::component_suspension::(anonymous namespace)::Dual, 18ul> const&, vehicle::component_suspension::FullInputs const&, vehicle::wheel_contact::ContactEvaluation const*, unsigned int, std::array<int, 4ul> const*, std::optional<unsigned long>)  (in prototype-prefix)",
+        "samples": 122,
+        "percent": 5.706267539756782
+      },
+      {
+        "symbol": "vehicle::component_suspension::(anonymous namespace)::biases<double>(std::array<vehicle::component_suspension::(anonymous namespace)::Jet2<double>, 3ul> const&, std::array<double, 18ul> const&)  (in prototype-prefix)",
+        "samples": 113,
+        "percent": 5.2853133769878395
+      },
+      {
+        "symbol": "vehicle::component_suspension::(anonymous namespace)::mechanics<double>(vehicle::component_suspension::FullDefinition const&, vehicle::component_suspension::Preload const&, std::array<double, 18ul> const&, std::array<double, 18ul> const&, vehicle::component_suspension::FullInputs const&)  (in prototype-prefix)",
+        "samples": 105,
+        "percent": 4.911131898971001
+      },
+      {
+        "symbol": "vehicle::component_suspension::(anonymous namespace)::mechanics<double>(vehicle::component_suspension::FullDefinition const&, vehicle::component_suspension::Preload const&, std::array<double, 18ul> const&, std::array<double, 18ul> const&, vehicle::component_suspension::FullInputs const&)::'lambda'(std::array<vehicle::component_suspension::(anonymous namespace)::First<double>, 3ul> const&, std::array<vehicle::component_suspension::(anonymous namespace)::First<double>, 3ul> const&)::operator()(std::array<vehicle::component_suspension::(anonymous namespace)::First<double>, 3ul> const&, std::array<vehicle::component_suspension::(anonymous namespace)::First<double>, 3ul> const&) const  (in prototype-prefix)",
+        "samples": 91,
+        "percent": 4.256314312441535
+      },
+      {
+        "symbol": "vehicle::component_suspension::SevenVerticalVehicle::evaluateAt(vehicle::component_suspension::FullState const&, vehicle::component_suspension::ErrorContext, bool, std::array<int, 4ul> const*) const  (in prototype-prefix)",
+        "samples": 87,
+        "percent": 4.069223573433115
+      },
+      {
+        "symbol": "vehicle::component_suspension::(anonymous namespace)::Factor::solve(std::array<double, 14ul> const&, vehicle::component_suspension::ErrorContext const&, double*) const  (in prototype-prefix)",
+        "samples": 47,
+        "percent": 2.198316183348924
+      },
+      {
+        "symbol": "vehicle::component_suspension::(anonymous namespace)::Jet2<double> vehicle::component_suspension::(anonymous namespace)::operator+<double>(vehicle::component_suspension::(anonymous namespace)::Jet2<double> const&, vehicle::component_suspension::(anonymous namespace)::Jet2<double> const&)  (in prototype-prefix)",
+        "samples": 47,
+        "percent": 2.198316183348924
+      },
+      {
+        "symbol": "vehicle::component_suspension::(anonymous namespace)::Jet2<double> vehicle::component_suspension::(anonymous namespace)::operator*<double>(vehicle::component_suspension::(anonymous namespace)::Jet2<double> const&, vehicle::component_suspension::(anonymous namespace)::Jet2<double> const&)  (in prototype-prefix)",
+        "samples": 37,
+        "percent": 1.7305893358278766
+      }
+    ]
+  }
+]
