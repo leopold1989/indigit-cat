@@ -1,0 +1,91 @@
+$ date -u; sw_vers; uname -m
+2026-11-14T16:51:07Z
+ProductName:		macOS
+ProductVersion:		26.7.3
+BuildVersion:		25G342
+x86_64
+
+$ git status --short --branch (before writing docs)
+## codex/issue-28-drivaer-plan
+$ git rev-parse HEAD origin/main
+0f823a2a9a83165d8aa9b5d90ff7ed51d2df7296
+0f823a2a9a83165d8aa9b5d90ff7ed51d2df7296
+$ git log -1 --format=%H_%s
+0f823a2a9a83165d8aa9b5d90ff7ed51d2df7296 docs: publish core solver engineering report
+
+Detached identity verified before branch creation; git switch -c codex/issue-28-drivaer-plan exited 0.
+
+Switched to a new branch 'codex/issue-28-drivaer-plan'
+
+$ command -v <candidate>
+foamRun: missing from PATH
+simpleFoam: missing from PATH
+blockMesh: missing from PATH
+surfaceFeatureExtract: missing from PATH
+snappyHexMesh: missing from PATH
+checkMesh: missing from PATH
+foamDictionary: missing from PATH
+docker: missing from PATH
+podman: missing from PATH
+
+$ test -e <known runtime paths>
+not found: /usr/share/openfoam
+not found: /opt/openfoam
+not found: /usr/local/opt/openfoam
+not found: /opt/homebrew/opt/openfoam
+not found: /Applications/OpenFOAM.app
+not found: /Applications/Docker.app
+
+$ stat -f "%N | %z" and shasum -a 256 (four raw members and two derived copies)
+/Users/wuray/Downloads/digit-cat/project/external-cfd/drivaer/raw/ESTATEBACK_Force.csv | 1423
+1b0fa036f1eaaa242873fbc68ae907654a99c82e0286017999f99da4cfbad8ec  /Users/wuray/Downloads/digit-cat/project/external-cfd/drivaer/raw/ESTATEBACK_Force.csv
+/Users/wuray/Downloads/digit-cat/project/external-cfd/drivaer/raw/FASTBACK_Force.csv | 1417
+0829a906e1dc3efe5b7b1b806f16d226113e17829954af90c6cc13167a4de87a  /Users/wuray/Downloads/digit-cat/project/external-cfd/drivaer/raw/FASTBACK_Force.csv
+/Users/wuray/Downloads/digit-cat/project/external-cfd/drivaer/raw/FASTBACK_Y=0_FlowField_Mean.dat | 8605768
+25a150c29bfc0c978b4d4a4d54157b8ed870c2869b12e588253f51c195f2b7dc  /Users/wuray/Downloads/digit-cat/project/external-cfd/drivaer/raw/FASTBACK_Y=0_FlowField_Mean.dat
+/Users/wuray/Downloads/digit-cat/project/external-cfd/drivaer/raw/NOTCHBACK_Force.csv | 1417
+d01becd6ea95e52ff4195358384221e11846ddfcad206cd3d8628fdcee645ff1  /Users/wuray/Downloads/digit-cat/project/external-cfd/drivaer/raw/NOTCHBACK_Force.csv
+/Users/wuray/Downloads/digit-cat/project/external-cfd/drivaer/review/flow/flow.json | 2305784
+03cae550724dc71b5e49c25043e0a1dc5dc10e68858d1dda01f4e66f71679de0  /Users/wuray/Downloads/digit-cat/project/external-cfd/drivaer/review/flow/flow.json
+/Users/wuray/Downloads/digit-cat/project/external-cfd/drivaer/review-before-marker-fix/flow/flow.json | 2305784
+03cae550724dc71b5e49c25043e0a1dc5dc10e68858d1dda01f4e66f71679de0  /Users/wuray/Downloads/digit-cat/project/external-cfd/drivaer/review-before-marker-fix/flow/flow.json
+
+$ find "$PWD" "$shared/external-cfd" "$shared/car-data" -maxdepth 5 (names Mean Results, Mean Results.zip, req033, C-aerodynamics-final, force_mom*_1.csv)
+[exit 0; no matches]
+
+$ (cd car-data/drivaernet && shasum -a 256 -c SHA256SUMS.txt)
+DrivAerNetPlusPlus_CarDesign_Areas.csv: OK
+DrivAerNetPlusPlus_Cd_8k_Updated.csv: OK
+DrivAerNet_ParametricData.csv: OK
+test_design_ids.txt: OK
+train_design_ids.txt: OK
+val_design_ids.txt: OK
+
+$ curl -LsS --connect-timeout 8 --max-time 18 --max-filesize 2097152 -o "$audit_dir/$id" -w "%{http_code} %{url_effective} %{size_download} %{content_type}" "$url"
+
+Response SHA-256 via shasum -a 256 if curl exited 0 with a response file. Per-source results: source-access.tsv.
+
+Figshare v1 parsed fields (not asset download): version=1 doi=10.17028/rd.lboro.12881213.v1 published=2020-09-10T13:01:56Z license.value=10 license.name=CC BY-NC 4.0
+
+file 24605960 Mean Results.zip size=53280829 supplied_md5=9b8d0f866bc2baf7de2516aae35dca66; full ZIP unverified.
+
+MIT HF metadata parsed fields: sha=c7e9cb7e8fa30da1a2f45b59a75293eb5a7a1360 cardData.license=cc-by-nc-4.0
+
+Final document QA (actual results):
+
+$ git diff --check; git diff --cached --exit-code
+
+[both exit 0; nothing staged]
+$ git status --short --branch --untracked-files=all
+## codex/issue-28-drivaer-plan
+ M .omo/plans/automotive-prototype-design-20261023.md
+ M docs/design/DES-036.md
+?? docs/design/DES-036-drivaer-sources.md
+?? docs/design/DES-036-openfoam-grid-plan.md
+$ git status --short --ignored=matching -- <issue28 evidence dir>
+!! .omo/evidence/remaining-prototype-tasks-20261111/issue28-drivaer-plan/
+PASS Markdown local links, UTF-8/LF, and 2 Bash blocks (syntax only)
+PASS DES baseline and delivery hashes, exact diff, frozen/reference-file identities; Task 17 single [~] line
+PASS 6 contract JSON examples plus runtime.json and historical C manifest; unapproved profile and map_eligible=false
+PASS 32 HTTP rows and response hashes/lengths; grid sizing arithmetic
+NOT_RUN: build, CTest, mesh generation, OpenFOAM solver, reference comparison, formal service, data admission. EXCLUDED: scientific acceptance. PENDING: Hy4 and PR.

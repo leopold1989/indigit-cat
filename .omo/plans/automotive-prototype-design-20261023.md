@@ -386,7 +386,7 @@ Implementation + directly relevant verification is one todo. Planned outputs and
   - macOS 联合 A5 最后五个可变量：上一轮横摆角末对最接近筛查线（工况 116 为 0.579 倍）。六个新假设 EV 工况各自固定初态、采样网格和物理输入，实测 h、h/2、h/4 及实际接受与拒绝步。六组 54 个量均满足冻结 1%（最差归一化差 1.42e-08）。横摆角、侧倾角、横向位置、俯仰角和簧载车身垂向位置均新增可分辨且无逐点反例的逐列证据，累计 53/54（全部 53 个可变量）。回充能量仍为 EDU 未准入再生的结构性零值；外倾分段工况仍有非单调反例，不外推平滑收敛阶或单工况全向量通过。状态 `RUN_ACTIVE53_CROSS_CASE_WITNESSES`；21/21 CTest、跨进程复算及旧 CLI 重放通过。见[实测](../evidence/remaining-prototype-tasks-20261111/macos-task16-a5-body5-20261112/qa.md)及[Hy4 复核](../evidence/remaining-prototype-tasks-20261111/macos-task16-a5-body5-20261112/hy4-review.md)。0.1% 温度门仍未批准，科学验收 EXCLUDED。
   - macOS 联合 A5 单工况补测：对比 289 与 311/315 后，组合四轮共同起伏、前后/左右差动道路和外倾、姿态及横向激励。新假设 EV 工况 417 用同初态和 0–93.75 ms 公共网格实测 h、h/2、h/4，接受 143/181/347 步、拒绝 23/9/11 步。54 个量均满足冻结 1%（最差归一化差 4.17e-09），53 个可变量逐点核对，共 689 行。50 列相邻最大差可分辨且缩小，但计入逐点增大和可分辨符号翻转后仅 14/53 列无反例；重点五列中四列无反例，俯仰仍有符号翻转，右前轮转角最大差增大，SOC 与温度仍在筛查线内。此前跨工况 53/53 证据保留，不能拼接成单工况全向量收敛；回充能量仍为未准入再生的结构性零值。状态 `RUN_SINGLE_VECTOR_COUNTEREXAMPLES`；21/21 CTest、跨进程复算与旧 CLI 重放通过。见[实测](../evidence/remaining-prototype-tasks-20261111/macos-task16-a5-single-vector-20261112/qa.md)及[Hy4 复核](../evidence/remaining-prototype-tasks-20261111/macos-task16-a5-single-vector-20261112/hy4-review.md)。0.1% 温度门仍未批准，科学验收 EXCLUDED。
 
-- [~] 17. 六分量气动准入与消费 — gap: assumed fixture gate landed; DES-036 remains unfrozen and full source-plan aero scope is unmet
+- [~] 17. 六分量气动准入与消费 — gap: assumed fixture gate landed; DES-036 engineering interface frozen in issue #28; quality profile unapproved, CFD NOT_RUN, full aero scope unmet
   - Recommended task executor category: deep-high
   - Owner: cpp-implementer；twin-validation-pm 独占证据卡；按AGENTS写入边界，同一时刻仅一个代码实现者。
   - Closes: GAP-1, GAP-4, GAP-6

@@ -1,0 +1,87 @@
+diff --git a/docs/design/DES-036.md b/docs/design/DES-036.md
+index 8811b5f..4feef5f 100644
+--- a/docs/design/DES-036.md
++++ b/docs/design/DES-036.md
+@@ -1 +1 @@
+-# DES-036：任务17设计预检——六分量离线气动证据、受限地图与阶段功端口
++# DES-036：任务17六分量气动工程接口——离线证据、受限地图与阶段功端口
+@@ -7,3 +7,3 @@
+-| 角色、所有权 | physics-architect；本次仅写本文件，不写实现、证据卡、状态、源资料或冻结门 |
+-| 基线 | `codex/component-dynamics-wave-b`，开始读取时 HEAD `6d80411c51371efa9096376848612f81463cfd2d` |
+-| 上位需求 | [REQ-037](../requirements/REQ-037.md) X01–X03、A1/A8/A9/A20/A22；[计划任务17](../../.omo/plans/component-dynamics-main-20261023.md) |
++| 角色、所有权 | issue #28，唯一文档作者；只冻结本设计工程合同及直接关联文档，不改实现、证据卡、科学状态、第三方原件或冻结门 |
++| 基线 | #28 分支 `codex/issue-28-drivaer-plan`，从本地 `origin/main` `0f823a2a9a83165d8aa9b5d90ff7ed51d2df7296` 创建；原设计预检历史基线 `6d80411c51371efa9096376848612f81463cfd2d` |
++| 上位需求 | [REQ-037](../requirements/REQ-037.md) X01–X03、A1/A8/A9/A20/A22；[计划任务17](../../.omo/plans/automotive-prototype-design-20261023.md) |
+@@ -13,2 +13,2 @@
+-| 新增判据身份 | §4的近零尺度、迭代判据为 **PROPOSED / UNFROZEN**。本文件提出确定算法供审核，不批准新科学门，不改变原有2%门 |
+-| 本次未执行 | CFD、包准入、实现测试、构建/CTest、任务17实现、提交或推送。文档数字仅作只读算术核对 |
++| 冻结与待批 | **工程接口 FROZEN**：§2/3/6/7/9 中的身份、坐标、单位、参考点、域、负载所有权和失败语义。**质量方法 PROPOSED / UNFROZEN**：见 §4、§5 与 §4.3 的单列待批项。ACC 仍只冻结“三级网格、关键系数末两级差 ≤ 2%” |
++| 本次结论 | [DrivAer 来源与权属](DES-036-drivaer-sources.md)、[三网格计划](DES-036-openfoam-grid-plan.md)；CFD、真实包准入、构建/CTest **NOT_RUN**；科学验收 **EXCLUDED**；独立 Hy4 **PENDING** |
+@@ -18 +18 @@
+-本设计使用已读取的 vehicle-aero、tire-model-pacejka、ode-integrator-selection、numerical-stability、linear-algebra-solvers、convergence-study，并使用 unit-dimensional-analysis、parameter-calibration、uncertainty-propagation 检查量纲、来源和尺度。无新必需依赖；未来核心采用 C++20/std-only，现有离线工具采用已登记 Python 标准库。
++原设计预检记录使用 vehicle-aero、tire-model-pacejka、ode-integrator-selection、numerical-stability、linear-algebra-solvers、convergence-study，并使用 unit-dimensional-analysis、parameter-calibration、uncertainty-propagation 检查量纲、来源和尺度。无新必需依赖；未来核心采用 C++20/std-only，现有离线工具采用已登记 Python 标准库。
+@@ -35 +35 @@ C 的摘要三网格单元数为 15132、51912、121056。摘要旧归一化分
+-本次只读检查中，A/C 的 `COMPLETE` 原件路径均缺失；C 摘要存在不等于原始 solver logs、各网格场/网格/历史可达。本次没有重跑这些包，历史通过记录不迁移为当前通过。C manifest 原有 `map_eligible=false` 继续有效，文件未修改。
++本轮在 #31 指向的 Mac 资料根和本 checkout 未定位 REQ-033 A/C 原始包及其 `COMPLETE`。该结论只覆盖所查路径；入库 C 摘要不证明 solver logs、各网格场/网格/历史可达。Loughborough 本机有匹配的三力表及一 PIV DAT，完整套件未定位；详见[来源与只读身份](DES-036-drivaer-sources.md)。未重跑这些包，C manifest 原有 `map_eligible=false` 不变。
+@@ -43 +43 @@ C 的摘要三网格单元数为 15132、51912、121056。摘要旧归一化分
+-全程 SI，右手 B 车体系 X前/Y左/Z上，W 世界系 Z上；`R_WB` 将 B 向量转至 W。`O` 是 DES-031 几何原点，`S` 是当前簧上CG，`G` 是当前总CG，均不可混称。`Q_B` 是气动归约点相对 O 的固定几何坐标，随簧上刚体运动。源文件写 `CofR/CG` 只证明源归约点标签，不能认作动态 G。气动系数顺序固定为 `[Cx,Cy,Cz,CMx,CMy,CMz]`；完整已知零与“缺失”必须不同表示。
++全程 SI，右手 B 车体系 X前/Y左/Z上，右手 W 世界系 Z上；`R_WB` 将 B 向量转至 W。`O` 是 DES-031 几何原点，`S` 是当前簧上CG，`G` 是当前总CG，均不可混称。`Q_B` 是气动归约点相对 O 的固定几何坐标，随簧上刚体运动。源文件写 `CofR/CG` 只证明源归约点标签，不能认作动态 G。气动系数顺序固定为 `[Cx,Cy,Cz,CMx,CMy,CMz]`；完整已知零与“缺失”必须不同表示。
+@@ -80 +80 @@ SAE X前/Y右/Z下的 `diag(1,-1,-1)` 是正规旋转：Fx/Mx不变，Fy/Fz/My/M
+-下列为待实现字段合同，不声称当前 importer 已支持。外层资料/地图 schema 分别命名 `cfd-sixwrench-evidence-1`、`aeromap-component-cell-2`；不能复用旧 `aeromap-1`/manifest 的静态CG参考点语义。
++下列为冻结的**工程字段合同**，实现仍待交付。精确键/类型/资源界和 JSON Pointer 错误结构复用 [DES-026 §12](DES-026.md)；本节表格是语义摘要，不新增字段或版本。外层资料/地图 schema 分别命名 `cfd-sixwrench-evidence-1`、`aeromap-component-cell-2`；不能复用旧 `aeromap-1`/manifest 的静态CG参考点语义。
+@@ -85 +85 @@ SAE X前/Y右/Z下的 `diag(1,-1,-1)` 是正规旋转：Fx/Mx不变，Fy/Fz/My/M
+-| provenance | 五类枚举之一；原件条目来源与本地参数来源可逐字段不同，source CFD 的 estimated、原创假设工况的 assumed 均不升级 official_spec；`synthetic`仅性质标记 |
++| provenance | 五类枚举之一；原件条目来源与本地参数来源可逐字段不同：CFD 结果是 estimated，原创工况输入可为 assumed，均不升级 official_spec；`synthetic`仅性质标记 |
+@@ -93 +93 @@ SAE X前/Y右/Z下的 `diag(1,-1,-1)` 是正规旋转：Fx/Mx不变，Fy/Fz/My/M
+-未知版本/字段、重复node、非单调轴、NaN/Inf、错单位、文件截断、身份不匹配、篡改hash均拒绝；矩为0时仍须有观测字段。SHA-256保证字节身份而非物理可信；旧FNV64或字符串形式 `quality_evidence_reference` 不代替质量证据。配置冻结后才能生成 run，不允许从UI修改已加载地图。
++解析仅接收白名单键，严格 JSON；未知版本/字段、重复键/node、非单调轴、NaN/Inf、错单位、文件截断、越界原件路径、身份不匹配、篡改hash均拒绝；矩为0时仍须有显式观测字段。真实原件仅绑定本包有界相对路径和实际字节/哈希，合成内联限夹具。SHA-256保证字节身份而非物理可信；旧FNV64或字符串形式 `quality_evidence_reference` 不代替质量证据。配置冻结后才能生成 run，不允许从UI修改已加载地图。
+@@ -95 +95 @@ SAE X前/Y右/Z下的 `diag(1,-1,-1)` 是正规旋转：Fx/Mx不变，Fy/Fz/My/M
+-准入分层记录为：`raw_available`、`traceable`、`mesh_valid`、`iteration_established`、`grid_qualified`、`cell_covered`、`consumer_compatible`、`scientific_validated`、`redistribution_allowed`。前七项及已批准的适用质量profile共同约束真实资料的 `map_eligible`；scientific_validated 是额外科学结论，不能由前七项自动产生。许可不清或无 redistribution proof 阻止再分发；合法本地使用权限也缺失时不得消费该源。它们不妨碍原创 assumed 数学夹具设计与测试。
++准入分层记录为：`raw_available`、`traceable`、`mesh_valid`、`iteration_established`、`grid_qualified`、`cell_covered`、`consumer_compatible`、`scientific_validated`、`redistribution_allowed`。真实 `map_eligible`（schema 键 `mapEligible`）仅当地图及各节点前七项全部 pass、有已批准的适用质量 profile、已封存完整原件且合法本地使用时为 true；缺证 unknown 不是 pass。scientific_validated 是额外科学结论，不能由前七项自动产生。许可不清或无 redistribution proof 阻止再分发；合法本地使用权限也缺失时不得消费该源。它们不妨碍原创 assumed 数学夹具设计与测试。
+@@ -97 +97 @@ SAE X前/Y右/Z下的 `diag(1,-1,-1)` 是正规旋转：Fx/Mx不变，Fy/Fz/My/M
+-现有 Scientific policy 对来源的限制继续存在，数值准入不使 estimated/assumed 绕过它。新的 component 工程消费须显式声明允许 assumed/estimated、科学未验证及能力域，不改旧 policy。真实资料在§4提案未获适用审批前保持 `QualityProfileUnapproved`；测试可用隔离的 `fixture_only` profile 计算预期判定，不生成真实地图获准的记录或假审批ID。
++现有 Scientific policy 对来源的限制继续存在，数值准入不使 estimated/assumed 绕过它。新的 component 工程消费须显式声明允许 assumed/estimated、科学未验证及能力域，不改旧 policy。真实资料在§4提案未获适用审批前保持 `QualityProfileUnapproved`；未批准的 `qualityProfile.status="PROPOSED_UNFROZEN"` 对应 `approvalRef=null`。测试可用隔离的 `fixture_only` profile，仍为 `mapEligible=false`、`scientificState="unvalidated"`，不生成真实地图获准的记录或假审批ID。
+@@ -121,0 +122,10 @@ SAE X前/Y右/Z下的 `diag(1,-1,-1)` 是正规旋转：Fx/Mx不变，Fy/Fz/My/M
++### 4.3 待用户审批项（本次未批准）
++
++| 项目 | 候选或缺失；审批后才可用于真实资料 |
++|---|---|
++| 迭代稳定性 | §4.1/4.2 的 2000 次、首50/末200、检查点1000/2000、残差绝对界和相对下降、质量通量界及六分量窗统计 0.002；无早停取样 |
++| 三网格比较定义 | §5 的关键项选择（对完整 wrench 提议六项逐项 AND）、分母 `max(abs(Cfine),S_C)` 和 §4.1 的六个 `S_C`；须评估真实绝对载荷敏感性。已冻结的只是原 2% 门 |
++| 网格适用性、阶数 | 模型相关质量/y+ 与局部细化条件、细化比/目标 N、近等比与舍入可分辨的判定须事前确定；Richardson/GCI 仅诊断 |
++| 参考比较 | 对照对象与独立 holdout、匹配标准、误差/不确定度方法和实验容差缺失；本次科学验收 EXCLUDED |
++| 以后扩域 | §6 的 0.02 小转速及零风静止扩展不进当前版本，任何启用须另立版本/审核 |
++
+@@ -126 +136 @@ SAE X前/Y右/Z下的 `diag(1,-1,-1)` 是正规旋转：Fx/Mx不变，Fy/Fz/My/M
+-既有2%门采用冻结形式 `E_j=abs(Cmid_j-Cfine_j)/max(abs(Cfine_j),S_Cj)≤0.02`，**j=六项逐项AND**；S_C需按§4事前获得适用审批。任何缺列、未排除迭代不稳定、网格身份不一致先拒绝，不继续输出“grid PASS”。同时报告三网格数值、绝对N/N·m差、各E和最不利项，禁止只报drag或重新归零小矩。
++[ACC §4](../ACCEPTANCE_CONDITIONS.md) 冻结“三级网格、关键系数末两级差 ≤ 2%”。对完整 wrench 的**待审批实施定义**为 `E_j=abs(Cmid_j-Cfine_j)/max(abs(Cfine_j),S_Cj)`、阈值 0.02、六项逐项 AND；分母、尺度、关键项范围需按§4事前取得适用审批。任何缺列、未排除迭代不稳定、网格身份不一致先拒绝，不继续输出“grid PASS”。同时报告三网格数值、绝对N/N·m差、各E和最不利项，禁止只报drag或重新归零小矩。
+@@ -128 +138 @@ SAE X前/Y右/Z下的 `diag(1,-1,-1)` 是正规旋转：Fx/Mx不变，Fy/Fz/My/M
+-建议同物理域、同类分布采用h/h/2/h/4，线性尺度比r≥1.3，保持近壁/尾迹等关键区域细化关系，记录体积、N、实际单元尺度和壁面处理。`h=(Vdomain/N)^(1/3)`仅为一致体域的有效尺度诊断，N变化不能单独证明局部同族细化。单调、差值离开舍入平台且r恒定时：
++同物理域的网格规模、同族细化及实际相邻比见[三网格计划](DES-036-openfoam-grid-plan.md)。原设计 r≥1.3 为建议，非冻结门；解析双倍细化仅作为§8的数学夹具。`h=(Vdomain/N)^(1/3)`仅为一致体域的有效尺度诊断，N变化不能单独证明局部同族细化。单调、差值离开舍入平台且r恒定时：
+@@ -138 +148 @@ GCI_fine = 1.25*abs(Cfine-Cmid)/((r^p-1)*max(abs(Cfine),S_C))
+-预算严格为最多3批×3网格，串行，每例1800 s、日志64 MiB，最多9次/16200 solver-seconds；失败例照计，保留失败原件和恢复条件，不自动第4批、不并行、不延时。启动前冻结case表及profile/hash，已有单例 prepare/run 命令不等于已实现批量入口；当前工具命令需由后续实现者先完成批量合同再固定运行清单。
++预算严格为最多3批×3网格，串行，每例总 wall 1800 s、日志64 MiB，最多9次/16200 solver-seconds；失败例照计，保留失败原件和恢复条件，不自动第4批、不并行、不延时。启动前冻结case表及profile/hash，已有单例 prepare/run 命令不等于已实现批量入口；当前工具命令需由后续实现者先完成批量合同再固定运行清单。
+@@ -144 +154 @@ GCI_fine = 1.25*abs(Cfine-Cmid)/((r^p-1)*max(abs(Cfine),S_C))
+-地图以固定Q的B系数为值。active axes按版本明确选择 `U,beta,h,theta,phi,alpha`；其余均为显式fixed axis，不能省字段假定已支持。每个d维cell有2^d个不同顶点，逐顶点六分量、原件、同模型身份、迭代/网格合格证据齐全，且质量profile及工况适用；仅轴端点范围包围查询远远不够。cell内各列用同一组多线性权重；权重非负且和为1。内边界共用节点，外边界允许闭区间端点，出界拒绝，不静默clamp/外推/回Cd。
++地图以固定Q的B系数为值。与 DES-026 §12 一致，当前版本只接受完整笛卡尔节点 lattice，未覆盖/不合格顶点不得组成 cell；候选稀疏扩域须另行版本化。active axes按版本明确选择 `U,beta,h,theta,phi,alpha`；其余均为显式fixed axis，不能省字段假定已支持。每个d维cell有2^d个不同顶点，逐顶点六分量、原件、同模型身份、迭代/网格合格证据齐全，且质量profile及工况适用；仅轴端点范围包围查询远远不够。cell内各列用同一组多线性权重；权重非负且和为1。内边界共用节点，外边界允许闭区间端点，出界拒绝，不静默clamp/外推/回Cd。
+@@ -148 +158 @@ GCI_fine = 1.25*abs(Cfine-Cmid)/((r^p-1)*max(abs(Cfine),S_C))
+-错误优先级为：身份/单位/缺分量→资料质量→`UnsupportedAttitude`（该角轴未支持且不等于fixed值）→`OutsideCell`（范围外或顶点缺失/不合格）→消费兼容。只含phi=theta=0的8点图不能消费微小非零姿态；未给alpha域时也不能把heave引起的竖向相对风悄悄丢弃。fixed axis是受限模型合同，绝非完整14q过程中自动满足。
++错误优先级见§9；域校验包含 `UnsupportedAttitude`（角轴不等于 fixed 值）及 `OutsideCell`（超出该轴或无完整覆盖），以已声明的轴顺序定位。fixed 值精确相等，不用 epsilon。只含phi=theta=0的8点图不能消费微小非零姿态；未给alpha域时也不能把heave引起的竖向相对风悄悄丢弃。fixed axis是受限模型合同，绝非完整14q过程中自动满足。
+@@ -152 +162 @@ GCI_fine = 1.25*abs(Cfine-Cmid)/((r^p-1)*max(abs(Cfine),S_C))
+-若未来需在准稳态图上允许缓慢车身转动，必须选择显式 `assumed-small-rate-1` 降阶模式，并事前登记 `Lref*|OmegaBody|/U≤0.02` 的能力域候选及来源assumed。该0.02仅为本设计假设范围，非实车误差门；没有适用性证据不能称精度。即使取该模式，alpha/姿态/高度仍须有完整cell；不满足即拒绝。默认未声明转速域则只支持Omega=0。此地图没有旋转导数/流体记忆，不能声称完整非定常CFD。
++当前 `aeromap-component-cell-2` 为 `rate="zero_only"`，非零 Omega 返回 `UnsupportedRate`。若未来需允许缓慢转动，`assumed-small-rate-1` 与 `Lref*|OmegaBody|/U≤0.02` 只是另版、另审的 assumed 能力域候选；不支持旋转导数、流体记忆或完整非定常 CFD。
+@@ -154 +164 @@ GCI_fine = 1.25*abs(Cfine-Cmid)/((r^p-1)*max(abs(Cfine),S_C))
+-U=0时beta/alpha无定义，不做除零插值。仅在配置显式支持的“均匀静止空气且整个刚体v_Q=0、Omega=0”静止扩展，可返回完整零wrench并标静止分支；它不生成额外合格地图节点。不允许u_Q=0但Omega≠0时直接归零，因为表面别处仍有相对空气速度。尾风造成u_x<0、倒车等须有相应方向域，否则拒绝。
++U=0时beta/alpha无定义；本版本 `staticExtension=false`，拒绝查询且不造零节点。只有未来另行版本化审核的“均匀静止空气且 v_Q=0、Omega=0”模式才可考虑静止扩展；u_Q=0但Omega≠0时，表面其他点仍可能有相对空气速度。尾风造成u_x<0、倒车等须有相应方向域，否则拒绝。
+@@ -205 +215 @@ P_air_reference 是在随均匀风平移的参考系中评价的机械端口，
+-未来 `ComponentAeroStageProvider` 为不可变定义+纯函数：输入当前stage的t/y/dot(y)、几何/源包/地图hash、R与O/S/G/Q的位置和速度、命名空气速度点/均匀性、路面平面、rho/nu、run/stage identity；输出cell/节点身份、六系数、F_B/M_Q_B、转换审计、P_body/P_air_reference/P_wind及有效域结果。不得调用CFD、依赖UI姿态或上一公共快照。相同t不同stage-state不能共用旧缓存，接受终点瞬时力与区间积分平均不得混列。
++冻结 `ComponentAeroStageProvider` 为不可变定义+纯 stage 评价，当前实现仍待交付：输入当前stage的t/y/dot(y)、几何/源包/地图hash、R与O/S/G/Q的位置和速度、命名空气速度点/均匀性、路面平面、rho/nu、run/stage identity；输出cell/节点身份、六系数、F_B/M_Q_B、转换审计、P_body/P_air_reference/P_wind及有效域结果。不得调用CFD、依赖UI姿态或上一公共快照。相同t不同stage-state不能共用旧缓存，接受终点瞬时力与区间积分平均不得混列。
+@@ -281 +291 @@ Q端和S端手算P_body均为 **-790.08 W**。仅用 `F·v_G+M_G·Omega` 得 **-
+-错误返回含schema/version、case/grid/node/cell、分量/场、原始值/限值/单位、失败类型和恢复所需资料；不只给通用非零退出。校验顺序固定，未运行/缺失不得写PASS。下表为未来用例合同，本次没有注册或执行测试。
++错误信封固定为 DES-026 §12.2 的 `{code,pointer,recordId,reason,requiredEvidence}`；在适用的指针/记录和诊断中列出 case/grid/node/cell、分量/场、值/限值/单位和恢复资料。顺序为字节/JSON/重复键 → schema → 键/类型/非有限 → 单位/帧/参考 → 身份/hash/来源 → 质量 → 域 → 消费兼容/权属；同层按键字典序与数组索引取首错，无合法 ID 时 recordId=null。拒绝无合格输出或成功标记；未运行/缺失不得写 PASS。下表为未来用例合同，本次没有注册或执行测试。
+@@ -316 +326 @@ Q端和S端手算P_body均为 **-790.08 W**。仅用 `F·v_G+M_G·Omega` 得 **-
+-交接检查仅覆盖本文件：独立只读算术核对W/I/G/C期望、UTF-8无BOM、仅LF且单个终止换行、无行尾空白、相对链接可达、上表七个引用hash一致。登记的 `C:/Python312/python.exe` 在本机不可达，未安装/升级工具；数字核对采用独立算术，文件检查采用已有shell/.NET，均未导入生产转换或运行求解器。git空白检查与新文件字节检查分别执行，未跟踪文件不能单靠普通git diff获得内容检查。并行文件的修改保留。
++历史预检检查仅覆盖当时版本：独立只读算术核对W/I/G/C期望、UTF-8无BOM、仅LF且单个终止换行、无行尾空白、相对链接可达、上表七个引用hash一致。登记的 `C:/Python312/python.exe` 在本机不可达，未安装/升级工具；数字核对采用独立算术，文件检查采用已有shell/.NET，均未导入生产转换或运行求解器。git空白检查与新文件字节检查分别执行，未跟踪文件不能单靠普通git diff获得内容检查。并行文件的修改保留。
+@@ -318 +328 @@ Q端和S端手算P_body均为 **-790.08 W**。仅用 `F·v_G+M_G·Omega` 得 **-
+-本设计到此交接：schema、力/矩/功唯一所有者、域限、迭代/网格算法提案、独立数字及失败mutation已明确，供独立复核和唯一cpp实现者后续消费。仅完成17-design-preflight文档；不宣称完整任务17、数据准入、实现QA或科学验收完成。
++#28 一致性结论：Task 17 的 assumed fixture gate 与本设计的真实准入是两个状态；仍缺运行/质量/覆盖和完整消费端证据，Task 17 保留部分完成。与 [EVD-032](../evidence/EVD-032.md) 一致：风洞是该 DrivAer 配置有限实测候选；CSV/DAT 同源，PIV 不补六分量，不能验证原创车壳或目标实车。只交设计、来源表、计划和小证据；无代码、配置、Actions、冻结门、证据卡或原件变更。实际 CFD、真实数据准入、构建/CTest NOT_RUN；科学验收 EXCLUDED；Hy4 PENDING。
