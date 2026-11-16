@@ -1,0 +1,3077 @@
+{
+  "checked_date": "2026-11-16",
+  "scope": "Saved observations from the preceding search, not a new download or scientific validation. Large meshes were only checked using metadata and selected prefixes. Archive indices do not certify geometry identity. Workbook cached zeros are not measurements.",
+  "checks": {
+    "download-heads.json": [
+      {
+        "url": "https://autocfdv3.s3.eu-west-1.amazonaws.com/test-cases/case1/meshes/Windsor_Pins.stl",
+        "status": 200,
+        "length": "5063984",
+        "type": "binary/octet-stream",
+        "range": "bytes"
+      },
+      {
+        "url": "https://autocfdv3.s3.eu-west-1.amazonaws.com/test-cases/case1/meshes/Windsor_Square_nW.stl",
+        "status": 200,
+        "length": "158391584",
+        "type": "application/x-www-form-urlencoded; charset=utf-8",
+        "range": "bytes"
+      },
+      {
+        "url": "https://autocfdv3.s3.eu-west-1.amazonaws.com/test-cases/case1/meshes/c1g1.OpenFOAM.tar.gz",
+        "status": 200,
+        "length": "220867416",
+        "type": "application/x-gzip",
+        "range": "bytes"
+      },
+      {
+        "url": "https://autocfdv3.s3.eu-west-1.amazonaws.com/test-cases/case1/meshes/c1g1.ccm",
+        "status": 200,
+        "length": "896208896",
+        "type": "application/x-www-form-urlencoded; charset=utf-8",
+        "range": "bytes"
+      },
+      {
+        "url": "https://autocfdv3.s3.eu-west-1.amazonaws.com/test-cases/case1/meshes/c1g1.cgns",
+        "status": 200,
+        "length": "1279250432",
+        "type": "application/x-www-form-urlencoded; charset=utf-8",
+        "range": "bytes"
+      },
+      {
+        "url": "https://autocfdv3.s3.eu-west-1.amazonaws.com/test-cases/case1/meshes/c1g1.msh",
+        "status": 200,
+        "length": "717804844",
+        "type": "application/x-www-form-urlencoded; charset=utf-8",
+        "range": "bytes"
+      },
+      {
+        "url": "https://autocfdv3.s3.eu-west-1.amazonaws.com/test-cases/case1/meshes/c1g2.OpenFOAM.tar.gz",
+        "status": 200,
+        "length": "1260915670",
+        "type": "application/x-gzip",
+        "range": "bytes"
+      },
+      {
+        "url": "https://autocfdv3.s3.eu-west-1.amazonaws.com/test-cases/case1/meshes/c1g2.ccm",
+        "status": 200,
+        "length": "5278756864",
+        "type": "application/x-www-form-urlencoded; charset=utf-8",
+        "range": "bytes"
+      },
+      {
+        "url": "https://autocfdv3.s3.eu-west-1.amazonaws.com/test-cases/case1/meshes/c1g2.cgns",
+        "status": 200,
+        "length": "7537483776",
+        "type": "application/x-www-form-urlencoded; charset=utf-8",
+        "range": "bytes"
+      },
+      {
+        "url": "https://autocfdv3.s3.eu-west-1.amazonaws.com/test-cases/case1/meshes/c1g2.msh",
+        "status": 200,
+        "length": "4226099232",
+        "type": "application/x-www-form-urlencoded; charset=utf-8",
+        "range": "bytes"
+      },
+      {
+        "url": "https://autocfdv3.s3.eu-west-1.amazonaws.com/test-cases/case1/meshes/c1g3.OpenFOAM.tar.gz",
+        "status": 200,
+        "length": "6983043471",
+        "type": "application/x-gzip",
+        "range": "bytes"
+      },
+      {
+        "url": "https://autocfdv3.s3.eu-west-1.amazonaws.com/test-cases/case1/meshes/c1g3.ccm",
+        "status": 200,
+        "length": "27803107328",
+        "type": "application/x-www-form-urlencoded; charset=utf-8",
+        "range": "bytes"
+      },
+      {
+        "url": "https://autocfdv3.s3.eu-west-1.amazonaws.com/test-cases/case1/meshes/c1g3.cgns",
+        "status": 200,
+        "length": "39707222016",
+        "type": "application/x-www-form-urlencoded; charset=utf-8",
+        "range": "bytes"
+      },
+      {
+        "url": "https://autocfdv3.s3.eu-west-1.amazonaws.com/test-cases/case1/meshes/c1g3.msh",
+        "status": 200,
+        "length": "22252632970",
+        "type": "application/x-www-form-urlencoded; charset=utf-8",
+        "range": "bytes"
+      },
+      {
+        "url": "https://autocfd5.s3.eu-west-1.amazonaws.com/test-cases/case2/Case_2a_DrivAer_Notchback_baseline.tar.gz",
+        "status": 200,
+        "length": "6426542622",
+        "type": "application/x-gzip",
+        "range": "bytes"
+      },
+      {
+        "url": "https://autocfd5.s3.eu-west-1.amazonaws.com/test-cases/case2/Case_2a_DrivAer_Notchback_baseline_COARSE_OF.tar.gz",
+        "status": 200,
+        "length": "3527930257",
+        "type": "application/x-gzip",
+        "range": "bytes"
+      },
+      {
+        "url": "https://autocfd5.s3.eu-west-1.amazonaws.com/test-cases/case2/Case_2a_DrivAer_Notchback_baseline_FINE_OF.tar.gz",
+        "status": 200,
+        "length": "13996810830",
+        "type": "application/x-gzip",
+        "range": "bytes"
+      },
+      {
+        "url": "https://autocfd5.s3.eu-west-1.amazonaws.com/test-cases/case2/Case_2b_DrivAer_Notchback_deflectors_COARSE_OF.tar.gz",
+        "status": 200,
+        "length": "3564916967",
+        "type": "application/x-gzip",
+        "range": "bytes"
+      },
+      {
+        "url": "https://autocfd5.s3.eu-west-1.amazonaws.com/test-cases/case2/Case_2b_DrivAer_Notchback_deflectors_FINE_OF.tar.gz",
+        "status": 200,
+        "length": "14337307743",
+        "type": "application/x-gzip",
+        "range": "bytes"
+      },
+      {
+        "url": "https://autocfd5.s3.eu-west-1.amazonaws.com/test-cases/case2/Case_2b_DrivAet_Notchback_deflectors.tar.gz",
+        "status": 200,
+        "length": "6553389255",
+        "type": "application/x-gzip",
+        "range": "bytes"
+      },
+      {
+        "url": "https://autocfd5.s3.eu-west-1.amazonaws.com/test-cases/case2/DrivAer_Notchback_baseline_geometry.stl.gz",
+        "status": 200,
+        "length": "274524356",
+        "type": "application/x-gzip",
+        "range": "bytes"
+      },
+      {
+        "url": "https://autocfd5.s3.eu-west-1.amazonaws.com/test-cases/case2/DrivAer_front_wheel_deflectors_geometry.stl.gz",
+        "status": 200,
+        "length": "491206",
+        "type": "application/x-gzip",
+        "range": "bytes"
+      },
+      {
+        "url": "https://autocfd5.s3.eu-west-1.amazonaws.com/test-cases/case2/autocfd4case2aadditionalgeo.zip",
+        "status": 200,
+        "length": "1370282",
+        "type": "application/zip",
+        "range": "bytes"
+      },
+      {
+        "url": "https://autocfd5.s3.eu-west-1.amazonaws.com/test-cases/case2/autocfd4case2badditionalgeo.zip",
+        "status": 200,
+        "length": "3946092",
+        "type": "application/zip",
+        "range": "bytes"
+      }
+    ],
+    "archive-heads.json": [
+      {
+        "url": "https://autocfd2.s3-eu-west-1.amazonaws.com/test-cases/case1/grids/Windsor_Square_wW_Simplified_Wrap.stl.tgz",
+        "status": 200,
+        "size": "39181165"
+      },
+      {
+        "url": "https://autocfd2.s3-eu-west-1.amazonaws.com/test-cases/case1/grids/wW1A_WRRANS.OpenFOAM.tar.gz",
+        "status": 200,
+        "size": "300775497"
+      },
+      {
+        "url": "https://autocfd2.s3-eu-west-1.amazonaws.com/test-cases/case1/grids/wW1A_WMRANS.OpenFOAM.tar.gz",
+        "status": 200,
+        "size": "148601234"
+      },
+      {
+        "url": "https://autocfd2.s3.eu-west-1.amazonaws.com/test-cases/case2/grids/OC_DrivAer_CC_NB_210512_stla.zip",
+        "status": 200,
+        "size": "73042007"
+      },
+      {
+        "url": "https://autocfd2.s3.eu-west-1.amazonaws.com/test-cases/case2/grids/OC_DrivAer_CC_NB_201208_WF_OF.tar",
+        "status": 200,
+        "size": "6691171006"
+      },
+      {
+        "url": "https://autocfd2.s3.eu-west-1.amazonaws.com/test-cases/case2/grids/OC_DrivAer_CC_NB_201208_y1_OF.tar",
+        "status": 200,
+        "size": "13226764405"
+      },
+      {
+        "url": "https://www.ecara.org/fileadmin/media/dateien/DrivAer/OC_DrivAer_200106.zip",
+        "status": 200,
+        "size": "185035484"
+      }
+    ],
+    "autocfd1-heads.json": [
+      {
+        "url": "https://autocfd1.s3.eu-west-1.amazonaws.com/case1/Geometry/SAENotchback.step",
+        "status": 200,
+        "size": "80284"
+      },
+      {
+        "url": "https://autocfd1.s3.eu-west-1.amazonaws.com/case1/Committee_Grids/DES_Grid/SAE20DESgridOF.tar.gz",
+        "status": 200,
+        "size": "1026066837"
+      },
+      {
+        "url": "https://autocfd1.s3.eu-west-1.amazonaws.com/case1/Committee_Grids/RANS_Grid/SAE20loReGridOF.tar.gz",
+        "status": 200,
+        "size": "152711448"
+      },
+      {
+        "url": "https://autocfd1.s3.eu-west-1.amazonaws.com/case1/Participant_Grids/BETA-CAE/SAE20_Coarse_HexaPoly_OF.tar.gz",
+        "status": 200,
+        "size": "935367485"
+      },
+      {
+        "url": "https://autocfd1.s3.eu-west-1.amazonaws.com/case1/Participant_Grids/BETA-CAE/SAE20_Medium_HexaPoly_OF.tar.gz",
+        "status": 200,
+        "size": "1604010842"
+      },
+      {
+        "url": "https://autocfd1.s3.eu-west-1.amazonaws.com/case1/Participant_Grids/BETA-CAE/SAE20_Fine_HexaPoly_OF.tar.gz",
+        "status": 200,
+        "size": "2890550718"
+      },
+      {
+        "url": "https://autocfd1.s3.eu-west-1.amazonaws.com/case2a/Geometry/DrivAer_fastback.step",
+        "status": 200,
+        "size": "77638756"
+      },
+      {
+        "url": "https://autocfd1.s3.eu-west-1.amazonaws.com/case2a/Committee_Grids/coarse/DrivAer_fastback_Coarse_HexaPoly.ansa.gz_OPENFOAM.tar.gz",
+        "status": 200,
+        "size": "2747997490"
+      },
+      {
+        "url": "https://autocfd1.s3.eu-west-1.amazonaws.com/case2a/Committee_Grids/medium/DrivAer_fastback_Medium_HexaPoly.ansa.gz_OPENFOAM.tar.gz",
+        "status": 200,
+        "size": "5034318948"
+      },
+      {
+        "url": "https://autocfd1.s3.eu-west-1.amazonaws.com/case2a/Committee_Grids/fine/DrivAer_fastback_Fine_Volume_HexaPoly.ansa.gz_OPENFOAM.tar.gz",
+        "status": 200,
+        "size": "8017872770"
+      },
+      {
+        "url": "https://autocfd1.s3.eu-west-1.amazonaws.com/case2b/Geometry/DrivAer_estate.step",
+        "status": 200,
+        "size": "79623554"
+      },
+      {
+        "url": "https://autocfd1.s3.eu-west-1.amazonaws.com/case2b/Committee_Grids/coarse/DrivAer_estate_Coarse_HexaPoly.ansa.gz_OPENFOAM.tar.gz",
+        "status": 200,
+        "size": "2718177688"
+      },
+      {
+        "url": "https://autocfd1.s3.eu-west-1.amazonaws.com/case2b/Committee_Grids/medium/DrivAer_estate_Medium_Hexapoly.ansa.gz_OPENFOAM.tar.gz",
+        "status": 200,
+        "size": "4914537914"
+      },
+      {
+        "url": "https://autocfd1.s3.eu-west-1.amazonaws.com/case2b/Committee_Grids/fine/DrivAer_estate_Fine_HexaPoly.ansa.gz_OPENFOAM.tar.gz",
+        "status": 200,
+        "size": "7723717805"
+      }
+    ],
+    "mesh-prefix-probes.json": [
+      {
+        "url": "https://autocfdv3.s3.eu-west-1.amazonaws.com/test-cases/case1/meshes/c1g1.OpenFOAM.tar.gz",
+        "status": 206,
+        "downloaded_bytes": 262144,
+        "archive_members_in_prefix": [
+          [
+            "c1g1.OpenFOAM",
+            0
+          ],
+          [
+            "c1g1.OpenFOAM/constant",
+            0
+          ],
+          [
+            "c1g1.OpenFOAM/constant/polyMesh",
+            0
+          ],
+          [
+            "c1g1.OpenFOAM/constant/polyMesh/points",
+            156418177
+          ]
+        ],
+        "polyMesh_strings": "present"
+      },
+      {
+        "url": "https://autocfd2.s3.eu-west-1.amazonaws.com/test-cases/case2/grids/OC_DrivAer_CC_NB_201208_WF_OF.tar",
+        "status": 206,
+        "downloaded_bytes": 262144,
+        "archive_members_in_prefix": [
+          [
+            "./OC_DrivAer_CC_NB_201208_WF",
+            0
+          ],
+          [
+            "./OC_DrivAer_CC_NB_201208_WF/system",
+            0
+          ],
+          [
+            "./OC_DrivAer_CC_NB_201208_WF/0",
+            0
+          ],
+          [
+            "./OC_DrivAer_CC_NB_201208_WF/constant",
+            0
+          ],
+          [
+            "./OC_DrivAer_CC_NB_201208_WF/constant/polyMesh",
+            0
+          ],
+          [
+            "./OC_DrivAer_CC_NB_201208_WF/constant/polyMesh/points",
+            3318141672
+          ]
+        ],
+        "polyMesh_strings": "present"
+      },
+      {
+        "url": "https://autocfd5.s3.eu-west-1.amazonaws.com/test-cases/case2/Case_2a_DrivAer_Notchback_baseline_COARSE_OF.tar.gz",
+        "status": 206,
+        "downloaded_bytes": 262144,
+        "archive_members_in_prefix": [
+          [
+            "./Case_2a_DrivAer_Notchback_baseline_COARSE_OF",
+            0
+          ],
+          [
+            "./Case_2a_DrivAer_Notchback_baseline_COARSE_OF/system",
+            0
+          ],
+          [
+            "./Case_2a_DrivAer_Notchback_baseline_COARSE_OF/system/controlDict",
+            3438
+          ],
+          [
+            "./Case_2a_DrivAer_Notchback_baseline_COARSE_OF/system/fvSchemes",
+            2154
+          ],
+          [
+            "./Case_2a_DrivAer_Notchback_baseline_COARSE_OF/system/fvSolution",
+            2823
+          ],
+          [
+            "./Case_2a_DrivAer_Notchback_baseline_COARSE_OF/0",
+            0
+          ],
+          [
+            "./Case_2a_DrivAer_Notchback_baseline_COARSE_OF/0/p",
+            4385
+          ],
+          [
+            "./Case_2a_DrivAer_Notchback_baseline_COARSE_OF/0/p_rgh",
+            4371
+          ],
+          [
+            "./Case_2a_DrivAer_Notchback_baseline_COARSE_OF/0/U",
+            5907
+          ],
+          [
+            "./Case_2a_DrivAer_Notchback_baseline_COARSE_OF/constant",
+            0
+          ]
+        ],
+        "polyMesh_strings": "present"
+      },
+      {
+        "url": "https://autocfd5.s3.eu-west-1.amazonaws.com/test-cases/case2/Case_2b_DrivAer_Notchback_deflectors_COARSE_OF.tar.gz",
+        "status": 206,
+        "downloaded_bytes": 262144,
+        "archive_members_in_prefix": [
+          [
+            "./Case_2a_DrivAer_Notchback_deflectors_COARSE",
+            0
+          ],
+          [
+            "./Case_2a_DrivAer_Notchback_deflectors_COARSE/system",
+            0
+          ],
+          [
+            "./Case_2a_DrivAer_Notchback_deflectors_COARSE/system/controlDict",
+            3456
+          ],
+          [
+            "./Case_2a_DrivAer_Notchback_deflectors_COARSE/system/fvSchemes",
+            2172
+          ],
+          [
+            "./Case_2a_DrivAer_Notchback_deflectors_COARSE/system/fvSolution",
+            2841
+          ],
+          [
+            "./Case_2a_DrivAer_Notchback_deflectors_COARSE/0",
+            0
+          ],
+          [
+            "./Case_2a_DrivAer_Notchback_deflectors_COARSE/0/p",
+            4453
+          ],
+          [
+            "./Case_2a_DrivAer_Notchback_deflectors_COARSE/0/p_rgh",
+            4439
+          ],
+          [
+            "./Case_2a_DrivAer_Notchback_deflectors_COARSE/0/U",
+            6002
+          ],
+          [
+            "./Case_2a_DrivAer_Notchback_deflectors_COARSE/constant",
+            0
+          ]
+        ],
+        "polyMesh_strings": "present"
+      }
+    ],
+    "windsor-geometry-zip-index.json": [
+      {
+        "name": "Geometry/",
+        "compressed": 0,
+        "size": 0,
+        "offset": 0,
+        "method": 0
+      },
+      {
+        "name": "Geometry/STEP Files/",
+        "compressed": 0,
+        "size": 0,
+        "offset": 39,
+        "method": 0
+      },
+      {
+        "name": "Geometry/STEP Files/Lboro_LWT.stp",
+        "compressed": 160987,
+        "size": 599700,
+        "offset": 89,
+        "method": 8
+      },
+      {
+        "name": "Geometry/STEP Files/Lboro_LWT_Floor_nW.stp",
+        "compressed": 18229,
+        "size": 130097,
+        "offset": 161139,
+        "method": 8
+      },
+      {
+        "name": "Geometry/STEP Files/Lboro_LWT_Floor_wW.stp",
+        "compressed": 32759,
+        "size": 205327,
+        "offset": 179440,
+        "method": 8
+      },
+      {
+        "name": "Geometry/STEP Files/Windsor_Axles.stp",
+        "compressed": 10943,
+        "size": 67245,
+        "offset": 212271,
+        "method": 8
+      },
+      {
+        "name": "Geometry/STEP Files/Windsor_Base.stp",
+        "compressed": 28268,
+        "size": 200959,
+        "offset": 223281,
+        "method": 8
+      },
+      {
+        "name": "Geometry/STEP Files/Windsor_Floor.stp",
+        "compressed": 46999,
+        "size": 357144,
+        "offset": 251615,
+        "method": 8
+      },
+      {
+        "name": "Geometry/STEP Files/Windsor_Front_End.stp",
+        "compressed": 45991,
+        "size": 272857,
+        "offset": 298681,
+        "method": 8
+      },
+      {
+        "name": "Geometry/STEP Files/Windsor_Mounting_Pins.stp",
+        "compressed": 2902,
+        "size": 11888,
+        "offset": 344743,
+        "method": 8
+      },
+      {
+        "name": "Geometry/STEP Files/Windsor_Roof.stp",
+        "compressed": 8244,
+        "size": 46707,
+        "offset": 347720,
+        "method": 8
+      },
+      {
+        "name": "Geometry/STEP Files/Windsor_Square_nW_Simplified_Assembly.stp",
+        "compressed": 293883,
+        "size": 2149601,
+        "offset": 356030,
+        "method": 8
+      },
+      {
+        "name": "Geometry/STEP Files/Windsor_Square_wW_Simplified_Assembly.stp",
+        "compressed": 210341,
+        "size": 1647066,
+        "offset": 650004,
+        "method": 8
+      },
+      {
+        "name": "Geometry/STEP Files/Windsor_Wheels.stp",
+        "compressed": 7982,
+        "size": 44610,
+        "offset": 860436,
+        "method": 8
+      },
+      {
+        "name": "Geometry/STEP Files/Windsor_Wheel_Arches.stp",
+        "compressed": 78809,
+        "size": 597452,
+        "offset": 868486,
+        "method": 8
+      },
+      {
+        "name": "Geometry/STL Files/",
+        "compressed": 0,
+        "size": 0,
+        "offset": 947369,
+        "method": 0
+      },
+      {
+        "name": "Geometry/STL Files/Lboro_LWT.stl",
+        "compressed": 1062165,
+        "size": 1820784,
+        "offset": 947418,
+        "method": 8
+      },
+      {
+        "name": "Geometry/STL Files/Lboro_LWT_Floor_nW.stl",
+        "compressed": 198526,
+        "size": 853484,
+        "offset": 2009645,
+        "method": 8
+      },
+      {
+        "name": "Geometry/STL Files/Lboro_LWT_Floor_wW.stl",
+        "compressed": 1531590,
+        "size": 3449284,
+        "offset": 2208242,
+        "method": 8
+      },
+      {
+        "name": "Geometry/STL Files/Windsor_Axles.stl",
+        "compressed": 173800,
+        "size": 868484,
+        "offset": 3739903,
+        "method": 8
+      },
+      {
+        "name": "Geometry/STL Files/Windsor_Base.stl",
+        "compressed": 7043176,
+        "size": 17515484,
+        "offset": 3913769,
+        "method": 8
+      },
+      {
+        "name": "Geometry/STL Files/Windsor_Floor.stl",
+        "compressed": 5712303,
+        "size": 20046684,
+        "offset": 10957010,
+        "method": 8
+      },
+      {
+        "name": "Geometry/STL Files/Windsor_Front_End.stl",
+        "compressed": 6815790,
+        "size": 15176984,
+        "offset": 16669379,
+        "method": 8
+      },
+      {
+        "name": "Geometry/STL Files/Windsor_Mounting_Pins.stl",
+        "compressed": 51381,
+        "size": 288084,
+        "offset": 23485239,
+        "method": 8
+      },
+      {
+        "name": "Geometry/STL Files/Windsor_Roof.stl",
+        "compressed": 1025755,
+        "size": 2946684,
+        "offset": 23536694,
+        "method": 8
+      },
+      {
+        "name": "Geometry/STL Files/Windsor_Square_nW_Simplified_Assembly.stl",
+        "compressed": 47311092,
+        "size": 124937484,
+        "offset": 24562514,
+        "method": 8
+      },
+      {
+        "name": "Geometry/STL Files/Windsor_Square_wW_Simplified_Assembly.stl",
+        "compressed": 48338315,
+        "size": 134783284,
+        "offset": 71873696,
+        "method": 8
+      },
+      {
+        "name": "Geometry/STL Files/Windsor_Wheels.stl",
+        "compressed": 14931662,
+        "size": 41467284,
+        "offset": 120212101,
+        "method": 8
+      },
+      {
+        "name": "Geometry/STL Files/Windsor_Wheel_Arches.stl",
+        "compressed": 12537264,
+        "size": 36217584,
+        "offset": 135143830,
+        "method": 8
+      },
+      {
+        "name": "Geometry/STL Files/Windsor_Wheel_Covers.stl",
+        "compressed": 14075195,
+        "size": 32440284,
+        "offset": 147681167,
+        "method": 8
+      },
+      {
+        "name": "Geometry/STL Files/Windsor_Wheel_Covers_bk.stl",
+        "compressed": 14046250,
+        "size": 32282684,
+        "offset": 161756435,
+        "method": 8
+      }
+    ],
+    "windsor-yaw-zip-index.json": [
+      {
+        "name": "Set B - Yawed Flow/",
+        "compressed": 0,
+        "size": 0,
+        "offset": 0,
+        "method": 0
+      },
+      {
+        "name": "Set B - Yawed Flow/FlowField_Instantaneous/",
+        "compressed": 0,
+        "size": 0,
+        "offset": 49,
+        "method": 0
+      },
+      {
+        "name": "Set B - Yawed Flow/FlowField_Instantaneous/SquareBack_NW_10_0yaw_TOMOGRAPHIC_FlowField_Instantaneous.csv",
+        "compressed": 212125745,
+        "size": 688051679,
+        "offset": 122,
+        "method": 8
+      },
+      {
+        "name": "Set B - Yawed Flow/FlowField_Instantaneous/SquareBack_NW_10_0yaw_Z=0194m_FlowField_Instantaneous.csv",
+        "compressed": 203323503,
+        "size": 2099510483,
+        "offset": 212126001,
+        "method": 8
+      },
+      {
+        "name": "Set B - Yawed Flow/FlowField_Instantaneous/SquareBack_NW_2_5yaw_TOMOGRAPHIC_FlowField_Instantaneous.csv",
+        "compressed": 258350270,
+        "size": 838241762,
+        "offset": 415449634,
+        "method": 8
+      },
+      {
+        "name": "Set B - Yawed Flow/FlowField_Instantaneous/SquareBack_NW_2_5yaw_Z=0194m_FlowField_Instantaneous.csv",
+        "compressed": 229929355,
+        "size": 2047148967,
+        "offset": 673800037,
+        "method": 8
+      },
+      {
+        "name": "Set B - Yawed Flow/FlowField_Instantaneous/SquareBack_NW_5_0yaw_TOMOGRAPHIC_FlowField_Instantaneous.csv",
+        "compressed": 214904151,
+        "size": 676095791,
+        "offset": 903729521,
+        "method": 8
+      },
+      {
+        "name": "Set B - Yawed Flow/FlowField_Instantaneous/SquareBack_NW_5_0yaw_Z=0194m_FlowField_Instantaneous.csv",
+        "compressed": 227920029,
+        "size": 2056465886,
+        "offset": 1118633805,
+        "method": 8
+      },
+      {
+        "name": "Set B - Yawed Flow/FlowField_Instantaneous/SquareBack_WW_10_0yaw_TOMOGRAPHIC_FlowField_Instantaneous.csv",
+        "compressed": 210400539,
+        "size": 683034888,
+        "offset": 1346553963,
+        "method": 8
+      },
+      {
+        "name": "Set B - Yawed Flow/FlowField_Instantaneous/SquareBack_WW_10_0yaw_Z=0194m_FlowField_Instantaneous.csv",
+        "compressed": 206544405,
+        "size": 2082736943,
+        "offset": 1556954636,
+        "method": 8
+      },
+      {
+        "name": "Set B - Yawed Flow/FlowField_Instantaneous/SquareBack_WW_2_5yaw_TOMOGRAPHIC_FlowField_Instantaneous.csv",
+        "compressed": 262716784,
+        "size": 831517607,
+        "offset": 1763499171,
+        "method": 8
+      },
+      {
+        "name": "Set B - Yawed Flow/FlowField_Instantaneous/SquareBack_WW_2_5yaw_Z=0194m_FlowField_Instantaneous.csv",
+        "compressed": 230962050,
+        "size": 2035487393,
+        "offset": 2026216088,
+        "method": 8
+      },
+      {
+        "name": "Set B - Yawed Flow/FlowField_Instantaneous/SquareBack_WW_5_0yaw_TOMOGRAPHIC_FlowField_Instantaneous.csv",
+        "compressed": 217167806,
+        "size": 668579942,
+        "offset": 2257178267,
+        "method": 8
+      },
+      {
+        "name": "Set B - Yawed Flow/FlowField_Instantaneous/SquareBack_WW_5_0yaw_Z=0194m_FlowField_Instantaneous.csv",
+        "compressed": 229315379,
+        "size": 2041894935,
+        "offset": 2474346206,
+        "method": 8
+      },
+      {
+        "name": "Set B - Yawed Flow/FlowField_Mean/",
+        "compressed": 0,
+        "size": 0,
+        "offset": 2703661714,
+        "method": 0
+      },
+      {
+        "name": "Set B - Yawed Flow/FlowField_Mean/SquareBack_NW_10_0yaw_TOMOGRAPHIC_FlowField.csv",
+        "compressed": 540655,
+        "size": 2066785,
+        "offset": 2703661778,
+        "method": 8
+      },
+      {
+        "name": "Set B - Yawed Flow/FlowField_Mean/SquareBack_NW_10_0yaw_Z=0194m_FlowField.csv",
+        "compressed": 712534,
+        "size": 5801910,
+        "offset": 2704202544,
+        "method": 8
+      },
+      {
+        "name": "Set B - Yawed Flow/FlowField_Mean/SquareBack_NW_2_5yaw_TOMOGRAPHIC_FlowField.csv",
+        "compressed": 646797,
+        "size": 2531910,
+        "offset": 2704915185,
+        "method": 8
+      },
+      {
+        "name": "Set B - Yawed Flow/FlowField_Mean/SquareBack_NW_2_5yaw_Z=0194m_FlowField.csv",
+        "compressed": 700806,
+        "size": 5699572,
+        "offset": 2705562092,
+        "method": 8
+      },
+      {
+        "name": "Set B - Yawed Flow/FlowField_Mean/SquareBack_NW_5_0yaw_TOMOGRAPHIC_FlowField.csv",
+        "compressed": 534901,
+        "size": 2046448,
+        "offset": 2706263004,
+        "method": 8
+      },
+      {
+        "name": "Set B - Yawed Flow/FlowField_Mean/SquareBack_NW_5_0yaw_Z=0194m_FlowField.csv",
+        "compressed": 714857,
+        "size": 5718591,
+        "offset": 2706798015,
+        "method": 8
+      },
+      {
+        "name": "Set B - Yawed Flow/FlowField_Mean/SquareBack_WW_10_0yaw_TOMOGRAPHIC_FlowField.csv",
+        "compressed": 531521,
+        "size": 2065269,
+        "offset": 2707512978,
+        "method": 8
+      },
+      {
+        "name": "Set B - Yawed Flow/FlowField_Mean/SquareBack_WW_10_0yaw_Z=0194m_FlowField.csv",
+        "compressed": 706257,
+        "size": 5767452,
+        "offset": 2708044610,
+        "method": 8
+      },
+      {
+        "name": "Set B - Yawed Flow/FlowField_Mean/SquareBack_WW_2_5yaw_TOMOGRAPHIC_FlowField.csv",
+        "compressed": 651852,
+        "size": 2522197,
+        "offset": 2708750974,
+        "method": 8
+      },
+      {
+        "name": "Set B - Yawed Flow/FlowField_Mean/SquareBack_WW_2_5yaw_Z=0194m_FlowField.csv",
+        "compressed": 695406,
+        "size": 5684302,
+        "offset": 2709402936,
+        "method": 8
+      },
+      {
+        "name": "Set B - Yawed Flow/FlowField_Mean/SquareBack_WW_5_0yaw_TOMOGRAPHIC_FlowField.csv",
+        "compressed": 538672,
+        "size": 2036331,
+        "offset": 2710098448,
+        "method": 8
+      },
+      {
+        "name": "Set B - Yawed Flow/FlowField_Mean/SquareBack_WW_5_0yaw_Z=0194m_FlowField.csv",
+        "compressed": 707697,
+        "size": 5688178,
+        "offset": 2710637230,
+        "method": 8
+      },
+      {
+        "name": "Set B - Yawed Flow/Force_Mean/",
+        "compressed": 0,
+        "size": 0,
+        "offset": 2711345033,
+        "method": 0
+      },
+      {
+        "name": "Set B - Yawed Flow/Force_Mean/FCAV0D_NW_10_0yaw_Force.csv",
+        "compressed": 284,
+        "size": 488,
+        "offset": 2711345093,
+        "method": 8
+      },
+      {
+        "name": "Set B - Yawed Flow/Force_Mean/FCAV0D_NW_2_5yaw_Force.csv",
+        "compressed": 288,
+        "size": 487,
+        "offset": 2711345464,
+        "method": 8
+      },
+      {
+        "name": "Set B - Yawed Flow/Force_Mean/FCAV0D_NW_5_0yaw_Force.csv",
+        "compressed": 287,
+        "size": 487,
+        "offset": 2711345838,
+        "method": 8
+      },
+      {
+        "name": "Set B - Yawed Flow/Force_Mean/FCAV0D_WW_10_0yaw_Force.csv",
+        "compressed": 285,
+        "size": 487,
+        "offset": 2711346211,
+        "method": 8
+      },
+      {
+        "name": "Set B - Yawed Flow/Force_Mean/FCAV0D_WW_2_5yaw_Force.csv",
+        "compressed": 280,
+        "size": 484,
+        "offset": 2711346583,
+        "method": 8
+      },
+      {
+        "name": "Set B - Yawed Flow/Force_Mean/FCAV0D_WW_5_0yaw_Force.csv",
+        "compressed": 278,
+        "size": 484,
+        "offset": 2711346949,
+        "method": 8
+      },
+      {
+        "name": "Set B - Yawed Flow/Pressure_Instantaneous/",
+        "compressed": 0,
+        "size": 0,
+        "offset": 2711347313,
+        "method": 0
+      },
+      {
+        "name": "Set B - Yawed Flow/Pressure_Instantaneous/SquareBack_NW_10_0yaw_Pressure_Instantaneous.csv",
+        "compressed": 17846846,
+        "size": 65594026,
+        "offset": 2711347385,
+        "method": 8
+      },
+      {
+        "name": "Set B - Yawed Flow/Pressure_Instantaneous/SquareBack_NW_2_5yaw_Pressure_Instantaneous.csv",
+        "compressed": 17474346,
+        "size": 65668562,
+        "offset": 2729194351,
+        "method": 8
+      },
+      {
+        "name": "Set B - Yawed Flow/Pressure_Instantaneous/SquareBack_NW_5_0yaw_Pressure_Instantaneous.csv",
+        "compressed": 17716769,
+        "size": 65669303,
+        "offset": 2746668816,
+        "method": 8
+      },
+      {
+        "name": "Set B - Yawed Flow/Pressure_Instantaneous/SquareBack_Pressure_Tapping_Map.csv",
+        "compressed": 623,
+        "size": 2977,
+        "offset": 2764385704,
+        "method": 8
+      },
+      {
+        "name": "Set B - Yawed Flow/Pressure_Instantaneous/SquareBack_WW_10_0yaw_Pressure_Instantaneous.csv",
+        "compressed": 18230914,
+        "size": 65641448,
+        "offset": 2764386434,
+        "method": 8
+      },
+      {
+        "name": "Set B - Yawed Flow/Pressure_Instantaneous/SquareBack_WW_2_5yaw_Pressure_Instantaneous.csv",
+        "compressed": 17696795,
+        "size": 65675614,
+        "offset": 2782617468,
+        "method": 8
+      },
+      {
+        "name": "Set B - Yawed Flow/Pressure_Instantaneous/SquareBack_WW_5_0yaw_Pressure_Instantaneous.csv",
+        "compressed": 17936324,
+        "size": 65676227,
+        "offset": 2800314382,
+        "method": 8
+      },
+      {
+        "name": "Set B - Yawed Flow/Pressure_Mean/",
+        "compressed": 0,
+        "size": 0,
+        "offset": 2818250825,
+        "method": 0
+      },
+      {
+        "name": "Set B - Yawed Flow/Pressure_Mean/SquareBack_NW_10_0yaw_Pressures_Averages.csv",
+        "compressed": 782,
+        "size": 3531,
+        "offset": 2818250888,
+        "method": 8
+      },
+      {
+        "name": "Set B - Yawed Flow/Pressure_Mean/SquareBack_NW_2_5yaw_Pressures_Averages.csv",
+        "compressed": 785,
+        "size": 3532,
+        "offset": 2818251777,
+        "method": 8
+      },
+      {
+        "name": "Set B - Yawed Flow/Pressure_Mean/SquareBack_NW_5_0yaw_Pressures_Averages.csv",
+        "compressed": 780,
+        "size": 3532,
+        "offset": 2818252668,
+        "method": 8
+      },
+      {
+        "name": "Set B - Yawed Flow/Pressure_Mean/SquareBack_Pressure_Tapping_Map.csv",
+        "compressed": 623,
+        "size": 2977,
+        "offset": 2818253554,
+        "method": 8
+      },
+      {
+        "name": "Set B - Yawed Flow/Pressure_Mean/SquareBack_WW_10_0yaw_Pressures_Averages.csv",
+        "compressed": 807,
+        "size": 3532,
+        "offset": 2818254275,
+        "method": 8
+      },
+      {
+        "name": "Set B - Yawed Flow/Pressure_Mean/SquareBack_WW_2_5yaw_Pressures_Averages.csv",
+        "compressed": 799,
+        "size": 3532,
+        "offset": 2818255189,
+        "method": 8
+      },
+      {
+        "name": "Set B - Yawed Flow/Pressure_Mean/SquareBack_WW_5_0yaw_Pressures_Averages.csv",
+        "compressed": 810,
+        "size": 3532,
+        "offset": 2818256094,
+        "method": 8
+      }
+    ],
+    "windsor-zero-zip-index.json": [
+      {
+        "name": "Set A - Baseline Flow/",
+        "compressed": 0,
+        "size": 0,
+        "offset": 0,
+        "method": 0
+      },
+      {
+        "name": "Set A - Baseline Flow/FlowField_Instantaneous/",
+        "compressed": 0,
+        "size": 0,
+        "offset": 52,
+        "method": 0
+      },
+      {
+        "name": "Set A - Baseline Flow/FlowField_Instantaneous/SquareBack_NW_0_0yaw_TOMOGRAPHIC_FlowField_Instantaneous.csv",
+        "compressed": 245923079,
+        "size": 830626317,
+        "offset": 128,
+        "method": 8
+      },
+      {
+        "name": "Set A - Baseline Flow/FlowField_Instantaneous/SquareBack_NW_0_0yaw_X=0628m_FlowField_Instantaneous.csv",
+        "compressed": 549029957,
+        "size": 4164065490,
+        "offset": 245923343,
+        "method": 8
+      },
+      {
+        "name": "Set A - Baseline Flow/FlowField_Instantaneous/SquareBack_NW_0_0yaw_X=0917m_FlowField_Instantaneous.csv",
+        "compressed": 589022789,
+        "size": 4235235249,
+        "offset": 794953452,
+        "method": 8
+      },
+      {
+        "name": "Set A - Baseline Flow/FlowField_Instantaneous/SquareBack_NW_0_0yaw_Y=0m_FlowField_Instantaneous.csv",
+        "compressed": 292158826,
+        "size": 1541696112,
+        "offset": 1383976393,
+        "method": 8
+      },
+      {
+        "name": "Set A - Baseline Flow/FlowField_Instantaneous/SquareBack_NW_0_0yaw_Z=0194m_FlowField_Instantaneous.csv",
+        "compressed": 232494145,
+        "size": 2039182018,
+        "offset": 1676135348,
+        "method": 8
+      },
+      {
+        "name": "Set A - Baseline Flow/FlowField_Instantaneous/SquareBack_WW_0_0yaw_TOMOGRAPHIC_FlowField_Instantaneous.csv",
+        "compressed": 255086615,
+        "size": 810800609,
+        "offset": 1908629625,
+        "method": 8
+      },
+      {
+        "name": "Set A - Baseline Flow/FlowField_Instantaneous/SquareBack_WW_0_0yaw_X=0628m_FlowField_Instantaneous.csv",
+        "compressed": 552311663,
+        "size": 4162466298,
+        "offset": 2163716376,
+        "method": 8
+      },
+      {
+        "name": "Set A - Baseline Flow/FlowField_Instantaneous/SquareBack_WW_0_0yaw_X=0917m_FlowField_Instantaneous.csv",
+        "compressed": 587289474,
+        "size": 4222176821,
+        "offset": 2716028191,
+        "method": 8
+      },
+      {
+        "name": "Set A - Baseline Flow/FlowField_Instantaneous/SquareBack_WW_0_0yaw_Y=0m_FlowField_Instantaneous.csv",
+        "compressed": 294749725,
+        "size": 1532283425,
+        "offset": 3303317817,
+        "method": 8
+      },
+      {
+        "name": "Set A - Baseline Flow/FlowField_Instantaneous/SquareBack_WW_0_0yaw_Z=0194m_FlowField_Instantaneous.csv",
+        "compressed": 232168927,
+        "size": 2032506430,
+        "offset": 3598067671,
+        "method": 8
+      },
+      {
+        "name": "Set A - Baseline Flow/FlowField_Mean/",
+        "compressed": 0,
+        "size": 0,
+        "offset": 3830236730,
+        "method": 0
+      },
+      {
+        "name": "Set A - Baseline Flow/FlowField_Mean/SquareBack_NW_0_0yaw_TOMOGRAPHIC_FlowField.csv",
+        "compressed": 614994,
+        "size": 2496027,
+        "offset": 3830236797,
+        "method": 8
+      },
+      {
+        "name": "Set A - Baseline Flow/FlowField_Mean/SquareBack_NW_0_0yaw_X=0628m_FlowField.csv",
+        "compressed": 736094,
+        "size": 5906984,
+        "offset": 3830851904,
+        "method": 8
+      },
+      {
+        "name": "Set A - Baseline Flow/FlowField_Mean/SquareBack_NW_0_0yaw_X=0917m_FlowField.csv",
+        "compressed": 798956,
+        "size": 5962222,
+        "offset": 3831588107,
+        "method": 8
+      },
+      {
+        "name": "Set A - Baseline Flow/FlowField_Mean/SquareBack_NW_0_0yaw_Y=0m_FlowField.csv",
+        "compressed": 660198,
+        "size": 4339128,
+        "offset": 3832387172,
+        "method": 8
+      },
+      {
+        "name": "Set A - Baseline Flow/FlowField_Mean/SquareBack_NW_0_0yaw_Z=0194m_FlowField.csv",
+        "compressed": 672567,
+        "size": 5701277,
+        "offset": 3833047476,
+        "method": 8
+      },
+      {
+        "name": "Set A - Baseline Flow/FlowField_Mean/SquareBack_WW_0_0yaw_TOMOGRAPHIC_FlowField.csv",
+        "compressed": 630492,
+        "size": 2456632,
+        "offset": 3833720152,
+        "method": 8
+      },
+      {
+        "name": "Set A - Baseline Flow/FlowField_Mean/SquareBack_WW_0_0yaw_X=0628m_FlowField.csv",
+        "compressed": 766731,
+        "size": 5914216,
+        "offset": 3834350757,
+        "method": 8
+      },
+      {
+        "name": "Set A - Baseline Flow/FlowField_Mean/SquareBack_WW_0_0yaw_X=0917m_FlowField.csv",
+        "compressed": 810484,
+        "size": 5961659,
+        "offset": 3835117597,
+        "method": 8
+      },
+      {
+        "name": "Set A - Baseline Flow/FlowField_Mean/SquareBack_WW_0_0yaw_Y=0m_FlowField.csv",
+        "compressed": 653408,
+        "size": 4332812,
+        "offset": 3835928190,
+        "method": 8
+      },
+      {
+        "name": "Set A - Baseline Flow/FlowField_Mean/SquareBack_WW_0_0yaw_Z=0194m_FlowField.csv",
+        "compressed": 661508,
+        "size": 5686077,
+        "offset": 3836581704,
+        "method": 8
+      },
+      {
+        "name": "Set A - Baseline Flow/Force_Mean/",
+        "compressed": 0,
+        "size": 0,
+        "offset": 3837243321,
+        "method": 0
+      },
+      {
+        "name": "Set A - Baseline Flow/Force_Mean/FCAV0D_NW_0_0yaw_Force.csv",
+        "compressed": 283,
+        "size": 492,
+        "offset": 3837243384,
+        "method": 8
+      },
+      {
+        "name": "Set A - Baseline Flow/Force_Mean/FCAV0D_WW_0_0yaw_Force.csv",
+        "compressed": 287,
+        "size": 489,
+        "offset": 3837243756,
+        "method": 8
+      },
+      {
+        "name": "Set A - Baseline Flow/Pressure_Instantaneous/",
+        "compressed": 0,
+        "size": 0,
+        "offset": 3837244132,
+        "method": 0
+      },
+      {
+        "name": "Set A - Baseline Flow/Pressure_Instantaneous/SquareBack_NW_0_0yaw_Pressure_Instantaneous.csv",
+        "compressed": 17336853,
+        "size": 65748057,
+        "offset": 3837244207,
+        "method": 8
+      },
+      {
+        "name": "Set A - Baseline Flow/Pressure_Instantaneous/SquareBack_Pressure_Tapping_Map.csv",
+        "compressed": 623,
+        "size": 2977,
+        "offset": 3854581182,
+        "method": 8
+      },
+      {
+        "name": "Set A - Baseline Flow/Pressure_Instantaneous/SquareBack_WW_0_0yaw_Pressure_Instantaneous.csv",
+        "compressed": 17626286,
+        "size": 65750834,
+        "offset": 3854581915,
+        "method": 8
+      },
+      {
+        "name": "Set A - Baseline Flow/Pressure_Mean/",
+        "compressed": 0,
+        "size": 0,
+        "offset": 3872208323,
+        "method": 0
+      },
+      {
+        "name": "Set A - Baseline Flow/Pressure_Mean/SquareBack_NW_0_0yaw_Pressures_Averages.csv",
+        "compressed": 785,
+        "size": 3533,
+        "offset": 3872208389,
+        "method": 8
+      },
+      {
+        "name": "Set A - Baseline Flow/Pressure_Mean/SquareBack_Pressure_Tapping_Map.csv",
+        "compressed": 623,
+        "size": 2977,
+        "offset": 3872209283,
+        "method": 8
+      },
+      {
+        "name": "Set A - Baseline Flow/Pressure_Mean/SquareBack_WW_0_0yaw_Pressures_Averages.csv",
+        "compressed": 807,
+        "size": 3533,
+        "offset": 3872210007,
+        "method": 8
+      }
+    ],
+    "lboro-mean-zip-index.json": [
+      {
+        "name": "Mean Results/",
+        "compressed": 0,
+        "size": 0,
+        "offset": 0,
+        "method": 0
+      },
+      {
+        "name": "Mean Results/FlowField_Mean/",
+        "compressed": 0,
+        "size": 0,
+        "offset": 43,
+        "method": 0
+      },
+      {
+        "name": "Mean Results/FlowField_Mean/ESTATEBACK_Y=-00475_FlowField.csv",
+        "compressed": 786591,
+        "size": 5361255,
+        "offset": 101,
+        "method": 8
+      },
+      {
+        "name": "Mean Results/FlowField_Mean/ESTATEBACK_Y=-00475_FlowField_Mean.dat",
+        "compressed": 1513934,
+        "size": 8512842,
+        "offset": 786783,
+        "method": 8
+      },
+      {
+        "name": "Mean Results/FlowField_Mean/ESTATEBACK_Y=-0095_FlowField.csv",
+        "compressed": 775890,
+        "size": 5380672,
+        "offset": 2300813,
+        "method": 8
+      },
+      {
+        "name": "Mean Results/FlowField_Mean/ESTATEBACK_Y=-0095_FlowField_Mean.dat",
+        "compressed": 1523786,
+        "size": 8545974,
+        "offset": 3076793,
+        "method": 8
+      },
+      {
+        "name": "Mean Results/FlowField_Mean/ESTATEBACK_Y=-01425_FlowField.csv",
+        "compressed": 767874,
+        "size": 5272147,
+        "offset": 4600674,
+        "method": 8
+      },
+      {
+        "name": "Mean Results/FlowField_Mean/ESTATEBACK_Y=-01425_FlowField_Mean.dat",
+        "compressed": 1483519,
+        "size": 8368990,
+        "offset": 5368639,
+        "method": 8
+      },
+      {
+        "name": "Mean Results/FlowField_Mean/ESTATEBACK_Y=-0190_FlowField.csv",
+        "compressed": 787415,
+        "size": 5273890,
+        "offset": 6852254,
+        "method": 8
+      },
+      {
+        "name": "Mean Results/FlowField_Mean/ESTATEBACK_Y=-0190_FlowField_Mean.dat",
+        "compressed": 1494436,
+        "size": 8373613,
+        "offset": 7639759,
+        "method": 8
+      },
+      {
+        "name": "Mean Results/FlowField_Mean/ESTATEBACK_Y=00475_FlowField.csv",
+        "compressed": 821694,
+        "size": 5396129,
+        "offset": 9134290,
+        "method": 8
+      },
+      {
+        "name": "Mean Results/FlowField_Mean/ESTATEBACK_Y=00475_FlowField_Mean.dat",
+        "compressed": 1615019,
+        "size": 8657950,
+        "offset": 9956074,
+        "method": 8
+      },
+      {
+        "name": "Mean Results/FlowField_Mean/ESTATEBACK_Y=0095_FlowField.csv",
+        "compressed": 819015,
+        "size": 5591141,
+        "offset": 11571188,
+        "method": 8
+      },
+      {
+        "name": "Mean Results/FlowField_Mean/ESTATEBACK_Y=0095_FlowField_Mean.dat",
+        "compressed": 1623990,
+        "size": 8965302,
+        "offset": 12390292,
+        "method": 8
+      },
+      {
+        "name": "Mean Results/FlowField_Mean/ESTATEBACK_Y=0FRONTEND_FlowField.csv",
+        "compressed": 326581,
+        "size": 1748604,
+        "offset": 14014376,
+        "method": 8
+      },
+      {
+        "name": "Mean Results/FlowField_Mean/ESTATEBACK_Y=0FRONTEND_FlowField_Mean.dat",
+        "compressed": 647882,
+        "size": 2818441,
+        "offset": 14341051,
+        "method": 8
+      },
+      {
+        "name": "Mean Results/FlowField_Mean/ESTATEBACK_Y=0_FlowField.csv",
+        "compressed": 812299,
+        "size": 5373631,
+        "offset": 14989032,
+        "method": 8
+      },
+      {
+        "name": "Mean Results/FlowField_Mean/ESTATEBACK_Y=0_FlowField_Mean.dat",
+        "compressed": 1587647,
+        "size": 8614907,
+        "offset": 15801417,
+        "method": 8
+      },
+      {
+        "name": "Mean Results/FlowField_Mean/FASTBACK_Y=-00475_FlowField.csv",
+        "compressed": 816089,
+        "size": 5352410,
+        "offset": 17389155,
+        "method": 8
+      },
+      {
+        "name": "Mean Results/FlowField_Mean/FASTBACK_Y=-00475_FlowField_Mean.dat",
+        "compressed": 1563174,
+        "size": 8506320,
+        "offset": 18205333,
+        "method": 8
+      },
+      {
+        "name": "Mean Results/FlowField_Mean/FASTBACK_Y=-0095_FlowField.csv",
+        "compressed": 794223,
+        "size": 5347028,
+        "offset": 19768601,
+        "method": 8
+      },
+      {
+        "name": "Mean Results/FlowField_Mean/FASTBACK_Y=-0095_FlowField_Mean.dat",
+        "compressed": 1566631,
+        "size": 8509900,
+        "offset": 20562912,
+        "method": 8
+      },
+      {
+        "name": "Mean Results/FlowField_Mean/FASTBACK_Y=-01425_FlowField.csv",
+        "compressed": 775497,
+        "size": 5220422,
+        "offset": 22129636,
+        "method": 8
+      },
+      {
+        "name": "Mean Results/FlowField_Mean/FASTBACK_Y=-01425_FlowField_Mean.dat",
+        "compressed": 1519199,
+        "size": 8305616,
+        "offset": 22905222,
+        "method": 8
+      },
+      {
+        "name": "Mean Results/FlowField_Mean/FASTBACK_Y=-0190_FlowField.csv",
+        "compressed": 811852,
+        "size": 5248384,
+        "offset": 24424515,
+        "method": 8
+      },
+      {
+        "name": "Mean Results/FlowField_Mean/FASTBACK_Y=-0190_FlowField_Mean.dat",
+        "compressed": 1534948,
+        "size": 8342827,
+        "offset": 25236455,
+        "method": 8
+      },
+      {
+        "name": "Mean Results/FlowField_Mean/FASTBACK_Y=00475_FlowField.csv",
+        "compressed": 839585,
+        "size": 5388249,
+        "offset": 26771496,
+        "method": 8
+      },
+      {
+        "name": "Mean Results/FlowField_Mean/FASTBACK_Y=00475_FlowField_Mean.dat",
+        "compressed": 1657710,
+        "size": 8653772,
+        "offset": 27611169,
+        "method": 8
+      },
+      {
+        "name": "Mean Results/FlowField_Mean/FASTBACK_Y=0095_FlowField.csv",
+        "compressed": 838028,
+        "size": 5566042,
+        "offset": 29268972,
+        "method": 8
+      },
+      {
+        "name": "Mean Results/FlowField_Mean/FASTBACK_Y=0095_FlowField_Mean.dat",
+        "compressed": 1673519,
+        "size": 8938511,
+        "offset": 30107087,
+        "method": 8
+      },
+      {
+        "name": "Mean Results/FlowField_Mean/FASTBACK_Y=0FRONTEND_FlowField.csv",
+        "compressed": 328548,
+        "size": 1750499,
+        "offset": 31780698,
+        "method": 8
+      },
+      {
+        "name": "Mean Results/FlowField_Mean/FASTBACK_Y=0FRONTEND_FlowField_Mean.dat",
+        "compressed": 649995,
+        "size": 2820384,
+        "offset": 32109338,
+        "method": 8
+      },
+      {
+        "name": "Mean Results/FlowField_Mean/FASTBACK_Y=0_FlowField.csv",
+        "compressed": 836374,
+        "size": 5364069,
+        "offset": 32759430,
+        "method": 8
+      },
+      {
+        "name": "Mean Results/FlowField_Mean/FASTBACK_Y=0_FlowField_Mean.dat",
+        "compressed": 1639927,
+        "size": 8605768,
+        "offset": 33595888,
+        "method": 8
+      },
+      {
+        "name": "Mean Results/FlowField_Mean/NOTCHBACK_Y=-00475_FlowField.csv",
+        "compressed": 823595,
+        "size": 5341963,
+        "offset": 35235904,
+        "method": 8
+      },
+      {
+        "name": "Mean Results/FlowField_Mean/NOTCHBACK_Y=-00475_FlowField_Mean.dat",
+        "compressed": 1574487,
+        "size": 8493037,
+        "offset": 36059589,
+        "method": 8
+      },
+      {
+        "name": "Mean Results/FlowField_Mean/NOTCHBACK_Y=-0095_FlowField.csv",
+        "compressed": 797966,
+        "size": 5340230,
+        "offset": 37634171,
+        "method": 8
+      },
+      {
+        "name": "Mean Results/FlowField_Mean/NOTCHBACK_Y=-0095_FlowField_Mean.dat",
+        "compressed": 1574271,
+        "size": 8500356,
+        "offset": 38432226,
+        "method": 8
+      },
+      {
+        "name": "Mean Results/FlowField_Mean/NOTCHBACK_Y=-01425_FlowField.csv",
+        "compressed": 782685,
+        "size": 5212472,
+        "offset": 40006591,
+        "method": 8
+      },
+      {
+        "name": "Mean Results/FlowField_Mean/NOTCHBACK_Y=-01425_FlowField_Mean.dat",
+        "compressed": 1533051,
+        "size": 8296022,
+        "offset": 40789366,
+        "method": 8
+      },
+      {
+        "name": "Mean Results/FlowField_Mean/NOTCHBACK_Y=-0190_FlowField.csv",
+        "compressed": 816851,
+        "size": 5233373,
+        "offset": 42322512,
+        "method": 8
+      },
+      {
+        "name": "Mean Results/FlowField_Mean/NOTCHBACK_Y=-0190_FlowField_Mean.dat",
+        "compressed": 1551412,
+        "size": 8324740,
+        "offset": 43139452,
+        "method": 8
+      },
+      {
+        "name": "Mean Results/FlowField_Mean/NOTCHBACK_Y=00475_FlowField.csv",
+        "compressed": 848157,
+        "size": 5376388,
+        "offset": 44690958,
+        "method": 8
+      },
+      {
+        "name": "Mean Results/FlowField_Mean/NOTCHBACK_Y=00475_FlowField_Mean.dat",
+        "compressed": 1674906,
+        "size": 8639240,
+        "offset": 45539204,
+        "method": 8
+      },
+      {
+        "name": "Mean Results/FlowField_Mean/NOTCHBACK_Y=0095_FlowField.csv",
+        "compressed": 843661,
+        "size": 5555039,
+        "offset": 47214204,
+        "method": 8
+      },
+      {
+        "name": "Mean Results/FlowField_Mean/NOTCHBACK_Y=0095_FlowField_Mean.dat",
+        "compressed": 1685856,
+        "size": 8925087,
+        "offset": 48057953,
+        "method": 8
+      },
+      {
+        "name": "Mean Results/FlowField_Mean/NOTCHBACK_Y=0FRONTEND_FlowField.csv",
+        "compressed": 326882,
+        "size": 1749121,
+        "offset": 49743902,
+        "method": 8
+      },
+      {
+        "name": "Mean Results/FlowField_Mean/NOTCHBACK_Y=0FRONTEND_FlowField_Mean.dat",
+        "compressed": 649303,
+        "size": 2819023,
+        "offset": 50070877,
+        "method": 8
+      },
+      {
+        "name": "Mean Results/FlowField_Mean/NOTCHBACK_Y=0_FlowField.csv",
+        "compressed": 842392,
+        "size": 5339081,
+        "offset": 50720278,
+        "method": 8
+      },
+      {
+        "name": "Mean Results/FlowField_Mean/NOTCHBACK_Y=0_FlowField_Mean.dat",
+        "compressed": 1658179,
+        "size": 8575271,
+        "offset": 51562755,
+        "method": 8
+      },
+      {
+        "name": "Mean Results/Force_Mean/",
+        "compressed": 0,
+        "size": 0,
+        "offset": 53221024,
+        "method": 0
+      },
+      {
+        "name": "Mean Results/Force_Mean/ESTATEBACK_Force.csv",
+        "compressed": 638,
+        "size": 1423,
+        "offset": 53221078,
+        "method": 8
+      },
+      {
+        "name": "Mean Results/Force_Mean/ESTATEBACK_Y=-00475_Force_Mean.dat",
+        "compressed": 344,
+        "size": 553,
+        "offset": 53221790,
+        "method": 8
+      },
+      {
+        "name": "Mean Results/Force_Mean/ESTATEBACK_Y=-0095_Force_Mean.dat",
+        "compressed": 346,
+        "size": 551,
+        "offset": 53222222,
+        "method": 8
+      },
+      {
+        "name": "Mean Results/Force_Mean/ESTATEBACK_Y=-01425_Force_Mean.dat",
+        "compressed": 345,
+        "size": 553,
+        "offset": 53222655,
+        "method": 8
+      },
+      {
+        "name": "Mean Results/Force_Mean/ESTATEBACK_Y=-0190_Force_Mean.dat",
+        "compressed": 345,
+        "size": 556,
+        "offset": 53223088,
+        "method": 8
+      },
+      {
+        "name": "Mean Results/Force_Mean/ESTATEBACK_Y=00475_Force_Mean.dat",
+        "compressed": 345,
+        "size": 553,
+        "offset": 53223520,
+        "method": 8
+      },
+      {
+        "name": "Mean Results/Force_Mean/ESTATEBACK_Y=0095_Force_Mean.dat",
+        "compressed": 346,
+        "size": 554,
+        "offset": 53223952,
+        "method": 8
+      },
+      {
+        "name": "Mean Results/Force_Mean/ESTATEBACK_Y=0FRONTEND_Force_Mean.dat",
+        "compressed": 346,
+        "size": 553,
+        "offset": 53224384,
+        "method": 8
+      },
+      {
+        "name": "Mean Results/Force_Mean/ESTATEBACK_Y=0_Force_Mean.dat",
+        "compressed": 345,
+        "size": 553,
+        "offset": 53224821,
+        "method": 8
+      },
+      {
+        "name": "Mean Results/Force_Mean/FASTBACK_Force.csv",
+        "compressed": 640,
+        "size": 1417,
+        "offset": 53225249,
+        "method": 8
+      },
+      {
+        "name": "Mean Results/Force_Mean/FASTBACK_Y=-00475_Force_Mean.dat",
+        "compressed": 345,
+        "size": 552,
+        "offset": 53225961,
+        "method": 8
+      },
+      {
+        "name": "Mean Results/Force_Mean/FASTBACK_Y=-0095_Force_Mean.dat",
+        "compressed": 348,
+        "size": 552,
+        "offset": 53226392,
+        "method": 8
+      },
+      {
+        "name": "Mean Results/Force_Mean/FASTBACK_Y=-01425_Force_Mean.dat",
+        "compressed": 349,
+        "size": 552,
+        "offset": 53226825,
+        "method": 8
+      },
+      {
+        "name": "Mean Results/Force_Mean/FASTBACK_Y=-0190_Force_Mean.dat",
+        "compressed": 344,
+        "size": 553,
+        "offset": 53227260,
+        "method": 8
+      },
+      {
+        "name": "Mean Results/Force_Mean/FASTBACK_Y=00475_Force_Mean.dat",
+        "compressed": 345,
+        "size": 552,
+        "offset": 53227689,
+        "method": 8
+      },
+      {
+        "name": "Mean Results/Force_Mean/FASTBACK_Y=0095_Force_Mean.dat",
+        "compressed": 346,
+        "size": 553,
+        "offset": 53228119,
+        "method": 8
+      },
+      {
+        "name": "Mean Results/Force_Mean/FASTBACK_Y=0FRONTEND_Force_Mean.dat",
+        "compressed": 347,
+        "size": 552,
+        "offset": 53228549,
+        "method": 8
+      },
+      {
+        "name": "Mean Results/Force_Mean/FASTBACK_Y=0_Force_Mean.dat",
+        "compressed": 346,
+        "size": 554,
+        "offset": 53228985,
+        "method": 8
+      },
+      {
+        "name": "Mean Results/Force_Mean/NOTCHBACK_Force.csv",
+        "compressed": 641,
+        "size": 1417,
+        "offset": 53229412,
+        "method": 8
+      },
+      {
+        "name": "Mean Results/Force_Mean/NOTCHBACK_Y=-00475_Force_Mean.dat",
+        "compressed": 347,
+        "size": 552,
+        "offset": 53230126,
+        "method": 8
+      },
+      {
+        "name": "Mean Results/Force_Mean/NOTCHBACK_Y=-0095_Force_Mean.dat",
+        "compressed": 348,
+        "size": 552,
+        "offset": 53230560,
+        "method": 8
+      },
+      {
+        "name": "Mean Results/Force_Mean/NOTCHBACK_Y=-01425_Force_Mean.dat",
+        "compressed": 348,
+        "size": 552,
+        "offset": 53230994,
+        "method": 8
+      },
+      {
+        "name": "Mean Results/Force_Mean/NOTCHBACK_Y=-0190_Force_Mean.dat",
+        "compressed": 348,
+        "size": 553,
+        "offset": 53231429,
+        "method": 8
+      },
+      {
+        "name": "Mean Results/Force_Mean/NOTCHBACK_Y=00475_Force_Mean.dat",
+        "compressed": 347,
+        "size": 552,
+        "offset": 53231863,
+        "method": 8
+      },
+      {
+        "name": "Mean Results/Force_Mean/NOTCHBACK_Y=0095_Force_Mean.dat",
+        "compressed": 346,
+        "size": 553,
+        "offset": 53232296,
+        "method": 8
+      },
+      {
+        "name": "Mean Results/Force_Mean/NOTCHBACK_Y=0FRONTEND_Force_Mean.dat",
+        "compressed": 349,
+        "size": 552,
+        "offset": 53232727,
+        "method": 8
+      },
+      {
+        "name": "Mean Results/Force_Mean/NOTCHBACK_Y=0_Force_Mean.dat",
+        "compressed": 349,
+        "size": 554,
+        "offset": 53233166,
+        "method": 8
+      },
+      {
+        "name": "Mean Results/Pressure_Mean/",
+        "compressed": 0,
+        "size": 0,
+        "offset": 53233597,
+        "method": 0
+      },
+      {
+        "name": "Mean Results/Pressure_Mean/ESTATEBACK_Pressures_Averages.csv",
+        "compressed": 2252,
+        "size": 8826,
+        "offset": 53233654,
+        "method": 8
+      },
+      {
+        "name": "Mean Results/Pressure_Mean/ESTATEBACK_Pressure_Tapping_Map.csv",
+        "compressed": 477,
+        "size": 1736,
+        "offset": 53235996,
+        "method": 8
+      },
+      {
+        "name": "Mean Results/Pressure_Mean/ESTATEBACK_Y=-00475_Pressure_Mean.dat",
+        "compressed": 874,
+        "size": 2877,
+        "offset": 53236565,
+        "method": 8
+      },
+      {
+        "name": "Mean Results/Pressure_Mean/ESTATEBACK_Y=-0095_Pressure_Mean.dat",
+        "compressed": 873,
+        "size": 2877,
+        "offset": 53237533,
+        "method": 8
+      },
+      {
+        "name": "Mean Results/Pressure_Mean/ESTATEBACK_Y=-01425_Pressure_Mean.dat",
+        "compressed": 865,
+        "size": 2877,
+        "offset": 53238499,
+        "method": 8
+      },
+      {
+        "name": "Mean Results/Pressure_Mean/ESTATEBACK_Y=-0190_Pressure_Mean.dat",
+        "compressed": 866,
+        "size": 2877,
+        "offset": 53239458,
+        "method": 8
+      },
+      {
+        "name": "Mean Results/Pressure_Mean/ESTATEBACK_Y=00475_Pressure_Mean.dat",
+        "compressed": 871,
+        "size": 2877,
+        "offset": 53240417,
+        "method": 8
+      },
+      {
+        "name": "Mean Results/Pressure_Mean/ESTATEBACK_Y=0095_Pressure_Mean.dat",
+        "compressed": 863,
+        "size": 2877,
+        "offset": 53241381,
+        "method": 8
+      },
+      {
+        "name": "Mean Results/Pressure_Mean/ESTATEBACK_Y=0FRONTEND_Pressure_Mean.dat",
+        "compressed": 876,
+        "size": 2877,
+        "offset": 53242336,
+        "method": 8
+      },
+      {
+        "name": "Mean Results/Pressure_Mean/ESTATEBACK_Y=0_Pressure_Mean.dat",
+        "compressed": 857,
+        "size": 2876,
+        "offset": 53243309,
+        "method": 8
+      },
+      {
+        "name": "Mean Results/Pressure_Mean/FASTBACK_Pressures_Averages.csv",
+        "compressed": 2317,
+        "size": 8814,
+        "offset": 53244255,
+        "method": 8
+      },
+      {
+        "name": "Mean Results/Pressure_Mean/FASTBACK_Pressure_Tapping_Map.csv",
+        "compressed": 458,
+        "size": 1736,
+        "offset": 53246660,
+        "method": 8
+      },
+      {
+        "name": "Mean Results/Pressure_Mean/FASTBACK_Y=-00475_Pressure_Mean.dat",
+        "compressed": 862,
+        "size": 2876,
+        "offset": 53247208,
+        "method": 8
+      },
+      {
+        "name": "Mean Results/Pressure_Mean/FASTBACK_Y=-0095_Pressure_Mean.dat",
+        "compressed": 875,
+        "size": 2876,
+        "offset": 53248162,
+        "method": 8
+      },
+      {
+        "name": "Mean Results/Pressure_Mean/FASTBACK_Y=-01425_Pressure_Mean.dat",
+        "compressed": 871,
+        "size": 2876,
+        "offset": 53249128,
+        "method": 8
+      },
+      {
+        "name": "Mean Results/Pressure_Mean/FASTBACK_Y=-0190_Pressure_Mean.dat",
+        "compressed": 873,
+        "size": 2876,
+        "offset": 53250091,
+        "method": 8
+      },
+      {
+        "name": "Mean Results/Pressure_Mean/FASTBACK_Y=00475_Pressure_Mean.dat",
+        "compressed": 871,
+        "size": 2876,
+        "offset": 53251055,
+        "method": 8
+      },
+      {
+        "name": "Mean Results/Pressure_Mean/FASTBACK_Y=0095_Pressure_Mean.dat",
+        "compressed": 875,
+        "size": 2876,
+        "offset": 53252017,
+        "method": 8
+      },
+      {
+        "name": "Mean Results/Pressure_Mean/FASTBACK_Y=0FRONTEND_Pressure_Mean.dat",
+        "compressed": 877,
+        "size": 2876,
+        "offset": 53252982,
+        "method": 8
+      },
+      {
+        "name": "Mean Results/Pressure_Mean/FASTBACK_Y=0_Pressure_Mean.dat",
+        "compressed": 879,
+        "size": 2871,
+        "offset": 53253954,
+        "method": 8
+      },
+      {
+        "name": "Mean Results/Pressure_Mean/NOTCHBACK_Pressures_Averages.csv",
+        "compressed": 2357,
+        "size": 8523,
+        "offset": 53254920,
+        "method": 8
+      },
+      {
+        "name": "Mean Results/Pressure_Mean/NOTCHBACK_Pressure_Tapping_Map.csv",
+        "compressed": 458,
+        "size": 1681,
+        "offset": 53257366,
+        "method": 8
+      },
+      {
+        "name": "Mean Results/Pressure_Mean/NOTCHBACK_Y=-00475_Pressure_Mean.dat",
+        "compressed": 856,
+        "size": 2787,
+        "offset": 53257915,
+        "method": 8
+      },
+      {
+        "name": "Mean Results/Pressure_Mean/NOTCHBACK_Y=-0095_Pressure_Mean.dat",
+        "compressed": 851,
+        "size": 2787,
+        "offset": 53258864,
+        "method": 8
+      },
+      {
+        "name": "Mean Results/Pressure_Mean/NOTCHBACK_Y=-01425_Pressure_Mean.dat",
+        "compressed": 860,
+        "size": 2787,
+        "offset": 53259807,
+        "method": 8
+      },
+      {
+        "name": "Mean Results/Pressure_Mean/NOTCHBACK_Y=-0190_Pressure_Mean.dat",
+        "compressed": 856,
+        "size": 2787,
+        "offset": 53260760,
+        "method": 8
+      },
+      {
+        "name": "Mean Results/Pressure_Mean/NOTCHBACK_Y=00475_Pressure_Mean.dat",
+        "compressed": 852,
+        "size": 2787,
+        "offset": 53261708,
+        "method": 8
+      },
+      {
+        "name": "Mean Results/Pressure_Mean/NOTCHBACK_Y=0095_Pressure_Mean.dat",
+        "compressed": 859,
+        "size": 2786,
+        "offset": 53262652,
+        "method": 8
+      },
+      {
+        "name": "Mean Results/Pressure_Mean/NOTCHBACK_Y=0FRONTEND_Pressure_Mean.dat",
+        "compressed": 849,
+        "size": 2787,
+        "offset": 53263602,
+        "method": 8
+      },
+      {
+        "name": "Mean Results/Pressure_Mean/NOTCHBACK_Y=0_Pressure_Mean.dat",
+        "compressed": 857,
+        "size": 2784,
+        "offset": 53264547,
+        "method": 8
+      }
+    ],
+    "ecara-geometry-zip-index.json": [
+      {
+        "name": "OC_DrivAer_200106.ansa",
+        "compressed": 185035342,
+        "size": 526297736,
+        "offset": 0,
+        "method": 8
+      }
+    ],
+    "autocfd2-stl-zip-index.json": [
+      {
+        "name": "OC_DrivAer_CC_NB_210512_A.stl",
+        "compressed": 73041815,
+        "size": 648242361,
+        "offset": 0,
+        "method": 8
+      }
+    ],
+    "sae-experiment-index.json": [
+      {
+        "name": "Balance Data",
+        "size": 0
+      },
+      {
+        "name": "Balance Data/20deg_Notch.dat",
+        "size": 1257
+      },
+      {
+        "name": "Balance Data/._20deg_Notch.dat",
+        "size": 4096
+      },
+      {
+        "name": "CAD Models",
+        "size": 0
+      },
+      {
+        "name": "CAD Models/._SAE Model Reference Planes.prt",
+        "size": 4096
+      },
+      {
+        "name": "CAD Models/SAE Model Reference Planes.prt",
+        "size": 692224
+      },
+      {
+        "name": "CAD Models/SAENotchback.igs",
+        "size": 249772
+      },
+      {
+        "name": "CAD Models/SAENotchback.prt",
+        "size": 180736
+      },
+      {
+        "name": "CAD Models/SAENotchback.step",
+        "size": 80284
+      },
+      {
+        "name": "CAD Models/SAENotchback.stl",
+        "size": 90284
+      },
+      {
+        "name": "CC BY-NC 3.0.pdf",
+        "size": 50341
+      },
+      {
+        "name": "PIV Data",
+        "size": 0
+      },
+      {
+        "name": "PIV Data/Orange_Y=-120mm_Average.dat",
+        "size": 2534259
+      },
+      {
+        "name": "PIV Data/._Red_Cam1_Y=75mm_Average.dat",
+        "size": 4096
+      },
+      {
+        "name": "PIV Data/._Green_X=-290mm.dat",
+        "size": 4096
+      },
+      {
+        "name": "PIV Data/._Red_Cam2_Y=45mm_Average.dat",
+        "size": 4096
+      },
+      {
+        "name": "PIV Data/Red_Cam2_Y=75mm_Average.dat",
+        "size": 4098851
+      },
+      {
+        "name": "PIV Data/._Orange_Stagnation_Y=-140mm_Average.dat",
+        "size": 4096
+      },
+      {
+        "name": "PIV Data/._Yellow_20deg_99mm_Average.dat",
+        "size": 4096
+      },
+      {
+        "name": "PIV Data/Red_Cam2_Y=-75mm_Average.dat",
+        "size": 3997292
+      },
+      {
+        "name": "PIV Data/Pink_Cam2_Y=0mm_Average.dat",
+        "size": 1012200
+      },
+      {
+        "name": "PIV Data/._Red_Cam1_Y=-15mm_Average.dat",
+        "size": 4096
+      },
+      {
+        "name": "PIV Data/Red_Cam2_Y=45mm_Average.dat",
+        "size": 4063774
+      },
+      {
+        "name": "PIV Data/Orange_Stagnation_Y=-120mm_Average.dat",
+        "size": 10074404
+      },
+      {
+        "name": "PIV Data/._Yellow_0deg_165mm_Average.dat",
+        "size": 4096
+      },
+      {
+        "name": "PIV Data/Green_X=-340mm.dat",
+        "size": 1698208
+      },
+      {
+        "name": "PIV Data/Red_Cam2_Y=15mm_Average.dat",
+        "size": 4062606
+      },
+      {
+        "name": "PIV Data/Orange_Y=-140mm_Average.dat",
+        "size": 2635363
+      },
+      {
+        "name": "PIV Data/Red_Cam1_Y=-45mm_Average.dat",
+        "size": 1012236
+      },
+      {
+        "name": "PIV Data/Orange_Stagnation_Y=-80mm_Average.dat",
+        "size": 10444327
+      },
+      {
+        "name": "PIV Data/._test.dat",
+        "size": 4096
+      },
+      {
+        "name": "PIV Data/Yellow_0deg_99mm_Average.dat",
+        "size": 2013330
+      },
+      {
+        "name": "PIV Data/._Yellow_30deg_33mm_Average.dat",
+        "size": 4096
+      },
+      {
+        "name": "PIV Data/._Red_Cam2_Y=-75mm_Average.dat",
+        "size": 4096
+      },
+      {
+        "name": "PIV Data/._Red_Cam1_Y=30mm_Average.dat",
+        "size": 4096
+      },
+      {
+        "name": "PIV Data/Orange_Stagnation_Y=-130mm_Average.dat",
+        "size": 10110177
+      },
+      {
+        "name": "PIV Data/._Green_X=-240mm.dat",
+        "size": 4096
+      },
+      {
+        "name": "PIV Data/._Red_Cam2_Y=75mm_Average.dat",
+        "size": 4096
+      },
+      {
+        "name": "PIV Data/._Green_X=-140mm.dat",
+        "size": 4096
+      },
+      {
+        "name": "PIV Data/Yellow_20deg_165mm_Average.dat",
+        "size": 2014386
+      },
+      {
+        "name": "PIV Data/._Green_X=-190mm.dat",
+        "size": 4096
+      },
+      {
+        "name": "PIV Data/Orange_Stagnation_Y=-100mm_Average.dat",
+        "size": 9929906
+      },
+      {
+        "name": "PIV Data/Green_X=-420mm.dat",
+        "size": 1698861
+      },
+      {
+        "name": "PIV Data/._Red_Cam2_Y=-30mm_Average.dat",
+        "size": 4096
+      },
+      {
+        "name": "PIV Data/._Red_Cam1_Y=90mm_Average.dat",
+        "size": 4096
+      },
+      {
+        "name": "PIV Data/._Yellow_0deg_33mm_Average.dat",
+        "size": 4096
+      },
+      {
+        "name": "PIV Data/._Yellow_30deg_165mm_Average.dat",
+        "size": 4096
+      },
+      {
+        "name": "PIV Data/Red_Cam1_Y=30mm_Average.dat",
+        "size": 1029336
+      },
+      {
+        "name": "PIV Data/._Red_Cam1_Y=15mm_Average.dat",
+        "size": 4096
+      },
+      {
+        "name": "PIV Data/._Yellow_20deg_33mm_Average.dat",
+        "size": 4096
+      },
+      {
+        "name": "PIV Data/Green_X=-290mm.dat",
+        "size": 1697756
+      },
+      {
+        "name": "PIV Data/._Orange_Stagnation_Y=-130mm_Average.dat",
+        "size": 4096
+      },
+      {
+        "name": "PIV Data/._Orange_Y=-140mm_Average.dat",
+        "size": 4096
+      },
+      {
+        "name": "PIV Data/._Yellow_10deg_33mm_Average.dat",
+        "size": 4096
+      },
+      {
+        "name": "PIV Data/Orange_Y=-80mm_Average.dat",
+        "size": 2625865
+      },
+      {
+        "name": "PIV Data/._Orange_Stagnation_Y=0mm_Average.dat",
+        "size": 4096
+      },
+      {
+        "name": "PIV Data/Red_Cam2_Y=-45mm_Average.dat",
+        "size": 4011092
+      },
+      {
+        "name": "PIV Data/Red_Cam1_Y=-15mm_Average.dat",
+        "size": 1012180
+      },
+      {
+        "name": "PIV Data/test.dat",
+        "size": 396
+      },
+      {
+        "name": "PIV Data/._Red_Cam2_Y=60mm_Average.dat",
+        "size": 4096
+      },
+      {
+        "name": "PIV Data/Red_Cam1_Y=45mm_Average.dat",
+        "size": 1029761
+      },
+      {
+        "name": "PIV Data/._Orange_Y=-130mm_Average.dat",
+        "size": 4096
+      },
+      {
+        "name": "PIV Data/._Red_Cam1_Y=-60mm_Average.dat",
+        "size": 4096
+      },
+      {
+        "name": "PIV Data/Orange_Stagnation_Y=-140mm_Average.dat",
+        "size": 10450309
+      },
+      {
+        "name": "PIV Data/Red_Cam2_Y=60mm_Average.dat",
+        "size": 4064556
+      },
+      {
+        "name": "PIV Data/Red_Cam2_Y=-60mm_Average.dat",
+        "size": 3995381
+      },
+      {
+        "name": "PIV Data/._Pink_Cam1_Y=0mm_Average.dat",
+        "size": 4096
+      },
+      {
+        "name": "PIV Data/Red_Cam1_Y=90mm_Average.dat",
+        "size": 1029867
+      },
+      {
+        "name": "PIV Data/._Yellow_20deg_165mm_Average.dat",
+        "size": 4096
+      },
+      {
+        "name": "PIV Data/._Red_Cam2_Y=30mm_Average.dat",
+        "size": 4096
+      },
+      {
+        "name": "PIV Data/._Yellow_10deg_165mm_Average.dat",
+        "size": 4096
+      },
+      {
+        "name": "PIV Data/._Green_X=-380mm.dat",
+        "size": 4096
+      },
+      {
+        "name": "PIV Data/Red_Cam1_Y=-30mm_Average.dat",
+        "size": 1012188
+      },
+      {
+        "name": "PIV Data/._Red_Cam2_Y=90mm_Average.dat",
+        "size": 4096
+      },
+      {
+        "name": "PIV Data/._Red_Cam1_Y=0mm_Average.dat",
+        "size": 4096
+      },
+      {
+        "name": "PIV Data/._Red_Cam1_Y=-30mm_Average.dat",
+        "size": 4096
+      },
+      {
+        "name": "PIV Data/Yellow_20deg_99mm_Average.dat",
+        "size": 2058579
+      },
+      {
+        "name": "PIV Data/Yellow_0deg_33mm_Average.dat",
+        "size": 2015244
+      },
+      {
+        "name": "PIV Data/._Yellow_10deg_99mm_Average.dat",
+        "size": 4096
+      },
+      {
+        "name": "PIV Data/Red_Cam2_Y=-90mm_Average.dat",
+        "size": 3999860
+      },
+      {
+        "name": "PIV Data/Orange_Y=0mm_Average.dat",
+        "size": 2664854
+      },
+      {
+        "name": "PIV Data/._Red_Cam1_Y=-75mm_Average.dat",
+        "size": 4096
+      },
+      {
+        "name": "PIV Data/._Green_X=-340mm.dat",
+        "size": 4096
+      },
+      {
+        "name": "PIV Data/Green_X=-380mm.dat",
+        "size": 1698619
+      },
+      {
+        "name": "PIV Data/Purple_Y=0mm_Average.dat",
+        "size": 3571723
+      },
+      {
+        "name": "PIV Data/Green_X=-190mm.dat",
+        "size": 1683615
+      },
+      {
+        "name": "PIV Data/Yellow_30deg_33mm_Average.dat",
+        "size": 8129062
+      },
+      {
+        "name": "PIV Data/Red_Cam2_Y=30mm_Average.dat",
+        "size": 4062935
+      },
+      {
+        "name": "PIV Data/Yellow_10deg_33mm_Average.dat",
+        "size": 2023976
+      },
+      {
+        "name": "PIV Data/Red_Cam1_Y=-90mm_Average.dat",
+        "size": 1012328
+      },
+      {
+        "name": "PIV Data/Red_Cam1_Y=15mm_Average.dat",
+        "size": 1029005
+      },
+      {
+        "name": "PIV Data/Yellow_10deg_99mm_Average.dat",
+        "size": 2038808
+      },
+      {
+        "name": "PIV Data/Red_Cam1_Y=-75mm_Average.dat",
+        "size": 1012325
+      },
+      {
+        "name": "PIV Data/._Purple_Y=0mm_Average.dat",
+        "size": 4096
+      },
+      {
+        "name": "PIV Data/Yellow_0deg_165mm_Average.dat",
+        "size": 2029350
+      },
+      {
+        "name": "PIV Data/Red_Cam2_Y=0mm_Average.dat",
+        "size": 3995359
+      },
+      {
+        "name": "PIV Data/._Orange_Stagnation_Y=-120mm_Average.dat",
+        "size": 4096
+      },
+      {
+        "name": "PIV Data/._Red_Cam2_Y=-60mm_Average.dat",
+        "size": 4096
+      },
+      {
+        "name": "PIV Data/Red_Cam1_Y=60mm_Average.dat",
+        "size": 1029671
+      },
+      {
+        "name": "PIV Data/Red_Cam1_Y=75mm_Average.dat",
+        "size": 1029755
+      },
+      {
+        "name": "PIV Data/Red_Cam1_Y=-60mm_Average.dat",
+        "size": 1012219
+      },
+      {
+        "name": "PIV Data/._Green_X=-420mm.dat",
+        "size": 4096
+      },
+      {
+        "name": "PIV Data/Pink_Cam1_Y=0mm_Average.dat",
+        "size": 1010970
+      },
+      {
+        "name": "PIV Data/._Orange_Stagnation_Y=-100mm_Average.dat",
+        "size": 4096
+      },
+      {
+        "name": "PIV Data/._Red_Cam2_Y=-90mm_Average.dat",
+        "size": 4096
+      },
+      {
+        "name": "PIV Data/Yellow_30deg_165mm_Average.dat",
+        "size": 2016349
+      },
+      {
+        "name": "PIV Data/Orange_Stagnation_Y=0mm_Average.dat",
+        "size": 10529490
+      },
+      {
+        "name": "PIV Data/Yellow_10deg_165mm_Average.dat",
+        "size": 2041756
+      },
+      {
+        "name": "PIV Data/Green_X=-140mm.dat",
+        "size": 1682695
+      },
+      {
+        "name": "PIV Data/._Yellow_0deg_99mm_Average.dat",
+        "size": 4096
+      },
+      {
+        "name": "PIV Data/._Orange_Y=-80mm_Average.dat",
+        "size": 4096
+      },
+      {
+        "name": "PIV Data/._Orange_Y=-100mm_Average.dat",
+        "size": 4096
+      },
+      {
+        "name": "PIV Data/Yellow_30deg_99mm_Average.dat",
+        "size": 2046680
+      },
+      {
+        "name": "PIV Data/._Orange_Stagnation_Y=-80mm_Average.dat",
+        "size": 4096
+      },
+      {
+        "name": "PIV Data/._Pink_Cam2_Y=0mm_Average.dat",
+        "size": 4096
+      },
+      {
+        "name": "PIV Data/Red_Cam2_Y=-15mm_Average.dat",
+        "size": 3995114
+      },
+      {
+        "name": "PIV Data/._Yellow_30deg_99mm_Average.dat",
+        "size": 4096
+      },
+      {
+        "name": "PIV Data/._Red_Cam1_Y=-45mm_Average.dat",
+        "size": 4096
+      },
+      {
+        "name": "PIV Data/Red_Cam2_Y=90mm_Average.dat",
+        "size": 4084786
+      },
+      {
+        "name": "PIV Data/Yellow_20deg_33mm_Average.dat",
+        "size": 2029967
+      },
+      {
+        "name": "PIV Data/._Red_Cam2_Y=0mm_Average.dat",
+        "size": 4096
+      },
+      {
+        "name": "PIV Data/Red_Cam2_Y=-30mm_Average.dat",
+        "size": 3996339
+      },
+      {
+        "name": "PIV Data/Red_Cam1_Y=0mm_Average.dat",
+        "size": 1012527
+      },
+      {
+        "name": "PIV Data/._Orange_Y=0mm_Average.dat",
+        "size": 4096
+      },
+      {
+        "name": "PIV Data/._Red_Cam1_Y=60mm_Average.dat",
+        "size": 4096
+      },
+      {
+        "name": "PIV Data/._Red_Cam2_Y=-45mm_Average.dat",
+        "size": 4096
+      },
+      {
+        "name": "PIV Data/._Red_Cam1_Y=45mm_Average.dat",
+        "size": 4096
+      },
+      {
+        "name": "PIV Data/._Red_Cam2_Y=15mm_Average.dat",
+        "size": 4096
+      },
+      {
+        "name": "PIV Data/._Red_Cam2_Y=-15mm_Average.dat",
+        "size": 4096
+      },
+      {
+        "name": "PIV Data/Orange_Y=-100mm_Average.dat",
+        "size": 2667512
+      },
+      {
+        "name": "PIV Data/Orange_Y=-130mm_Average.dat",
+        "size": 2549042
+      },
+      {
+        "name": "PIV Data/Green_X=-240mm.dat",
+        "size": 1683156
+      },
+      {
+        "name": "PIV Data/._Red_Cam1_Y=-90mm_Average.dat",
+        "size": 4096
+      },
+      {
+        "name": "PIV Data/._Orange_Y=-120mm_Average.dat",
+        "size": 4096
+      },
+      {
+        "name": "PIV guide",
+        "size": 0
+      },
+      {
+        "name": "PIV guide/._Centreline PIV Data.jpg",
+        "size": 4096
+      },
+      {
+        "name": "PIV guide/._A Pillar PIV Data Planes.jpg",
+        "size": 4096
+      },
+      {
+        "name": "PIV guide/Thumbs.db",
+        "size": 25600
+      },
+      {
+        "name": "PIV guide/._All Planes of PIV Data.jpg",
+        "size": 4096
+      },
+      {
+        "name": "PIV guide/Rear Notch Cross-stream PIV Data.jpg",
+        "size": 120917
+      },
+      {
+        "name": "PIV guide/._Rear Notch Cross-stream PIV Data.jpg",
+        "size": 4096
+      },
+      {
+        "name": "PIV guide/._Rear Notch Streamwise PIV Data.jpg",
+        "size": 4096
+      },
+      {
+        "name": "PIV guide/Front Stagnation PIV Data Planes.jpg",
+        "size": 123019
+      },
+      {
+        "name": "PIV guide/Rear Notch Streamwise PIV Data.jpg",
+        "size": 143624
+      },
+      {
+        "name": "PIV guide/._Thumbs.db",
+        "size": 4096
+      },
+      {
+        "name": "PIV guide/._Front Stagnation PIV Data Planes.jpg",
+        "size": 4096
+      },
+      {
+        "name": "PIV guide/Centreline PIV Data.jpg",
+        "size": 105745
+      },
+      {
+        "name": "PIV guide/A Pillar PIV Data Planes.jpg",
+        "size": 89985
+      },
+      {
+        "name": "PIV guide/All Planes of PIV Data.jpg",
+        "size": 299783
+      },
+      {
+        "name": "Pressure Data",
+        "size": 0
+      },
+      {
+        "name": "Pressure Data/20deg - RMS - Bootdeck.dat",
+        "size": 979
+      },
+      {
+        "name": "Pressure Data/._20deg - RMS - Base.dat",
+        "size": 4096
+      },
+      {
+        "name": "Pressure Data/20deg - TA - Base.dat",
+        "size": 1267
+      },
+      {
+        "name": "Pressure Data/._20deg - TA - Bootdeck.dat",
+        "size": 4096
+      },
+      {
+        "name": "Pressure Data/._20deg Model Outline.dat",
+        "size": 4096
+      },
+      {
+        "name": "Pressure Data/20deg - RMS - Backlight.dat",
+        "size": 1587
+      },
+      {
+        "name": "Pressure Data/._20deg - TA - Centreline.dat",
+        "size": 4096
+      },
+      {
+        "name": "Pressure Data/20deg - TA - Backlight.dat",
+        "size": 1944
+      },
+      {
+        "name": "Pressure Data/._20deg - TA - Backlight.dat",
+        "size": 4096
+      },
+      {
+        "name": "Pressure Data/._20deg - RMS - Bootdeck.dat",
+        "size": 4096
+      },
+      {
+        "name": "Pressure Data/20deg - RMS - Base.dat",
+        "size": 818
+      },
+      {
+        "name": "Pressure Data/._20deg - TA - Base.dat",
+        "size": 4096
+      },
+      {
+        "name": "Pressure Data/20deg Model Outline.dat",
+        "size": 703
+      },
+      {
+        "name": "Pressure Data/20deg - TA - Centreline.dat",
+        "size": 716
+      },
+      {
+        "name": "Pressure Data/._20deg - RMS - Backlight.dat",
+        "size": 4096
+      },
+      {
+        "name": "Pressure Data/20deg - TA - Bootdeck.dat",
+        "size": 1328
+      },
+      {
+        "name": "!!! READ ME !!!.pdf",
+        "size": 48789
+      },
+      {
+        "name": "!! Version 4 Release Notes !!.pdf",
+        "size": 105211
+      },
+      {
+        "name": "!! Version 5 Release Notes !!.pdf",
+        "size": 546924
+      }
+    ],
+    "workbook-original-inspection.json": [
+      {
+        "file": "drivaer-template.xlsm",
+        "sheet": "Surface Data (Test 2a)",
+        "visibility": "veryHidden",
+        "G6": "Ford_Pininfarina_171116",
+        "numeric_G_cells_after_row6": {}
+      },
+      {
+        "file": "drivaer-template.xlsm",
+        "sheet": "Surface Data (Test 2b)",
+        "visibility": "veryHidden",
+        "G6": "Ford_Pininfarina_211125",
+        "numeric_G_cells_after_row6": {}
+      },
+      {
+        "file": "drivaer2.xlsm",
+        "sheet": "Aero Forces (Test)",
+        "visibility": "veryHidden",
+        "selected_cells": {
+          "C2": "Aerodynamics Forces - Pininfarina Wind Tunnel Test",
+          "C5": "Ford_Pininfarina_200601",
+          "C6": "CD",
+          "D6": "CL",
+          "E6": "CLf",
+          "F6": "CLr",
+          "C7": "0.25455733408102299",
+          "D7": "8.7394283541738976E-2",
+          "E7": "-2.3137923935559575E-2",
+          "F7": "0.11053220747729856"
+        }
+      },
+      {
+        "file": "drivaer2.xlsm",
+        "sheet": "Surface Pressure (Test)",
+        "visibility": "veryHidden",
+        "G6": "Ford_Pininfarina_200601",
+        "numeric_G_cells_after_row6": {}
+      },
+      {
+        "file": "drivaer3.xlsm",
+        "sheet": "Aero Forces (Test 2a)",
+        "visibility": "veryHidden",
+        "selected_cells": {
+          "C2": "Aerodynamics Forces - Pininfarina Wind Tunnel Test",
+          "C5": "Ford_Pininfarina_171116",
+          "C6": "CD",
+          "D6": "CL",
+          "E6": "CLf",
+          "F6": "CLr"
+        }
+      },
+      {
+        "file": "drivaer3.xlsm",
+        "sheet": "Surface Pressure (Test 2a)",
+        "visibility": "veryHidden",
+        "G6": "Ford_Pininfarina_171116",
+        "numeric_G_cells_after_row6": {}
+      },
+      {
+        "file": "drivaer3.xlsm",
+        "sheet": "Aero Forces (Test 2b)",
+        "visibility": "veryHidden",
+        "selected_cells": {
+          "C2": "Aerodynamics Forces - Pininfarina Wind Tunnel Test",
+          "C5": "Ford_Pininfarina_211125",
+          "C6": "CD",
+          "D6": "CL",
+          "E6": "CLf",
+          "F6": "CLr"
+        }
+      },
+      {
+        "file": "drivaer3.xlsm",
+        "sheet": "Surface Pressure (Test 2b)",
+        "visibility": "veryHidden",
+        "G6": "Ford_Pininfarina_211125",
+        "numeric_G_cells_after_row6": {}
+      },
+      {
+        "file": "drivaer3.xlsm",
+        "sheet": "Aero Forces (Test 2b-2a)",
+        "visibility": "veryHidden",
+        "selected_cells": {
+          "C2": "Aerodynamics Forces - Pininfarina Wind Tunnel Test",
+          "C6": "Aerodynamic Force Delta (Test - Test)",
+          "C7": "Ford_Pininfarina_211125  -  Ford_Pininfarina_171116"
+        }
+      },
+      {
+        "file": "drivaer3.xlsm",
+        "sheet": "Surface Pressure (Test 2b-2a)",
+        "visibility": "veryHidden",
+        "G6": "Ford_Pininfarina_211125",
+        "numeric_G_cells_after_row6": {
+          "G7": "0",
+          "G8": "0",
+          "G9": "0",
+          "G10": "0",
+          "G11": "0",
+          "G12": "0",
+          "G13": "0",
+          "G14": "0",
+          "G15": "0",
+          "G16": "0",
+          "G17": "0",
+          "G18": "0",
+          "G19": "0",
+          "G20": "0",
+          "G21": "0",
+          "G22": "0",
+          "G23": "0",
+          "G24": "0",
+          "G25": "0",
+          "G26": "0",
+          "G27": "0",
+          "G28": "0",
+          "G29": "0",
+          "G30": "0",
+          "G31": "0",
+          "G32": "0",
+          "G33": "0",
+          "G34": "0",
+          "G35": "0",
+          "G36": "0",
+          "G37": "0",
+          "G38": "0",
+          "G39": "0",
+          "G40": "0",
+          "G41": "0",
+          "G42": "0",
+          "G43": "0",
+          "G44": "0",
+          "G45": "0",
+          "G46": "0",
+          "G47": "0",
+          "G48": "0",
+          "G49": "0",
+          "G50": "0",
+          "G51": "0",
+          "G52": "0",
+          "G53": "0",
+          "G54": "0",
+          "G55": "0",
+          "G56": "0",
+          "G57": "0",
+          "G58": "0",
+          "G59": "0",
+          "G60": "0",
+          "G61": "0",
+          "G62": "0",
+          "G63": "0",
+          "G64": "0",
+          "G65": "0",
+          "G66": "0",
+          "G67": "0",
+          "G68": "0",
+          "G69": "0",
+          "G70": "0",
+          "G71": "0",
+          "G72": "0",
+          "G73": "0",
+          "G74": "0",
+          "G75": "0",
+          "G76": "0",
+          "G77": "0",
+          "G78": "0",
+          "G79": "0",
+          "G80": "0",
+          "G81": "0",
+          "G82": "0",
+          "G83": "0",
+          "G84": "0",
+          "G85": "0",
+          "G86": "0",
+          "G87": "0",
+          "G88": "0",
+          "G89": "0",
+          "G90": "0",
+          "G91": "0",
+          "G92": "0",
+          "G93": "0",
+          "G94": "0",
+          "G95": "0",
+          "G96": "0",
+          "G97": "0",
+          "G98": "0",
+          "G99": "0",
+          "G100": "0",
+          "G101": "0",
+          "G102": "0",
+          "G103": "0",
+          "G104": "0",
+          "G105": "0",
+          "G106": "0",
+          "G107": "0",
+          "G108": "0",
+          "G109": "0",
+          "G110": "0",
+          "G111": "0",
+          "G112": "0",
+          "G113": "0",
+          "G114": "0",
+          "G115": "0",
+          "G116": "0",
+          "G117": "0",
+          "G118": "0",
+          "G119": "0",
+          "G120": "0",
+          "G121": "0",
+          "G122": "0",
+          "G123": "0",
+          "G124": "0",
+          "G125": "0",
+          "G126": "0",
+          "G127": "0",
+          "G128": "0",
+          "G129": "0",
+          "G130": "0",
+          "G131": "0",
+          "G132": "0",
+          "G133": "0",
+          "G134": "0",
+          "G135": "0",
+          "G136": "0",
+          "G137": "0",
+          "G138": "0",
+          "G139": "0",
+          "G140": "0",
+          "G141": "0",
+          "G142": "0",
+          "G143": "0",
+          "G144": "0",
+          "G145": "0",
+          "G146": "0",
+          "G147": "0",
+          "G148": "0",
+          "G149": "0",
+          "G150": "0",
+          "G151": "0",
+          "G152": "0",
+          "G153": "0",
+          "G154": "0",
+          "G155": "0",
+          "G156": "0",
+          "G157": "0",
+          "G158": "0",
+          "G159": "0",
+          "G160": "0",
+          "G161": "0",
+          "G162": "0",
+          "G163": "0",
+          "G164": "0",
+          "G165": "0",
+          "G166": "0",
+          "G167": "0",
+          "G168": "0",
+          "G169": "0",
+          "G170": "0",
+          "G171": "0",
+          "G172": "0",
+          "G173": "0",
+          "G174": "0",
+          "G175": "0",
+          "G176": "0",
+          "G177": "0",
+          "G178": "0",
+          "G179": "0",
+          "G180": "0",
+          "G181": "0",
+          "G182": "0",
+          "G183": "0",
+          "G184": "0",
+          "G185": "0",
+          "G186": "0",
+          "G187": "0",
+          "G188": "0",
+          "G189": "0",
+          "G190": "0",
+          "G191": "0",
+          "G192": "0",
+          "G193": "0",
+          "G194": "0",
+          "G195": "0",
+          "G196": "0",
+          "G197": "0",
+          "G198": "0",
+          "G199": "0",
+          "G200": "0",
+          "G201": "0",
+          "G202": "0",
+          "G203": "0",
+          "G204": "0",
+          "G205": "0",
+          "G206": "0",
+          "G207": "0",
+          "G208": "0",
+          "G209": "0",
+          "G210": "0",
+          "G211": "0",
+          "G212": "0",
+          "G213": "0",
+          "G214": "0",
+          "G215": "0",
+          "G216": "0",
+          "G217": "0",
+          "G218": "0",
+          "G219": "0",
+          "G220": "0",
+          "G221": "0",
+          "G222": "0",
+          "G223": "0"
+        }
+      },
+      {
+        "file": "drivaer4.xlsm",
+        "sheet": "Surface Data (Test 2a)",
+        "visibility": "veryHidden",
+        "G6": "Ford_Pininfarina_171116",
+        "numeric_G_cells_after_row6": {}
+      },
+      {
+        "file": "drivaer4.xlsm",
+        "sheet": "Surface Data (Test 2b)",
+        "visibility": "veryHidden",
+        "G6": "Ford_Pininfarina_211125",
+        "numeric_G_cells_after_row6": {}
+      }
+    ]
+  },
+  "original_file_hashes": [
+    {
+      "file": "drivaer-template.xlsm",
+      "size": 13818910,
+      "sha256": "5c7e04e5ccd7190b4f81173a3e5dcde09b9e25a9d91fdb866d48beab2e1e8960"
+    },
+    {
+      "file": "drivaer2.xlsm",
+      "size": 11148671,
+      "sha256": "5a81d9fd198a533ec2f1187808b6914412079b3f0f05818d1b768420927e0ee5"
+    },
+    {
+      "file": "drivaer3.xlsm",
+      "size": 16542912,
+      "sha256": "3e662da16432faa2603e9be1f2ceeaa3960e21da082c46a4ff741ffc6a63f848"
+    },
+    {
+      "file": "drivaer4.xlsm",
+      "size": 13789746,
+      "sha256": "cce494d5087e3b4b7c4fdbab1e6302765ae61449e649636ea2cae97fc2dccd7d"
+    },
+    {
+      "file": "sae-experimental.tgz",
+      "size": 29260323,
+      "sha256": "570b6ca2607eabef219a3110b70583d3cf198ba3a202e5cb61302e084cb42ff4"
+    },
+    {
+      "file": "ahmed25.dat",
+      "size": 13153,
+      "sha256": "f0d4ba38d198e183f86507d930e2d5990e03b28fd1ee41bd1099c094782fe441"
+    },
+    {
+      "file": "ahmed35.dat",
+      "size": 13964,
+      "sha256": "e112bb7949aa63ed221c55f6105483ba0cc9f1c5db812463bb77920055719356"
+    }
+  ]
+}
