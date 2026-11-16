@@ -1,0 +1,29 @@
+{
+  "schema": 1,
+  "recorded_at": "2026-11-16T05:25:06.935827+00:00",
+  "reviewed_head": "1715849a4481109341a12ea82a810fbf5cf88c72",
+  "product_candidate": "30af133d36598204a535e615047005daf7a9c7d2",
+  "base": "c192e6ec07e956f601236f6691958c90b2a3360a",
+  "verdict": "APPROVE",
+  "code_quality": "WATCH",
+  "blockers": [],
+  "reviewer_session": "01a1e2c6-6eaa-7441-94f3-5a7f10f45f73",
+  "actual_model": "ccs-xai/grok-4.7",
+  "actual_effort": "high",
+  "independence": "fresh separate session, Grok family reviewer vs GPT implementation; one engineering review, not multiple independent gates",
+  "review_report": "REVIEW.md",
+  "review_report_sha256": "cdeeb5e195c4e13a8e902ff4461ead742ee612e0686a19e87bb65a9ffa11803e",
+  "model_receipt_sha256": "7a16723e53f0609d0c7d18ae749e30833508c88b85349c7a76071a78b117dbea",
+  "findings": [
+    {
+      "severity": "LOW",
+      "path": "src/component_suspension.cpp:2401",
+      "description": "Non-translating branch temporarily overlaps Geometry<Dual> and Mechanics<WideDual>; scratch bound covers it.",
+      "disposition": "accepted non-blocking lifetime observation; no source change or numerical alteration"
+    }
+  ],
+  "post_review_changes": "Review receipts, status/ledger and archive manifest only; production source and tested binaries unchanged",
+  "scientific_acceptance": "EXCLUDED",
+  "merged": false,
+  "pushed": false
+}

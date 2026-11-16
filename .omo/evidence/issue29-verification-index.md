@@ -15,6 +15,6 @@
 
 ## 2026-11-15 本机优化候选（UTC 2026-11-16 收尾）
 
-独立分支 codex/issue-29-geometry-reuse，产品候选 30af133d36598204a535e615047005daf7a9c7d2；未合入 main。[本轮报告](issue29-geometry-reuse-20261115/REPORT.md) 与 long-summary.json 记录当前候选：35项非long通过，22组限定短前缀对照相同；持续唤醒 coupled_pitch 5985.43s/exit0、suspension.refinement 6006.88s/exit0，原7200门不变。原coupled合盖睡眠轮Timeout/exit8保留；同候选完整12份CSV逐字节一致。Grok独立复核待执行。
+独立分支 codex/issue-29-geometry-reuse，产品候选 30af133d36598204a535e615047005daf7a9c7d2；未合入 main。[本轮报告](issue29-geometry-reuse-20261115/REPORT.md) 与 long-summary.json 记录当前候选：35项非long通过，22组限定短前缀对照相同；持续唤醒 coupled_pitch 5985.43s/exit0、suspension.refinement 6006.88s/exit0，原7200门不变。原coupled合盖睡眠轮Timeout/exit8保留；同候选完整12份CSV逐字节一致。[Grok独立复核](../reviews/issue29-geometry-reuse/REVIEW.md) APPROVE/WATCH，无阻塞项；LOW临时对象生命周期观察保留。
 
 #29仍未关闭：本轮不替代当前候选全仓/七项long、600s/1ms至少三次性能、完整参考环境/Qt与打包部署验证。科学验收EXCLUDED。

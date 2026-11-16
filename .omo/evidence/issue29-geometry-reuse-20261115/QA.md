@@ -1,6 +1,6 @@
 # Manual QA — issue29 geometry reuse
 
-Product candidate: `30af133d36598204a535e615047005daf7a9c7d2`; baseline: `c192e6ec07e956f601236f6691958c90b2a3360a`. Main session owns execution; independent Grok verdict is pending. Science EXCLUDED. Exact commands, timestamps and exit codes are retained in the listed artifacts.
+Product candidate: `30af133d36598204a535e615047005daf7a9c7d2`; baseline: `c192e6ec07e956f601236f6691958c90b2a3360a`. Main session owns execution; fresh independent Grok verdict is APPROVE / WATCH (no blockers); see ../../reviews/issue29-geometry-reuse/REVIEW.md. Science EXCLUDED. Exact commands, timestamps and exit codes are retained in the listed artifacts.
 
 | Scenario | Command / entry | Expected | Observed | Status | Evidence |
 |---|---|---|---|---|---|

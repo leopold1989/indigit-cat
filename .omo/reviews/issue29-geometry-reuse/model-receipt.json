@@ -1,0 +1,61 @@
+{
+  "session_id": "01a1e2c6-6eaa-7441-94f3-5a7f10f45f73",
+  "agent_type": "lazycodex-code-reviewer",
+  "fork_context": false,
+  "requested_effort": "high",
+  "actual_selected_model": "ccs-xai/grok-4.7",
+  "actual_effort": "high",
+  "user_authorization": "explicit Grok separate-session review overrides historical repository routing",
+  "review_worktree": "/Users/wuray/.codex/worktrees/issue29-reuse-grok-review/project",
+  "review_head": "1715849a4481109341a12ea82a810fbf5cf88c72",
+  "session_metadata_source": "/Users/wuray/.codex/sessions/2026/11/15/rollout-2026-11-15T21-13-37-01a1e2c6-6eaa-7441-94f3-5a7f10f45f73.jsonl",
+  "selected_metadata_only": [
+    {
+      "type": "session_meta",
+      "timestamp": "2026-11-16T05:13:37.964Z",
+      "payload": {
+        "id": "01a1e2c6-6eaa-7441-94f3-5a7f10f45f73",
+        "cwd": "/Users/wuray/.codex/worktrees/recent-main-integration/project",
+        "model_provider": "openai",
+        "source": {
+          "subagent": {
+            "thread_spawn": {
+              "parent_thread_id": "01a1c837-4170-7cf0-9da5-ef496a2b8281",
+              "depth": 1,
+              "agent_path": null,
+              "agent_nickname": "Code Reviewer the 19th",
+              "agent_role": "lazycodex-code-reviewer"
+            }
+          }
+        },
+        "agent_role": "lazycodex-code-reviewer"
+      }
+    },
+    {
+      "type": "turn_context",
+      "timestamp": "2026-11-16T05:13:40.295Z",
+      "payload": {
+        "cwd": "/Users/wuray/.codex/worktrees/recent-main-integration/project",
+        "model": "ccs-xai/grok-4.7",
+        "effort": "high"
+      }
+    }
+  ],
+  "science": "EXCLUDED",
+  "all_turn_model_contexts": [
+    {
+      "timestamp": "2026-11-16T05:13:40.295Z",
+      "model": "ccs-xai/grok-4.7",
+      "effort": "high"
+    }
+  ],
+  "observed_model_effort_pairs": [
+    [
+      "ccs-xai/grok-4.7",
+      "high"
+    ]
+  ],
+  "review_report_sha256": "cdeeb5e195c4e13a8e902ff4461ead742ee612e0686a19e87bb65a9ffa11803e",
+  "verdict": "APPROVE",
+  "code_quality": "WATCH"
+}

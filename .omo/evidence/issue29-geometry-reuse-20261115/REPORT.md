@@ -1,6 +1,6 @@
 # #29 临时几何与导数存储复用：本机工程验证
 
-状态：本候选两项持续唤醒长测均在原 7200 秒门内通过；独立 Grok 复核待执行。科学验收 **EXCLUDED**。这是本机工程测试结果，不关闭整个 #29。
+状态：本候选两项持续唤醒长测均在原 7200 秒门内通过；独立 Grok 复核 APPROVE（codeQualityStatus=WATCH，无阻塞项）。科学验收 **EXCLUDED**。这是本机工程测试结果，不关闭整个 #29。
 
 ## 绑定与范围
 
@@ -68,7 +68,7 @@
 
 本轮仅解决 #29 的两个本机长测耗时问题与候选优化验证。短前缀严格相等不证明所有输入全域等价，也不能用历史长测通过替代当前候选结果。#29 的 600 s/1 ms 至少三次正式性能协议、完整 Linux/Mac 参考环境、Qt 帧预算、打包等未满足条目仍单独记录，不能由本轮 7200 s 长测时限验证代替；不因此关闭整个 #29。0.1% 温度门仍未批准，1% 和其他冻结门槛不变。科学验收 EXCLUDED。
 
-独立复核：PENDING_FRESH_GROK；本轮结束后另开会话，记录实际模型、effort、会话回执、被审提交及证据哈希。
+独立复核：[Grok 原文](../../reviews/issue29-geometry-reuse/REVIEW.md)，APPROVE / WATCH，被审提交 `1715849a4481109341a12ea82a810fbf5cf88c72`。另开会话 `01a1e2c6-6eaa-7441-94f3-5a7f10f45f73`，运行元数据记录 `ccs-xai/grok-4.7` / `high`；sidecar 与模型回执见同目录。复核与实现不同模型家族；这是一次工程复核，不冒充两道相互独立的科学把关。
 
 ## 最终实测与结论边界
 
@@ -84,3 +84,5 @@
 小体积归档：environment.jsonl 的无损 gzip 副本入库，原件仍留本机；manifest.json 记录归档文件哈希及解压后原件哈希。复算完整汇总需保留的本机构建/轨迹和固定 Python（collect_long.py），不得自动重跑长测以补文件。
 
 归档空白检查：git diff --cached --check 退出 2，原因仅为原始 CTest/pmset 输出的行尾空白或末尾空行；为保留原件未改写日志。该归档检查未通过，不混同已退出 0 的产品 format-check。详见 archive-diff-check.log/.exit。
+
+复核保留的 LOW：非平移分支中 Geometry<Dual> 与 Mechanics<WideDual> 的存活期有重叠，现有 scratch 声明覆盖；无需为此改动已测候选。复核限制也保留：JUnit system-out 有截断，完整 PASS/FAIL 文本以 LastTest.log 为准；long-summary.json 的 stdout_prototype_pass_marker 仅扫描 XML，不能作为完整输出中不存在该标记的证明。最终 format 构建的精确 cmake argv 未单独存档，现有证据是实际构建输出及退出码，不伪造命令回执。

@@ -1,0 +1,15 @@
+{
+  "recorded_at": "2026-11-16T05:16:50.147087+00:00",
+  "command": "git ls-remote origin refs/heads/main",
+  "exit_code": 0,
+  "stdout": "c192e6ec07e956f601236f6691958c90b2a3360a\trefs/heads/main\n",
+  "optimization_branch": "codex/issue-29-geometry-reuse",
+  "reviewed_evidence_commit": "1715849a4481109341a12ea82a810fbf5cf88c72",
+  "optimization_merged": false,
+  "optimization_pushed": false,
+  "production_paths_changed_from_base": [
+    "src/component_suspension.cpp"
+  ],
+  "builds_and_raw_trajectories": "local only, retained; baseline28MiB/candidate204MiB du -sh snapshot",
+  "science": "EXCLUDED"
+}

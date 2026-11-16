@@ -615,7 +615,7 @@ Implementation + directly relevant verification is one todo. Planned outputs and
   - QA failure: 不相容MSVC/MinGW直连、T3COv2+FASTSim3、未知参数或跨域比较应拒绝；同错一致仍不科学通过。 Evidence: E/task-33/failure；附独立verdict与cleanup。
   - Commit: Y; docs(evidence): record optional solver crosschecks
 
-- [~] 34. 当前构建、性能与分发验证 — gap: issue #29 Linux/Mac reference definition recorded; format verified on e31c22d; historical macOS seven-long 5 PASS / 2 TIMEOUT on e31c22d; candidate 30af133 targeted 35 non-long PASS and two awake long PASS within unchanged 7200s (5985.43s / 6006.88s), initial sleep-interrupted Timeout retained; independent Grok review pending; current-candidate whole suite/formal performance/distribution incomplete; Windows packaging deferred
+- [~] 34. 当前构建、性能与分发验证 — gap: issue #29 Linux/Mac reference definition recorded; format verified on e31c22d; historical macOS seven-long 5 PASS / 2 TIMEOUT on e31c22d; candidate 30af133 targeted 35 non-long PASS and two awake long PASS within unchanged 7200s (5985.43s / 6006.88s), initial sleep-interrupted Timeout retained; independent Grok APPROVE/WATCH (engineering scope only); current-candidate whole suite/formal performance/distribution incomplete; Windows packaging deferred
   - Recommended task executor category: deep-low
   - Owner: build-runner；cpp-implementer仅处理另派缺陷；按AGENTS写入边界，同一时刻仅一个代码实现者。
   - Closes: GAP-7, GAP-8, GAP-9
