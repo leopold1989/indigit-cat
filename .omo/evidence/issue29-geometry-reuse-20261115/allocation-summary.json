@@ -1,0 +1,28 @@
+[
+  {
+    "case": "mode",
+    "baseline": {
+      "calls": 6957572,
+      "bytes": 80935385840
+    },
+    "candidate": {
+      "calls": 6754522,
+      "bytes": 15680763120
+    },
+    "cumulative_allocated_byte_reduction": 0.8062557809880702,
+    "scope": "scalar operator new counts only; excludes malloc/aligned allocation; cumulative requested bytes, not RSS"
+  },
+  {
+    "case": "drive",
+    "baseline": {
+      "calls": 1117425,
+      "bytes": 17325928448
+    },
+    "candidate": {
+      "calls": 1110011,
+      "bytes": 11077314944
+    },
+    "cumulative_allocated_byte_reduction": 0.3606510048078435,
+    "scope": "scalar operator new counts only; excludes malloc/aligned allocation; cumulative requested bytes, not RSS"
+  }
+]

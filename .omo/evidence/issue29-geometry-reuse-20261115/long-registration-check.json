@@ -1,0 +1,20 @@
+[
+  {
+    "name": "prototype_drive.coupled_pitch",
+    "timeout_s": 7200.0,
+    "run_serial": true,
+    "command": [
+      "/Users/wuray/.codex/worktrees/recent-main-integration/project/build-reuse-candidate/vehicle_prototype_drive_tests",
+      "coupled_pitch"
+    ]
+  },
+  {
+    "name": "suspension.refinement",
+    "timeout_s": 7200.0,
+    "run_serial": true,
+    "command": [
+      "/Users/wuray/.codex/worktrees/recent-main-integration/project/build-reuse-candidate/vehicle_component_suspension_tests",
+      "refinement"
+    ]
+  }
+]

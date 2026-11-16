@@ -1,0 +1,28 @@
++ for family in prototype suspension
++ extra=
++ source=component_suspension_tests.cpp
++ '[' prototype = prototype ']'
++ extra=-DPROTOTYPE_PROBE
++ source=prototype_drive_tests.cpp
++ for mode in timing allocations
++ count=
++ '[' timing = allocations ']'
++ /usr/bin/clang++ -O3 -DNDEBUG -std=c++20 -isysroot /Library/Developer/CommandLineTools/SDKs/MacOSX26.5.sdk -Iinclude -DPROTOTYPE_PROBE '-DPROBE_SOURCE="/Users/wuray/.codex/worktrees/recent-main-integration/project/tests/prototype_drive_tests.cpp"' '-DTASK13_EVIDENCE_DIR="/private/tmp/unused-issue29-reuse-prefix"' /Users/wuray/.codex/worktrees/recent-main-integration/project/.omo/evidence/issue29-geometry-reuse-20261115/prefix.cpp build-reuse-candidate/libvehicle_core.a build-reuse-candidate/libvehicle_common.a -o build-reuse-candidate/probes/prototype-timing
++ for mode in timing allocations
++ count=
++ '[' allocations = allocations ']'
++ count=-DCOUNT_ALLOCATIONS
++ /usr/bin/clang++ -O3 -DNDEBUG -std=c++20 -isysroot /Library/Developer/CommandLineTools/SDKs/MacOSX26.5.sdk -Iinclude -DPROTOTYPE_PROBE -DCOUNT_ALLOCATIONS '-DPROBE_SOURCE="/Users/wuray/.codex/worktrees/recent-main-integration/project/tests/prototype_drive_tests.cpp"' '-DTASK13_EVIDENCE_DIR="/private/tmp/unused-issue29-reuse-prefix"' /Users/wuray/.codex/worktrees/recent-main-integration/project/.omo/evidence/issue29-geometry-reuse-20261115/prefix.cpp build-reuse-candidate/libvehicle_core.a build-reuse-candidate/libvehicle_common.a -o build-reuse-candidate/probes/prototype-allocations
++ for family in prototype suspension
++ extra=
++ source=component_suspension_tests.cpp
++ '[' suspension = prototype ']'
++ for mode in timing allocations
++ count=
++ '[' timing = allocations ']'
++ /usr/bin/clang++ -O3 -DNDEBUG -std=c++20 -isysroot /Library/Developer/CommandLineTools/SDKs/MacOSX26.5.sdk -Iinclude '-DPROBE_SOURCE="/Users/wuray/.codex/worktrees/recent-main-integration/project/tests/component_suspension_tests.cpp"' '-DTASK13_EVIDENCE_DIR="/private/tmp/unused-issue29-reuse-prefix"' /Users/wuray/.codex/worktrees/recent-main-integration/project/.omo/evidence/issue29-geometry-reuse-20261115/prefix.cpp build-reuse-candidate/libvehicle_core.a build-reuse-candidate/libvehicle_common.a -o build-reuse-candidate/probes/suspension-timing
++ for mode in timing allocations
++ count=
++ '[' allocations = allocations ']'
++ count=-DCOUNT_ALLOCATIONS
++ /usr/bin/clang++ -O3 -DNDEBUG -std=c++20 -isysroot /Library/Developer/CommandLineTools/SDKs/MacOSX26.5.sdk -Iinclude -DCOUNT_ALLOCATIONS '-DPROBE_SOURCE="/Users/wuray/.codex/worktrees/recent-main-integration/project/tests/component_suspension_tests.cpp"' '-DTASK13_EVIDENCE_DIR="/private/tmp/unused-issue29-reuse-prefix"' /Users/wuray/.codex/worktrees/recent-main-integration/project/.omo/evidence/issue29-geometry-reuse-20261115/prefix.cpp build-reuse-candidate/libvehicle_core.a build-reuse-candidate/libvehicle_common.a -o build-reuse-candidate/probes/suspension-allocations

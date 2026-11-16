@@ -1,0 +1,257 @@
+[
+  {
+    "invocation": "long-coupled",
+    "test": "prototype_drive.coupled_pitch",
+    "ctest_exit": 8,
+    "ctest_status": "fail",
+    "failure_message": "Timeout",
+    "ctest_pass": false,
+    "ctest_duration_s": 31657.3,
+    "monitor_duration_s": 6931.503182498971,
+    "utc_duration_s": 31656.93241,
+    "started_utc": "2026-11-15T17:01:43.541340+00:00",
+    "finished_utc": "2026-11-16T01:49:20.473750+00:00",
+    "original_timeout_s": 7200,
+    "within_original_ctest_gate": false,
+    "stdout_prototype_pass_marker": true,
+    "environment": {
+      "samples": 681,
+      "max_utc_sample_gap_s": 1806.515505,
+      "max_monotonic_sample_gap_s": 12.205414442985784,
+      "clock_discontinuities_over_5s": [
+        {
+          "from": "2026-11-15T17:40:58.975439+00:00",
+          "to": "2026-11-15T18:11:05.490944+00:00",
+          "utc_seconds": 1806.515505,
+          "monotonic_seconds": 10.124431073025335
+        },
+        {
+          "from": "2026-11-15T18:11:46.729824+00:00",
+          "to": "2026-11-15T18:29:06.894454+00:00",
+          "utc_seconds": 1040.16463,
+          "monotonic_seconds": 12.205414442985784
+        },
+        {
+          "from": "2026-11-15T18:29:48.863482+00:00",
+          "to": "2026-11-15T18:47:48.289645+00:00",
+          "utc_seconds": 1079.426163,
+          "monotonic_seconds": 10.14790881803492
+        },
+        {
+          "from": "2026-11-15T18:48:30.265359+00:00",
+          "to": "2026-11-15T19:04:08.661905+00:00",
+          "utc_seconds": 938.396546,
+          "monotonic_seconds": 10.13210225297371
+        },
+        {
+          "from": "2026-11-15T19:04:50.617648+00:00",
+          "to": "2026-11-15T19:21:30.931695+00:00",
+          "utc_seconds": 1000.314047,
+          "monotonic_seconds": 10.214282492001075
+        },
+        {
+          "from": "2026-11-15T19:22:12.948029+00:00",
+          "to": "2026-11-15T19:39:06.340487+00:00",
+          "utc_seconds": 1013.392458,
+          "monotonic_seconds": 10.136156977969222
+        },
+        {
+          "from": "2026-11-15T19:39:48.328736+00:00",
+          "to": "2026-11-15T19:41:44.534132+00:00",
+          "utc_seconds": 116.205396,
+          "monotonic_seconds": 10.123685109021608
+        },
+        {
+          "from": "2026-11-15T19:42:26.471254+00:00",
+          "to": "2026-11-15T19:58:08.489333+00:00",
+          "utc_seconds": 942.018079,
+          "monotonic_seconds": 10.217306361999363
+        },
+        {
+          "from": "2026-11-15T19:58:50.445031+00:00",
+          "to": "2026-11-15T20:14:06.817161+00:00",
+          "utc_seconds": 916.37213,
+          "monotonic_seconds": 10.117900121025741
+        },
+        {
+          "from": "2026-11-15T20:14:48.768949+00:00",
+          "to": "2026-11-15T20:31:57.075312+00:00",
+          "utc_seconds": 1028.306363,
+          "monotonic_seconds": 10.09579907200532
+        },
+        {
+          "from": "2026-11-15T20:32:39.025251+00:00",
+          "to": "2026-11-15T20:42:47.339349+00:00",
+          "utc_seconds": 608.314098,
+          "monotonic_seconds": 10.105794747010805
+        },
+        {
+          "from": "2026-11-15T20:43:29.281823+00:00",
+          "to": "2026-11-15T20:59:02.160986+00:00",
+          "utc_seconds": 932.879163,
+          "monotonic_seconds": 10.103361397981644
+        },
+        {
+          "from": "2026-11-15T20:59:44.104734+00:00",
+          "to": "2026-11-15T21:15:34.462344+00:00",
+          "utc_seconds": 950.35761,
+          "monotonic_seconds": 10.106341036967933
+        },
+        {
+          "from": "2026-11-15T21:16:16.408434+00:00",
+          "to": "2026-11-15T21:31:31.762777+00:00",
+          "utc_seconds": 915.354343,
+          "monotonic_seconds": 10.098440330999438
+        },
+        {
+          "from": "2026-11-15T21:32:13.866688+00:00",
+          "to": "2026-11-15T21:43:49.379209+00:00",
+          "utc_seconds": 695.512521,
+          "monotonic_seconds": 10.119255865982268
+        },
+        {
+          "from": "2026-11-15T21:44:31.348494+00:00",
+          "to": "2026-11-15T22:01:57.462066+00:00",
+          "utc_seconds": 1046.113572,
+          "monotonic_seconds": 10.113243097031955
+        },
+        {
+          "from": "2026-11-15T22:02:39.393948+00:00",
+          "to": "2026-11-15T22:19:44.758634+00:00",
+          "utc_seconds": 1025.364686,
+          "monotonic_seconds": 10.116286216012668
+        },
+        {
+          "from": "2026-11-15T22:20:26.713208+00:00",
+          "to": "2026-11-15T22:37:52.073268+00:00",
+          "utc_seconds": 1045.36006,
+          "monotonic_seconds": 10.103326059004758
+        },
+        {
+          "from": "2026-11-15T22:38:34.013062+00:00",
+          "to": "2026-11-15T22:44:51.190735+00:00",
+          "utc_seconds": 377.177673,
+          "monotonic_seconds": 10.10898935602745
+        },
+        {
+          "from": "2026-11-15T22:45:33.122275+00:00",
+          "to": "2026-11-15T23:02:35.484162+00:00",
+          "utc_seconds": 1022.361887,
+          "monotonic_seconds": 10.10844060801901
+        },
+        {
+          "from": "2026-11-15T23:03:17.457685+00:00",
+          "to": "2026-11-15T23:18:48.829487+00:00",
+          "utc_seconds": 931.371802,
+          "monotonic_seconds": 10.112020017986652
+        },
+        {
+          "from": "2026-11-15T23:19:30.764976+00:00",
+          "to": "2026-11-15T23:37:16.140600+00:00",
+          "utc_seconds": 1065.375624,
+          "monotonic_seconds": 10.109018386981916
+        },
+        {
+          "from": "2026-11-15T23:37:58.109684+00:00",
+          "to": "2026-11-15T23:45:53.570891+00:00",
+          "utc_seconds": 475.461207,
+          "monotonic_seconds": 10.121465386007912
+        },
+        {
+          "from": "2026-11-15T23:46:35.502848+00:00",
+          "to": "2026-11-16T00:02:14.904850+00:00",
+          "utc_seconds": 939.402002,
+          "monotonic_seconds": 10.125743858981878
+        },
+        {
+          "from": "2026-11-16T00:02:56.856701+00:00",
+          "to": "2026-11-16T00:19:30.248370+00:00",
+          "utc_seconds": 993.391669,
+          "monotonic_seconds": 10.10634639597265
+        },
+        {
+          "from": "2026-11-16T00:20:12.215038+00:00",
+          "to": "2026-11-16T00:35:46.114441+00:00",
+          "utc_seconds": 933.899403,
+          "monotonic_seconds": 10.108013817982282
+        },
+        {
+          "from": "2026-11-16T00:36:28.060579+00:00",
+          "to": "2026-11-16T00:44:41.907751+00:00",
+          "utc_seconds": 493.847172,
+          "monotonic_seconds": 10.135016228014138
+        },
+        {
+          "from": "2026-11-16T00:45:24.139638+00:00",
+          "to": "2026-11-16T00:46:57.049440+00:00",
+          "utc_seconds": 92.909802,
+          "monotonic_seconds": 10.154645027010702
+        },
+        {
+          "from": "2026-11-16T00:47:39.042880+00:00",
+          "to": "2026-11-16T00:57:35.245423+00:00",
+          "utc_seconds": 596.202543,
+          "monotonic_seconds": 10.101283190015238
+        }
+      ],
+      "clock_discontinuity_threshold_is_diagnostic_only": true,
+      "cpu_speed_limit_min": 20,
+      "cpu_speed_limit_max": 100,
+      "samples_speed_limit_below_100": 114,
+      "scheduler_limit_min": 100,
+      "samples_on_ac": 666,
+      "load_average_1m_min": 1.5595703125,
+      "load_average_1m_max": 4.94775390625,
+      "solver_rss_kib_max_sampled": 226300,
+      "solver_cpu_percent_min_sampled": 0.0,
+      "solver_cpu_percent_max_sampled": 100.0,
+      "query_failures": {
+        "thermal_exit": 0,
+        "battery_exit": 0,
+        "ps_exit": 0
+      },
+      "last_sample_to_finish_utc_s": 9.287546,
+      "actual_cpu_temperature_and_frequency": "UNAVAILABLE"
+    }
+  },
+  {
+    "invocation": "long-suspension",
+    "test": "suspension.refinement",
+    "ctest_exit": 0,
+    "ctest_status": "run",
+    "failure_message": null,
+    "ctest_pass": true,
+    "ctest_duration_s": 6006.88,
+    "monitor_duration_s": 6007.213423679001,
+    "utc_duration_s": 6007.174802,
+    "started_utc": "2026-11-16T01:49:20.543923+00:00",
+    "finished_utc": "2026-11-16T03:29:27.718725+00:00",
+    "original_timeout_s": 7200,
+    "within_original_ctest_gate": true,
+    "stdout_prototype_pass_marker": false,
+    "environment": {
+      "samples": 594,
+      "max_utc_sample_gap_s": 10.4491,
+      "max_monotonic_sample_gap_s": 10.449647467001341,
+      "clock_discontinuities_over_5s": [],
+      "clock_discontinuity_threshold_is_diagnostic_only": true,
+      "cpu_speed_limit_min": 100,
+      "cpu_speed_limit_max": 100,
+      "samples_speed_limit_below_100": 0,
+      "scheduler_limit_min": 100,
+      "samples_on_ac": 594,
+      "load_average_1m_min": 1.70458984375,
+      "load_average_1m_max": 10.2958984375,
+      "solver_rss_kib_max_sampled": 77164,
+      "solver_cpu_percent_min_sampled": 74.4,
+      "solver_cpu_percent_max_sampled": 100.0,
+      "query_failures": {
+        "thermal_exit": 0,
+        "battery_exit": 0,
+        "ps_exit": 0
+      },
+      "last_sample_to_finish_utc_s": 4.079685,
+      "actual_cpu_temperature_and_frequency": "UNAVAILABLE"
+    }
+  }
+]

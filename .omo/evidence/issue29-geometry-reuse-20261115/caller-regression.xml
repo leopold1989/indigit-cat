@@ -1,0 +1,147 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="Darwin-c++"
+	tests="14"
+	failures="0"
+	disabled="0"
+	skipped="0"
+	hostname="WudeMacBook-Pro.local"
+	time="4"
+	timestamp="2026-11-15T08:58:46"
+	>
+	<testcase name="prototype_powertrain.shaft_balance" classname="prototype_powertrain.shaft_balance" time="1.42972" status="run">
+		<properties>
+			<property name="cmake_labels" value="fast"/>
+		</properties>
+		<system-out>kind=ICE shaft_W=1000 wheel_W=900 gear_W=99.999999999999972 rotor_W=909 housing_W=-9 pitch_delta=-0.024799081515498811 work_J=0.0090000071533585801
+kind=EDU shaft_W=1000 wheel_W=900 gear_W=99.999999999999972 rotor_W=909 housing_W=-9 pitch_delta=-0.024799081515498811 work_J=0.0090000071533585801
+prototype_powertrain.shaft_balance PASS assumed_engineering_only=true
+</system-out>
+	</testcase>
+	<testcase name="prototype_powertrain.outside_map" classname="prototype_powertrain.outside_map" time="0.306867" status="run">
+		<properties>
+			<property name="cmake_labels" value="fast"/>
+		</properties>
+		<system-out>typed_port=OutOfMap path=map.axis
+typed_port=OutOfMap path=map.axis
+typed_port=UnknownVoltage path=map.condition
+typed_port=ConditionMismatch path=map.condition
+typed_port=MissingNegativeTorqueMap path=map.negativeLimit
+typed_port=UnknownVoltage path=powertrain.voltage
+typed_stage=UnsupportedRegeneration path=powertrain.dcReturn stage=initialize
+typed_stage=ConditionMismatch path=powertrain.voltageDerivative stage=late-voltage/trial4/5
+late_source_repeat=0 accepted_private=3 private_t=6.9999999999999999e-06 prefix_work_J=0.00090000025368066889 all_state_equal=true
+typed_stage=ConditionMismatch path=powertrain.voltageDerivative stage=late-voltage/trial4/5
+late_source_repeat=1 accepted_private=3 private_t=6.9999999999999999e-06 prefix_work_J=0.00090000025368066889 all_state_equal=true
+typed_stage=ConditionMismatch path=powertrain.voltageDerivative stage=late-voltage/trial4/5
+late_source_repeat=2 accepted_private=3 private_t=6.9999999999999999e-06 prefix_work_J=0.00090000025368066889 all_state_equal=true
+prototy...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="prototype_powertrain.map_oracles" classname="prototype_powertrain.map_oracles" time="0.00524561" status="run">
+		<properties>
+			<property name="cmake_labels" value="fast"/>
+		</properties>
+		<system-out>typed_port=UnsupportedMode path=map.mode
+typed_port=MissingIdleMap path=map.idle
+typed_port=MissingCell path=map.cell
+typed_port=NonPassiveMap path=map.node
+typed_port=InvalidUnits path=map.source
+typed_port=SourceIdentityMismatch path=map.sourceBytes
+typed_port=InvalidAxes path=map.axis
+typed_port=Shape path=map.values
+typed_port=UnsupportedNormalization path=map.efficiencyNormalization
+typed_port=DuplicateLoss path=transmission.includedGear
+ICE_I_mid_kg_s=.0004 negative_kg_s=.000225 E0_DC_W=-900 E1_DC_W=2036.25 E1_loss_W=161.25
+prototype_powertrain.map_oracles PASS assumed_engineering_only=true
+</system-out>
+	</testcase>
+	<testcase name="prototype_powertrain.stage_derivatives" classname="prototype_powertrain.stage_derivatives" time="0.0941257" status="run">
+		<properties>
+			<property name="cmake_labels" value="fast"/>
+		</properties>
+		<system-out>source_J_pitch=9.9196326062010037e-05 source_time_pitch=-0.099196326061997728 time_Rfast=4740.8018063479449 wrench_Jx=0.0014285714285714286 fresh_stage_count=7
+prototype_powertrain.stage_derivatives PASS assumed_engineering_only=true
+</system-out>
+	</testcase>
+	<testcase name="prototype_powertrain.ownership_atomicity" classname="prototype_powertrain.ownership_atomicity" time="0.0989006" status="run">
+		<properties>
+			<property name="cmake_labels" value="fast"/>
+		</properties>
+		<system-out>typed_port=OwnershipViolation path=stagePorts.owner
+typed_port=UnsupportedChemicalClosure path=powertrain.chemical
+typed_stage=StageIdentityMismatch path=stagePorts.result stage=initialize
+source_copy_immutable=true duplicate_owners_rejected=true stale_stage_rejected=true prefix_work_J=0.00090000025368066889 rollback_all_state_equal=true
+prototype_powertrain.ownership_atomicity PASS assumed_engineering_only=true
+</system-out>
+	</testcase>
+	<testcase name="prototype_powertrain.prescribed_retention" classname="prototype_powertrain.prescribed_retention" time="0.048026" status="run">
+		<properties>
+			<property name="cmake_labels" value="fast"/>
+		</properties>
+		<system-out>prescribed_hash_retained=true source_work_when_absent=0 wheel_W=900 dc_W=1190 distinct=true
+prototype_powertrain.prescribed_retention PASS assumed_engineering_only=true
+</system-out>
+	</testcase>
+	<testcase name="prototype_aero.wrench_transform" classname="prototype_aero.wrench_transform" time="0.645408" status="run">
+		<properties>
+			<property name="cmake_labels" value="fast"/>
+		</properties>
+		<system-out>prototype_aero.wrench_transform PASS assumed_fixture_only=true scientific_validated=false
+</system-out>
+	</testcase>
+	<testcase name="prototype_aero.reject_unconverged" classname="prototype_aero.reject_unconverged" time="0.289566" status="run">
+		<properties>
+			<property name="cmake_labels" value="fast"/>
+		</properties>
+		<system-out>prototype_aero.reject_unconverged PASS assumed_fixture_only=true scientific_validated=false
+</system-out>
+	</testcase>
+	<testcase name="prototype_electrical.energy_cycle" classname="prototype_electrical.energy_cycle" time="0.619413" status="run">
+		<properties>
+			<property name="cmake_labels" value="fast"/>
+		</properties>
+		<system-out>energy_cycle I_discharge_A=10 I_regen_A=-10 delta_soc=-0.0010000000000000009 Qout_C=10 WdcNet_J=1170 Lbattery_J=30 Ebat_J=-1200.0000000000011 closure_W=1.1368683772161603e-12 assumed_engineering_only=true science=unvalidated battery_dc_is_not_wheel_work=true
+prototype_electrical.energy_cycle PASS assumed_engineering_only=true science=unvalidated
+</system-out>
+	</testcase>
+	<testcase name="prototype_electrical.reject_infeasible" classname="prototype_electrical.reject_infeasible" time="0.00929239" status="run">
+		<properties>
+			<property name="cmake_labels" value="fast"/>
+		</properties>
+		<system-out>reject_infeasible no_real_root=true full_soc_recharge_rejected=true temperature_rejected=true power_not_clamped=true soc_not_clamped=true regen_without_map_rejected=true disabled_recovery_J=0 rollback_exact=true retry_independent=true assumed_engineering_only=true science=unvalidated
+prototype_electrical.reject_infeasible PASS assumed_engineering_only=true science=unvalidated
+</system-out>
+	</testcase>
+	<testcase name="prototype_electrical.reject_unmapped_negative_dc" classname="prototype_electrical.reject_unmapped_negative_dc" time="0.00710697" status="run">
+		<properties>
+			<property name="cmake_labels" value="fast"/>
+		</properties>
+		<system-out>reject_unmapped_negative_dc plain_negative_dc_rejected=true dc_return_J=0 soc_unchanged=true assumed_engineering_only=true science=unvalidated
+prototype_electrical.reject_unmapped_negative_dc PASS assumed_engineering_only=true science=unvalidated
+</system-out>
+	</testcase>
+	<testcase name="prototype_thermal.continuous_limit" classname="prototype_thermal.continuous_limit" time="0.54795" status="run">
+		<properties>
+			<property name="cmake_labels" value="fast"/>
+		</properties>
+		<system-out>continuous_limit peak_W=2000 continuous_cold_W=100 continuous_warm_W=120 closure_cold_J=1.4551915228366852e-11 closure_warm_J=5.0931703299283981e-11 temperature_0_1_percent=unresolved thresholdApproval=missing scientific_acceptance=EXCLUDED assumed_engineering_only=true science=unvalidated
+prototype_thermal.continuous_limit PASS assumed_engineering_only=true science=unvalidated temperature_0_1_percent=unresolved
+</system-out>
+	</testcase>
+	<testcase name="prototype_thermal.rollback" classname="prototype_thermal.rollback" time="0.00625323" status="run">
+		<properties>
+			<property name="cmake_labels" value="fast"/>
+		</properties>
+		<system-out>rollback negative_capacity_rejected=true no_endpoint_fill_in=true failed_stage_prefix_isolated=true accepted_state_unchanged=true retry_independent=true temperature_0_1_percent=unresolved thresholdApproval=missing scientific_acceptance=EXCLUDED assumed_engineering_only=true science=unvalidated
+prototype_thermal.rollback PASS assumed_engineering_only=true science=unvalidated temperature_0_1_percent=unresolved
+</system-out>
+	</testcase>
+	<testcase name="prototype_recording.write_failure" classname="prototype_recording.write_failure" time="0.213629" status="run">
+		<properties>
+			<property name="cmake_labels" value="fast"/>
+		</properties>
+		<system-out>PASS prototype_recording.write_failure scientific_acceptance=EXCLUDED
+</system-out>
+	</testcase>
+</testsuite>

@@ -6,7 +6,7 @@
   "status_commit": "4255879",
   "document_closure_commit": "c48aed43187d042c40077d5c6217fba3cf91d2da",
   "source_plan": ".omo/plans/automotive-prototype-design-20261023.md",
-  "source_plan_sha256": "656ec797b16e40aa8b7812a2c9863b6f13d021f5cd27b0c9af301101667223b2",
+  "source_plan_sha256": "75f2aa5b4f247f85777a2015a6db8de2a08c09150a912f928ce033fcea67453d",
   "remaining_plan": ".omo/plans/remaining-prototype-tasks-20261111.md",
   "remaining_plan_sha256": "1a10f1275dfa0ce0f8ec436ac3bc37daa2ac9446af68aa35214805e17bcbf3d8",
   "scientific_acceptance": "EXCLUDED",
@@ -168,7 +168,7 @@
     "31": "full Qt/MCP end-to-end workflow unmet",
     "32": "real measured holdout absent; scientific acceptance blocked",
     "33": "external numerical cross-check not run",
-    "34": "distribution, performance, and deployment verification not run",
+    "34": "candidate 30af133 targeted two awake long tests pass unchanged7200; current-candidate full suite/seven-long coverage, formal600s/1ms repeated performance, complete reference environment/Qt/package/deployment remain incomplete; independent optimization review pending; Windows packaging deferred",
     "35": "independent two-gate final audit not complete",
     "36": "merged to main, but pilot feedback and knowledge-asset closure unmet"
   },
@@ -227,5 +227,28 @@
     "summary": ".omo/evidence/remaining-prototype-tasks-20261111/macos-task16-a5-single-vector-20261112/qa.md",
     "source_plan_sha256": "4f388b61d07b1f8c1a944af74d0a73c7b5225e2078c81bbb900aad7eec9f39b3",
     "recorded_at": "2026-11-12T23:27:53-08:00"
+  },
+  "subsequent_issue29_geometry_reuse": {
+    "recorded_at": "2026-11-16T05:11:04.543224+00:00",
+    "product_candidate": "30af133d36598204a535e615047005daf7a9c7d2",
+    "branch": "codex/issue-29-geometry-reuse",
+    "source_plan_checkbox": "[~]",
+    "scope": "two macOS timeout candidates, bounded equivalence and performance comparison",
+    "report": ".omo/evidence/issue29-geometry-reuse-20261115/REPORT.md",
+    "summary_sha256": "ff6050bec7f1ed306afaa310abfff47d0d1932347909ee7187c2c724bda4d8bc",
+    "latest_long_ctest": {
+      "coupled_pitch": {
+        "exit": 0,
+        "seconds": 5985.43
+      },
+      "suspension.refinement": {
+        "exit": 0,
+        "seconds": 6006.88
+      }
+    },
+    "initial_sleep_timeout_retained": true,
+    "review": "PENDING_FRESH_GROK",
+    "scientific_acceptance": "EXCLUDED",
+    "merged": false
   }
 }

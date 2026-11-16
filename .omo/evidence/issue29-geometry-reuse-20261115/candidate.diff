@@ -1,0 +1,94 @@
+diff --git a/src/component_suspension.cpp b/src/component_suspension.cpp
+index 5e8f323..ffa736f 100644
+--- a/src/component_suspension.cpp
++++ b/src/component_suspension.cpp
+@@ -749,10 +749,8 @@ struct Geometry {
+     std::array<std::array<V3<First<T>>, N>, 4> carrierB;
+ };
+ template <class T>
+-std::unique_ptr<Geometry<T>> geometry(const FullDefinition& d, const std::array<T, N>& x, const FullInputs& in) {
++void geometry(const FullDefinition& d, const std::array<T, N>& x, const FullInputs& in, Geometry<T>& k) {
+     using J = Jet2<T>;
+-    auto owned = std::make_unique<Geometry<T>>();
+-    auto& k = *owned;
+     const auto reference = prototype::mechanicalReference(*d.contact);
+     const auto& g = reference.geometry;
+     const auto& m = reference.mass;
+@@ -817,6 +815,11 @@ std::unique_ptr<Geometry<T>> geometry(const FullDefinition& d, const std::array<
+                     k.carrierB[i][a][j] = k.carrierB[i][a][j] + first(b3[j]);
+         }
+     }
++}
++template <class T>
++std::unique_ptr<Geometry<T>> geometry(const FullDefinition& d, const std::array<T, N>& x, const FullInputs& in) {
++    auto owned = std::make_unique<Geometry<T>>();
++    geometry(d, x, in, *owned);
+     return owned;
+ }
+ template <class T>
+@@ -835,7 +838,7 @@ std::unique_ptr<Mechanics<T>> mechanics(const FullDefinition& d, const Preload&
+     using F = First<T>;
+     auto owned = std::make_unique<Mechanics<T>>();
+     auto& z = *owned;
+-    z.k = std::move(*geometry(d, x, in));
++    geometry(d, x, in, z.k);
+     const auto reference = prototype::mechanicalReference(*d.contact);
+     const auto& g = reference.geometry;
+     const auto& m = reference.mass;
+@@ -1915,9 +1918,7 @@ void referenceCompatibility(const FullDefinition& d, const wheel_contact::FourWh
+             fail(ErrorCode::StaticEquilibriumUnavailable, "preload.gradient", "reference potential gradient");
+ }
+ template <class T>
+-std::unique_ptr<Geometry<Dual>> liftGeometry(const Geometry<T>& a, std::optional<std::size_t> direction = {}) {
+-    auto owned = std::make_unique<Geometry<Dual>>();
+-    auto& r = *owned;
++void liftGeometry(const Geometry<T>& a, Geometry<Dual>& r, std::optional<std::size_t> direction = {}) {
+     auto jet = [&](const Jet2<T>& x) {Jet2<Dual> y;y.value={val(x.value),direction?val(x.g[*direction]):0};y.mask=x.mask;for(std::size_t i=0;i<N;++i)y.g[i]={val(x.g[i]),direction?val(x.hessian(i,*direction)):0};for(std::size_t i=0;i<x.h.size();++i)y.h[i]=val(x.h[i]);return y; };
+     auto vec = [&](const auto& x, auto& y) {for(std::size_t j=0;j<x.size();++j)y[j]=jet(x[j]); };
+     vec(a.coordinates, r.coordinates);
+@@ -1947,7 +1948,6 @@ std::unique_ptr<Geometry<Dual>> liftGeometry(const Geometry<T>& a, std::optional
+                     r.carrierB[i][a0][j].g[b] = val(a.carrierB[i][a0][j].g[b]);
+             }
+         }
+-    return owned;
+ }
+ template <class T>
+ PointMotion pointMotion(const std::string& id, const V3<Jet2<T>>& p, const Geometry<T>& k, const std::array<T, N>& u) {
+@@ -2397,6 +2397,8 @@ FullStage SevenVerticalVehicle::evaluateAt(const FullState& s, ErrorContext ctx,
+         for (std::size_t p = 0; p < 14; ++p)
+             out.mechanicalJacobian[p * 28 + 14 + p] = 1;
+         const bool translating = u[2] == 0 && u[4] == 0 && u[5] == 0 && u[14] == 0 && u[15] == 0 && u[16] == 0 && u[17] == 0;
++        // Owned by this evaluation; each lift overwrites all derivative-bearing fields.
++        auto kd = std::make_unique<Geometry<Dual>>();
+         if (translating) {
+             // At zero body/steer rates the point maps are affine in all moving coordinates.
+             // Their acceleration biases, C(q,v), and dC/dq vanish identically.
+@@ -2404,8 +2406,8 @@ FullStage SevenVerticalVehicle::evaluateAt(const FullState& s, ErrorContext ctx,
+             for (std::size_t a = 0; a < N; ++a)
+                 velocityD[a] = u[a];
+             for (std::size_t p = 2; p < 10; ++p) {
+-                auto geometryD = liftGeometry(k, p);
+-                auto forceD = forces(d, preload_, *geometryD, velocityD, in, &out.contact, 0, brakeSide);
++                liftGeometry(k, *kd, p);
++                auto forceD = forces(d, preload_, *kd, velocityD, in, &out.contact, 0, brakeSide);
+                 std::array<double, 14> bp{};
+                 for (std::size_t a = 0; a < 14; ++a) {
+                     double up = 0;
+@@ -2419,7 +2421,7 @@ FullStage SevenVerticalVehicle::evaluateAt(const FullState& s, ErrorContext ctx,
+                     for (std::size_t i = 0; i < 4; ++i)
+                         bp[a] -= m->M[a * N + 14 + i].g[p] * in.steer[i].second;
+                 }
+-                storeColumn(p, factor.solve(bp, ctx), *geometryD, velocityD, forceD);
++                storeColumn(p, factor.solve(bp, ctx), *kd, velocityD, forceD);
+             }
+         } else {
+             std::array<WideDual, N> xd{}, ud{};
+@@ -2445,7 +2447,7 @@ FullStage SevenVerticalVehicle::evaluateAt(const FullState& s, ErrorContext ctx,
+                 storeColumn(p, ap, md->k, ud, fd, p - 2);
+             }
+         }
+-        auto kd = liftGeometry(k);
++        liftGeometry(k, *kd);
+         for (std::size_t p = 0; p < 14; ++p) {
+             std::array<Dual, N> ud;
+             for (std::size_t a = 0; a < N; ++a)

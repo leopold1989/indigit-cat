@@ -1,0 +1,21 @@
+{
+  "command": [
+    "/usr/bin/caffeinate",
+    "-i",
+    "/Users/wuray/Downloads/digit-cat/project/tools/.venv/bin/ctest",
+    "--test-dir",
+    "build-reuse-candidate",
+    "-R",
+    "^prototype_drive\\.coupled_pitch$",
+    "-j",
+    "1",
+    "-VV",
+    "--output-junit",
+    "/Users/wuray/.codex/worktrees/recent-main-integration/project/.omo/evidence/issue29-geometry-reuse-20261115/long-coupled.xml"
+  ],
+  "cwd": "/Users/wuray/.codex/worktrees/recent-main-integration/project",
+  "started": "2026-11-15T17:01:43.541340+00:00",
+  "monitor_pid": 49829,
+  "sample_interval_s": 10,
+  "limits": "pmset limits only; actual CPU temperature/frequency unavailable"
+}

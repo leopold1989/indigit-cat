@@ -1,0 +1,120 @@
+{
+  "backtraceGraph" : 
+  {
+    "commands" : 
+    [
+      "add_test"
+    ],
+    "files" : 
+    [
+      "/Users/wuray/.codex/worktrees/recent-main-integration/project/CMakeLists.txt"
+    ],
+    "nodes" : 
+    [
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 414,
+        "parent" : 0
+      },
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 420,
+        "parent" : 2
+      }
+    ]
+  },
+  "kind" : "ctestInfo",
+  "tests" : 
+  [
+    {
+      "backtrace" : 1,
+      "command" : 
+      [
+        "/Users/wuray/.codex/worktrees/recent-main-integration/project/build-reuse-candidate/vehicle_prototype_drive_tests",
+        "coupled_pitch"
+      ],
+      "name" : "prototype_drive.coupled_pitch",
+      "properties" : 
+      [
+        {
+          "name" : "COST",
+          "value" : 900.0
+        },
+        {
+          "name" : "ENVIRONMENT",
+          "value" : 
+          [
+            "TASK13_QA_CHANNEL=ctest"
+          ]
+        },
+        {
+          "name" : "LABELS",
+          "value" : 
+          [
+            "long"
+          ]
+        },
+        {
+          "name" : "RUN_SERIAL",
+          "value" : true
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 7200.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "/Users/wuray/.codex/worktrees/recent-main-integration/project/build-reuse-candidate"
+        }
+      ]
+    },
+    {
+      "backtrace" : 3,
+      "command" : 
+      [
+        "/Users/wuray/.codex/worktrees/recent-main-integration/project/build-reuse-candidate/vehicle_component_suspension_tests",
+        "refinement"
+      ],
+      "name" : "suspension.refinement",
+      "properties" : 
+      [
+        {
+          "name" : "COST",
+          "value" : 1000.0
+        },
+        {
+          "name" : "LABELS",
+          "value" : 
+          [
+            "long"
+          ]
+        },
+        {
+          "name" : "RUN_SERIAL",
+          "value" : true
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 7200.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "/Users/wuray/.codex/worktrees/recent-main-integration/project/build-reuse-candidate"
+        }
+      ]
+    }
+  ],
+  "version" : 
+  {
+    "major" : 1,
+    "minor" : 0
+  }
+}

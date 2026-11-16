@@ -1,0 +1,67 @@
+{
+  "task": "issue29-geometry-reuse",
+  "updated_utc": "2026-11-16T05:11:04.543224+00:00",
+  "merged_recent_work_main": "c192e6ec07e956f601236f6691958c90b2a3360a",
+  "candidate_head": "30af133d36598204a535e615047005daf7a9c7d2",
+  "branch": "codex/issue-29-geometry-reuse",
+  "phase": "MEASUREMENTS_COMPLETE_REVIEW_PENDING",
+  "targeted_non_long": {
+    "passed": 21,
+    "total": 21,
+    "exit": 0
+  },
+  "derivative_diagnostics": {
+    "baseline_exit": 0,
+    "candidate_exit": 0,
+    "stdout_byte_equal": true
+  },
+  "long_tests": {
+    "coupled_pitch_sleep_interrupted": {
+      "ctest_exit": 8,
+      "ctest_result": "Timeout",
+      "ctest_elapsed_s": 31657.28,
+      "monitor_elapsed_s": 6931.503182498971,
+      "program_stdout": "PASS assumed_engineering_only=true",
+      "accepted_as_pass": false
+    },
+    "suspension.refinement": {
+      "ctest_exit": 0,
+      "ctest_result": "Passed",
+      "ctest_elapsed_s": 6006.88
+    },
+    "coupled_pitch_awake": {
+      "ctest_exit": 0,
+      "ctest_result": "Passed",
+      "ctest_elapsed_s": 5985.43,
+      "environment_samples": 592,
+      "observed_clock_discontinuities": 0
+    }
+  },
+  "timeout_s": 7200,
+  "review": "PENDING_FRESH_GROK",
+  "candidate_merge": false,
+  "candidate_push": false,
+  "science": "EXCLUDED",
+  "short_prefix_runs": 36,
+  "strict_comparison_pairs": 22,
+  "all_numerical_equal": true,
+  "allocation_summary": "allocation-summary.json",
+  "exec_session_id": 53720,
+  "caller_regression": {
+    "passed": 14,
+    "total": 14,
+    "exit": 0
+  },
+  "environment_interruption": "CONFIRMED_CLAMSHELL_SLEEP_AND_CPU_SPEED_LIMIT_20",
+  "continuous_wall_performance": "BOTH_TARGETED_CTESTS_PASS_WITHIN_ORIGINAL_7200",
+  "user_wake_request": "ANSWERED: 已保持唤醒",
+  "repeat_reason": "Original coupled run completed; confirmed clamshell sleep impaired continuous wall-time gate. Preserve original failed receipt, then one fresh 7200s run without overlap.",
+  "awake_exec_session_id": 54179,
+  "full_issue29_closure": false,
+  "strict_comparison_scope": {
+    "cross_version_prefix_pairs": 18,
+    "baseline_repeat_pairs": 4,
+    "full_candidate_repeat_csv_count": 12,
+    "full_candidate_repeat_csv_byte_equal": true
+  }
+}

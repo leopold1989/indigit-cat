@@ -1,0 +1,242 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="Darwin-c++"
+	tests="21"
+	failures="0"
+	disabled="0"
+	skipped="0"
+	hostname="WudeMacBook-Pro.local"
+	time="73"
+	timestamp="2026-11-15T08:41:36"
+	>
+	<testcase name="prototype_session.run_replay" classname="prototype_session.run_replay" time="1.3973" status="run">
+		<properties>
+			<property name="cmake_labels" value="fast"/>
+		</properties>
+		<system-out>PASS prototype_session.run_replay scientific_acceptance=EXCLUDED
+</system-out>
+	</testcase>
+	<testcase name="prototype_session.cancel_atomic" classname="prototype_session.cancel_atomic" time="0.170888" status="run">
+		<properties>
+			<property name="cmake_labels" value="fast"/>
+		</properties>
+		<system-out>PASS prototype_session.cancel_atomic scientific_acceptance=EXCLUDED
+</system-out>
+	</testcase>
+	<testcase name="prototype_session.joint_quadrature" classname="prototype_session.joint_quadrature" time="0.110392" status="run">
+		<properties>
+			<property name="cmake_labels" value="fast"/>
+		</properties>
+		<system-out>PASS prototype_session.joint_quadrature scientific_acceptance=EXCLUDED
+</system-out>
+	</testcase>
+	<testcase name="prototype_session.joint_auxiliary_rejection" classname="prototype_session.joint_auxiliary_rejection" time="1.90125" status="run">
+		<properties>
+			<property name="cmake_labels" value="fast"/>
+		</properties>
+		<system-out>aux-fixture h=2.83578e-06 rate=63474.6 mechanical=1.19175e-09 auxiliary=14.2258
+aux-reject t=0 h=2.83578e-06 mechanical=1.19175e-09 auxiliary=14.2258
+PASS prototype_session.joint_auxiliary_rejection scientific_acceptance=EXCLUDED
+</system-out>
+	</testcase>
+	<testcase name="prototype_session.joint_late_mechanical_rollback" classname="prototype_session.joint_late_mechanical_rollback" time="1.75069" status="run">
+		<properties>
+			<property name="cmake_labels" value="fast"/>
+		</properties>
+		<system-out>mechanical-failure stage=public-step-2/trial6/3 time=0.00545 private-time=0.00525 private-accepted=5
+PASS prototype_session.joint_late_mechanical_rollback scientific_acceptance=EXCLUDED
+</system-out>
+	</testcase>
+	<testcase name="prototype_session.joint_stage_limits" classname="prototype_session.joint_stage_limits" time="0.0676069" status="run">
+		<properties>
+			<property name="cmake_labels" value="fast"/>
+		</properties>
+		<system-out>PASS prototype_session.joint_stage_limits scientific_acceptance=EXCLUDED
+</system-out>
+	</testcase>
+	<testcase name="prototype_session.joint_snapshot_compatibility" classname="prototype_session.joint_snapshot_compatibility" time="0.123993" status="run">
+		<properties>
+			<property name="cmake_labels" value="fast"/>
+		</properties>
+		<system-out>PASS prototype_session.joint_snapshot_compatibility scientific_acceptance=EXCLUDED
+</system-out>
+	</testcase>
+	<testcase name="prototype_drive.general_static" classname="prototype_drive.general_static" time="0.556251" status="run">
+		<properties>
+			<property name="cmake_labels" value="fast"/>
+		</properties>
+		<system-out>static wheel=0 N=3000 spring=2500
+static wheel=1 N=2000 spring=1500
+static wheel=2 N=4000 spring=3500
+static wheel=3 N=1000 spring=500
+general_cg=0.5,0.29999999999999999 gravity_J=6000 config=73166a20f53c288b407f9cd13830fee28743f738142eed4c5e42b0faa64fd6a7
+prototype_drive.general_static PASS assumed_engineering_only=true
+</system-out>
+	</testcase>
+	<testcase name="prototype_drive.rotated_carrier" classname="prototype_drive.rotated_carrier" time="0.0183976" status="run">
+		<properties>
+			<property name="cmake_labels" value="fast"/>
+		</properties>
+		<system-out>spin_steer_mass=0.03999733338666616 expected=0.03999733338666616
+prototype_drive.rotated_carrier PASS assumed_engineering_only=true
+</system-out>
+	</testcase>
+	<testcase name="prototype_drive.prescribed_work" classname="prototype_drive.prescribed_work" time="1.21939" status="run">
+		<properties>
+			<property name="cmake_labels" value="fast"/>
+		</properties>
+		<system-out>general_offset_vS=3.2000500000000001,-0.00010000000000000011 aero_power_anchor=320.005 Wdrive=0.80036729920542149 Waero=6.4022338122293787 Wsteer=0.0065194070712991234 Wroad=0.10438775545591698 Dradial=9.7324921559040103e-06 residual_J=3.8658730079979553e-12
+prototype_drive.prescribed_work PASS assumed_engineering_only=true
+</system-out>
+	</testcase>
+	<testcase name="prototype_drive.rejected_stage" classname="prototype_drive.rejected_stage" time="0.89339" status="run">
+		<properties>
+			<property name="cmake_labels" value="fast"/>
+		</properties>
+		<system-out>late_rejection repeat=0 accepted_private=1 private_t=9.9999999999999995e-07 all_state_equal=true
+late_rejection repeat=1 accepted_private=1 private_t=9.9999999999999995e-07 all_state_equal=true
+late_rejection repeat=2 accepted_private=1 private_t=9.9999999999999995e-07 all_state_equal=true
+private_drive_work_J=1.004297163455072e-12
+rejected code=LiftUnsupported path=wheels[0].radialCompressionM stage=initialize
+rejected code=ContactFailure path=wheels[0].normalLoadN stage=above-load-boundary
+late_physical_rejection code=ContactFailure stage=late-load-boundary/trial5/1 private_t=1.0000000000000001e-05 private_accepted=4 legal_prefix_work_J=4.0000001004367701e-05 all_state_equal=true
+prototype_drive.rejected_stage PASS assumed_engineering_only=true
+</system-out>
+	</testcase>
+	<testcase name="prototype_drive.invalid_inputs" classname="prototype_drive.invalid_inputs" time="0.0479593" status="run">
+		<properties>
+			<property name="cmake_labels" value="fast"/>
+		</properties>
+		<system-out>rejected code=NonFiniteInput path=wheels[0].springRateNpm stage=
+rejected code=InvalidUnits path=wheels[0].springRateNpm stage=
+rejected code=InvalidUnits path=wheels[0].springRateNpm stage=
+rejected code=MissingRotorPartition path=wheels[0].rotor stage=
+rejected code=UnsupportedRotor path=wheels.rotor stage=
+rejected code=OwnershipViolation path=ownership stage=
+rejected code=ConfigurationMismatch path=state.configurationSha256 stage=
+prototype_drive.invalid_inputs PASS assumed_engineering_only=true
+</system-out>
+	</testcase>
+	<testcase name="suspension.momentum_cancellation" classname="suspension.momentum_cancellation" time="0.657449" status="run">
+		<properties>
+			<property name="cmake_labels" value="fast"/>
+		</properties>
+		<system-out>contract=DES033-9/DES037 provenance=assumed validation=UNVALIDATED scale=1_SI tolerance=1e-10
+captured_momentum index=0 driven=1 time=6.3278139239930749 angular_residual_Nm=5.1508485566793393e-11 force_residual_N=1.3571366257253078e-12
+captured_momentum index=1 driven=0 time=7.2646390634175537 angular_residual_Nm=3.9822404954046223e-11 force_residual_N=1.1759482339483403e-12
+captured_momentum index=2 driven=1 time=7.0519127006684874 angular_residual_Nm=5.7497723907908548e-11 force_residual_N=1.3891110483580563e-12
+captured_momentum index=3 driven=0 time=9.6117060445358735 angular_residual_Nm=7.1128751731062329e-11 force_residual_N=1.3642420452192154e-12
+oracle_pass=true selector=momentum_cancellation mutations_rejected=0
+</system-out>
+	</testcase>
+	<testcase name="suspension.static_load_oracle" classname="suspension.static_load_oracle" time="0.0148655" status="run">
+		<properties>
+			<property name="cmake_labels" value="fast"/>
+		</properties>
+		<system-out>contract=DES033-9/DES037 provenance=assumed validation=UNVALIDATED scale=1_SI tolerance=1e-10
+check=f0_0 actual=3992.7075000000004 expected=3992.7075 unit=N normalized_error=1.1389448159838008e-16
+check=N0_0 actual=4483.0400000000009 expected=4483.04 unit=N normalized_error=2.028745453471145e-16
+check=e0_0 actual=0.099817687500000016 expected=0.099817687500000002 unit=m normalized_error=1.3877787807814457e-17
+check=d0_0 actual=0.022415200000000003 expected=0.0224152 unit=m normalized_error=3.4694469519536142e-18
+check=unsprung_force_residual_0 actual=4.5474735088646412e-13 expected=0 unit=N normalized_error=4.5474735088646412e-13
+static wheel=0 N0=4483.0400000000009 f0=3992.7075000000004 e0=0.099817687500000016 d0=0.022415200000000003
+check=f0_1 actual=3992.7075 expected=3992.7075 unit=N normalized_error=0
+check=N0_1 actual=4483.04 expected=4483.04 unit=N normalized_error=0
+check=e0_1 actual=0.099817687500000002 expected=0.099817687500000002 unit=m normalized_error=0
+check=d0_1 actual=0.0224152 expected=0.022...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="suspension.ownership_oracle" classname="suspension.ownership_oracle" time="0.014815" status="run">
+		<properties>
+			<property name="cmake_labels" value="fast"/>
+		</properties>
+		<system-out>contract=DES033-9/DES037 provenance=assumed validation=UNVALIDATED scale=1_SI tolerance=1e-10
+check=qAxial actual=0.20000000000000001 expected=0.20000000000000001 unit=rad/s normalized_error=0
+check=absolute_omega actual=32.200000000000003 expected=32.200000000000003 unit=rad/s normalized_error=0
+check=transport.0 actual=10 expected=10 unit=m/s normalized_error=0
+check=transport.1 actual=0.029999999999999999 expected=0.029999999999999999 unit=m/s normalized_error=0
+check=transport.2 actual=0.02 expected=0.02 unit=m/s normalized_error=0
+check=Mgeom_W.0 actual=60 expected=60 unit=N*m normalized_error=0
+check=Mgeom_W.1 actual=-300 expected=-300 unit=N*m normalized_error=0
+check=Mgeom_W.2 actual=0 expected=0 unit=N*m normalized_error=0
+check=Cp.0 actual=-0 expected=0 unit=N*m normalized_error=0
+check=Cp.1 actual=-20.000000000000018 expected=-20 unit=N*m normalized_error=8.8817841970012523e-16
+check=Cp.2 actual=-0 expected=0 unit=N*m normalized_error=0
+check=MW.0 actual=60 expected=60 unit=N*m normalized_error=0
+c...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="suspension.single_bump" classname="suspension.single_bump" time="64.0902" status="run">
+		<properties>
+			<property name="cmake_labels" value="fast"/>
+		</properties>
+		<system-out>contract=DES033-9/DES037 provenance=assumed validation=UNVALIDATED scale=1_SI tolerance=1e-10
+run_progress=single-bump0 config=51c32e5848afa6431e5c27b206410b0678b33a75e81f4b1f316d59d7a30ced11 sample=50/500 time_s=0.10000000000000001 accepted=300 rejected=0 trials=300 wall_s=3.405776366
+run_progress=single-bump0 config=51c32e5848afa6431e5c27b206410b0678b33a75e81f4b1f316d59d7a30ced11 sample=100/500 time_s=0.20000000000000001 accepted=600 rejected=0 trials=600 wall_s=6.7773852830000001
+run_progress=single-bump0 config=51c32e5848afa6431e5c27b206410b0678b33a75e81f4b1f316d59d7a30ced11 sample=150/500 time_s=0.29999999999999999 accepted=900 rejected=0 trials=900 wall_s=10.090649977
+run_progress=single-bump0 config=51c32e5848afa6431e5c27b206410b0678b33a75e81f4b1f316d59d7a30ced11 sample=200/500 time_s=0.40000000000000002 accepted=1200 rejected=0 trials=1200 wall_s=13.154916987
+run_progress=single-bump0 config=51c32e5848afa6431e5c27b206410b0678b33a75e81f4b1f316d59d7a30ced11 sample=250/500 time_s=0.5 accepted=1500 reject...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="suspension.lift_rejected" classname="suspension.lift_rejected" time="0.0407624" status="run">
+		<properties>
+			<property name="cmake_labels" value="fast"/>
+		</properties>
+		<system-out>contract=DES033-9/DES037 provenance=assumed validation=UNVALIDATED scale=1_SI tolerance=1e-10
+typed_failure=LiftUnsupported field=wheels[0].radialCompressionM private_accepted=0 private_time=-1
+oracle_pass=true selector=lift_rejected mutations_rejected=0
+</system-out>
+	</testcase>
+	<testcase name="suspension.travel_limit" classname="suspension.travel_limit" time="0.0289937" status="run">
+		<properties>
+			<property name="cmake_labels" value="fast"/>
+		</properties>
+		<system-out>contract=DES033-9/DES037 provenance=assumed validation=UNVALIDATED scale=1_SI tolerance=1e-10
+typed_failure=TravelLimit field=wheels[0].lM private_accepted=0 private_time=-1
+oracle_pass=true selector=travel_limit mutations_rejected=0
+</system-out>
+	</testcase>
+	<testcase name="suspension.angle_domain" classname="suspension.angle_domain" time="0.0260226" status="run">
+		<properties>
+			<property name="cmake_labels" value="fast"/>
+		</properties>
+		<system-out>contract=DES033-9/DES037 provenance=assumed validation=UNVALIDATED scale=1_SI tolerance=1e-10
+typed_failure=AngleDomain field=q[4] private_accepted=0 private_time=-1
+oracle_pass=true selector=angle_domain mutations_rejected=0
+</system-out>
+	</testcase>
+	<testcase name="suspension.double_transfer_guard" classname="suspension.double_transfer_guard" time="0.0181892" status="run">
+		<properties>
+			<property name="cmake_labels" value="fast"/>
+		</properties>
+		<system-out>contract=DES033-9/DES037 provenance=assumed validation=UNVALIDATED scale=1_SI tolerance=1e-10
+typed_failure=OwnershipViolation field=ownership private_accepted=0 private_time=-1
+typed_failure=OwnershipViolation field=ownership private_accepted=0 private_time=-1
+check=qAxial actual=0.20000000000000001 expected=0.20000000000000001 unit=rad/s normalized_error=0
+check=absolute_omega actual=32.200000000000003 expected=32.200000000000003 unit=rad/s normalized_error=0
+check=transport.0 actual=10 expected=10 unit=m/s normalized_error=0
+check=transport.1 actual=0.029999999999999999 expected=0.029999999999999999 unit=m/s normalized_error=0
+check=transport.2 actual=0.02 expected=0.02 unit=m/s normalized_error=0
+check=Mgeom_W.0 actual=60 expected=60 unit=N*m normalized_error=0
+check=Mgeom_W.1 actual=-300 expected=-300 unit=N*m normalized_error=0
+check=Mgeom_W.2 actual=0 expected=0 unit=N*m normalized_error=0
+check=Cp.0 actual=-0 expected=0 unit=N*m normalized_error=0
+check=Cp.1 actual=-20.000000000000018 expected=-20 uni...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="suspension.atomic_failure" classname="suspension.atomic_failure" time="0.0427016" status="run">
+		<properties>
+			<property name="cmake_labels" value="fast"/>
+		</properties>
+		<system-out>contract=DES033-9/DES037 provenance=assumed validation=UNVALIDATED scale=1_SI tolerance=1e-10
+typed_failure=StepExhausted field=solver.maxTrials private_accepted=1 private_time=9.9999999999999995e-07
+typed_failure=NonFiniteInput field=state.y[5] private_accepted=0 private_time=-1
+typed_failure=ConfigurationMismatch field=state.configurationSha256 private_accepted=0 private_time=-1
+typed_failure=ConfigurationMismatch field=state.E0J private_accepted=0 private_time=-1
+oracle_pass=true selector=atomic_failure mutations_rejected=0
+</system-out>
+	</testcase>
+</testsuite>

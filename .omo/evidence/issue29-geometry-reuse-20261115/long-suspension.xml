@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="Darwin-c++"
+	tests="1"
+	failures="0"
+	disabled="0"
+	skipped="0"
+	hostname="WudeMacBook-Pro.local"
+	time="6006"
+	timestamp="2026-11-15T17:49:20"
+	>
+	<testcase name="suspension.refinement" classname="suspension.refinement" time="6006.88" status="run">
+		<properties>
+			<property name="cmake_labels" value="long"/>
+		</properties>
+		<system-out>contract=DES033-9/DES037 provenance=assumed validation=UNVALIDATED scale=1_SI tolerance=1e-10
+run_progress=refine-mode-r1 config=b958ccd93612a752805333977455d4b5718083bf2e12f03e850c0308727f0ae3 sample=50/500 time_s=1 accepted=16492 rejected=0 trials=16492 wall_s=61.609861760000001
+run_progress=refine-mode-r1 config=b958ccd93612a752805333977455d4b5718083bf2e12f03e850c0308727f0ae3 sample=100/500 time_s=2 accepted=32788 rejected=0 trials=32788 wall_s=123.71434157100001
+run_progress=refine-mode-r1 config=b958ccd93612a752805333977455d4b5718083bf2e12f03e850c0308727f0ae3 sample=150/500 time_s=3 accepted=49265 rejected=0 trials=49265 wall_s=185.154664548
+run_progress=refine-mode-r1 config=b958ccd93612a752805333977455d4b5718083bf2e12f03e850c0308727f0ae3 sample=200/500 time_s=4 accepted=65770 rejected=0 trials=65770 wall_s=246.47668229499999
+run_progress=refine-mode-r1 config=b958ccd93612a752805333977455d4b5718083bf2e12f03e850c0308727f0ae3 sample=250/500 time_s=5 accepted=82071 rejected=0 trials=82071 wall_s=307.289457...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+</testsuite>

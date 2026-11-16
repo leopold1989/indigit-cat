@@ -1,0 +1,134 @@
+{
+  "base": "c192e6ec07e956f601236f6691958c90b2a3360a",
+  "source_diff_sha256": "ce0ed55f08a864dfa866096e46bc80844e84611f5ae66958abf5c557917ee2bc",
+  "files": {
+    "src/component_suspension.cpp": {
+      "bytes": 144103,
+      "sha256": "16227506cc0736ef9004392858adb85d84447f82849d44e7567dba9e4ee9a874"
+    },
+    "tests/component_suspension_tests.cpp": {
+      "bytes": 78740,
+      "sha256": "e35d0ec7a9fe1a2e09beea4393863cff99e94dda3fa79a0512bdbc974ecd7952"
+    },
+    "tests/prototype_drive_tests.cpp": {
+      "bytes": 34601,
+      "sha256": "896525f9caecaa048418605c4a123c0000e573e97b5ade6c34a320c3f0412bab"
+    },
+    "CMakeLists.txt": {
+      "bytes": 79339,
+      "sha256": "137d5d9fa563c64bb93e1a3ea6b7db2791aefd654b26490f4f044cf98b8bec5a"
+    },
+    "build-reuse-baseline/libvehicle_dynamic_config.a": {
+      "bytes": 89656,
+      "sha256": "23ff939d6bf7c3357d1fdc20e22dc5e63917e129ce6b5422ce205996cbeaca11"
+    },
+    "build-reuse-baseline/libvehicle_json.a": {
+      "bytes": 36608,
+      "sha256": "84a4a7f22932dc1478356381c01fee2f81cbf8cd02e3e9a7bf31deef3e4e595c"
+    },
+    "build-reuse-baseline/libvehicle_recording.a": {
+      "bytes": 998904,
+      "sha256": "f760efc290040e0431d85b28ad19bfefd2edcc3f94449dfcf6a5db3fb7c72170"
+    },
+    "build-reuse-baseline/libvehicle_common.a": {
+      "bytes": 38760,
+      "sha256": "aa362b8525d268fbafb45cf6c20bff8051a306f23110971cf49249800d24263c"
+    },
+    "build-reuse-baseline/libvehicle_prototype_import.a": {
+      "bytes": 162464,
+      "sha256": "88f5ec4f4c41de1a685c51a75c99a4e59c2b519adf1073a08fc8b336bd021448"
+    },
+    "build-reuse-baseline/libvehicle_core.a": {
+      "bytes": 3817520,
+      "sha256": "1c99ec3816170201a81d90835246c9e8a1789b875503c24ad34caaf7204c81a0"
+    },
+    "build-reuse-baseline/libvehicle_aero_import.a": {
+      "bytes": 87368,
+      "sha256": "5b733657bf7acf62570df9727570cedd3828af2182daf64cee62edca11205c45"
+    },
+    "build-reuse-baseline/vehicle_prototype_session_tests": {
+      "bytes": 1970592,
+      "sha256": "06f13d7b66c27a97cb261fd7920ea46680ed41b7e41797cf85b3f2687fe28302"
+    },
+    "build-reuse-baseline/vehicle_component_suspension_tests": {
+      "bytes": 1584600,
+      "sha256": "771f91582a341426147c8b9b786ec3928f4d36ce2d1195d2194e49d5f141bede"
+    },
+    "build-reuse-baseline/vehicle_prototype_drive_tests": {
+      "bytes": 1502472,
+      "sha256": "fb5ce072f49c7ed9bb2fbd4c906281142fec0df060d026bad028f49a556c7185"
+    },
+    "build-reuse-baseline/probes/suspension-timing": {
+      "bytes": 1593928,
+      "sha256": "0e86377df3eb232fbb4c8694c33ec94089c58e7aa3050f2e9343106b6bbda3b0"
+    },
+    "build-reuse-baseline/probes/prototype-allocations": {
+      "bytes": 1539464,
+      "sha256": "77aa342659d583d49466970a0b99f2fdca83cddc648cbe5d4f45e4c266fbacac"
+    },
+    "build-reuse-baseline/probes/suspension-allocations": {
+      "bytes": 1617840,
+      "sha256": "ceda2dea0c8a744c40f7eb8719d58bb77b391ee5f95b2158ee7b808ab7df5779"
+    },
+    "build-reuse-baseline/probes/prototype-timing": {
+      "bytes": 1511840,
+      "sha256": "ad1c29d9dabd64198e0abab7f36e08ecb777fe4a9ad43d10386c9ece6d9297cc"
+    },
+    "build-reuse-candidate/libvehicle_dynamic_config.a": {
+      "bytes": 89656,
+      "sha256": "2db00ac64e6aee738533d56295df75eabf4692b0a2a771f0bdde96bc63a214f0"
+    },
+    "build-reuse-candidate/libvehicle_json.a": {
+      "bytes": 36608,
+      "sha256": "fdccee33b2c80352d205bd3735df115c7a8a21468ac0988661995b98de03c722"
+    },
+    "build-reuse-candidate/libvehicle_recording.a": {
+      "bytes": 998904,
+      "sha256": "8d8bcdf1cb12968470171eee96dff5ce4b062b34271577068fe1b5018e07e4a0"
+    },
+    "build-reuse-candidate/libvehicle_common.a": {
+      "bytes": 38760,
+      "sha256": "8547644cb5f9a3ba45e38765443ccd9d79742aa1f99711d2339746963e361830"
+    },
+    "build-reuse-candidate/libvehicle_prototype_import.a": {
+      "bytes": 162464,
+      "sha256": "1d24f69c9bf3479b80bb979276cc099e4cc2c8e24ebb11d30708d3cad48cc087"
+    },
+    "build-reuse-candidate/libvehicle_core.a": {
+      "bytes": 3805552,
+      "sha256": "e15fa9f3a2310ee357352562760d055502235958ec114b9a850cd4817f971a08"
+    },
+    "build-reuse-candidate/libvehicle_aero_import.a": {
+      "bytes": 87368,
+      "sha256": "2cf63c5ee3baceb3b6cdcacdec6acbd59bab0204505363c89260ccd3a580e82b"
+    },
+    "build-reuse-candidate/vehicle_prototype_session_tests": {
+      "bytes": 1962168,
+      "sha256": "f028500225a87d30e7ac402bab2ca1935221ac89aaaf3eef8a1876e401bd145f"
+    },
+    "build-reuse-candidate/vehicle_component_suspension_tests": {
+      "bytes": 1576176,
+      "sha256": "7e49a6628ff6f6817a2849b566a96c3f0f6bd944670f2fe7024af61976fef26f"
+    },
+    "build-reuse-candidate/vehicle_prototype_drive_tests": {
+      "bytes": 1494056,
+      "sha256": "6f9b85f64e974e2ca57d730c46c897a5d0acfbdc696bdd169e756f5fd0bdd85a"
+    },
+    "build-reuse-candidate/probes/suspension-timing": {
+      "bytes": 1585520,
+      "sha256": "2efdfb6f6086e91427f7f387625d8d9646424b74a37f29a0eba693a9c9d4d6a0"
+    },
+    "build-reuse-candidate/probes/prototype-allocations": {
+      "bytes": 1531040,
+      "sha256": "77e9a8b22bb6a36d071de84e723543c755f07f216ecff54a1d2ffb6d1ce9bfb4"
+    },
+    "build-reuse-candidate/probes/suspension-allocations": {
+      "bytes": 1609424,
+      "sha256": "bcd58be1c8dba0cbd485632a32bb504bff9c3f8d5478609cd60f5926923d4784"
+    },
+    "build-reuse-candidate/probes/prototype-timing": {
+      "bytes": 1503424,
+      "sha256": "1ef336e1b893545d3108846ae3c8b94b9d38e726a640d381ee91b225c04dd8e1"
+    }
+  }
+}
