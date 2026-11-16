@@ -2,7 +2,7 @@
 
 ## 2026-11-16 本机增量（当前状态）
 
-当前独立候选 `9e66cdb` 的本轮完整构建、全仓格式均exit0，全量CTest **379/379 PASS**（372 fast + 7 long），legacy/extended各连续三次600s/1ms的软件数值门均通过。命令、退出码、环境变化、95份冻结输入与逐项完整性核对见[本轮报告](../.omo/evidence/issue29-full-perf-20261116/REPORT.md)。新Grok独立复核待完成，未合入main，科学验收EXCLUDED。
+当前独立候选 `9e66cdb` 的本轮完整构建、全仓格式均exit0，全量CTest **379/379 PASS**（372 fast + 7 long），legacy/extended各连续三次600s/1ms的软件数值门均通过。命令、退出码、环境变化、95份冻结输入与逐项完整性核对见[本轮报告](../.omo/evidence/issue29-full-perf-20261116/REPORT.md)。[新会话Grok独立复核](../.omo/reviews/issue29-full-perf/REVIEW.md)APPROVE/CLEAR，未合入main，科学验收EXCLUDED。
 
 本次Mac配置为original-body ON，Qt和三个可选测试集OFF；不是下方中性Linux分发配置。CTest出现约23分钟电池供电、一次CPU限制值20；六次性能采样均AC/100，但后台负载未隔离、实际温度频率不可用。只记录当前本机数值门，不关闭完整参考环境条件。Qt、Linux实跑、CPack归档/干净系统部署/缺依赖负例仍缺；Windows打包DEFERRED。Task34保持[~]。
 

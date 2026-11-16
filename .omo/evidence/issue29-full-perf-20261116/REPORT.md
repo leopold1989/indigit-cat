@@ -1,6 +1,6 @@
 # #29 当前 macOS 候选：全量 CTest 与正式 CLI 性能验证
 
-本轮执行和数据完整性检查完成；独立 Grok 复核待进行。候选 `9e66cdb7800cb3cb16fe9a4b5c013d28d5413b6d`，分支 `codex/issue-29-geometry-reuse`；未合入 main。科学验收 **EXCLUDED**。结果仅覆盖本机当前配置，不关闭整个 #29 / Task 34。
+本轮执行和数据完整性检查完成；独立 Grok 复核 APPROVE / CLEAR，无阻塞项。候选 `9e66cdb7800cb3cb16fe9a4b5c013d28d5413b6d`，分支 `codex/issue-29-geometry-reuse`；未合入 main。科学验收 **EXCLUDED**。结果仅覆盖本机当前配置，不关闭整个 #29 / Task 34。
 
 ## 结论与范围
 
@@ -66,4 +66,4 @@ CTest 环境共 **1629** 个约10秒采样，最大 UTC 间隔 **10.540864 s**�
 
 Task 34 保持 `[~]`：Qt 帧预算/交互延迟、Linux 对应参考环境、CPack 归档和干净系统部署/缺依赖负例仍未完成；Windows 打包继续 DEFERRED。package.install_layout 本轮通过只覆盖安装布局，不替代 CPack ZIP 或干净系统。0.1% 温度门未批准，其余冻结门槛未变。
 
-独立 Grok 复核待另开会话审阅本轮完整证据和计划状态；不得借用上一轮 APPROVE。合并未授权，本轮不合入 main。科学验收 EXCLUDED。
+独立 Grok 新会话已复核提交 `de2f41b`，结论 **APPROVE / CLEAR**，无阻塞项；原文和两条 LOW 的处置见[复核报告](../../reviews/issue29-full-perf/REVIEW.md)与 sidecar.json。本轮不借用上一轮复核。运行时 turn_context 记录选中 `ccs-xai/grok-4.7` / high；复核正文自述 Grok 4.6，两者均在 model-receipt.json 保留。未独立核实上游后端型号，不用自述覆盖宿主回执。合并未授权，本轮不合入 main。科学验收 EXCLUDED。

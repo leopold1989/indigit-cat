@@ -14,4 +14,4 @@
 | 冻结输入 | 95份SHA-256不变；汇总脚本exit0 | frozen-inputs.json、summary-command.json |
 | 运行条件 | 电池区间与1次CPU限制20保留；六次性能采样均AC/100；实际温度频率不可用；后台负载未隔离 | environment.jsonl.gz、ctest-power-limit-events.json |
 | 范围边界 | 仅当前macOS headless本机数值门；Qt/可选集/完整参考环境/分发未关闭，Task34仍[~] | REPORT.md、源计划 |
-| 独立复核 | PENDING_FRESH_GROK | 完成后见独立sidecar |
+| 独立复核 | APPROVE / CLEAR，2 LOW已记录，无阻塞 | ../../reviews/issue29-full-perf/sidecar.json |

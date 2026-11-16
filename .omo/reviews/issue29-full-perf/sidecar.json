@@ -1,0 +1,34 @@
+{
+  "schema": 1,
+  "recorded_at": "2026-11-16T11:17:23.168025+00:00",
+  "reviewed_head": "de2f41ba3d2feff9e07e88fbc35ee48bf1376dda",
+  "tested_candidate": "9e66cdb7800cb3cb16fe9a4b5c013d28d5413b6d",
+  "verdict": "APPROVE",
+  "code_quality": "CLEAR",
+  "blockers": [],
+  "reviewer_session": "01a1e40a-90e6-75c0-b2ee-3592bdeaf314",
+  "actual_selected_model": "ccs-xai/grok-4.7",
+  "actual_effort": "high",
+  "reviewer_self_identification": "Grok 4.6",
+  "upstream_backend_identity": "NOT_INDEPENDENTLY_VERIFIED",
+  "identity_note": "Host turn_context selects ccs-xai/grok-4.7/high; raw reviewer text self-identifies Grok 4.6. Preserve both without rewriting raw report or treating self-identification as a provider attestation.",
+  "review_report": "REVIEW.md",
+  "review_report_sha256": "39427ea8a64c891803ecd9d7068ba002b57414f47e7d0b558c06bb02d0a9fd6a",
+  "model_receipt_sha256": "3c41d712f4d1886a22b0da530dfe5b07ad366be086facd3a92a77eaf1edf8882",
+  "independence": "Fresh Grok-family session separate from GPT-family executor; one cross-family engineering review, not two scientific gates.",
+  "findings": [
+    {
+      "severity": "LOW",
+      "location": "run_verification.py:36-64",
+      "disposition": "Retain deliberate collection after CTest failure; overall runner/summary fail if any stage fails. No change needed for current all-exit0 evidence."
+    },
+    {
+      "severity": "LOW",
+      "location": "session.json warning",
+      "disposition": "Corrected obsolete queued wording to completed; measurement records unchanged."
+    }
+  ],
+  "post_review_changes": "Only review/model receipts, completion warning, review status/links, source-plan hash and ledger; no execution harness, product, test or measured artifact changes.",
+  "scientific_acceptance": "EXCLUDED",
+  "merged": false
+}

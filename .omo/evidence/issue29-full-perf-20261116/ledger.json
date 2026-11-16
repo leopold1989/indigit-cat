@@ -1,8 +1,8 @@
 {
-  "recorded_at": "2026-11-16T11:05:15.840450+00:00",
+  "recorded_at": "2026-11-16T11:17:23.168025+00:00",
   "candidate": "9e66cdb7800cb3cb16fe9a4b5c013d28d5413b6d",
   "branch": "codex/issue-29-geometry-reuse",
-  "phase": "EXECUTION_AND_INTEGRITY_COMPLETE_REVIEW_PENDING",
+  "phase": "COMPLETE_WITH_BOUNDED_ENGINEERING_APPROVAL",
   "configure_exit": 0,
   "build_exit": 0,
   "format_exit": 0,
@@ -19,7 +19,7 @@
     "all_exit_zero": true,
     "all_numeric_gates_pass": true
   },
-  "review": "PENDING_FRESH_GROK",
+  "review": "APPROVE",
   "merge": false,
   "science": "EXCLUDED",
   "completed_tests_so_far": [
@@ -118,5 +118,7 @@
         "battery": "Now drawing from 'AC Power'\n -InternalBattery-0 (id=6226019)\t82%; AC attached; not charging present: true\n"
       }
     ]
-  }
+  },
+  "review_sidecar": ".omo/reviews/issue29-full-perf/sidecar.json",
+  "review_session": "01a1e40a-90e6-75c0-b2ee-3592bdeaf314"
 }

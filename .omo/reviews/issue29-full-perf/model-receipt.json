@@ -1,0 +1,57 @@
+{
+  "session_id": "01a1e40a-90e6-75c0-b2ee-3592bdeaf314",
+  "agent_type": "lazycodex-code-reviewer",
+  "fork_context": false,
+  "requested_effort": "high",
+  "reviewed_head": "de2f41ba3d2feff9e07e88fbc35ee48bf1376dda",
+  "tested_candidate": "9e66cdb7800cb3cb16fe9a4b5c013d28d5413b6d",
+  "session_metadata_source": "/Users/wuray/.codex/sessions/2026/11/16/rollout-2026-11-16T03-07-40-01a1e40a-90e6-75c0-b2ee-3592bdeaf314.jsonl",
+  "selected_metadata_only": [
+    {
+      "type": "session_meta",
+      "timestamp": "2026-11-16T11:07:41.023Z",
+      "payload": {
+        "id": "01a1e40a-90e6-75c0-b2ee-3592bdeaf314",
+        "cwd": "/Users/wuray/.codex/worktrees/recent-main-integration/project",
+        "model_provider": "openai",
+        "source": {
+          "subagent": {
+            "thread_spawn": {
+              "parent_thread_id": "01a1c837-4170-7cf0-9da5-ef496a2b8281",
+              "depth": 1,
+              "agent_path": null,
+              "agent_nickname": "Code Reviewer the 20th",
+              "agent_role": "lazycodex-code-reviewer"
+            }
+          }
+        },
+        "agent_role": "lazycodex-code-reviewer"
+      }
+    },
+    {
+      "type": "turn_context",
+      "timestamp": "2026-11-16T11:07:42.770Z",
+      "payload": {
+        "cwd": "/Users/wuray/.codex/worktrees/recent-main-integration/project",
+        "model": "ccs-xai/grok-4.7",
+        "effort": "high"
+      }
+    }
+  ],
+  "user_authorization": "Explicit fresh Grok review overrides historical repository routing; no model fallback",
+  "science": "EXCLUDED",
+  "observed_model_effort_pairs": [
+    [
+      "ccs-xai/grok-4.7",
+      "high"
+    ]
+  ],
+  "actual_selected_model": "ccs-xai/grok-4.7",
+  "actual_effort": "high",
+  "reviewer_self_identification": "Grok 4.6",
+  "upstream_backend_identity": "NOT_INDEPENDENTLY_VERIFIED",
+  "identity_note": "Host turn_context selects ccs-xai/grok-4.7/high; raw reviewer text self-identifies Grok 4.6. Preserve both without rewriting raw report or treating self-identification as a provider attestation.",
+  "verdict": "APPROVE",
+  "code_quality": "CLEAR",
+  "review_report_sha256": "39427ea8a64c891803ecd9d7068ba002b57414f47e7d0b558c06bb02d0a9fd6a"
+}

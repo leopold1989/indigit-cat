@@ -21,4 +21,4 @@
 
 ## 2026-11-16 当前候选全量与正式性能
 
-候选 9e66cdb7800cb3cb16fe9a4b5c013d28d5413b6d，本轮全量 CTest 379/379（372 fast+7 long）、exit0；完整构建及全仓格式exit0。legacy/extended 各连续三次600s/1ms的本机数值门均通过，95份冻结输入不变。详见[本轮报告](issue29-full-perf-20261116/REPORT.md)、summary.json和原始退出码。CTest的电池区间、一次CPU限制下降及后台负载保留，性能六次采样均AC/100。新Grok复核待完成；不合入main。Task34仍[~]，Qt、Linux参考环境和分发缺口未关闭，科学验收EXCLUDED。
+候选 9e66cdb7800cb3cb16fe9a4b5c013d28d5413b6d，本轮全量 CTest 379/379（372 fast+7 long）、exit0；完整构建及全仓格式exit0。legacy/extended 各连续三次600s/1ms的本机数值门均通过，95份冻结输入不变。详见[本轮报告](issue29-full-perf-20261116/REPORT.md)、summary.json和原始退出码。CTest的电池区间、一次CPU限制下降及后台负载保留，性能六次采样均AC/100。[新会话Grok复核](../reviews/issue29-full-perf/REVIEW.md)APPROVE/CLEAR，无阻塞项；两条LOW处置和运行时/自述型号差异见sidecar与model-receipt。不合入main。Task34仍[~]，Qt、Linux参考环境和分发缺口未关闭，科学验收EXCLUDED。
