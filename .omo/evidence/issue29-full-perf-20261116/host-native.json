@@ -1,0 +1,84 @@
+{
+  "recorded_at": "2026-11-16T06:13:48.661928+00:00",
+  "execution": "native, outside sandbox; initial host.json denied sysctl retained",
+  "commands": [
+    {
+      "argv": [
+        "/usr/sbin/sysctl",
+        "-n",
+        "machdep.cpu.brand_string"
+      ],
+      "exit": 0,
+      "stdout": "Intel(R) Core(TM) i9-9980HK CPU @ 2.40GHz\n",
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "/usr/sbin/sysctl",
+        "hw.memsize",
+        "hw.logicalcpu",
+        "hw.physicalcpu",
+        "kern.hv_vmm_present"
+      ],
+      "exit": 0,
+      "stdout": "hw.memsize: 34359738368\nhw.logicalcpu: 16\nhw.physicalcpu: 8\nkern.hv_vmm_present: 0\n",
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "/usr/bin/vm_stat"
+      ],
+      "exit": 0,
+      "stdout": "Mach Virtual Memory Statistics: (page size of 4096 bytes)\nPages free:                                   172189.\nPages active:                                2959020.\nPages inactive:                              2933740.\nPages speculative:                             24573.\nPages throttled:                                   0.\nPages wired down:                            1174061.\nPages purgeable:                              317774.\n\"Translation faults\":                     1492918616.\nPages copy-on-write:                        55911901.\nPages zero filled:                        2049132051.\nPages reactivated:                          14825230.\nPages purged:                               27802881.\nFile-backed pages:                           1632654.\nAnonymous pages:                             4284679.\nPages stored in compressor:                  3043986.\nPages occupied by compressor:                1123842.\nDecompressions:                              6284647.\nCompressions:                               14091745.\nPageins:                                   104793188.\nPageouts:                                     205840.\nSwapins:                                       43861.\nSwapouts:                                      54848.\n",
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "/usr/bin/pmset",
+        "-g",
+        "batt"
+      ],
+      "exit": 0,
+      "stdout": "Now drawing from 'AC Power'\n -InternalBattery-0 (id=6226019)\t100%; charged; 0:00 remaining present: true\n",
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "/usr/bin/pmset",
+        "-g",
+        "therm"
+      ],
+      "exit": 0,
+      "stdout": "Note: No thermal warning level has been recorded\nNote: No performance warning level has been recorded\n2026-11-15 22:13:48 -0800 CPU Power notify\n\tCPU_Scheduler_Limit \t= 100\n\tCPU_Available_CPUs \t= 16\n\tCPU_Speed_Limit \t= 100\n",
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "/usr/bin/pmset",
+        "-g",
+        "custom"
+      ],
+      "exit": 0,
+      "stdout": "Battery Power:\n lidwake              1\n standbydelayhigh     86400\n lowpowermode         0\n standbydelaylow      10800\n standby              1\n proximitywake        0\n hibernatemode        3\n powernap             0\n gpuswitch            2\n hibernatefile        /var/vm/sleepimage\n ttyskeepawake        1\n highstandbythreshold 50\n displaysleep         2\n womp                 0\n networkoversleep     0\n sleep                1\n lessbright           1\n halfdim              1\n acwake               0\n tcpkeepalive         1\n disksleep            10\nAC Power:\n lidwake              1\n standbydelayhigh     86400\n lowpowermode         0\n standbydelaylow      10800\n standby              1\n proximitywake        1\n hibernatemode        3\n powernap             1\n gpuswitch            2\n hibernatefile        /var/vm/sleepimage\n ttyskeepawake        1\n highstandbythreshold 50\n displaysleep         10\n womp                 1\n networkoversleep     0\n sleep                1\n halfdim              1\n acwake               0\n tcpkeepalive         1\n disksleep            10\n",
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "/bin/ps",
+        "-axo",
+        "pid=,ppid=,%cpu=,rss=,comm="
+      ],
+      "exit": 0,
+      "stdout": "83039 82986 34.1 1365268 /Applications/ChatGPT.app/Contents/Frameworks/Codex Framework.framework/Versions/157.0.8103.51/Helpers/Codex (Aperitif Renderer).app/Contents/MacOS/Codex (Aperitif Renderer)\n75327 83018 20.8 13892 /Users/wuray/Downloads/digit-cat/project/tools/python/cpython-3.12.6-macos-x86_64-none/bin/python3.12\n183 1 15.8 321316 /System/Library/PrivateFrameworks/SkyLight.framework/Resources/WindowServer\n1260 1 13.6 178580 /System/Library/Input Methods/SCIM.app/Contents/PlugIns/SCIM_Extension.appex/Contents/MacOS/SCIM_Extension\n82986 1 6.2 613708 /Applications/ChatGPT.app/Contents/MacOS/ChatGPT\n83018 82986 5.6 672460 /Applications/ChatGPT.app/Contents/Resources/codex-cli/CodexCLI.app/Contents/MacOS/codex\n83001 82986 3.3 184252 /Applications/ChatGPT.app/Contents/Frameworks/Codex Framework.framework/Versions/157.0.8103.51/Helpers/Codex (Aperitif).app/Contents/MacOS/Codex (Aperitif)\n2060 2047 1.5 105800 /Library/Application Support/clash-verge-service/cores/verge-mihomo\n149 1 1.3 5032 /usr/sbin/notifyd\n1078 1 1.3 295676 /Applications/CC Switch.app/Contents/MacOS/cc-switch\n",
+      "stderr": "",
+      "selection": "Top 10 by sampled CPU; original full process-name-only snapshot retained locally"
+    }
+  ],
+  "load_average": [
+    3.23046875,
+    2.123046875,
+    1.57373046875
+  ],
+  "raw_local_file": "build-issue29-full-perf-20261116/preflight-host-native.raw.json",
+  "raw_sha256": "6128cca26689e69f39b4a185a24bdab3eab504a5cfd606caf11577798e005456"
+}

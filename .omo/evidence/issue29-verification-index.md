@@ -18,3 +18,7 @@
 独立分支 codex/issue-29-geometry-reuse，产品候选 30af133d36598204a535e615047005daf7a9c7d2；未合入 main。[本轮报告](issue29-geometry-reuse-20261115/REPORT.md) 与 long-summary.json 记录当前候选：35项非long通过，22组限定短前缀对照相同；持续唤醒 coupled_pitch 5985.43s/exit0、suspension.refinement 6006.88s/exit0，原7200门不变。原coupled合盖睡眠轮Timeout/exit8保留；同候选完整12份CSV逐字节一致。[Grok独立复核](../reviews/issue29-geometry-reuse/REVIEW.md) APPROVE/WATCH，无阻塞项；LOW临时对象生命周期观察保留。
 
 #29仍未关闭：本轮不替代当前候选全仓/七项long、600s/1ms至少三次性能、完整参考环境/Qt与打包部署验证。科学验收EXCLUDED。
+
+## 2026-11-16 当前候选全量与正式性能
+
+候选 9e66cdb7800cb3cb16fe9a4b5c013d28d5413b6d，本轮全量 CTest 379/379（372 fast+7 long）、exit0；完整构建及全仓格式exit0。legacy/extended 各连续三次600s/1ms的本机数值门均通过，95份冻结输入不变。详见[本轮报告](issue29-full-perf-20261116/REPORT.md)、summary.json和原始退出码。CTest的电池区间、一次CPU限制下降及后台负载保留，性能六次采样均AC/100。新Grok复核待完成；不合入main。Task34仍[~]，Qt、Linux参考环境和分发缺口未关闭，科学验收EXCLUDED。

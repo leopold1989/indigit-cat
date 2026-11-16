@@ -615,7 +615,7 @@ Implementation + directly relevant verification is one todo. Planned outputs and
   - QA failure: 不相容MSVC/MinGW直连、T3COv2+FASTSim3、未知参数或跨域比较应拒绝；同错一致仍不科学通过。 Evidence: E/task-33/failure；附独立verdict与cleanup。
   - Commit: Y; docs(evidence): record optional solver crosschecks
 
-- [~] 34. 当前构建、性能与分发验证 — gap: issue #29 Linux/Mac reference definition recorded; format verified on e31c22d; historical macOS seven-long 5 PASS / 2 TIMEOUT on e31c22d; candidate 30af133 targeted 35 non-long PASS and two awake long PASS within unchanged 7200s (5985.43s / 6006.88s), initial sleep-interrupted Timeout retained; independent Grok APPROVE/WATCH (engineering scope only); current-candidate whole suite/formal performance/distribution incomplete; Windows packaging deferred
+- [~] 34. 当前构建、性能与分发验证 — gap: candidate 9e66cdb current macOS full CTest 379/379 (372 fast + 7 long), format exit0, legacy/extended 600s/1ms three consecutive runs each numeric gates PASS; fresh Grok review PENDING; Qt, Linux reference environment and distribution incomplete; Windows packaging deferred; science EXCLUDED
   - Recommended task executor category: deep-low
   - Owner: build-runner；cpp-implementer仅处理另派缺陷；按AGENTS写入边界，同一时刻仅一个代码实现者。
   - Closes: GAP-7, GAP-8, GAP-9
@@ -624,7 +624,7 @@ Implementation + directly relevant verification is one todo. Planned outputs and
   - Planned outputs: E/task-34实际构建/CTest/格式/Qt/性能/包回执
   - Action: 按参考环境完整构建、全CTest、format、实际窗口和CLI部署运行，按ACC测600s/1ms及Qt性能；记录版本/驱动/分辨率/源码/二进制。新机前提未验证就标缺口。
   - Acceptance criteria: 全CTest零失败、format退出0；冻结性能门实际测得；部署包缺依赖不能成功；旧候选结果不借用。
-  - QA happy: 2026-11-14 用户决定以 Linux/Mac 为替代参考环境，按 docs/REFERENCE_ENVIRONMENT.md 的固定配置和显式工具入口执行完整构建、fast/long 全覆盖、format、600 s/1 ms 至少三次性能及私有安装包验证；Qt 不可用时帧预算 NOT_RUN。Windows/V 映射打包延后，恢复条件见该文档。该 2026-11-14 记录当时仅定义和本机工具盘点。后续候选 30af133 的两项长测及限定回归见 .omo/evidence/issue29-geometry-reuse-20261115/REPORT.md；当前候选全量与其他未执行门仍 NOT_RUN，历史日志不得替代。 Evidence: .omo/evidence/remaining-prototype-tasks-20261111/issue29-reference-environment/；后续 E/task-34/happy。
+  - QA happy: 2026-11-14 用户决定以 Linux/Mac 为替代参考环境，按 docs/REFERENCE_ENVIRONMENT.md 的固定配置和显式工具入口执行完整构建、fast/long 全覆盖、format、600 s/1 ms 至少三次性能及私有安装包验证；Qt 不可用时帧预算 NOT_RUN。Windows/V 映射打包延后，恢复条件见该文档。该 2026-11-14 记录当时仅定义和本机工具盘点。后续候选 30af133 的两项长测及限定回归见 .omo/evidence/issue29-geometry-reuse-20261115/REPORT.md；2026-11-16 候选 9e66cdb 本轮全量379/379及六次600s/1ms本机数值门通过，见 .omo/evidence/issue29-full-perf-20261116/REPORT.md；fresh Grok复核待完成。Qt、Linux参考环境及分发未执行门仍NOT_RUN，历史日志不得替代。 Evidence: .omo/evidence/remaining-prototype-tasks-20261111/issue29-reference-environment/；后续 E/task-34/happy。
   - QA failure: 隔离包内移除测试副本的必要插件应明确启动失败；日志含“passed”但退出非0不能判通过；恢复并清理仅自有副本。 Evidence: E/task-34/failure；附独立verdict与cleanup。
   - Commit: Y; docs(evidence): record prototype build and runtime gates
 

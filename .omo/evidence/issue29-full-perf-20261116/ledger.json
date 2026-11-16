@@ -1,0 +1,122 @@
+{
+  "recorded_at": "2026-11-16T11:05:15.840450+00:00",
+  "candidate": "9e66cdb7800cb3cb16fe9a4b5c013d28d5413b6d",
+  "branch": "codex/issue-29-geometry-reuse",
+  "phase": "EXECUTION_AND_INTEGRITY_COMPLETE_REVIEW_PENDING",
+  "configure_exit": 0,
+  "build_exit": 0,
+  "format_exit": 0,
+  "registered": 379,
+  "fast": 372,
+  "long": 7,
+  "full_ctest": {
+    "executed": 379,
+    "passed": 379,
+    "exit": 0
+  },
+  "formal_perf": {
+    "cases": 6,
+    "all_exit_zero": true,
+    "all_numeric_gates_pass": true
+  },
+  "review": "PENDING_FRESH_GROK",
+  "merge": false,
+  "science": "EXCLUDED",
+  "completed_tests_so_far": [
+    {
+      "name": "prototype_powertrain.integration_refinement",
+      "seconds": 2024.21,
+      "status": "run",
+      "passed": true,
+      "failure": null,
+      "labels": [
+        "long"
+      ]
+    },
+    {
+      "name": "prototype_drive.coupled_pitch",
+      "seconds": 5797.42,
+      "status": "run",
+      "passed": true,
+      "failure": null,
+      "labels": [
+        "long"
+      ]
+    },
+    {
+      "name": "suspension.static_equilibrium",
+      "seconds": 672.003,
+      "status": "run",
+      "passed": true,
+      "failure": null,
+      "labels": [
+        "long"
+      ]
+    },
+    {
+      "name": "suspension.accel_brake",
+      "seconds": 295.437,
+      "status": "run",
+      "passed": true,
+      "failure": null,
+      "labels": [
+        "long"
+      ]
+    },
+    {
+      "name": "suspension.left_right",
+      "seconds": 298.907,
+      "status": "run",
+      "passed": true,
+      "failure": null,
+      "labels": [
+        "long"
+      ]
+    },
+    {
+      "name": "suspension.coupled_energy",
+      "seconds": 829.276,
+      "status": "run",
+      "passed": true,
+      "failure": null,
+      "labels": [
+        "long"
+      ]
+    },
+    {
+      "name": "suspension.refinement",
+      "seconds": 6074.89,
+      "status": "run",
+      "passed": true,
+      "failure": null,
+      "labels": [
+        "long"
+      ]
+    }
+  ],
+  "active_test": null,
+  "power_change_observed": {
+    "first_battery_utc": "2026-11-16T08:18:29.061099+00:00",
+    "user_notified": true,
+    "dot_notification": "UNAVAILABLE",
+    "action": "Keep original test running, preserve power transition and wait for AC restoration",
+    "user_reply": "已接电并保持开盖",
+    "observed_transitions": [
+      {
+        "utc": "2026-11-16T06:19:35.161651+00:00",
+        "on_ac": true,
+        "battery": "Now drawing from 'AC Power'\n -InternalBattery-0 (id=6226019)\t100%; charged; 0:00 remaining present: true\n"
+      },
+      {
+        "utc": "2026-11-16T08:18:29.061099+00:00",
+        "on_ac": false,
+        "battery": "Now drawing from 'Battery Power'\n -InternalBattery-0 (id=6226019)\t100%; discharging; (no estimate) present: true\n"
+      },
+      {
+        "utc": "2026-11-16T08:41:33.834698+00:00",
+        "on_ac": true,
+        "battery": "Now drawing from 'AC Power'\n -InternalBattery-0 (id=6226019)\t82%; AC attached; not charging present: true\n"
+      }
+    ]
+  }
+}

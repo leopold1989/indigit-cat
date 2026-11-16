@@ -1,0 +1,16 @@
+{
+  "command": [
+    "/usr/bin/caffeinate",
+    "-i",
+    "/Users/wuray/Downloads/digit-cat/project/tools/.venv/bin/cmake",
+    "--build",
+    "/Users/wuray/.codex/worktrees/recent-main-integration/project/build-issue29-full-perf-20261116",
+    "--parallel",
+    "2"
+  ],
+  "cwd": "/Users/wuray/.codex/worktrees/recent-main-integration/project",
+  "started": "2026-11-16T06:13:50.086232+00:00",
+  "monitor_pid": 75403,
+  "sample_interval_s": 10,
+  "limits": "pmset limits only; actual CPU temperature/frequency unavailable"
+}

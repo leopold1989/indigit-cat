@@ -1,0 +1,47 @@
+{
+  "counts": {
+    "all": 379,
+    "fast": 372,
+    "long": 7
+  },
+  "fast_long_disjoint": true,
+  "union_covers_all": true,
+  "long": [
+    {
+      "name": "prototype_powertrain.integration_refinement",
+      "timeout": 3600.0,
+      "run_serial": true
+    },
+    {
+      "name": "prototype_drive.coupled_pitch",
+      "timeout": 7200.0,
+      "run_serial": true
+    },
+    {
+      "name": "suspension.static_equilibrium",
+      "timeout": 3600.0,
+      "run_serial": true
+    },
+    {
+      "name": "suspension.accel_brake",
+      "timeout": 3600.0,
+      "run_serial": true
+    },
+    {
+      "name": "suspension.left_right",
+      "timeout": 3600.0,
+      "run_serial": true
+    },
+    {
+      "name": "suspension.coupled_energy",
+      "timeout": 3600.0,
+      "run_serial": true
+    },
+    {
+      "name": "suspension.refinement",
+      "timeout": 7200.0,
+      "run_serial": true
+    }
+  ],
+  "scope": "default current macOS headless build; disabled optional switches recorded, no filtering in actual full run"
+}

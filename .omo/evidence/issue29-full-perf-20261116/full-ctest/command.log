@@ -1,0 +1,768 @@
+Internal ctest changing into directory: /Users/wuray/.codex/worktrees/recent-main-integration/project/build-issue29-full-perf-20261116
+Test project /Users/wuray/.codex/worktrees/recent-main-integration/project/build-issue29-full-perf-20261116
+        Start  55: suspension.refinement
+  1/379 Test  #55: suspension.refinement ..............................   Passed  6074.89 sec
+        Start  44: prototype_drive.coupled_pitch
+  2/379 Test  #44: prototype_drive.coupled_pitch ......................   Passed  5797.42 sec
+        Start  54: suspension.coupled_energy
+  3/379 Test  #54: suspension.coupled_energy ..........................   Passed  829.28 sec
+        Start  50: suspension.static_equilibrium
+  4/379 Test  #50: suspension.static_equilibrium ......................   Passed  672.00 sec
+        Start   1: studio.display
+  5/379 Test   #1: studio.display .....................................   Passed   51.64 sec
+        Start   2: studio.geometry
+  6/379 Test   #2: studio.geometry ....................................   Passed   12.73 sec
+        Start   3: scene.studio_model
+  7/379 Test   #3: scene.studio_model .................................   Passed    0.68 sec
+        Start   4: studio.assembly
+  8/379 Test   #4: studio.assembly ....................................   Passed  141.83 sec
+        Start   5: studio.material_hotspot
+  9/379 Test   #5: studio.material_hotspot ............................   Passed    5.76 sec
+        Start   6: scene.display_parts
+ 10/379 Test   #6: scene.display_parts ................................   Passed    0.81 sec
+        Start   7: direct_rate.oracle
+ 11/379 Test   #7: direct_rate.oracle .................................   Passed    0.82 sec
+        Start   8: direct_rate.config_replay
+ 12/379 Test   #8: direct_rate.config_replay ..........................   Passed    0.21 sec
+        Start   9: direct_rate.atomicity
+ 13/379 Test   #9: direct_rate.atomicity ..............................   Passed    0.01 sec
+        Start  10: direct_rate.stage_quadrature
+ 14/379 Test  #10: direct_rate.stage_quadrature .......................   Passed    0.01 sec
+        Start  11: component_dynamics.straight_oracle
+ 15/379 Test  #11: component_dynamics.straight_oracle .................   Passed    6.54 sec
+        Start  12: component_dynamics.small_slip_limit
+ 16/379 Test  #12: component_dynamics.small_slip_limit ................   Passed    1.25 sec
+        Start  13: component_dynamics.yaw_moment
+ 17/379 Test  #13: component_dynamics.yaw_moment ......................   Passed    0.07 sec
+        Start  14: component_dynamics.closed_energy
+ 18/379 Test  #14: component_dynamics.closed_energy ...................   Passed    7.10 sec
+        Start  15: component_dynamics.refinement
+ 19/379 Test  #15: component_dynamics.refinement ......................   Passed    6.41 sec
+        Start  16: component_dynamics.domain_exit
+ 20/379 Test  #16: component_dynamics.domain_exit .....................   Passed    0.06 sec
+        Start  17: component_dynamics.rejected_stage_atomicity
+ 21/379 Test  #17: component_dynamics.rejected_stage_atomicity ........   Passed    0.14 sec
+        Start  18: component_dynamics.nonfinite_force
+ 22/379 Test  #18: component_dynamics.nonfinite_force .................   Passed    0.15 sec
+        Start  19: prototype_powertrain.shaft_balance
+ 23/379 Test  #19: prototype_powertrain.shaft_balance .................   Passed    0.92 sec
+        Start  20: prototype_powertrain.outside_map
+ 24/379 Test  #20: prototype_powertrain.outside_map ...................   Passed    0.47 sec
+        Start  21: prototype_powertrain.map_oracles
+ 25/379 Test  #21: prototype_powertrain.map_oracles ...................   Passed    0.01 sec
+        Start  22: prototype_powertrain.stage_derivatives
+ 26/379 Test  #22: prototype_powertrain.stage_derivatives .............   Passed    0.11 sec
+        Start  23: prototype_powertrain.ownership_atomicity
+ 27/379 Test  #23: prototype_powertrain.ownership_atomicity ...........   Passed    0.13 sec
+        Start  24: prototype_powertrain.integration_refinement
+ 28/379 Test  #24: prototype_powertrain.integration_refinement ........   Passed  2024.21 sec
+        Start  25: prototype_powertrain.prescribed_retention
+ 29/379 Test  #25: prototype_powertrain.prescribed_retention ..........   Passed    0.05 sec
+        Start  26: prototype_aero.wrench_transform
+ 30/379 Test  #26: prototype_aero.wrench_transform ....................   Passed    1.91 sec
+        Start  27: prototype_aero.reject_unconverged
+ 31/379 Test  #27: prototype_aero.reject_unconverged ..................   Passed    0.30 sec
+        Start  28: prototype_electrical.energy_cycle
+ 32/379 Test  #28: prototype_electrical.energy_cycle ..................   Passed    0.63 sec
+        Start  29: prototype_electrical.reject_infeasible
+ 33/379 Test  #29: prototype_electrical.reject_infeasible .............   Passed    0.01 sec
+        Start  30: prototype_electrical.reject_unmapped_negative_dc
+ 34/379 Test  #30: prototype_electrical.reject_unmapped_negative_dc ...   Passed    0.01 sec
+        Start  31: prototype_thermal.continuous_limit
+ 35/379 Test  #31: prototype_thermal.continuous_limit .................   Passed    0.64 sec
+        Start  32: prototype_thermal.rollback
+ 36/379 Test  #32: prototype_thermal.rollback .........................   Passed    0.01 sec
+        Start  33: prototype_session.run_replay
+ 37/379 Test  #33: prototype_session.run_replay .......................   Passed    1.01 sec
+        Start  34: prototype_session.cancel_atomic
+ 38/379 Test  #34: prototype_session.cancel_atomic ....................   Passed    0.29 sec
+        Start  35: prototype_session.joint_quadrature
+ 39/379 Test  #35: prototype_session.joint_quadrature .................   Passed    0.19 sec
+        Start  36: prototype_session.joint_auxiliary_rejection
+ 40/379 Test  #36: prototype_session.joint_auxiliary_rejection ........   Passed    2.84 sec
+        Start  37: prototype_session.joint_late_mechanical_rollback
+ 41/379 Test  #37: prototype_session.joint_late_mechanical_rollback ...   Passed    2.31 sec
+        Start  38: prototype_session.joint_stage_limits
+ 42/379 Test  #38: prototype_session.joint_stage_limits ...............   Passed    0.09 sec
+        Start  39: prototype_session.joint_snapshot_compatibility
+ 43/379 Test  #39: prototype_session.joint_snapshot_compatibility .....   Passed    0.20 sec
+        Start  40: prototype_recording.write_failure
+ 44/379 Test  #40: prototype_recording.write_failure ..................   Passed    0.20 sec
+        Start  41: prototype_drive.general_static
+ 45/379 Test  #41: prototype_drive.general_static .....................   Passed    0.04 sec
+        Start  42: prototype_drive.rotated_carrier
+ 46/379 Test  #42: prototype_drive.rotated_carrier ....................   Passed    0.02 sec
+        Start  43: prototype_drive.prescribed_work
+ 47/379 Test  #43: prototype_drive.prescribed_work ....................   Passed    1.62 sec
+        Start  45: prototype_drive.rejected_stage
+ 48/379 Test  #45: prototype_drive.rejected_stage .....................   Passed    1.30 sec
+        Start  46: prototype_drive.invalid_inputs
+ 49/379 Test  #46: prototype_drive.invalid_inputs .....................   Passed    0.05 sec
+        Start  47: suspension.momentum_cancellation
+ 50/379 Test  #47: suspension.momentum_cancellation ...................   Passed    0.10 sec
+        Start  48: suspension.static_load_oracle
+ 51/379 Test  #48: suspension.static_load_oracle ......................   Passed    0.02 sec
+        Start  49: suspension.ownership_oracle
+ 52/379 Test  #49: suspension.ownership_oracle ........................   Passed    0.02 sec
+        Start  51: suspension.accel_brake
+ 53/379 Test  #51: suspension.accel_brake .............................   Passed  295.44 sec
+        Start  52: suspension.left_right
+ 54/379 Test  #52: suspension.left_right ..............................   Passed  298.91 sec
+        Start  53: suspension.single_bump
+ 55/379 Test  #53: suspension.single_bump .............................   Passed  148.63 sec
+        Start  56: suspension.lift_rejected
+ 56/379 Test  #56: suspension.lift_rejected ...........................   Passed    0.06 sec
+        Start  57: suspension.travel_limit
+ 57/379 Test  #57: suspension.travel_limit ............................   Passed    0.04 sec
+        Start  58: suspension.angle_domain
+ 58/379 Test  #58: suspension.angle_domain ............................   Passed    0.04 sec
+        Start  59: suspension.double_transfer_guard
+ 59/379 Test  #59: suspension.double_transfer_guard ...................   Passed    0.02 sec
+        Start  60: suspension.atomic_failure
+ 60/379 Test  #60: suspension.atomic_failure ..........................   Passed    0.06 sec
+        Start  61: wheel_contact.general_provider
+ 61/379 Test  #61: wheel_contact.general_provider .....................   Passed    1.42 sec
+        Start  62: wheel_contact.four_wheel_frame
+ 62/379 Test  #62: wheel_contact.four_wheel_frame .....................   Passed    0.04 sec
+        Start  63: wheel_contact.combined_slip
+ 63/379 Test  #63: wheel_contact.combined_slip ........................   Passed    0.14 sec
+        Start  64: wheel_contact.standstill
+ 64/379 Test  #64: wheel_contact.standstill ...........................   Passed    0.05 sec
+        Start  65: wheel_contact.speed_transition
+ 65/379 Test  #65: wheel_contact.speed_transition .....................   Passed    0.02 sec
+        Start  66: wheel_contact.reverse_rejected
+ 66/379 Test  #66: wheel_contact.reverse_rejected .....................   Passed    0.02 sec
+        Start  67: wheel_contact.nonpositive_load
+ 67/379 Test  #67: wheel_contact.nonpositive_load .....................   Passed    0.01 sec
+        Start  68: wheel_contact.out_of_domain
+ 68/379 Test  #68: wheel_contact.out_of_domain ........................   Passed    0.42 sec
+        Start  69: wheel_contact.missing_coefficients
+ 69/379 Test  #69: wheel_contact.missing_coefficients .................   Passed    1.47 sec
+        Start  70: component.geometry
+ 70/379 Test  #70: component.geometry .................................   Passed    0.68 sec
+        Start  71: component.mass_partition
+ 71/379 Test  #71: component.mass_partition ...........................   Passed    0.01 sec
+        Start  72: component.provenance
+ 72/379 Test  #72: component.provenance ...............................   Passed    0.03 sec
+        Start  73: component.immutable_config
+ 73/379 Test  #73: component.immutable_config .........................   Passed    0.02 sec
+        Start  74: component.inconsistent_geometry
+ 74/379 Test  #74: component.inconsistent_geometry ....................   Passed    0.01 sec
+        Start  75: component.invalid_inertia
+ 75/379 Test  #75: component.invalid_inertia ..........................   Passed    0.03 sec
+        Start  76: component.missing_parameter
+ 76/379 Test  #76: component.missing_parameter ........................   Passed    0.16 sec
+        Start  77: component.unknown_source
+ 77/379 Test  #77: component.unknown_source ...........................   Passed    0.01 sec
+        Start  78: prototype_import.roundtrip
+ 78/379 Test  #78: prototype_import.roundtrip .........................   Passed    0.94 sec
+        Start  79: prototype_import.reject_malformed
+ 79/379 Test  #79: prototype_import.reject_malformed ..................   Passed    2.26 sec
+        Start  80: prototype_catalog.roundtrip
+ 80/379 Test  #80: prototype_catalog.roundtrip ........................   Passed    0.69 sec
+        Start  81: prototype_catalog.reject_invalid
+ 81/379 Test  #81: prototype_catalog.reject_invalid ...................   Passed    0.01 sec
+        Start  82: prototype_space.deterministic
+ 82/379 Test  #82: prototype_space.deterministic ......................   Passed    0.82 sec
+        Start  83: prototype_space.reject_derived
+ 83/379 Test  #83: prototype_space.reject_derived .....................   Passed    0.05 sec
+        Start  84: prototype_study.budget_cancel_resume
+ 84/379 Test  #84: prototype_study.budget_cancel_resume ...............   Passed    0.66 sec
+        Start  85: prototype_teaching.mass_position
+ 85/379 Test  #85: prototype_teaching.mass_position ...................   Passed    0.72 sec
+        Start  86: prototype_teaching.drive_ratio
+ 86/379 Test  #86: prototype_teaching.drive_ratio .....................   Passed    0.03 sec
+        Start  87: prototype_teaching.tire_grip
+ 87/379 Test  #87: prototype_teaching.tire_grip .......................   Passed    0.03 sec
+        Start  88: prototype_teaching.cooling_limited
+ 88/379 Test  #88: prototype_teaching.cooling_limited .................   Passed    0.01 sec
+        Start  89: prototype_teaching.mass-position.cli_replay
+ 89/379 Test  #89: prototype_teaching.mass-position.cli_replay ........   Passed    1.62 sec
+        Start  90: prototype_teaching.drive-ratio.cli_replay
+ 90/379 Test  #90: prototype_teaching.drive-ratio.cli_replay ..........   Passed    0.86 sec
+        Start  91: prototype_teaching.tire-grip.cli_replay
+ 91/379 Test  #91: prototype_teaching.tire-grip.cli_replay ............   Passed    0.85 sec
+        Start  92: prototype_search.known_front
+ 92/379 Test  #92: prototype_search.known_front .......................   Passed    0.75 sec
+        Start  93: prototype_search.all_infeasible
+ 93/379 Test  #93: prototype_search.all_infeasible ....................   Passed    0.01 sec
+        Start  94: prototype_uncertainty.ranking_flip
+ 94/379 Test  #94: prototype_uncertainty.ranking_flip .................   Passed    0.65 sec
+        Start  95: prototype_uncertainty.correlated_sources
+ 95/379 Test  #95: prototype_uncertainty.correlated_sources ...........   Passed    0.01 sec
+        Start  96: prototype_measurement.traceable_priority
+ 96/379 Test  #96: prototype_measurement.traceable_priority ...........   Passed    0.64 sec
+        Start  97: prototype_measurement.no_evidence
+ 97/379 Test  #97: prototype_measurement.no_evidence ..................   Passed    0.01 sec
+        Start  98: prototype_report.tamper_and_escape
+ 98/379 Test  #98: prototype_report.tamper_and_escape .................   Passed    0.66 sec
+        Start  99: prototype_report.cli_replay
+ 99/379 Test  #99: prototype_report.cli_replay ........................   Passed    0.71 sec
+        Start 100: prototype_constraints.analytic_bounds
+100/379 Test #100: prototype_constraints.analytic_bounds ..............   Passed    0.68 sec
+        Start 101: prototype_constraints.unknown_required
+101/379 Test #101: prototype_constraints.unknown_required .............   Passed    0.01 sec
+        Start 102: prototype_constraints.target_states
+102/379 Test #102: prototype_constraints.target_states ................   Passed    0.01 sec
+        Start 103: prototype_constraints.invalid_inputs
+103/379 Test #103: prototype_constraints.invalid_inputs ...............   Passed    0.01 sec
+        Start 104: prototype_layout.placement
+104/379 Test #104: prototype_layout.placement .........................   Passed    0.69 sec
+        Start 105: prototype_layout.invalid_frame
+105/379 Test #105: prototype_layout.invalid_frame .....................   Passed    0.01 sec
+        Start 106: prototype_layout.boundaries
+106/379 Test #106: prototype_layout.boundaries ........................   Passed    0.02 sec
+        Start 107: prototype_layout.distances
+107/379 Test #107: prototype_layout.distances .........................   Passed    0.01 sec
+        Start 108: prototype_layout.sloped_ground
+108/379 Test #108: prototype_layout.sloped_ground .....................   Passed    0.01 sec
+        Start 109: prototype_layout.unknown
+109/379 Test #109: prototype_layout.unknown ...........................   Passed    0.02 sec
+        Start 110: prototype_layout.overlap
+110/379 Test #110: prototype_layout.overlap ...........................   Passed    0.01 sec
+        Start 111: prototype_layout.conservative
+111/379 Test #111: prototype_layout.conservative ......................   Passed    0.01 sec
+        Start 112: prototype_layout.overflow
+112/379 Test #112: prototype_layout.overflow ..........................   Passed    0.01 sec
+        Start 113: prototype_layout.identity
+113/379 Test #113: prototype_layout.identity ..........................   Passed    0.01 sec
+        Start 114: prototype_assembly.worked_values
+114/379 Test #114: prototype_assembly.worked_values ...................   Passed    0.66 sec
+        Start 115: prototype_assembly.offset_rotated
+115/379 Test #115: prototype_assembly.offset_rotated ..................   Passed    0.01 sec
+        Start 116: prototype_assembly.reject_duplicate
+116/379 Test #116: prototype_assembly.reject_duplicate ................   Passed    0.01 sec
+        Start 117: prototype_assembly.reject_inputs
+117/379 Test #117: prototype_assembly.reject_inputs ...................   Passed    0.01 sec
+        Start 118: prototype_assembly.legacy_roundtrip
+118/379 Test #118: prototype_assembly.legacy_roundtrip ................   Passed    0.02 sec
+        Start 119: prototype_assembly.legacy_rejections
+119/379 Test #119: prototype_assembly.legacy_rejections ...............   Passed    0.02 sec
+        Start 120: prototype_assembly.rotor_partition
+120/379 Test #120: prototype_assembly.rotor_partition .................   Passed    0.01 sec
+        Start 121: prototype_assembly.nested_ownership
+121/379 Test #121: prototype_assembly.nested_ownership ................   Passed    0.01 sec
+        Start 122: prototype_assembly.mount_transform_nested
+122/379 Test #122: prototype_assembly.mount_transform_nested ..........   Passed    0.01 sec
+        Start 123: prototype_assembly.mount_transform_moved_battery
+123/379 Test #123: prototype_assembly.mount_transform_moved_battery ...   Passed    0.01 sec
+        Start 124: prototype_assembly.mount_transform_unavailable
+124/379 Test #124: prototype_assembly.mount_transform_unavailable .....   Passed    0.01 sec
+        Start 125: common.hash
+125/379 Test #125: common.hash ........................................   Passed    0.69 sec
+        Start 126: common.bounds
+126/379 Test #126: common.bounds ......................................   Passed    0.01 sec
+        Start 127: common.files
+127/379 Test #127: common.files .......................................   Passed    0.01 sec
+        Start 128: common.scratch
+128/379 Test #128: common.scratch .....................................   Passed    0.01 sec
+        Start 129: common.foreign_content
+129/379 Test #129: common.foreign_content .............................   Passed    0.01 sec
+        Start 130: prototype_surrogate.reject_unadmitted
+130/379 Test #130: prototype_surrogate.reject_unadmitted ..............   Passed    0.66 sec
+        Start 131: prototype_validation.reject_fake_holdout
+131/379 Test #131: prototype_validation.reject_fake_holdout ...........   Passed    0.63 sec
+        Start 132: prototype_validation.retain_over_threshold
+132/379 Test #132: prototype_validation.retain_over_threshold .........   Passed    0.01 sec
+        Start 133: prototype_validation.missing_holdout_blocked
+133/379 Test #133: prototype_validation.missing_holdout_blocked .......   Passed    0.01 sec
+        Start 134: hardening.aero_allocation
+134/379 Test #134: hardening.aero_allocation ..........................   Passed    0.66 sec
+        Start 135: hardening.integers
+135/379 Test #135: hardening.integers .................................   Passed    0.71 sec
+        Start 136: hardening.integer_rejection
+136/379 Test #136: hardening.integer_rejection ........................   Passed    0.02 sec
+        Start 137: hardening.scratch_ownership
+137/379 Test #137: hardening.scratch_ownership ........................   Passed    0.01 sec
+        Start 138: hardening.input_limits
+138/379 Test #138: hardening.input_limits .............................   Passed    0.02 sec
+        Start 139: hardening.csv_nul
+139/379 Test #139: hardening.csv_nul ..................................   Passed    0.01 sec
+        Start 140: hardening.replay_preflight
+140/379 Test #140: hardening.replay_preflight .........................   Passed    0.01 sec
+        Start 141: paired.equality
+141/379 Test #141: paired.equality ....................................   Passed    0.75 sec
+        Start 142: paired.swap
+142/379 Test #142: paired.swap ........................................   Passed    0.05 sec
+        Start 143: paired.invalid
+143/379 Test #143: paired.invalid .....................................   Passed    0.01 sec
+        Start 144: paired.atomicity
+144/379 Test #144: paired.atomicity ...................................   Passed    0.01 sec
+        Start 145: paired.lifecycle
+145/379 Test #145: paired.lifecycle ...................................   Passed    0.01 sec
+        Start 146: paired.limits
+146/379 Test #146: paired.limits ......................................   Passed    0.01 sec
+        Start 147: paired.bundle
+147/379 Test #147: paired.bundle ......................................   Passed    0.13 sec
+        Start 148: paired.cli
+148/379 Test #148: paired.cli .........................................   Passed    0.20 sec
+        Start 149: report.single
+149/379 Test #149: report.single ......................................   Passed    0.69 sec
+        Start 150: report.schemas
+150/379 Test #150: report.schemas .....................................   Passed    0.04 sec
+        Start 151: report.comparison
+151/379 Test #151: report.comparison ..................................   Passed    0.01 sec
+        Start 152: report.statuses
+152/379 Test #152: report.statuses ....................................   Passed    0.01 sec
+        Start 153: report.degenerate
+153/379 Test #153: report.degenerate ..................................   Passed    0.02 sec
+        Start 154: report.extremes
+154/379 Test #154: report.extremes ....................................   Passed    0.01 sec
+        Start 155: report.missing_metadata
+155/379 Test #155: report.missing_metadata ............................   Passed    0.01 sec
+        Start 156: report.escaping
+156/379 Test #156: report.escaping ....................................   Passed    0.01 sec
+        Start 157: report.identity
+157/379 Test #157: report.identity ....................................   Passed    0.04 sec
+        Start 158: report.malformed
+158/379 Test #158: report.malformed ...................................   Passed    0.04 sec
+        Start 159: report.paths
+159/379 Test #159: report.paths .......................................   Passed    0.03 sec
+        Start 160: report.limits
+160/379 Test #160: report.limits ......................................   Passed    2.25 sec
+        Start 161: report.output
+161/379 Test #161: report.output ......................................   Passed    0.01 sec
+        Start 162: report.cli
+162/379 Test #162: report.cli .........................................   Passed    0.49 sec
+        Start 163: data.checksums
+163/379 Test #163: data.checksums .....................................   Passed    1.50 sec
+        Start 164: data.tamper
+164/379 Test #164: data.tamper ........................................   Passed    0.14 sec
+        Start 165: data.missing
+165/379 Test #165: data.missing .......................................   Passed    0.08 sec
+        Start 166: data.malformed
+166/379 Test #166: data.malformed .....................................   Passed    0.08 sec
+        Start 167: data.traversal
+167/379 Test #167: data.traversal .....................................   Passed    0.09 sec
+        Start 168: tire.analytic
+168/379 Test #168: tire.analytic ......................................   Passed    0.66 sec
+        Start 169: tire.invalid_inputs
+169/379 Test #169: tire.invalid_inputs ................................   Passed    0.01 sec
+        Start 170: tire.provenance
+170/379 Test #170: tire.provenance ....................................   Passed    0.01 sec
+        Start 171: tire.golden
+171/379 Test #171: tire.golden ........................................   Passed    0.01 sec
+        Start 172: tire.combined_slip
+172/379 Test #172: tire.combined_slip .................................   Passed    0.01 sec
+        Start 173: tire.combined_denominator
+173/379 Test #173: tire.combined_denominator ..........................   Passed    0.01 sec
+        Start 174: tire.pac02_smoke
+174/379 Test #174: tire.pac02_smoke ...................................   Passed    0.01 sec
+        Start 175: workbench.session
+175/379 Test #175: workbench.session ..................................   Passed    1.42 sec
+        Start 176: dynamic_session.lifecycle
+176/379 Test #176: dynamic_session.lifecycle ..........................   Passed    0.65 sec
+        Start 177: dynamic_session.mixed_d1
+177/379 Test #177: dynamic_session.mixed_d1 ...........................   Passed    0.14 sec
+        Start 178: dynamic_session.mixed_d2
+178/379 Test #178: dynamic_session.mixed_d2 ...........................   Passed    0.14 sec
+        Start 179: dynamic_session.frozen_reset
+179/379 Test #179: dynamic_session.frozen_reset .......................   Passed    0.15 sec
+        Start 180: dynamic_session.capacity
+180/379 Test #180: dynamic_session.capacity ...........................   Passed    0.04 sec
+        Start 181: dynamic_session.allocation_failure
+181/379 Test #181: dynamic_session.allocation_failure .................   Passed    0.01 sec
+        Start 182: dynamic_session.solver_failure
+182/379 Test #182: dynamic_session.solver_failure .....................   Passed    0.02 sec
+        Start 183: dynamic_session.entry_compat
+183/379 Test #183: dynamic_session.entry_compat .......................   Passed    0.36 sec
+        Start 184: dynamic_session.file_failure
+184/379 Test #184: dynamic_session.file_failure .......................   Passed    0.15 sec
+        Start 185: dynamic_config.required_fields
+185/379 Test #185: dynamic_config.required_fields .....................   Passed    0.79 sec
+        Start 186: dynamic_config.strict_json
+186/379 Test #186: dynamic_config.strict_json .........................   Passed    0.03 sec
+        Start 187: dynamic_config.provenance_units
+187/379 Test #187: dynamic_config.provenance_units ....................   Passed    0.05 sec
+        Start 188: dynamic_config.canonical_optional
+188/379 Test #188: dynamic_config.canonical_optional ..................   Passed    0.02 sec
+        Start 189: dynamic_config.uint64_exact
+189/379 Test #189: dynamic_config.uint64_exact ........................   Passed    0.01 sec
+        Start 190: dynamic_config.domain_maps
+190/379 Test #190: dynamic_config.domain_maps .........................   Passed    0.02 sec
+        Start 191: dynamic_recording.schema_ports
+191/379 Test #191: dynamic_recording.schema_ports .....................   Passed    0.40 sec
+        Start 192: dynamic_recording.replay_tamper
+192/379 Test #192: dynamic_recording.replay_tamper ....................   Passed    2.89 sec
+        Start 193: dynamic_recording.frozen_input
+193/379 Test #193: dynamic_recording.frozen_input .....................   Passed    0.15 sec
+        Start 194: dynamic_recording.string_encoding
+194/379 Test #194: dynamic_recording.string_encoding ..................   Passed    0.33 sec
+        Start 195: dynamic_recording.io_failures
+195/379 Test #195: dynamic_recording.io_failures ......................   Passed    0.22 sec
+        Start 196: dynamic_recording.path_ownership
+196/379 Test #196: dynamic_recording.path_ownership ...................   Passed    0.03 sec
+        Start 197: dynamic_cli.strict
+197/379 Test #197: dynamic_cli.strict .................................   Passed    0.66 sec
+        Start 198: dynamic_cli.unicode
+198/379 Test #198: dynamic_cli.unicode ................................   Passed    0.25 sec
+        Start 199: dynamic_cli.replay
+199/379 Test #199: dynamic_cli.replay .................................   Passed    0.22 sec
+        Start 200: prototype_cli.happy
+200/379 Test #200: prototype_cli.happy ................................   Passed    0.48 sec
+        Start 201: prototype_cli.unknown_field
+201/379 Test #201: prototype_cli.unknown_field ........................   Passed    0.08 sec
+        Start 202: prototype_cli.existing_output
+202/379 Test #202: prototype_cli.existing_output ......................   Passed    0.48 sec
+        Start 203: prototype_cli.old_manifest
+203/379 Test #203: prototype_cli.old_manifest .........................   Passed    0.49 sec
+        Start 204: prototype_cli.ev_assumed
+204/379 Test #204: prototype_cli.ev_assumed ...........................   Passed    0.46 sec
+        Start 205: prototype_study.matches_single_runs
+205/379 Test #205: prototype_study.matches_single_runs ................   Passed    0.83 sec
+        Start 206: dynamic_fuel.initial_oracle
+206/379 Test #206: dynamic_fuel.initial_oracle ........................   Passed    0.64 sec
+        Start 207: dynamic_fuel.dynamic_trace
+207/379 Test #207: dynamic_fuel.dynamic_trace .........................   Passed    0.03 sec
+        Start 208: dynamic_fuel.stage_quadrature
+208/379 Test #208: dynamic_fuel.stage_quadrature ......................   Passed    0.01 sec
+        Start 209: dynamic_fuel.bsfc_nodes_edges
+209/379 Test #209: dynamic_fuel.bsfc_nodes_edges ......................   Passed    0.01 sec
+        Start 210: dynamic_fuel.strict_domain_sources
+210/379 Test #210: dynamic_fuel.strict_domain_sources .................   Passed    0.01 sec
+        Start 211: dynamic_fuel.backdrive_dfco
+211/379 Test #211: dynamic_fuel.backdrive_dfco ........................   Passed    0.04 sec
+        Start 212: dynamic_fuel.late_atomicity
+212/379 Test #212: dynamic_fuel.late_atomicity ........................   Passed    0.01 sec
+        Start 213: dynamic_fuel.rejection_no_double_fuel
+213/379 Test #213: dynamic_fuel.rejection_no_double_fuel ..............   Passed    0.02 sec
+        Start 214: dynamic_fuel.negative_quadrature
+214/379 Test #214: dynamic_fuel.negative_quadrature ...................   Passed    0.01 sec
+        Start 215: dynamic_fuel.memory_compatibility
+215/379 Test #215: dynamic_fuel.memory_compatibility ..................   Passed    0.01 sec
+        Start 216: dynamic_fuel.bound_refinement
+216/379 Test #216: dynamic_fuel.bound_refinement ......................   Passed    0.44 sec
+        Start 217: dynamic_fuel.tiny_terminal
+217/379 Test #217: dynamic_fuel.tiny_terminal .........................   Passed    0.01 sec
+        Start 218: dynamic_fuel.unrepresentable_inventory
+218/379 Test #218: dynamic_fuel.unrepresentable_inventory .............   Passed    0.01 sec
+        Start 219: dynamic_fuel.retry_exhaustion
+219/379 Test #219: dynamic_fuel.retry_exhaustion ......................   Passed    0.01 sec
+        Start 220: rwd.drive_authorities
+220/379 Test #220: rwd.drive_authorities ..............................   Passed    0.68 sec
+        Start 221: rwd.backdrive_authorities
+221/379 Test #221: rwd.backdrive_authorities ..........................   Passed    0.01 sec
+        Start 222: rwd.slip_capability
+222/379 Test #222: rwd.slip_capability ................................   Passed    0.01 sec
+        Start 223: rwd.strict_configuration
+223/379 Test #223: rwd.strict_configuration ...........................   Passed    0.01 sec
+        Start 224: rwd.strict_query
+224/379 Test #224: rwd.strict_query ...................................   Passed    0.01 sec
+        Start 225: rwd.numeric_extremes
+225/379 Test #225: rwd.numeric_extremes ...............................   Passed    0.01 sec
+        Start 226: rwd.loss_resolution
+226/379 Test #226: rwd.loss_resolution ................................   Passed    0.01 sec
+        Start 227: rwd.metadata_policy
+227/379 Test #227: rwd.metadata_policy ................................   Passed    0.01 sec
+        Start 228: rwd.source_freeze
+228/379 Test #228: rwd.source_freeze ..................................   Passed    0.01 sec
+        Start 229: rwd.bridge_oracle
+229/379 Test #229: rwd.bridge_oracle ..................................   Passed    0.01 sec
+        Start 230: rwd.bridge_zero_idle
+230/379 Test #230: rwd.bridge_zero_idle ...............................   Passed    0.01 sec
+        Start 231: rwd.bridge_dfco_unavailable
+231/379 Test #231: rwd.bridge_dfco_unavailable ........................   Passed    0.01 sec
+        Start 232: rwd.bridge_strict_domain
+232/379 Test #232: rwd.bridge_strict_domain ...........................   Passed    0.01 sec
+        Start 233: rwd.held_atomicity
+233/379 Test #233: rwd.held_atomicity .................................   Passed    0.01 sec
+        Start 234: fuel.hand_oracle
+234/379 Test #234: fuel.hand_oracle ...................................   Passed    0.67 sec
+        Start 235: fuel.bilinear
+235/379 Test #235: fuel.bilinear ......................................   Passed    0.01 sec
+        Start 236: fuel.strict_domain
+236/379 Test #236: fuel.strict_domain .................................   Passed    0.01 sec
+        Start 237: fuel.idle
+237/379 Test #237: fuel.idle ..........................................   Passed    0.01 sec
+        Start 238: fuel.dfco
+238/379 Test #238: fuel.dfco ..........................................   Passed    0.01 sec
+        Start 239: fuel.unavailable
+239/379 Test #239: fuel.unavailable ...................................   Passed    0.01 sec
+        Start 240: fuel.metadata
+240/379 Test #240: fuel.metadata ......................................   Passed    0.01 sec
+        Start 241: fuel.invalid_input
+241/379 Test #241: fuel.invalid_input .................................   Passed    0.01 sec
+        Start 242: fuel.held_atomicity
+242/379 Test #242: fuel.held_atomicity ................................   Passed    0.01 sec
+        Start 243: fuel.candidate_identity
+243/379 Test #243: fuel.candidate_identity ............................   Passed    0.01 sec
+        Start 244: fuel.failure_atomicity
+244/379 Test #244: fuel.failure_atomicity .............................   Passed    0.01 sec
+        Start 245: fuel.initialization
+245/379 Test #245: fuel.initialization ................................   Passed    0.01 sec
+        Start 246: physics.constant_speed
+246/379 Test #246: physics.constant_speed .............................   Passed    0.98 sec
+        Start 247: physics.constant_acceleration
+247/379 Test #247: physics.constant_acceleration ......................   Passed    0.04 sec
+        Start 248: physics.coasting_energy
+248/379 Test #248: physics.coasting_energy ............................   Passed    0.15 sec
+        Start 249: physics.braking
+249/379 Test #249: physics.braking ....................................   Passed    0.07 sec
+        Start 250: physics.tailwind
+250/379 Test #250: physics.tailwind ...................................   Passed    0.05 sec
+        Start 251: physics.convergence
+251/379 Test #251: physics.convergence ................................   Passed    0.74 sec
+        Start 252: physics.determinism
+252/379 Test #252: physics.determinism ................................   Passed    0.06 sec
+        Start 253: physics.invalid_config
+253/379 Test #253: physics.invalid_config .............................   Passed    0.01 sec
+        Start 254: physics.lifecycle
+254/379 Test #254: physics.lifecycle ..................................   Passed    0.01 sec
+        Start 255: physics.finite_end_power
+255/379 Test #255: physics.finite_end_power ...........................   Passed    0.01 sec
+        Start 256: physics.traction_budget
+256/379 Test #256: physics.traction_budget ............................   Passed    0.01 sec
+        Start 257: physics.powertrain_models
+257/379 Test #257: physics.powertrain_models ..........................   Passed    0.01 sec
+        Start 258: physics.failure_atomicity
+258/379 Test #258: physics.failure_atomicity ..........................   Passed    0.01 sec
+        Start 259: cli.export
+259/379 Test #259: cli.export .........................................   Passed    0.01 sec
+        Start 260: cli.reject-invalid
+260/379 Test #260: cli.reject-invalid .................................   Passed    0.01 sec
+        Start 261: cli.unicode-export
+261/379 Test #261: cli.unicode-export .................................   Passed    0.01 sec
+        Start 262: cli.write-failure
+262/379 Test #262: cli.write-failure ..................................   Passed    0.01 sec
+        Start 263: extended.launch_slip
+263/379 Test #263: extended.launch_slip ...............................   Passed    1.00 sec
+        Start 264: extended.thermal_cooling
+264/379 Test #264: extended.thermal_cooling ...........................   Passed    1.32 sec
+        Start 265: extended.engine_warmup
+265/379 Test #265: extended.engine_warmup .............................   Passed    4.27 sec
+        Start 266: extended.shift_boost
+266/379 Test #266: extended.shift_boost ...............................   Passed    4.56 sec
+        Start 267: extended.environment
+267/379 Test #267: extended.environment ...............................   Passed    0.22 sec
+        Start 268: extended.energy
+268/379 Test #268: extended.energy ....................................   Passed    6.06 sec
+        Start 269: extended.convergence
+269/379 Test #269: extended.convergence ...............................   Passed    4.87 sec
+        Start 270: extended.endpoint_ay
+270/379 Test #270: extended.endpoint_ay ...............................   Passed    0.01 sec
+        Start 271: extended.endpoint_ay_symmetry
+271/379 Test #271: extended.endpoint_ay_symmetry ......................   Passed    0.01 sec
+        Start 272: extended.endpoint_ay_refinement
+272/379 Test #272: extended.endpoint_ay_refinement ....................   Passed    0.02 sec
+        Start 273: extended.tiny_terminal
+273/379 Test #273: extended.tiny_terminal .............................   Passed    0.01 sec
+        Start 274: extended.step_exhaustion
+274/379 Test #274: extended.step_exhaustion ...........................   Passed    0.01 sec
+        Start 275: extended.nonpositive_axle
+275/379 Test #275: extended.nonpositive_axle ..........................   Passed    0.01 sec
+        Start 276: extended.zero_contact
+276/379 Test #276: extended.zero_contact ..............................   Passed    0.01 sec
+        Start 277: extended.load_failure_atomicity
+277/379 Test #277: extended.load_failure_atomicity ....................   Passed    0.01 sec
+        Start 278: extended.cg_aero_loads
+278/379 Test #278: extended.cg_aero_loads .............................   Passed    0.01 sec
+        Start 279: extended.contact_moment_balance
+279/379 Test #279: extended.contact_moment_balance ....................   Passed    0.01 sec
+        Start 280: extended.load_solver_reject
+280/379 Test #280: extended.load_solver_reject ........................   Passed    0.01 sec
+        Start 281: extended.lifecycle_invalid
+281/379 Test #281: extended.lifecycle_invalid .........................   Passed    0.04 sec
+        Start 282: extended.determinism
+282/379 Test #282: extended.determinism ...............................   Passed    0.89 sec
+        Start 283: extended.braking_rest
+283/379 Test #283: extended.braking_rest ..............................   Passed    3.26 sec
+        Start 284: extended.load_transfer
+284/379 Test #284: extended.load_transfer .............................   Passed    0.78 sec
+        Start 285: extended.lateral_turn
+285/379 Test #285: extended.lateral_turn ..............................   Passed    1.13 sec
+        Start 286: extended.lateral_load_transfer
+286/379 Test #286: extended.lateral_load_transfer .....................   Passed    1.74 sec
+        Start 287: extended.ev
+287/379 Test #287: extended.ev ........................................   Passed    1.75 sec
+        Start 288: cli.extended-export
+288/379 Test #288: cli.extended-export ................................   Passed    0.03 sec
+        Start 289: lateral.steady_gain_understeer
+289/379 Test #289: lateral.steady_gain_understeer .....................   Passed    0.66 sec
+        Start 290: lateral.neutral_steer
+290/379 Test #290: lateral.neutral_steer ..............................   Passed    0.01 sec
+        Start 291: lateral.steady_radius
+291/379 Test #291: lateral.steady_radius ..............................   Passed    0.01 sec
+        Start 292: lateral.stability_boundary
+292/379 Test #292: lateral.stability_boundary .........................   Passed    0.01 sec
+        Start 293: lateral.convergence_order
+293/379 Test #293: lateral.convergence_order ..........................   Passed    0.01 sec
+        Start 294: lateral.invalid_input
+294/379 Test #294: lateral.invalid_input ..............................   Passed    0.01 sec
+        Start 295: lateral.nonfinite_state
+295/379 Test #295: lateral.nonfinite_state ............................   Passed    0.01 sec
+        Start 296: lateral.stage_overflow
+296/379 Test #296: lateral.stage_overflow .............................   Passed    0.01 sec
+        Start 297: lateral.endpoint_overflow
+297/379 Test #297: lateral.endpoint_overflow ..........................   Passed    0.01 sec
+        Start 298: lateral.radius_nonfinite_steer
+298/379 Test #298: lateral.radius_nonfinite_steer .....................   Passed    0.01 sec
+        Start 299: lateral.gradient_invalid_parameters
+299/379 Test #299: lateral.gradient_invalid_parameters ................   Passed    0.01 sec
+        Start 300: lateral.analytic_overflow
+300/379 Test #300: lateral.analytic_overflow ..........................   Passed    0.01 sec
+        Start 301: lateral.singular_steady_state
+301/379 Test #301: lateral.singular_steady_state ......................   Passed    0.00 sec
+        Start 302: lateral.analytic_reference
+302/379 Test #302: lateral.analytic_reference .........................   Passed    0.01 sec
+        Start 303: lateral.external_equilibrium
+303/379 Test #303: lateral.external_equilibrium .......................   Passed    0.01 sec
+        Start 304: aero.import_reject_missing_units
+304/379 Test #304: aero.import_reject_missing_units ...................   Passed    0.65 sec
+        Start 305: aero.frame_conversion_equivalence
+305/379 Test #305: aero.frame_conversion_equivalence ..................   Passed    0.01 sec
+        Start 306: aero.out_of_domain
+306/379 Test #306: aero.out_of_domain .................................   Passed    0.01 sec
+        Start 307: aero.unsupported_attitude
+307/379 Test #307: aero.unsupported_attitude ..........................   Passed    0.01 sec
+        Start 308: aero.stage_parse
+308/379 Test #308: aero.stage_parse ...................................   Passed    0.01 sec
+        Start 309: aero.stage_reject
+309/379 Test #309: aero.stage_reject ..................................   Passed    0.01 sec
+        Start 310: aero.stage_lookup
+310/379 Test #310: aero.stage_lookup ..................................   Passed    0.01 sec
+        Start 311: aeromap_integration.a1_analytic
+311/379 Test #311: aeromap_integration.a1_analytic ....................   Passed    0.69 sec
+        Start 312: aeromap_integration.a2_domain
+312/379 Test #312: aeromap_integration.a2_domain ......................   Passed    0.01 sec
+        Start 313: aeromap_integration.a3_ownership
+313/379 Test #313: aeromap_integration.a3_ownership ...................   Passed    0.01 sec
+        Start 314: aeromap_integration.a4_default_preservation
+314/379 Test #314: aeromap_integration.a4_default_preservation ........   Passed    0.01 sec
+        Start 315: aeromap_integration.a5_atomicity
+315/379 Test #315: aeromap_integration.a5_atomicity ...................   Passed    0.19 sec
+        Start 316: aeromap_integration.a9_zero_air
+316/379 Test #316: aeromap_integration.a9_zero_air ....................   Passed    0.01 sec
+        Start 317: aeromap_integration.a10_unsupported
+317/379 Test #317: aeromap_integration.a10_unsupported ................   Passed    0.01 sec
+        Start 318: aeromap_integration.split_convergence
+318/379 Test #318: aeromap_integration.split_convergence ..............   Passed    0.08 sec
+        Start 319: aeromap_integration.applied_vs_sampled
+319/379 Test #319: aeromap_integration.applied_vs_sampled .............   Passed    0.02 sec
+        Start 320: aeromap_manifest.a6_replay
+320/379 Test #320: aeromap_manifest.a6_replay .........................   Passed    0.75 sec
+        Start 321: aeromap_manifest.a7_tamper
+321/379 Test #321: aeromap_manifest.a7_tamper .........................   Passed    0.03 sec
+        Start 322: aeromap_manifest.a11_records
+322/379 Test #322: aeromap_manifest.a11_records .......................   Passed    0.03 sec
+        Start 323: aeromap_manifest.a12_unvalidated
+323/379 Test #323: aeromap_manifest.a12_unvalidated ...................   Passed    0.02 sec
+        Start 324: aeromap_manifest.a13_stage_freeze
+324/379 Test #324: aeromap_manifest.a13_stage_freeze ..................   Passed    0.01 sec
+        Start 325: aeromap_manifest.a14_stage_format_conflict
+325/379 Test #325: aeromap_manifest.a14_stage_format_conflict .........   Passed    0.01 sec
+        Start 326: aeromap_manifest.a15_stage_cli_unsupported
+326/379 Test #326: aeromap_manifest.a15_stage_cli_unsupported .........   Passed    0.01 sec
+        Start 327: aeromap_manifest.a16_stage_replay_unsupported
+327/379 Test #327: aeromap_manifest.a16_stage_replay_unsupported ......   Passed    0.01 sec
+        Start 328: aeromap_manifest.a17_stage_approved_policy
+328/379 Test #328: aeromap_manifest.a17_stage_approved_policy .........   Passed    0.01 sec
+        Start 329: cli.aeromap-a8-config
+329/379 Test #329: cli.aeromap-a8-config ..............................   Passed    0.40 sec
+        Start 330: cycle.constant_speed_analytic
+330/379 Test #330: cycle.constant_speed_analytic ......................   Passed    0.63 sec
+        Start 331: cycle.inertia_only_trapezoid
+331/379 Test #331: cycle.inertia_only_trapezoid .......................   Passed    0.01 sec
+        Start 332: cycle.power_sign_change_analytic
+332/379 Test #332: cycle.power_sign_change_analytic ...................   Passed    0.01 sec
+        Start 333: cycle.import_rejects
+333/379 Test #333: cycle.import_rejects ...............................   Passed    0.01 sec
+        Start 334: cli.cycle-energy
+334/379 Test #334: cli.cycle-energy ...................................   Passed    0.61 sec
+        Start 335: params.baseline_files_valid
+335/379 Test #335: params.baseline_files_valid ........................   Passed    0.62 sec
+        Start 336: params.reject_missing_provenance
+336/379 Test #336: params.reject_missing_provenance ...................   Passed    0.01 sec
+        Start 337: params.missing_not_defaulted
+337/379 Test #337: params.missing_not_defaulted .......................   Passed    0.01 sec
+        Start 338: scene.airflow_envelope_determinism
+338/379 Test #338: scene.airflow_envelope_determinism .................   Passed    0.68 sec
+        Start 339: scene.tunnel_rounded_geometry
+339/379 Test #339: scene.tunnel_rounded_geometry ......................   Passed    0.70 sec
+        Start 340: scene.tunnel_presentation
+340/379 Test #340: scene.tunnel_presentation ..........................   Passed    0.64 sec
+        Start 341: flow.mean_field
+341/379 Test #341: flow.mean_field ....................................   Passed    0.71 sec
+        Start 342: scene.body_master_patches
+342/379 Test #342: scene.body_master_patches ..........................   Passed    0.64 sec
+        Start 343: scene.smoke_phase
+343/379 Test #343: scene.smoke_phase ..................................   Passed    0.68 sec
+        Start 344: scene.smoke_bounds
+344/379 Test #344: scene.smoke_bounds .................................   Passed    3.19 sec
+        Start 345: scene.smoke_geometry
+345/379 Test #345: scene.smoke_geometry ...............................   Passed    1.14 sec
+        Start 346: scene.smoke_cache
+346/379 Test #346: scene.smoke_cache ..................................   Passed    1.29 sec
+        Start 347: pressure.colormap_range
+347/379 Test #347: pressure.colormap_range ............................   Passed    0.83 sec
+        Start 348: pressure.colormap_constant
+348/379 Test #348: pressure.colormap_constant .........................   Passed    0.01 sec
+        Start 349: pressure.colormap_invalid
+349/379 Test #349: pressure.colormap_invalid ..........................   Passed    0.01 sec
+        Start 350: pressure.colormap_extreme
+350/379 Test #350: pressure.colormap_extreme ..........................   Passed    0.01 sec
+        Start 351: pressure.local_surface_integral
+351/379 Test #351: pressure.local_surface_integral ....................   Passed    0.91 sec
+        Start 352: physics.grade_geometry
+352/379 Test #352: physics.grade_geometry .............................   Passed    0.87 sec
+        Start 353: physics.grade_downhill
+353/379 Test #353: physics.grade_downhill .............................   Passed    0.01 sec
+        Start 354: physics.grade_uphill_stop
+354/379 Test #354: physics.grade_uphill_stop ..........................   Passed    0.01 sec
+        Start 355: physics.grade_invalid
+355/379 Test #355: physics.grade_invalid ..............................   Passed    0.01 sec
+        Start 356: physics.grade_extended
+356/379 Test #356: physics.grade_extended .............................   Passed    0.06 sec
+        Start 357: physics.grade_recording
+357/379 Test #357: physics.grade_recording ............................   Passed    0.07 sec
+        Start 358: cli.manifest_roundtrip
+358/379 Test #358: cli.manifest_roundtrip .............................   Passed    1.02 sec
+        Start 359: cli.replay_determinism
+359/379 Test #359: cli.replay_determinism .............................   Passed    0.54 sec
+        Start 360: cli.write_failure_explicit
+360/379 Test #360: cli.write_failure_explicit .........................   Passed    0.01 sec
+        Start 361: identity.unsupported_version
+361/379 Test #361: identity.unsupported_version .......................   Passed    0.96 sec
+        Start 362: identity.mixed_contract
+362/379 Test #362: identity.mixed_contract ............................   Passed    2.10 sec
+        Start 363: identity.unchanged_legacy
+363/379 Test #363: identity.unchanged_legacy ..........................   Passed    0.07 sec
+        Start 364: cli.stop_zero
+364/379 Test #364: cli.stop_zero ......................................   Passed    0.90 sec
+        Start 365: cli.partial_prefix
+365/379 Test #365: cli.partial_prefix .................................   Passed    0.04 sec
+        Start 366: cli.hot_ice_shifts
+366/379 Test #366: cli.hot_ice_shifts .................................   Passed    2.37 sec
+        Start 367: cli.braking_rest_replay
+367/379 Test #367: cli.braking_rest_replay ............................   Passed    1.68 sec
+        Start 368: cli.lateral_crosswind_replay
+368/379 Test #368: cli.lateral_crosswind_replay .......................   Passed    0.23 sec
+        Start 369: cli.clipped_terminal_replay
+369/379 Test #369: cli.clipped_terminal_replay ........................   Passed    0.07 sec
+        Start 370: cli.tiny_terminal_replay
+370/379 Test #370: cli.tiny_terminal_replay ...........................   Passed    0.03 sec
+        Start 371: cli.old_manifest_replay
+371/379 Test #371: cli.old_manifest_replay ............................   Passed    0.03 sec
+        Start 372: cli.unreachable_steps
+372/379 Test #372: cli.unreachable_steps ..............................   Passed    0.01 sec
+        Start 373: cli.frozen_precision
+373/379 Test #373: cli.frozen_precision ...............................   Passed    0.03 sec
+        Start 374: cli.audit_scheduling
+374/379 Test #374: cli.audit_scheduling ...............................   Passed    0.19 sec
+        Start 375: cli.mapped_partial_replay
+375/379 Test #375: cli.mapped_partial_replay ..........................   Passed    0.08 sec
+        Start 376: cli.mapped_old_manifest_replay
+376/379 Test #376: cli.mapped_old_manifest_replay .....................   Passed    0.03 sec
+        Start 377: cli.merge_cross_regression
+377/379 Test #377: cli.merge_cross_regression .........................   Passed    1.24 sec
+        Start 378: cli.replay-export
+378/379 Test #378: cli.replay-export ..................................   Passed    0.02 sec
+        Start 379: package.install_layout
+379/379 Test #379: package.install_layout .............................   Passed    1.17 sec
+
+100% tests passed, 0 tests failed out of 379
+
+Label Time Summary:
+fast    = 511.04 sec*proc (372 tests)
+long    = 15992.14 sec*proc (7 tests)
+
+Total Test time (real) = 16503.52 sec

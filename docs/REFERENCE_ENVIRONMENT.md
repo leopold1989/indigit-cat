@@ -1,6 +1,14 @@
 # #29 / Task 34：替代参考环境与运行手册
 
-**范围与状态（2026-11-14）：Linux 是待执行的核心参考环境候选；Mac 只完成本机盘点；Windows 桌面包继续 DEFERRED。#29 完成与全仓格式门均 BLOCKED（#14）。** 当前只交付环境定义、只读证据和后续命令，未执行配置、构建、CTest、性能、安装或打包。冻结的 Windows 参考机与[验收门槛](ACCEPTANCE_CONDITIONS.md)继续有效。以下是软件检查，无科学验收。
+## 2026-11-16 本机增量（当前状态）
+
+当前独立候选 `9e66cdb` 的本轮完整构建、全仓格式均exit0，全量CTest **379/379 PASS**（372 fast + 7 long），legacy/extended各连续三次600s/1ms的软件数值门均通过。命令、退出码、环境变化、95份冻结输入与逐项完整性核对见[本轮报告](../.omo/evidence/issue29-full-perf-20261116/REPORT.md)。新Grok独立复核待完成，未合入main，科学验收EXCLUDED。
+
+本次Mac配置为original-body ON，Qt和三个可选测试集OFF；不是下方中性Linux分发配置。CTest出现约23分钟电池供电、一次CPU限制值20；六次性能采样均AC/100，但后台负载未隔离、实际温度频率不可用。只记录当前本机数值门，不关闭完整参考环境条件。Qt、Linux实跑、CPack归档/干净系统部署/缺依赖负例仍缺；Windows打包DEFERRED。Task34保持[~]。
+
+以下2026-11-14盘点与§1–5为初始环境定义及历史前置快照；其中“本轮/当前/未运行”指当时，不代表上面的最新本机结果。Linux后续命令与冻结门槛继续有效。
+
+**历史范围与状态（2026-11-14）：Linux 是待执行的核心参考环境候选；Mac 只完成本机盘点；Windows 桌面包继续 DEFERRED。#29 完成与全仓格式门均 BLOCKED（#14）。** 当前只交付环境定义、只读证据和后续命令，未执行配置、构建、CTest、性能、安装或打包。冻结的 Windows 参考机与[验收门槛](ACCEPTANCE_CONDITIONS.md)继续有效。以下是软件检查，无科学验收。
 
 前置状态与 GitHub 回执由协调者记录在[本轮前置表](../.omo/evidence/remaining-prototype-tasks-20261111/issue29-reference-environment/README.md)。源码基线为 `4c38647c05bea0599fcf2f4d652aea68a111d839`（PR #30 合并）。#23 的分层提交 `7486397` 是其祖先，当前 CMake 注册七项长测；#23 虽仍 Open，已有[历史验收回执](https://github.com/leopold1989/indigit-cat/issues/23#issuecomment-6852159213)，分层前置满足。#14 的 Draft PR #32（`d2b0f67`）未入主线。即便合入，也要单独证明新基线全仓格式门退出 0：[该 PR 的历史回执](https://github.com/leopold1989/indigit-cat/blob/d2b0f67/.omo/evidence/issue14-format-20261113/README.md)仅证明八个范围内文件通过，全仓仍有 36 个范围外文件报错。后续只开 PR 供复核，保持未合并；本手册不代表 PR 已开。
 

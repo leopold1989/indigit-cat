@@ -6,7 +6,7 @@
   "status_commit": "4255879",
   "document_closure_commit": "c48aed43187d042c40077d5c6217fba3cf91d2da",
   "source_plan": ".omo/plans/automotive-prototype-design-20261023.md",
-  "source_plan_sha256": "5548915546408b728108f23a22eb58e3a4b0c9de5accd257cdd5b7439f2597e4",
+  "source_plan_sha256": "04e2c76a1ab42bae91fbaf7d0602589b2daabea12812e2221519f3184e188ba7",
   "remaining_plan": ".omo/plans/remaining-prototype-tasks-20261111.md",
   "remaining_plan_sha256": "1a10f1275dfa0ce0f8ec436ac3bc37daa2ac9446af68aa35214805e17bcbf3d8",
   "scientific_acceptance": "EXCLUDED",
@@ -168,7 +168,7 @@
     "31": "full Qt/MCP end-to-end workflow unmet",
     "32": "real measured holdout absent; scientific acceptance blocked",
     "33": "external numerical cross-check not run",
-    "34": "candidate 30af133 targeted two awake long tests pass unchanged7200; current-candidate full suite/seven-long coverage, formal600s/1ms repeated performance, complete reference environment/Qt/package/deployment remain incomplete; independent Grok engineering review APPROVE/WATCH; Windows packaging deferred",
+    "34": "Current macOS candidate 9e66cdb: 379/379 CTest, format exit0, six 600s/1ms CLI numeric gates PASS; fresh Grok review PENDING. Qt, Linux reference environment and distribution incomplete; Windows packaging deferred; science EXCLUDED.",
     "35": "independent two-gate final audit not complete",
     "36": "merged to main, but pilot feedback and knowledge-asset closure unmet"
   },
@@ -258,5 +258,18 @@
     "merged": false,
     "published_review_commit": "52413c37764596e908789ae131d2866c8ee6f41f",
     "publication_receipt": ".omo/reviews/issue29-geometry-reuse/publication.json"
+  },
+  "subsequent_issue29_full_perf": {
+    "recorded_at": "2026-11-16T11:05:15.840450+00:00",
+    "candidate": "9e66cdb7800cb3cb16fe9a4b5c013d28d5413b6d",
+    "evidence": ".omo/evidence/issue29-full-perf-20261116/REPORT.md",
+    "ctest_passed": 379,
+    "ctest_registered": 379,
+    "ctest_exit": 0,
+    "performance_runs": 6,
+    "each_numeric_gate_pass": true,
+    "review": "PENDING_FRESH_GROK",
+    "scientific_acceptance": "EXCLUDED",
+    "merged": false
   }
 }

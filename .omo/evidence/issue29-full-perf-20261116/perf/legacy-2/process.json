@@ -1,0 +1,37 @@
+{
+  "argv": [
+    "/Users/wuray/.codex/worktrees/recent-main-integration/project/build-issue29-full-perf-20261116/vehicle_cli",
+    "--model",
+    "legacy",
+    "--powertrain",
+    "combustion",
+    "--duration",
+    "600",
+    "--step-s",
+    "0.001",
+    "--output",
+    "/Users/wuray/.codex/worktrees/recent-main-integration/project/build-issue29-full-perf-20261116/formal-perf/legacy-2/run.csv",
+    "--perf-report",
+    "/Users/wuray/.codex/worktrees/recent-main-integration/project/.omo/evidence/issue29-full-perf-20261116/perf/legacy-2/run.json"
+  ],
+  "cwd": "/Users/wuray/.codex/worktrees/recent-main-integration/project",
+  "exit_code": 0,
+  "started_utc": "2026-11-16T10:54:53.810177+00:00",
+  "finished_utc": "2026-11-16T10:55:07.139138+00:00",
+  "full_process_wall_s": 13.32735302101355,
+  "cpu_user_s": 11.633876,
+  "cpu_system_s": 1.381202,
+  "peak_rss_bytes": 1060864,
+  "rss_unit": "bytes (Darwin ru_maxrss)",
+  "load_avg_before": [
+    4.4619140625,
+    4.56396484375,
+    4.71923828125
+  ],
+  "load_avg_after": [
+    4.23046875,
+    4.50341796875,
+    4.6943359375
+  ],
+  "timing_scope": "whole CLI process including manifest hashing; not the CLI run-loop timer"
+}

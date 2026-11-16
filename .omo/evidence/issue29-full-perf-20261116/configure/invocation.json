@@ -1,0 +1,27 @@
+{
+  "command": [
+    "/Users/wuray/Downloads/digit-cat/project/tools/.venv/bin/cmake",
+    "-S",
+    "/Users/wuray/.codex/worktrees/recent-main-integration/project",
+    "-B",
+    "/Users/wuray/.codex/worktrees/recent-main-integration/project/build-issue29-full-perf-20261116",
+    "-G",
+    "Ninja",
+    "-DCMAKE_BUILD_TYPE=Release",
+    "-DVEHICLE_DESKTOP=OFF",
+    "-DBUILD_TESTING=ON",
+    "-DVEHICLE_INTERNAL_ORIGINAL_BODY=ON",
+    "-DVEHICLE_ENABLE_DESIGN_STUDY_TESTS=OFF",
+    "-DVEHICLE_ENABLE_GTEST=OFF",
+    "-DVEHICLE_ENABLE_WORKBENCH_WORKER_TESTS=OFF",
+    "-DCMAKE_CXX_COMPILER=/Library/Developer/CommandLineTools/usr/bin/c++",
+    "-DCMAKE_MAKE_PROGRAM=/Users/wuray/Downloads/digit-cat/project/tools/.venv/bin/ninja",
+    "-DCMAKE_OSX_SYSROOT=/Library/Developer/CommandLineTools/SDKs/MacOSX26.5.sdk",
+    "-DCLANG_FORMAT_EXE:FILEPATH=/private/tmp/issue14-format-20261113/tool/clang_format/data/bin/clang-format"
+  ],
+  "cwd": "/Users/wuray/.codex/worktrees/recent-main-integration/project",
+  "started": "2026-11-16T06:13:48.770405+00:00",
+  "monitor_pid": 75338,
+  "sample_interval_s": 10,
+  "limits": "pmset limits only; actual CPU temperature/frequency unavailable"
+}
