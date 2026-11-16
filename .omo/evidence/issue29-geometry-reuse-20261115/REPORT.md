@@ -5,7 +5,7 @@
 ## 绑定与范围
 
 - 已按用户批准将 #14/#25/#26/#27/#28/#29 环境、格式和既有诊断证据合入远端 main：`c192e6ec07e956f601236f6691958c90b2a3360a`。原主目录较早的未提交改动保留。
-- 本轮独立分支：`codex/issue-29-geometry-reuse`；产品候选提交：`30af133d36598204a535e615047005daf7a9c7d2`。本候选未合入 main、未推送。
+- 本轮独立分支：`codex/issue-29-geometry-reuse`；产品候选提交：`30af133d36598204a535e615047005daf7a9c7d2`。本候选未合入 main；含复核回执的 `52413c3` 已推送独立分支，发布回执见 ../../reviews/issue29-geometry-reuse/publication.json。
 - 唯一产品改动为 `src/component_suspension.cpp`。不改原测试、CMake、计算公式、运算次序、误差控制、步长门或任何冻结容差；不改 GitHub Actions。
 - 同一台 macOS、Apple Clang Release 构建；固定工具与完整命令见 `base.json`、构建日志、`build-identity.json`。`long-preflight-identity.json` 绑定正式重跑的库、二进制与源码哈希。
 
