@@ -16,10 +16,10 @@
     "model": "unknown",
     "effort": "unknown"
   },
-  "state": "CLAIMED",
+  "state": "STALE",
   "attempt": 1,
   "max_attempts": 3,
-  "failure_class": null,
+  "failure_class": "STALE",
   "auto_retry": false,
   "lease": {
     "started_at": "2026-11-20T10:08:16Z",
@@ -33,7 +33,7 @@
   "receipt_marker": "[symphony-claim-mac-cursor GH-59 SCRATCH-STALE-1795169296 attempt=1/3]",
   "receipt_comment_id": null,
   "side_effects": "none",
-  "last_error": null,
-  "updated_at": "2026-11-20T10:08:16Z",
+  "last_error": "candidate_sha changed aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa -> bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "updated_at": "2026-11-20T10:08:20Z",
   "bootstrap": true
 }
