@@ -16,7 +16,7 @@
     "model": "unknown",
     "effort": "unknown"
   },
-  "state": "CLAIMED",
+  "state": "RUNNING",
   "attempt": 1,
   "max_attempts": 3,
   "failure_class": null,
@@ -31,9 +31,9 @@
   },
   "next_retry_at": null,
   "receipt_marker": "[symphony-claim-mac-cursor GH-57 SYM-CLAIM-GH57-G2 attempt=1/3]",
-  "receipt_comment_id": null,
-  "side_effects": "none",
+  "receipt_comment_id": 7036625532,
+  "side_effects": "claims_branch_created+claim_file_created+claim_receipt_posted+dispatch_ready_removed+launchd_paused",
   "last_error": null,
-  "updated_at": "2026-11-20T09:58:59Z",
+  "updated_at": "2026-11-20T09:59:35Z",
   "bootstrap": true
 }
