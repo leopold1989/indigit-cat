@@ -1,0 +1,146 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://indigit.local/schemas/symphony-claim-v1.json",
+  "title": "indigit.symphony.claim/v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "dispatch_id",
+    "issue",
+    "issue_body_sha256",
+    "route",
+    "main_sha",
+    "candidate_sha",
+    "claim_id",
+    "worker",
+    "state",
+    "attempt",
+    "max_attempts",
+    "failure_class",
+    "auto_retry",
+    "lease",
+    "next_retry_at",
+    "receipt_marker",
+    "receipt_comment_id",
+    "side_effects",
+    "last_error",
+    "updated_at"
+  ],
+  "properties": {
+    "schema": { "const": "indigit.symphony.claim/v1" },
+    "dispatch_id": { "type": "string", "minLength": 1 },
+    "issue": { "type": "integer", "minimum": 1 },
+    "issue_body_sha256": { "type": "string", "minLength": 1 },
+    "route": {
+      "type": "string",
+      "pattern": "^run:[A-Za-z0-9._-]+$"
+    },
+    "main_sha": { "type": "string", "pattern": "^[0-9a-f]{40}$" },
+    "candidate_sha": {
+      "oneOf": [
+        { "type": "string", "pattern": "^[0-9a-f]{40}$" },
+        { "type": "null" }
+      ]
+    },
+    "claim_id": { "type": "string", "minLength": 1 },
+    "worker": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "host",
+        "os",
+        "executor",
+        "version",
+        "session_id",
+        "model",
+        "effort"
+      ],
+      "properties": {
+        "host": { "type": "string" },
+        "os": { "type": "string" },
+        "executor": { "type": "string" },
+        "version": { "type": "string" },
+        "session_id": { "type": "string" },
+        "model": { "type": "string" },
+        "effort": { "type": "string" }
+      }
+    },
+    "state": {
+      "type": "string",
+      "enum": [
+        "READY",
+        "CLAIMED",
+        "RUNNING",
+        "RECEIPT_PENDING",
+        "RETRY_WAIT",
+        "DONE",
+        "BLOCKED",
+        "FAIL",
+        "STALE",
+        "LOST",
+        "EXHAUSTED",
+        "CANCELLED"
+      ]
+    },
+    "attempt": { "type": "integer", "minimum": 0 },
+    "max_attempts": { "type": "integer", "minimum": 1 },
+    "failure_class": {
+      "oneOf": [
+        {
+          "type": "string",
+          "enum": [
+            "TRANSIENT_INFRA",
+            "RECEIPT_WRITE_FAIL",
+            "DETERMINISTIC_EXECUTOR_BLOCK",
+            "VALIDATION_FAIL",
+            "STALE",
+            "CANCELLED",
+            "LOST",
+            "CLAIM_CONFLICT",
+            "NEEDS_OWNER_REVIEW"
+          ]
+        },
+        { "type": "null" }
+      ]
+    },
+    "auto_retry": { "type": "boolean" },
+    "lease": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "started_at",
+        "expires_at",
+        "ttl_seconds",
+        "heartbeat_interval_seconds",
+        "last_heartbeat_at",
+        "missed_heartbeats"
+      ],
+      "properties": {
+        "started_at": { "type": "string", "format": "date-time" },
+        "expires_at": { "type": "string", "format": "date-time" },
+        "ttl_seconds": { "type": "integer", "const": 2700 },
+        "heartbeat_interval_seconds": { "type": "integer", "const": 300 },
+        "last_heartbeat_at": { "type": "string", "format": "date-time" },
+        "missed_heartbeats": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "next_retry_at": {
+      "oneOf": [
+        { "type": "string", "format": "date-time" },
+        { "type": "null" }
+      ]
+    },
+    "receipt_marker": { "type": "string", "minLength": 1 },
+    "receipt_comment_id": {
+      "oneOf": [{ "type": "integer" }, { "type": "null" }]
+    },
+    "side_effects": { "type": "string" },
+    "last_error": {
+      "oneOf": [{ "type": "string" }, { "type": "null" }]
+    },
+    "updated_at": { "type": "string", "format": "date-time" },
+    "bootstrap": { "type": "boolean" },
+    "needs_owner_review": { "type": "boolean" }
+  }
+}
