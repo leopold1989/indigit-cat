@@ -16,10 +16,10 @@
     "model": "unknown",
     "effort": "unknown"
   },
-  "state": "RUNNING",
+  "state": "LOST",
   "attempt": 1,
   "max_attempts": 3,
-  "failure_class": null,
+  "failure_class": "LOST",
   "auto_retry": false,
   "lease": {
     "started_at": "2026-11-20T10:08:11Z",
@@ -35,5 +35,6 @@
   "side_effects": "unknown",
   "last_error": null,
   "updated_at": "2026-11-20T10:08:11Z",
-  "bootstrap": true
+  "bootstrap": true,
+  "needs_owner_review": true
 }
