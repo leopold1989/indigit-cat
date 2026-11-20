@@ -13,8 +13,10 @@ workspace:
   root: $INDIGIT_SYMPHONY_ROOT
 hooks:
   timeout_ms: 120000
+  # Hook keys must stay indented under hooks: (2 spaces). Losing indent on
+  # after_create caused workflow_parse_error / Invalid block scalar indentation.
   after_create: |
-    GIT_TERMINAL_PROMPT=0 git clone https://github.com/leopold1989/indigit-cat.git .
+    GIT_TERMINAL_PROMPT=0 GIT_SSH_COMMAND="ssh -o BatchMode=yes" git clone git@github.com:leopold1989/indigit-cat.git .
   before_run: |
     set -euo pipefail
     # Atomic claim: non-holders fail here so Codex never starts.

@@ -117,10 +117,16 @@ change relative to the claim snapshot:
 
 ## Symphony Mac hooks
 
+- YAML: `timeout_ms`, `after_create`, `before_run`, and `after_run` must all be
+  nested under `hooks:` (two-space indent). An unindented `after_create`
+  triggers Symphony `workflow_parse_error` / `Invalid block scalar indentation`.
+  Validate with `python3 tools/symphony/claims/mac/check_workflow_hooks.py`.
 - `before_run`: acquire or validate claim; non-holder exits non-zero so Codex
   never starts. Keep `dispatch:ready` while running.
 - `after_run`: when claim is terminal and the agent has exited, remove
   `dispatch:ready`. Retry budget is owned by the claim file; `max_turns: 1`.
+- Do not retarget `codex.command` away from Codex app-server; keep
+  `turn_sandbox_policy.type: readOnly` and the approved `networkAccess` value.
 
 ## Routing
 
