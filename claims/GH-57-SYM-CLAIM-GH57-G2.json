@@ -16,10 +16,10 @@
     "model": "unknown",
     "effort": "unknown"
   },
-  "state": "DONE",
+  "state": "FAIL",
   "attempt": 1,
   "max_attempts": 3,
-  "failure_class": null,
+  "failure_class": "VALIDATION_FAIL",
   "auto_retry": false,
   "lease": {
     "started_at": "2026-11-20T09:58:59Z",
@@ -32,8 +32,9 @@
   "next_retry_at": null,
   "receipt_marker": "[symphony-claim-mac-cursor GH-57 SYM-CLAIM-GH57-G2 attempt=1/3]",
   "receipt_comment_id": 7036625532,
-  "side_effects": "claims_branch_created+claim_file_created+dispatch_ready_removed+launchd_paused_then_restored+feat_branch_pushed+scratch_issue_59_closed+installed_run_sh_and_workflow_hooks_patched+final_receipt",
-  "last_error": null,
-  "updated_at": "2026-11-20T10:11:02Z",
-  "bootstrap": true
+  "side_effects": "claims_branch_created+claim_file_created+dispatch_ready_removed+launchd_paused+launchd_restore_failed+feat_branch_pushed+scratch_issue_closed+installed_config_patched+final_receipt_written",
+  "last_error": "Post-final launchd health check failed: WorkflowStore workflow_parse_error line 17 Invalid block scalar indentation; Symphony process exited 1.",
+  "updated_at": "2026-11-20T10:14:29Z",
+  "bootstrap": true,
+  "needs_owner_review": true
 }
