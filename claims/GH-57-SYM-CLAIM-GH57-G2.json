@@ -1,0 +1,39 @@
+{
+  "schema": "indigit.symphony.claim/v1",
+  "dispatch_id": "SYM-CLAIM-GH57-G2",
+  "issue": 57,
+  "issue_body_sha256": "bootstrap=true",
+  "route": "run:mac-cursor",
+  "main_sha": "941a494e8735fec51346556ad8ee69da7ed9a99d",
+  "candidate_sha": "a9fee066b64118934bfd9abca0d6e6047cba0401",
+  "claim_id": "GH-57-SYM-CLAIM-GH57-G2-20261120T095859Z-59624",
+  "worker": {
+    "host": "WudeMacBook-Pro",
+    "os": "Darwin 25.6.0",
+    "executor": "mac-cursor-cli",
+    "version": "2026.11.19-f005e9d",
+    "session_id": "798342dd-6cea-48ad-b12a-1e89177975ff",
+    "model": "unknown",
+    "effort": "unknown"
+  },
+  "state": "CLAIMED",
+  "attempt": 1,
+  "max_attempts": 3,
+  "failure_class": null,
+  "auto_retry": false,
+  "lease": {
+    "started_at": "2026-11-20T09:58:59Z",
+    "expires_at": "2026-11-20T10:43:59Z",
+    "ttl_seconds": 2700,
+    "heartbeat_interval_seconds": 300,
+    "last_heartbeat_at": "2026-11-20T09:58:59Z",
+    "missed_heartbeats": 0
+  },
+  "next_retry_at": null,
+  "receipt_marker": "[symphony-claim-mac-cursor GH-57 SYM-CLAIM-GH57-G2 attempt=1/3]",
+  "receipt_comment_id": null,
+  "side_effects": "none",
+  "last_error": null,
+  "updated_at": "2026-11-20T09:58:59Z",
+  "bootstrap": true
+}
