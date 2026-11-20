@@ -1,0 +1,39 @@
+{
+  "schema": "indigit.symphony.claim/v1",
+  "dispatch_id": "SCRATCH-EXH-1795169263",
+  "issue": 59,
+  "issue_body_sha256": "bootstrap=true",
+  "route": "run:mac-cursor",
+  "main_sha": "941a494e8735fec51346556ad8ee69da7ed9a99d",
+  "candidate_sha": null,
+  "claim_id": "GH-59-SCRATCH-EXH-1795169263-2026-11-20T10:07:43Z-60404",
+  "worker": {
+    "host": "WudeMacBook-Pro",
+    "os": "Darwin 25.6.0",
+    "executor": "mac-cursor-cli",
+    "version": "2026.11.19-f005e9d",
+    "session_id": "798342dd-6cea-48ad-b12a-1e89177975ff",
+    "model": "unknown",
+    "effort": "unknown"
+  },
+  "state": "RUNNING",
+  "attempt": 3,
+  "max_attempts": 3,
+  "failure_class": null,
+  "auto_retry": false,
+  "lease": {
+    "started_at": "2026-11-20T10:07:43Z",
+    "expires_at": "2026-11-20T10:52:43Z",
+    "ttl_seconds": 2700,
+    "heartbeat_interval_seconds": 300,
+    "last_heartbeat_at": "2026-11-20T10:07:43Z",
+    "missed_heartbeats": 0
+  },
+  "next_retry_at": null,
+  "receipt_marker": "[symphony-claim-mac-cursor GH-59 SCRATCH-EXH-1795169263 attempt=3/3]",
+  "receipt_comment_id": null,
+  "side_effects": "none",
+  "last_error": null,
+  "updated_at": "2026-11-20T10:07:43Z",
+  "bootstrap": true
+}
