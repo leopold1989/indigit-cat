@@ -1,0 +1,50 @@
+{
+  "candidate": "GEOM-01-WELL-DYADIC-02",
+  "contract_sha256": "438c8f68b198ac4cf8633baeb8659dc671e98b871e68d44b2fa7a28ea1310dec",
+  "frame": "X forward, Y left, Z up",
+  "guarded_entry_sha256": "565d9b95b88b13e6c373bd12acb22ff0e077a2521482424ebed6f292c652ca5d",
+  "outer_assembly_hash": "c4452e8739231134a113858aaa76523e740ca5be3c06e3f99123a47e19d783e2",
+  "parent_representation": "7ca12ed429b027cb05b949c57a0b30a50e626f1d99c45ae8fb640d7c5da19d4b",
+  "parent_stl_sha256": "86d58e9178ecd39944fdf4f63a20bf2c9683f590cc938a524b0b2726b06a5953",
+  "payloads": {
+    "STL": {
+      "files": {
+        "case/constant/geometry/body.stl": "49a5a80b2632798e602bc95eb54eef93317a660294695b55818f7e6e339d6893",
+        "case/constant/geometry/tyre_FL.stl": "5c3c74b3ab1ef422f943096e8d711d6d6a3e1b8f49a7ab6951a460693ace50fb",
+        "case/constant/geometry/tyre_FR.stl": "4450104d8ad55a036d6729e61ea49985ee7958752a4b6d8e2117359bdcabb6ea",
+        "case/constant/geometry/tyre_RL.stl": "fd8fa718db97dc1a0215bcd12a153383a7a4d848a43d4386159a4fab5eb47f0e",
+        "case/constant/geometry/tyre_RR.stl": "59b879f35a7622ac474dcca2df1c996dcc7f087eaa829f9a25b8783f751645e7"
+      },
+      "list": "STL.sha256",
+      "list_sha256": "689c4b50213dbfbf111a9bb865c86a1672d931baf427ae8edfd0be75591e0c42"
+    },
+    "configuration": {
+      "files": {
+        "case/system/blockMeshDict": "d87e2505b22e7ba9f778769491343062e20fae4e2c5dc600c504e30952f53e8f",
+        "case/system/controlDict": "4e7a14f6737f186ffa9b0757946d384254a4824f55675f097001c3e6be87cd2d",
+        "case/system/meshQualityDict": "aece69d873fd1e595a9d8ff988d84f15c33bd9fb3b19fb4a5b507e9f00181c2d",
+        "case/system/snappyHexMeshDict": "6274a4789d23efa51da6ffef60a121cd6d40190daeef8ace0cf3ecd88a1c441e"
+      },
+      "list": "configuration.sha256",
+      "list_sha256": "2f836adee102fab18c91dd7a4f4c08f9a0772bee40082c79045d2d02cecd3f7b"
+    },
+    "features": {
+      "files": {
+        "case/constant/geometry/tyre_FL-contact.eMesh": "e7e757695150a3aec6bfffac7cbf4b127a52887bdd98c7b52d8965eb80aac366",
+        "case/constant/geometry/tyre_FR-contact.eMesh": "44696d41d2be77062e6b1a55edb13631a8834abff367aaef12018e066d11ee3c",
+        "case/constant/geometry/tyre_RL-contact.eMesh": "c4e40f6700945aab7df73eb8bfe6069e5583dd4c528ad580100e57aa80b3fff4",
+        "case/constant/geometry/tyre_RR-contact.eMesh": "6717ba3cef43839542eb413196c8b07315b6208acff60efaef8570f528675f06"
+      },
+      "list": "features.sha256",
+      "list_sha256": "e5ca8a39ba6830f15f222bdb783b572fb393123f6f60ad4550ecda19838e4cd2"
+    }
+  },
+  "pinned_image": "sha256:8908b25bc4258faa306fb1a2b4b993905f84b16ffd1217dcbfe9ec9b1dd99a98",
+  "schema": 1,
+  "source_face_map": {
+    "file": "build/face-map.tsv",
+    "sha256": "b2b07ed42c6292968521fefd98f063d0224a6cadd0abd9381eb0e789840103b5"
+  },
+  "state": "static, closed hood, nominal ride height, neutral steering",
+  "units": "SI m"
+}

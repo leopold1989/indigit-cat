@@ -1,0 +1,50 @@
+{
+  "schema": 1,
+  "id": "GEOM-01-WELL-DIAGONAL-01-GROUND-V01",
+  "contract": {
+    "version": "v0.1",
+    "file": "../geom01-exact-20261117/contract-draft.md",
+    "sha256": "b581222fc300b9ce7f88a2df226f4effae70b1ad4a6bfeb2787ec2f1a6f5e374"
+  },
+  "parent": {
+    "id": "GEOM-01-WELL-DIAGONAL-01",
+    "stl_sha256": "9c6a626388bfada5d9d39101627291df9598536cc6495bd049d09826ae75ad69",
+    "representation_sha256": "5b17ef2c3e979d685a385683069e9b35a73c43c6215098e5067cf4225f234202",
+    "manifest": "parent.sha256"
+  },
+  "source": {
+    "engineering": "original-sculpted-fastback-engineering-v2",
+    "revision": "1cc5f424c83f3482f4f49930e4e960621ab37845 + archived dirty snapshot",
+    "unmodified_stl_sha256": "27e328a9e3ae731f6c202bbeb1144ea16d02fc924722603681bde49e133beda2",
+    "scientific_geometry_sha256": "e3c500674e8a439cd71957a6e2bcc0e1c03c6f364a4d96c9fbad23d03bcf2c27",
+    "outer_assembly_sha256": "c4452e8739231134a113858aaa76523e740ca5be3c06e3f99123a47e19d783e2",
+    "mechanical_assembly_trace_only": "17e589b3960834bd95467778c0c9a725816e5bc1ab9f9b008382346b76e34a8a"
+  },
+  "case": "case",
+  "frame": "SI metres; right-handed; X forward, Y left, Z up",
+  "state": "closed hood; static; non-exploded; zero steer and wheel phase; nominal ride height",
+  "sha256_manifests": {
+    "INPUTS.sha256": "b34e6bee18c5b1068056c59b35d18e66cc3dfce5f7126a9b35b0cb467d3369f7",
+    "STL.sha256": "39f8314d2f29768b3ddbd8c6c0bd883e2263d679c0c7fa8bf0b5319fbb26d327",
+    "features.sha256": "e5ca8a39ba6830f15f222bdb783b572fb393123f6f60ad4550ecda19838e4cd2",
+    "configuration.sha256": "a0ed54092449fe68f38e41dc7501495dc510135d96f2a99b476a17d3a1476ed2"
+  },
+  "face_map": "build/face-map.tsv",
+  "geometry_and_dictionary_bytes": "FROZEN",
+  "reference_tool": {
+    "distribution": "OpenFOAM Foundation 14",
+    "build": "14-a4867fc914c1",
+    "abi": "linux64GccDPInt32Opt",
+    "image": "sha256:8908b25bc4258faa306fb1a2b4b993905f84b16ffd1217dcbfe9ec9b1dd99a98",
+    "potential_guarded_binary_sha256": "565d9b95b88b13e6c373bd12acb22ff0e077a2521482424ebed6f292c652ca5d"
+  },
+  "execution": {
+    "state": "NOT_AUTHORIZED",
+    "volume_mesh": "NOT_RUN",
+    "checkMesh": "NOT_RUN",
+    "solver": "NOT_RUN"
+  },
+  "scientificValidation": "unvalidated",
+  "solverReady": false,
+  "mapEligible": false
+}
