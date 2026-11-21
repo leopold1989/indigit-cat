@@ -62,23 +62,29 @@ python3 tools/symphony/claims/mac/claim_client.py claim \
 
 ## Windows 原生启动
 
-在同一个 Windows 用户下登录 Codex 和 GitHub CLI。原生 PowerShell 的 `Get-Command git, gh, codex` 应能解析三个命令。GitHub 登录应可读取该仓库、写 Issue 评论和撤标签。使用 GitHub CLI 的 HTTPS 凭据时运行 `gh auth setup-git`。
+在同一个 Windows 用户下登录 Codex 和 GitHub CLI。原生 PowerShell 需要能找到 `git.exe`、`gh.exe` 和原生 `codex.exe`。脚本也能从 npm 安装中找到 Codex，或由 `-CodexPath` 指定可执行文件。宿主使用当前 `gh` 登录写同仓库 `symphony-claims` 分支和 Issue 回执，Codex 子进程使用自己的登录。
 
-把 [原生领单脚本](Invoke-WindowsPilot.ps1) 复制到 Windows 的固定目录。在原生 PowerShell 进入脚本所在目录，然后执行一轮。
+保留 [原生领单脚本](Invoke-WindowsPilot.ps1) 和 [Windows claims 客户端](claims/WindowsClaims.ps1) 的相对路径。在原生 PowerShell 进入脚本所在目录，然后执行一轮。
 
 ```powershell
 .\Invoke-WindowsPilot.ps1
 ```
 
-连续运行时使用 `.\Invoke-WindowsPilot.ps1 -Watch`，每轮结束后等 60 秒。脚本使用当前 Windows 用户的 GitHub 和 Codex 登录，在 `%LOCALAPPDATA%\IndigitCat\SymphonyPilot` 下创建独立检出。它检查唯一的 `run:win-native` 路由，调用原生 `codex exec --sandbox read-only`，写入 GitHub 回执，然后撤下派发标签。主机互斥锁限制同一台 Windows 同时只有一套脚本领单。
+连续运行使用 `.\Invoke-WindowsPilot.ps1 -Watch`，每轮结束后等 60 秒。自动轮询只领取带 `symphony:pilot`、`dispatch:ready` 和唯一 `run:win-native` 的开放任务。赢得原子认领后，同一轮进入 `RUNNING`，检出固定 SHA 并启动原生 Codex。主机互斥锁限制同机只有一个执行器发起领单，跨机互斥由 claims 分支的 CAS 保证。
 
-更深的 Windows 原生命令与 #56 重开属于 #58，不在 Mac claims 本单范围。
+正式任务须由操作员指定 Issue 和派发代号手动启动。冒烟使用只读沙箱，正式任务使用工作区可写沙箱。任务进程运行期间每五分钟续租并保留 `dispatch:ready`。进程退出后才提交终态和撤标。回执补写复用同一标记，不重新执行任务。
+
+```powershell
+.\Invoke-WindowsPilot.ps1 -IssueNumber <N> -DispatchId <ID>
+```
+
+Windows 单正文须分别提供 `dispatch_id: <ID>`、`main_sha: <完整SHA>` 和 `candidate_sha: <完整SHA>`。每代最多执行三次。只有确认没有副作用的瞬时失败才按 60 秒、300 秒退避重试。漏心跳且副作用未知时留给所有者检查。#56 的重开仍须单独授权。
 
 若希望登录后自动启动，用 Windows 任务计划程序建立“用户登录时”触发的任务，以同一个 Windows 用户运行。程序填 `powershell.exe`，参数填 `-NoProfile -File "C:\实际目录\Invoke-WindowsPilot.ps1" -Watch`。并发选项选“不开启新实例”。先用前台命令验收一次，再启用计划任务。
 
 ## 用两张试运行单验收
 
-1. 两张 Issue 正文都单独写一行 `Input SHA: <当前默认分支的完整 40 位 SHA>`，并写 `dispatch_id: <唯一ID>`。任务范围为读取 HEAD 和 OS。
+1. 两张 Issue 都写 `dispatch_id: <唯一ID>`。Mac 单用 `Input SHA` 固定提交，Windows 单用 `main_sha` 和 `candidate_sha`，两者均为当前默认分支的完整 40 位 SHA。任务范围为读取 HEAD 和 OS。
 2. Mac 单加 `symphony:pilot`、`dispatch:ready`、`run:mac`。Windows 单加 `symphony:pilot`、`dispatch:ready`、`run:win-native`。
 3. 各自应只生成一份对应系统的回执，HEAD 与输入 SHA 一致，Issue 保持开放且派发标签在终态后撤下。
 4. 每张 Issue 同时只分配一个 `run:` 标签。换机先撤下派发标签并确认原执行已停止，再换路由。跨机器自动转派使用独立的正式部署方案。
@@ -87,4 +93,11 @@ python3 tools/symphony/claims/mac/claim_client.py claim \
 
 ```bash
 python3 tools/symphony/claims/mac/accept_scratch.py --evidence-dir /tmp/symphony-claim-scratch
+```
+
+Windows 生命周期离线测试和 GitHub scratch 冒烟测试分别执行以下命令。第二条命令会创建并关闭一个专用 scratch Issue，claims 分支保留其审计记录。
+
+```powershell
+.\tools\symphony\claims\Test-WindowsClaims.ps1
+.\tools\symphony\claims\Test-WindowsClaimsLive.ps1 -EvidenceDirectory "$env:LOCALAPPDATA\IndigitCat\SymphonyPilot\scratch"
 ```

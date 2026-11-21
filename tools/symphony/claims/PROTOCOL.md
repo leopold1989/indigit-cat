@@ -41,6 +41,11 @@ If the ref already exists, inspect it; do not force-overwrite.
 Claims token must not be exported into the Codex / Cursor child environment.
 Never write tokens into the repo, Issue bodies, or logs.
 
+The native Windows #58 client uses the authenticated host `gh` session for
+both API roles. Its launcher clears token environment aliases and points the
+child at an empty GitHub CLI config directory. It does not pass the host
+authorization into the Codex prompt or logs.
+
 ## Claim JSON fields
 
 Required fields (schema `indigit.symphony.claim/v1`):

@@ -1,6 +1,6 @@
 # Claims package
 
-Same-repo atomic claims for indigit-cat Symphony and Mac Cursor CLI.
+Same-repo atomic claims for indigit-cat Symphony, Mac Cursor CLI and native Windows Codex.
 
 | Path | Role |
 |---|---|
@@ -8,6 +8,9 @@ Same-repo atomic claims for indigit-cat Symphony and Mac Cursor CLI.
 | [claim.schema.json](claim.schema.json) | Claim JSON schema (`indigit.symphony.claim/v1`) |
 | [mac/claim_client.py](mac/claim_client.py) | Mac CLI client (Contents API CAS + Issue receipts) |
 | [mac/accept_scratch.py](mac/accept_scratch.py) | Scratch acceptance against `symphony-claims` |
+| [WindowsClaims.ps1](WindowsClaims.ps1) | Native PowerShell client and claim-to-launch lifecycle using host `gh api` |
+| [Test-WindowsClaims.ps1](Test-WindowsClaims.ps1) | Offline Windows lifecycle regression tests |
+| [Test-WindowsClaimsLive.ps1](Test-WindowsClaimsLive.ps1) | Explicit Windows integration test on a disposable GitHub issue |
 
 ## Quick use
 
