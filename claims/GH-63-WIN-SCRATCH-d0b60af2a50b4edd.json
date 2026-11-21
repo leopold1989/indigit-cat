@@ -1,0 +1,38 @@
+{
+    "schema":  "indigit.symphony.claim/v1",
+    "dispatch_id":  "WIN-SCRATCH-d0b60af2a50b4edd",
+    "issue":  63,
+    "issue_body_sha256":  "e07b9fe44c34a67bb80d5886cedec9fb711409583e58dde13efcdef0624d67b8",
+    "route":  "run:win-native",
+    "main_sha":  "4cbcadb5240ac27b7a6ada26eb7e497483e4a33b",
+    "candidate_sha":  "4cbcadb5240ac27b7a6ada26eb7e497483e4a33b",
+    "claim_id":  "43616505c89445388b0b090f28132826",
+    "worker":  {
+                   "version":  "codex-cli 0.169.0",
+                   "host":  "LEIWU",
+                   "effort":  "unknown",
+                   "session_id":  "c99f849ebd96426e82b10e3f151b1d66",
+                   "model":  "unknown",
+                   "executor":  "windows-native-codex",
+                   "os":  "Microsoft Windows NT 10.0.22631.0"
+               },
+    "state":  "CLAIMED",
+    "attempt":  1,
+    "max_attempts":  3,
+    "failure_class":  null,
+    "auto_retry":  false,
+    "lease":  {
+                  "expires_at":  "2026-11-21T18:43:08Z",
+                  "ttl_seconds":  2700,
+                  "last_heartbeat_at":  "2026-11-21T17:58:08Z",
+                  "missed_heartbeats":  0,
+                  "heartbeat_interval_seconds":  300,
+                  "started_at":  "2026-11-21T17:58:08Z"
+              },
+    "next_retry_at":  null,
+    "receipt_marker":  "[symphony-claim-win GH-63 WIN-SCRATCH-d0b60af2a50b4edd attempt=1/3]",
+    "receipt_comment_id":  null,
+    "side_effects":  "none",
+    "last_error":  null,
+    "updated_at":  "2026-11-21T17:58:08Z"
+}
