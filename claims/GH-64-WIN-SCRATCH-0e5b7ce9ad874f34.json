@@ -16,7 +16,7 @@
                    "executor":  "windows-native-codex",
                    "os":  "Microsoft Windows NT 10.0.22631.0"
                },
-    "state":  "RUNNING",
+    "state":  "RECEIPT_PENDING",
     "attempt":  1,
     "max_attempts":  3,
     "failure_class":  null,
@@ -33,6 +33,6 @@
     "receipt_marker":  "[symphony-claim-win GH-64 WIN-SCRATCH-0e5b7ce9ad874f34 attempt=1/3]",
     "receipt_comment_id":  null,
     "side_effects":  "none",
-    "last_error":  null,
-    "updated_at":  "2026-11-21T18:03:31Z"
+    "last_error":  "native codex exec --sandbox read-only; exit=0; logs=C:\\Users\\leiwu\\AppData\\Local\\IndigitCat\\SymphonyPilot\\evidence\\GH58-scratch-20261122-020138\\GH-64-2c863d6f3c7e468db05346bd3080c769",
+    "updated_at":  "2026-11-21T18:03:46Z"
 }
