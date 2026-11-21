@@ -10,4 +10,5 @@ void jointAuxiliaryRejection();
 void jointLateMechanicalRollback();
 void jointStageLimits();
 void jointSnapshotCompatibility();
+void fixedTemperatureIdentity();
 } // namespace prototype_session_test

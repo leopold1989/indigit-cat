@@ -453,6 +453,8 @@ int main(int argc, char** argv) {
             jointStageLimits();
         else if (selector == "joint_snapshot_compatibility")
             jointSnapshotCompatibility();
+        else if (selector == "fixed_temperature_identity")
+            fixedTemperatureIdentity();
         else
             throw std::runtime_error("unknown selector");
         std::cout << "PASS " << (selector == "write_failure" ? "prototype_recording." : "prototype_session.")

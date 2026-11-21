@@ -135,7 +135,7 @@ std::string PrototypeJournal::manifest(const std::string& csvFile, std::uint64_t
     auto text = [&](const char* key, const std::string& value) { root.object[key] = J::string(value); };
     text("manifest_schema", std::string(prototypeManifestSchema));
     text("csv_schema", std::string(prototypeRecordingSchema));
-    text("backend", std::string(prototypeSessionSchema));
+    text("backend", id.identitySchema);
     text("integrator", id.integrator);
     text("configuration_sha256", id.canonicalSha256);
     text("configuration_canonical_hex", hex(id.canonical));

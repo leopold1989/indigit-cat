@@ -209,8 +209,23 @@ class JointSolver final {
         frozen.text("initial", identity_.initialSnapshotSha256);
         frozen.number("step", identity_.stepS);
         frozen.number("end", identity_.endTimeS);
-        identity_.canonical = frozen.bytes(std::string(prototypeSessionSchema));
+        const bool fixedTemperature = battery_.has_value() && !thermal_.has_value();
+        identity_.fixedTemperatureCanonical = fixedTemperature;
+        identity_.legacyCanonical.clear();
+        identity_.legacyCanonicalSha256.clear();
+        if (fixedTemperature) {
+            identity_.legacyCanonical = frozen.bytes(std::string(prototypeSessionSchema));
+            identity_.legacyCanonicalSha256 = common::sha256(identity_.legacyCanonical);
+            frozen.number("battery.fixedTemperature.K", definition_.batteryTemperatureK);
+            identity_.identitySchema = std::string(prototypeFixedTemperatureSessionSchema);
+        } else {
+            identity_.identitySchema = std::string(prototypeSessionSchema);
+        }
+        identity_.canonical = frozen.bytes(identity_.identitySchema);
         identity_.canonicalSha256 = common::sha256(identity_.canonical);
+        if (fixedTemperature)
+            require(identity_.canonical != identity_.legacyCanonical,
+                    "fixed-temperature identity did not fork");
     }
     PrototypeSessionDefinition definition_;
     prototype::PrototypeDynamics mechanical_;
@@ -219,6 +234,31 @@ class JointSolver final {
     std::shared_ptr<const PrototypeSnapshot> initial_;
     PrototypeFrozenIdentity identity_;
 };
+void selectRecordedIdentity(PrototypeFrozenIdentity& identity, std::string_view backend,
+                            std::string_view canonicalBytes, std::string_view configurationSha256) {
+    if (common::sha256(canonicalBytes) != configurationSha256)
+        throw std::invalid_argument(
+            "prototype identity: configuration_sha256 does not match configuration_canonical_hex");
+    const auto schema = std::string_view(identity.identitySchema);
+    const bool currentMatch = backend == schema && canonicalBytes == identity.canonical &&
+                              configurationSha256 == identity.canonicalSha256;
+    if (!identity.fixedTemperatureCanonical) {
+        if (!currentMatch)
+            throw std::invalid_argument(
+                "prototype identity: recorded canonical identity does not match this session");
+        return;
+    }
+    const bool legacyMatch = backend == prototypeSessionSchema && canonicalBytes == identity.legacyCanonical &&
+                             configurationSha256 == identity.legacyCanonicalSha256;
+    if (currentMatch)
+        return;
+    if (!legacyMatch)
+        throw std::invalid_argument("prototype identity: forged or mixed fixed-temperature identity");
+    identity.canonical = identity.legacyCanonical;
+    identity.canonicalSha256 = identity.legacyCanonicalSha256;
+    identity.identitySchema = std::string(prototypeSessionSchema);
+    identity.fixedTemperatureCanonical = false;
+}
 std::uint64_t nextSessionId() {
     static std::atomic<std::uint64_t> sequence{0};
     return sequence.fetch_add(1, std::memory_order_relaxed) + 1;
@@ -460,6 +500,11 @@ const PrototypeFrozenIdentity& PreparedPrototypeRun::identity() const {
 const PrototypeSessionDefinition& PreparedPrototypeRun::configuration() const {
     require(bool(impl_), "moved preparation");
     return impl_->solver->definition();
+}
+void PreparedPrototypeRun::admitRecordedIdentity(std::string_view backend, std::string_view canonicalBytes,
+                                                 std::string_view configurationSha256) {
+    require(bool(impl_) && !impl_->used, "preparation consumed");
+    selectRecordedIdentity(impl_->identity, backend, canonicalBytes, configurationSha256);
 }
 PreparedPrototypeRun preparePrototype(PrototypeSessionDefinition definition) {
     try {

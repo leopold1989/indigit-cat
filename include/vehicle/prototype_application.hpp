@@ -11,6 +11,9 @@
 
 namespace vehicle::app {
 inline constexpr std::string_view prototypeSessionSchema = "prototype-joint-session-1";
+// Input JSON stays on session-1. A battery without a thermal module publishes this
+// schema so the fixed temperature is inside the canonical identity, not the initial state.
+inline constexpr std::string_view prototypeFixedTemperatureSessionSchema = "prototype-joint-session-2";
 inline constexpr std::string_view prototypeJointIntegrator = "dormand-prince-54-prototype-joint-1";
 
 // Engineering error budgets, not temperature/scientific acceptance thresholds.
@@ -56,6 +59,12 @@ struct PrototypeFrozenIdentity {
     std::string mechanicalSha256, electricalSha256, thermalSha256, initialSnapshotSha256;
     std::string integrator;
     double stepS{}, endTimeS{};
+    // identitySchema is the canonical-byte prefix actually frozen. legacy* is the
+    // exact session-1 encoding kept only for a fixed-temperature session; it is empty
+    // when that historical variant does not exist.
+    std::string identitySchema;
+    std::string legacyCanonical, legacyCanonicalSha256;
+    bool fixedTemperatureCanonical = false;
 };
 
 // Every instance owns const data. Worker/session publication shares this object,
@@ -110,6 +119,12 @@ class PreparedPrototypeRun final {
     PreparedPrototypeRun(const PreparedPrototypeRun&) = delete;
     const PrototypeFrozenIdentity& identity() const;
     const PrototypeSessionDefinition& configuration() const;
+    // Admits one recorded identity. Current fixed-temperature bytes must match
+    // session-2, including battery.fixedTemperature.K. Historical bytes are admitted
+    // only when backend, canonical bytes and configuration_sha256 all match the
+    // exact session-1 encoding. A failed current match is never retried as legacy.
+    void admitRecordedIdentity(std::string_view backend, std::string_view canonicalBytes,
+                               std::string_view configurationSha256);
 
   private:
     struct Impl;

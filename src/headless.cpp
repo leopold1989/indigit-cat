@@ -1006,6 +1006,29 @@ struct PrototypeReplayResult {
     bool hashMatches{}, structureMatches{};
 };
 
+std::string prototypeCanonicalBytes(std::string_view hex) {
+    auto nibble = [](char c) {
+        if (c >= '0' && c <= '9')
+            return c - '0';
+        if (c >= 'a' && c <= 'f')
+            return c - 'a' + 10;
+        return -1;
+    };
+    if (hex.empty() || hex.size() % 2 != 0)
+        throw std::invalid_argument(
+            "prototype replay: configuration_canonical_hex is not lowercase canonical bytes");
+    std::string bytes(hex.size() / 2, '\0');
+    for (std::size_t i = 0; i < bytes.size(); ++i) {
+        const int hi = nibble(hex[2 * i]);
+        const int lo = nibble(hex[2 * i + 1]);
+        if (hi < 0 || lo < 0)
+            throw std::invalid_argument(
+                "prototype replay: configuration_canonical_hex is not lowercase canonical bytes");
+        bytes[i] = static_cast<char>((hi << 4) | lo);
+    }
+    return bytes;
+}
+
 PrototypeReplayResult replayPrototype(const fs::path& manifestPath) {
     try {
         const auto manifest = dynamic_io::parse(
@@ -1040,10 +1063,14 @@ PrototypeReplayResult replayPrototype(const fs::path& manifestPath) {
             throw std::runtime_error("prototype manifest CSV must be a bare filename");
         const auto csvPath = manifestPath.parent_path() / csvName;
         const auto csvBytes = common::readFileBounded(csvPath, common::tableByteLimit);
+        const auto recordedCanonical =
+            prototypeCanonicalBytes(prototypeString(manifest, "configuration_canonical_hex"));
+        auto prepared = app::preparePrototype(std::move(definition));
+        prepared.admitRecordedIdentity(prototypeString(manifest, "backend"), recordedCanonical,
+                                       prototypeString(manifest, "configuration_sha256"));
 
-        app::PrototypeInteractiveSession session(
-            app::preparePrototype(std::move(definition)),
-            static_cast<std::size_t>(expectedRows));
+        app::PrototypeInteractiveSession session(std::move(prepared),
+                                                 static_cast<std::size_t>(expectedRows));
         prototypeFinish(session);
         const auto& journal = session.journal();
         const auto recomputed = journal.bytes();
@@ -1056,6 +1083,8 @@ PrototypeReplayResult replayPrototype(const fs::path& manifestPath) {
             expectedRows == result.rows &&
             prototypeString(manifest, "configuration_sha256") ==
                 session.identity().canonicalSha256 &&
+            recordedCanonical == session.identity().canonical &&
+            prototypeString(manifest, "backend") == session.identity().identitySchema &&
             prototypeString(manifest, "capability_sha256") ==
                 session.identity().capabilitySha256 &&
             prototypeString(manifest, "source_sha256") ==
@@ -1652,9 +1681,11 @@ int run(int argc, Character** argv) {
                              "vehicle_cli --model dynamic --dynamic-config synthetic.json --output new.csv\n"
                              "vehicle_cli --model prototype --prototype-config prototype.json --output new.csv\n"
                              "  prototype.json may add battery, thermal and jointSolver; batteryTemperatureK is the fixed\n"
-                             "  battery temperature only when battery is present and thermal is absent. Mechanical-only\n"
-                             "  configs keep the guided mechanical integrator. Units, source and initial time are required\n"
-                             "  on battery/thermal objects. scientific_acceptance=EXCLUDED\n"
+                             "  battery temperature only when battery is present and thermal is absent. New runs bind that\n"
+                             "  temperature in canonical schema prototype-joint-session-2. Historical records keep the\n"
+                             "  session-1 encoding and replay only when those bytes match. Mechanical-only configs keep\n"
+                             "  the guided mechanical integrator. Units, source and initial time are required on\n"
+                             "  battery/thermal objects. scientific_acceptance=EXCLUDED\n"
                              "vehicle_cli --report-a A.csv.manifest.json [--report-b B.csv.manifest.json] --report-html new.html\n"
                              "vehicle_cli --prototype-report study.manifest.json --report-output new.html\n"
                              "vehicle_cli --prototype-bundle study.manifest.json --output-dir NEW_DIR\n"

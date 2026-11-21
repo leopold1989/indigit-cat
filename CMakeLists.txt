@@ -399,11 +399,12 @@ if(BUILD_TESTING)
     foreach(name continuous_limit rollback)
         add_test(NAME prototype_thermal.${name} COMMAND vehicle_prototype_thermal_tests ${name})
     endforeach()
-    add_executable(vehicle_prototype_session_tests tests/prototype_session_tests.cpp tests/prototype_joint_tests.cpp)
+    add_executable(vehicle_prototype_session_tests tests/prototype_session_tests.cpp tests/prototype_joint_tests.cpp
+        tests/prototype_fixed_temperature_tests.cpp)
     target_link_libraries(vehicle_prototype_session_tests PRIVATE vehicle_recording vehicle_prototype_import)
     target_compile_definitions(vehicle_prototype_session_tests PRIVATE
         VEHICLE_PROTOTYPE_DATA="${CMAKE_CURRENT_SOURCE_DIR}/tests/data/prototype")
-    foreach(name run_replay cancel_atomic joint_quadrature joint_auxiliary_rejection joint_late_mechanical_rollback joint_stage_limits joint_snapshot_compatibility)
+    foreach(name run_replay cancel_atomic joint_quadrature joint_auxiliary_rejection joint_late_mechanical_rollback joint_stage_limits joint_snapshot_compatibility fixed_temperature_identity)
         add_test(NAME prototype_session.${name} COMMAND vehicle_prototype_session_tests ${name})
     endforeach()
     add_test(NAME prototype_recording.write_failure COMMAND vehicle_prototype_session_tests write_failure)
@@ -637,6 +638,12 @@ if(BUILD_TESTING)
             "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/prototype-cli-${name}" "-DSELECTOR=${name}"
             -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/prototype_cli_test.cmake")
     endforeach()
+    add_test(NAME prototype_cli.fixed_temperature_compat COMMAND "${CMAKE_COMMAND}"
+        "-DCLI=$<TARGET_FILE:vehicle_cli>" "-DDATA=${CMAKE_CURRENT_SOURCE_DIR}/tests/data"
+        "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/prototype-cli-fixed-temperature-compat"
+        "-DSCRIPT=${CMAKE_CURRENT_SOURCE_DIR}/tests/prototype_fixed_temperature_cli_test.py"
+        -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/prototype_fixed_temperature_cli_test.cmake")
+    set_tests_properties(prototype_cli.fixed_temperature_compat PROPERTIES TIMEOUT 180)
     add_test(NAME prototype_study.matches_single_runs COMMAND "${CMAKE_COMMAND}"
         "-DCLI=$<TARGET_FILE:vehicle_cli>"
         "-DSTUDY=${CMAKE_CURRENT_SOURCE_DIR}/tests/data/prototype/study-small.json"
