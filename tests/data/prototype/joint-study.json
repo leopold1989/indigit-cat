@@ -1,0 +1,53 @@
+{
+  "schema": "prototype-study-1",
+  "prototypeConfig": "joint-constant-electrical.json",
+  "seed": 42,
+  "charge": {
+    "evaluations": 1,
+    "modelCalls": 1,
+    "diskBytes": 0,
+    "wallTimeMilliseconds": 0
+  },
+  "limits": {
+    "evaluations": 4,
+    "modelCalls": 4,
+    "retries": 0,
+    "refinements": 0,
+    "diskBytes": 0,
+    "wallTimeMilliseconds": 0
+  },
+  "matrix": {
+    "candidates": [
+      {
+        "id": "soc-045",
+        "patch": {
+          "battery": {
+            "initial": {
+              "soc": 0.45
+            }
+          }
+        }
+      },
+      {
+        "id": "soc-055",
+        "patch": {
+          "battery": {
+            "initial": {
+              "soc": 0.55
+            }
+          }
+        }
+      }
+    ],
+    "scenarios": [
+      {
+        "id": "flat"
+      }
+    ],
+    "samples": [
+      {
+        "id": "nominal"
+      }
+    ]
+  }
+}

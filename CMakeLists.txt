@@ -642,6 +642,17 @@ if(BUILD_TESTING)
         "-DSTUDY=${CMAKE_CURRENT_SOURCE_DIR}/tests/data/prototype/study-small.json"
         "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/prototype-study-matches-single-runs"
         -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/prototype_study_cli_test.cmake")
+    foreach(name identity_oracle study_replay rejected_step_atomicity
+                 late_mechanical_failure late_electrical_failure late_thermal_failure
+                 tamper_and_existing_output)
+        add_test(NAME prototype_joint_cli.${name} COMMAND "${CMAKE_COMMAND}"
+            "-DCLI=$<TARGET_FILE:vehicle_cli>"
+            "-DDATA=${CMAKE_CURRENT_SOURCE_DIR}/tests/data"
+            "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/prototype-joint-cli-${name}"
+            "-DSELECTOR=${name}"
+            -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/prototype_joint_cli_test.cmake")
+        set_tests_properties(prototype_joint_cli.${name} PROPERTIES TIMEOUT 180)
+    endforeach()
     add_executable(vehicle_dynamic_fuel_tests tests/dynamic_fuel_tests.cpp)
     target_link_libraries(vehicle_dynamic_fuel_tests PRIVATE vehicle_application)
     foreach(name initial_oracle dynamic_trace stage_quadrature bsfc_nodes_edges strict_domain_sources backdrive_dfco
