@@ -1,0 +1,38 @@
+{
+  "schema": "indigit.symphony.claim/v1",
+  "dispatch_id": "NOV22-23-MAC-F39-M39-REBIND-G2",
+  "issue": 65,
+  "issue_body_sha256": "4a445ed6c572759260eed34ad8e93aecc740c138a5c072996d9f68fe044825ee",
+  "route": "run:mac-cursor",
+  "main_sha": "0e884c79d6193c5f01bf7e9948516bbb5528177e",
+  "candidate_sha": "866b6476109e616cd280578ef16099e77da1e4b3",
+  "claim_id": "GH-65-NOV22-23-MAC-F39-M39-REBIND-G2-2026-11-22T10:26:22Z-92506",
+  "worker": {
+    "host": "WudeMacBook-Pro",
+    "os": "Darwin 25.6.0",
+    "executor": "mac-cursor-cli",
+    "version": "2026.11.22-e9042b2",
+    "session_id": "unknown",
+    "model": "unknown",
+    "effort": "unknown"
+  },
+  "state": "CLAIMED",
+  "attempt": 1,
+  "max_attempts": 3,
+  "failure_class": null,
+  "auto_retry": false,
+  "lease": {
+    "started_at": "2026-11-22T10:26:22Z",
+    "expires_at": "2026-11-22T11:11:22Z",
+    "ttl_seconds": 2700,
+    "heartbeat_interval_seconds": 300,
+    "last_heartbeat_at": "2026-11-22T10:26:22Z",
+    "missed_heartbeats": 0
+  },
+  "next_retry_at": null,
+  "receipt_marker": "[symphony-claim-mac-cursor GH-65 NOV22-23-MAC-F39-M39-REBIND-G2 attempt=1/3]",
+  "receipt_comment_id": null,
+  "side_effects": "none",
+  "last_error": null,
+  "updated_at": "2026-11-22T10:26:22Z"
+}
