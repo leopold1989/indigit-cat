@@ -159,10 +159,13 @@ std::size_t prototypeSize(const J& json, std::string_view key) {
 }
 
 void prototypeRootKeys(const J& config) {
+    // battery, thermal, batteryTemperatureK and jointSolver are optional so mechanical-only
+    // records keep their original key set. Presence is validated together below.
     prototypeKeys(config,
                   {"schema", "definitionPath", "definitionSha256", "configurationId", "source",
                    "gravityMps2", "crossPreloadN", "stepS", "endTimeS", "initial", "wheel",
-                   "contact", "tire", "domain", "solver", "program", "powertrain"});
+                   "contact", "tire", "domain", "solver", "program", "powertrain"},
+                  {"battery", "thermal", "batteryTemperatureK", "jointSolver"});
     if (prototypeString(config, "schema") != app::prototypeSessionSchema)
         throw std::invalid_argument("prototype config: unsupported schema");
 }
@@ -187,6 +190,257 @@ PrototypeConfiguration readPrototypeConfiguration(const fs::path& path) {
     if (common::sha256(result.definitionBytes) != prototypeString(result.json, "definitionSha256"))
         throw std::invalid_argument("prototype config: definition SHA-256 does not match the declared bytes");
     return result;
+}
+
+void prototypeFiniteClosed(component::Range range, std::string_view path, bool nonnegative) {
+    if (!(std::isfinite(range.lo) && std::isfinite(range.hi) && range.lo <= range.hi &&
+          (!nonnegative || range.lo >= 0)))
+        throw std::invalid_argument("prototype config: " + std::string(path) +
+                                    " must be a finite closed range");
+}
+
+void prototypePositive(double value, std::string_view path) {
+    if (!(std::isfinite(value) && value > 0))
+        throw std::invalid_argument("prototype config: " + std::string(path) +
+                                    " must be finite and positive");
+}
+
+component::SourceRecord prototypeBoundSource(const J& owner) {
+    const auto sourceBytes = prototypeString(owner, "sourceBytes");
+    if (sourceBytes.empty())
+        throw std::invalid_argument("prototype config: sourceBytes must be non-empty");
+    auto source = prototypeSource(owner.at("source"));
+    if (source.sourceHash != common::sha256(sourceBytes))
+        throw std::invalid_argument(
+            "prototype config: source SHA-256 does not match the declared sourceBytes");
+    return source;
+}
+
+prototype::PortTimeCurve prototypeCurve(const J& json) {
+    prototypeKeys(json, {"timeS", "values"});
+    prototype::PortTimeCurve curve;
+    curve.timeS = prototypeNumbers(json.at("timeS"));
+    curve.values = prototypeNumbers(json.at("values"));
+    if (curve.timeS.size() < 2 || curve.timeS.size() != curve.values.size())
+        throw std::invalid_argument("prototype config: time curve dimension mismatch");
+    for (std::size_t i = 1; i < curve.timeS.size(); ++i)
+        if (!(curve.timeS[i] > curve.timeS[i - 1]))
+            throw std::invalid_argument("prototype config: time curve must be strictly increasing");
+    return curve;
+}
+
+void prototypeSocValue(double soc, component::Range domain) {
+    if (!(std::isfinite(soc) && soc >= domain.lo && soc <= domain.hi && soc >= 0 && soc <= 1))
+        throw std::invalid_argument("prototype config: illegal SOC");
+}
+
+void prototypeTemperature(double temperature, component::Range domain, std::string_view path) {
+    if (!(std::isfinite(temperature) && temperature > 0 && temperature >= domain.lo &&
+          temperature <= domain.hi))
+        throw std::invalid_argument("prototype config: illegal temperature at " + std::string(path));
+}
+
+prototype::BatteryDefinition prototypeBattery(const J& json, prototype::ElectricalInventory& initial) {
+    prototypeKeys(json,
+                  {"id", "version", "sourceBytes", "source", "capacityC", "openCircuitVoltageV",
+                   "resistanceSoc", "resistanceTemperatureK", "resistanceOhm", "soc",
+                   "temperatureK", "terminalVoltageV", "dischargeCurrentA", "chargeCurrentA",
+                   "dischargePowerW", "chargeAcceptancePowerW", "socReference",
+                   "openCircuitDependsOnTemperature", "capacityDependsOnTemperature", "initial"});
+    if (json.at("openCircuitDependsOnTemperature").bit() ||
+        json.at("capacityDependsOnTemperature").bit())
+        throw std::invalid_argument(
+            "prototype config: battery open-circuit voltage and capacity are temperature-independent");
+    prototype::BatteryDefinition battery;
+    battery.id = prototypeString(json, "id");
+    battery.version = prototypeString(json, "version");
+    battery.source = prototypeBoundSource(json);
+    battery.capacityC = prototypeNumber(json, "capacityC");
+    prototypePositive(battery.capacityC, "battery.capacityC");
+    const auto& ocv = json.at("openCircuitVoltageV");
+    prototypeKeys(ocv, {"soc", "voltageV"});
+    battery.openCircuitVoltageV = {prototypeNumbers(ocv.at("soc")),
+                                   prototypeNumbers(ocv.at("voltageV"))};
+    if (battery.openCircuitVoltageV.x.size() < 2 ||
+        battery.openCircuitVoltageV.x.size() != battery.openCircuitVoltageV.y.size())
+        throw std::invalid_argument("prototype config: openCircuitVoltageV soc/voltage shape");
+    battery.resistanceSoc = prototypeNumbers(json.at("resistanceSoc"));
+    battery.resistanceTemperatureK = prototypeNumbers(json.at("resistanceTemperatureK"));
+    battery.resistanceOhm = prototypeNumbers(json.at("resistanceOhm"));
+    if (battery.resistanceSoc.size() < 2 || battery.resistanceTemperatureK.size() < 2 ||
+        battery.resistanceOhm.size() !=
+            battery.resistanceSoc.size() * battery.resistanceTemperatureK.size())
+        throw std::invalid_argument(
+            "prototype config: resistanceOhm must be temperature-major over resistanceSoc x resistanceTemperatureK");
+    battery.soc = prototypeRange(json, "soc");
+    prototypeFiniteClosed(battery.soc, "battery.soc", true);
+    if (battery.soc.lo < 0 || battery.soc.hi > 1)
+        throw std::invalid_argument("prototype config: battery.soc must lie in [0,1]");
+    battery.temperatureK = prototypeRange(json, "temperatureK");
+    prototypeFiniteClosed(battery.temperatureK, "battery.temperatureK", true);
+    if (!(battery.temperatureK.lo > 0))
+        throw std::invalid_argument("prototype config: illegal temperature at battery.temperatureK");
+    battery.terminalVoltageV = prototypeRange(json, "terminalVoltageV");
+    prototypeFiniteClosed(battery.terminalVoltageV, "battery.terminalVoltageV", true);
+    if (!(battery.terminalVoltageV.lo > 0))
+        throw std::invalid_argument("prototype config: battery.terminalVoltageV must be positive");
+    battery.dischargeCurrentA = prototypeRange(json, "dischargeCurrentA");
+    battery.chargeCurrentA = prototypeRange(json, "chargeCurrentA");
+    battery.dischargePowerW = prototypeRange(json, "dischargePowerW");
+    battery.chargeAcceptancePowerW = prototypeRange(json, "chargeAcceptancePowerW");
+    for (const auto& [range, path] :
+         std::initializer_list<std::pair<component::Range, const char*>>{
+             {battery.dischargeCurrentA, "battery.dischargeCurrentA"},
+             {battery.chargeCurrentA, "battery.chargeCurrentA"},
+             {battery.dischargePowerW, "battery.dischargePowerW"},
+             {battery.chargeAcceptancePowerW, "battery.chargeAcceptancePowerW"}})
+        prototypeFiniteClosed(range, path, true);
+    battery.socReference = prototypeNumber(json, "socReference");
+    prototypeSocValue(battery.socReference, battery.soc);
+    const auto& initialJson = json.at("initial");
+    prototypeKeys(initialJson, {"timeS", "soc", "chargeOutC", "dcNetJ", "dcDrawJ", "dcReturnJ",
+                                "ohmicLossJ"});
+    initial.timeS = prototypeNumber(initialJson, "timeS");
+    initial.soc = prototypeNumber(initialJson, "soc");
+    initial.chargeOutC = prototypeNumber(initialJson, "chargeOutC");
+    initial.dcNetJ = prototypeNumber(initialJson, "dcNetJ");
+    initial.dcDrawJ = prototypeNumber(initialJson, "dcDrawJ");
+    initial.dcReturnJ = prototypeNumber(initialJson, "dcReturnJ");
+    initial.ohmicLossJ = prototypeNumber(initialJson, "ohmicLossJ");
+    prototypeSocValue(initial.soc, battery.soc);
+    for (const auto& [value, path] : std::initializer_list<std::pair<double, const char*>>{
+             {initial.chargeOutC, "battery.initial.chargeOutC"},
+             {initial.dcNetJ, "battery.initial.dcNetJ"},
+             {initial.dcDrawJ, "battery.initial.dcDrawJ"},
+             {initial.dcReturnJ, "battery.initial.dcReturnJ"},
+             {initial.ohmicLossJ, "battery.initial.ohmicLossJ"}})
+        if (!std::isfinite(value))
+            throw std::invalid_argument("prototype config: " + std::string(path) +
+                                        " must be finite");
+    if (initial.dcDrawJ < 0 || initial.dcReturnJ < 0 || initial.ohmicLossJ < 0)
+        throw std::invalid_argument(
+            "prototype config: initial battery draw, return and ohmic inventories must be nonnegative");
+    return battery;
+}
+
+prototype::ThermalDefinition prototypeThermal(const J& json, prototype::ThermalState& initial) {
+    prototypeKeys(json,
+                  {"id", "version", "sourceBytes", "source", "timeS", "heatCapacityJPerK",
+                   "heatTransferCoefficientWPerK", "boundaryTemperatureK", "continuousTemperatureK",
+                   "temperatureK", "peakPowerW", "initial"});
+    prototype::ThermalDefinition thermal;
+    thermal.id = prototypeString(json, "id");
+    thermal.version = prototypeString(json, "version");
+    thermal.source = prototypeBoundSource(json);
+    thermal.timeS = prototypeRange(json, "timeS");
+    prototypeFiniteClosed(thermal.timeS, "thermal.timeS", true);
+    thermal.heatCapacityJPerK = prototypeNumber(json, "heatCapacityJPerK");
+    thermal.heatTransferCoefficientWPerK = prototypeNumber(json, "heatTransferCoefficientWPerK");
+    thermal.boundaryTemperatureK = prototypeNumber(json, "boundaryTemperatureK");
+    thermal.continuousTemperatureK = prototypeNumber(json, "continuousTemperatureK");
+    thermal.peakPowerW = prototypeNumber(json, "peakPowerW");
+    for (const auto& [value, path] : std::initializer_list<std::pair<double, const char*>>{
+             {thermal.heatCapacityJPerK, "thermal.heatCapacityJPerK"},
+             {thermal.heatTransferCoefficientWPerK, "thermal.heatTransferCoefficientWPerK"},
+             {thermal.boundaryTemperatureK, "thermal.boundaryTemperatureK"},
+             {thermal.peakPowerW, "thermal.peakPowerW"}})
+        prototypePositive(value, path);
+    thermal.temperatureK = prototypeRange(json, "temperatureK");
+    prototypeFiniteClosed(thermal.temperatureK, "thermal.temperatureK", true);
+    prototypeTemperature(thermal.boundaryTemperatureK, thermal.temperatureK,
+                         "thermal.boundaryTemperatureK");
+    prototypeTemperature(thermal.continuousTemperatureK, thermal.temperatureK,
+                         "thermal.continuousTemperatureK");
+    if (thermal.continuousTemperatureK < thermal.boundaryTemperatureK)
+        throw std::invalid_argument(
+            "prototype config: continuousTemperatureK must be at least the boundary temperature");
+    const auto& initialJson = json.at("initial");
+    prototypeKeys(initialJson, {"timeS", "temperatureK", "portHeatJ"});
+    initial.timeS = prototypeNumber(initialJson, "timeS");
+    initial.temperatureK = prototypeNumber(initialJson, "temperatureK");
+    prototypeTemperature(initial.temperatureK, thermal.temperatureK, "thermal.initial.temperatureK");
+    const auto& ports = initialJson.at("portHeatJ");
+    if (ports.kind != J::Kind::Object)
+        throw std::invalid_argument("prototype config: thermal.initial.portHeatJ must be an object");
+    for (const auto& [owner, heat] : ports.object) {
+        if (owner.empty() || !(std::isfinite(heat.real()) && heat.real() >= 0))
+            throw std::invalid_argument(
+                "prototype config: thermal port heat must name an owner and be nonnegative");
+        initial.portHeatJ.emplace(owner, heat.real());
+    }
+    return thermal;
+}
+
+app::PrototypeJointSettings prototypeJointSolver(const J& json) {
+    prototypeKeys(json, {"relativeTolerance", "socAbsoluteTolerance",
+                         "temperatureAbsoluteToleranceK", "chargeAbsoluteToleranceC",
+                         "electricalWorkAbsoluteToleranceJ", "thermalWorkAbsoluteToleranceJ",
+                         "socRateScale", "temperatureRateScaleK"});
+    app::PrototypeJointSettings settings;
+    settings.relativeTolerance = prototypeNumber(json, "relativeTolerance");
+    settings.socAbsoluteTolerance = prototypeNumber(json, "socAbsoluteTolerance");
+    settings.temperatureAbsoluteToleranceK = prototypeNumber(json, "temperatureAbsoluteToleranceK");
+    settings.chargeAbsoluteToleranceC = prototypeNumber(json, "chargeAbsoluteToleranceC");
+    settings.electricalWorkAbsoluteToleranceJ =
+        prototypeNumber(json, "electricalWorkAbsoluteToleranceJ");
+    settings.thermalWorkAbsoluteToleranceJ = prototypeNumber(json, "thermalWorkAbsoluteToleranceJ");
+    settings.socRateScale = prototypeNumber(json, "socRateScale");
+    settings.temperatureRateScaleK = prototypeNumber(json, "temperatureRateScaleK");
+    for (const auto& [value, path] : std::initializer_list<std::pair<double, const char*>>{
+             {settings.relativeTolerance, "jointSolver.relativeTolerance"},
+             {settings.socAbsoluteTolerance, "jointSolver.socAbsoluteTolerance"},
+             {settings.temperatureAbsoluteToleranceK, "jointSolver.temperatureAbsoluteToleranceK"},
+             {settings.chargeAbsoluteToleranceC, "jointSolver.chargeAbsoluteToleranceC"},
+             {settings.electricalWorkAbsoluteToleranceJ, "jointSolver.electricalWorkAbsoluteToleranceJ"},
+             {settings.thermalWorkAbsoluteToleranceJ, "jointSolver.thermalWorkAbsoluteToleranceJ"},
+             {settings.socRateScale, "jointSolver.socRateScale"},
+             {settings.temperatureRateScaleK, "jointSolver.temperatureRateScaleK"}})
+        prototypePositive(value, path);
+    return settings;
+}
+
+void prototypeAttachJoint(const J& config, app::PrototypeSessionDefinition& session) {
+    const bool batteryRequested = config.object.contains("battery");
+    const bool thermalRequested = config.object.contains("thermal");
+    const bool fixedTemperatureRequested = config.object.contains("batteryTemperatureK");
+    const bool jointRequested = config.object.contains("jointSolver");
+    if (fixedTemperatureRequested != (batteryRequested && !thermalRequested))
+        throw std::invalid_argument(
+            "prototype config: batteryTemperatureK is the fixed battery temperature and is required exactly when a battery is present and the thermal module is absent");
+    if (jointRequested != (batteryRequested || thermalRequested))
+        throw std::invalid_argument(
+            "prototype config: jointSolver is required exactly when battery or thermal is configured");
+    if (!batteryRequested && !thermalRequested)
+        return;
+    const double time = *session.initial.timeS.value;
+    if (batteryRequested) {
+        prototype::ElectricalInventory initial;
+        session.battery = prototypeBattery(config.at("battery"), initial);
+        if (initial.timeS != time)
+            throw std::invalid_argument(
+                "prototype config: battery initial time must equal the mechanical initial time");
+        session.electricalInitial = initial;
+    }
+    if (thermalRequested) {
+        prototype::ThermalState initial;
+        session.thermal = prototypeThermal(config.at("thermal"), initial);
+        if (initial.timeS != time)
+            throw std::invalid_argument(
+                "prototype config: thermal initial time must equal the mechanical initial time");
+        if (initial.timeS < session.thermal->timeS.lo || initial.timeS > session.thermal->timeS.hi)
+            throw std::invalid_argument(
+                "prototype config: thermal initial time is outside the declared thermal time domain");
+        session.thermalInitial = std::move(initial);
+    }
+    if (batteryRequested && !thermalRequested) {
+        session.batteryTemperatureK = prototypeNumber(config, "batteryTemperatureK");
+        prototypeTemperature(session.batteryTemperatureK, session.battery->temperatureK,
+                             "batteryTemperatureK");
+    } else if (batteryRequested) {
+        prototypeTemperature(session.thermalInitial.temperatureK, session.battery->temperatureK,
+                             "thermal.initial.temperatureK");
+    }
+    session.jointSolver = prototypeJointSolver(config.at("jointSolver"));
 }
 
 app::PrototypeSessionDefinition prototypeSession(const J& config, std::string_view definitionBytes) {
@@ -542,7 +796,24 @@ app::PrototypeSessionDefinition prototypeSession(const J& config, std::string_vi
     prototypeKeys(powertrainJson,
                   {"id", "version", "sourceBytes", "map", "port", "transmission",
                    "requestedTorqueNm", "speedGainNmPerRadS", "referenceSpeedRadS",
-                   "sourceLossMultiplier", "mode", "allowDcReturn"});
+                   "sourceLossMultiplier", "mode", "allowDcReturn"},
+                  {"kind", "fixedVoltageV", "dcBoundaryPowerW", "voltageV"});
+    const bool batteryRequested = config.object.contains("battery");
+    const bool eduKindPresent = powertrainJson.object.contains("kind");
+    std::string powertrainKind = "ice-fuel-rate";
+    if (eduKindPresent)
+        powertrainKind = prototypeString(powertrainJson, "kind");
+    if (powertrainKind != "ice-fuel-rate" && powertrainKind != "edu-dc-power")
+        throw std::invalid_argument("prototype config: unknown powertrain kind");
+    if (batteryRequested && powertrainKind != "edu-dc-power")
+        throw std::invalid_argument(
+            "prototype config: battery requires an explicit edu-dc-power map so the same-stage DC current/power port exists");
+    const bool edu = powertrainKind == "edu-dc-power";
+    if (!edu)
+        for (const char* key : {"fixedVoltageV", "dcBoundaryPowerW", "voltageV"})
+            if (powertrainJson.object.contains(key))
+                throw std::invalid_argument(std::string("prototype config: ") + key +
+                                            " applies only to an edu-dc-power port");
     const auto& mapJson = powertrainJson.at("map");
     prototypeKeys(mapJson,
                   {"speedAxisRadS", "torqueAxisNm", "values", "validCells", "positiveLimit",
@@ -553,10 +824,10 @@ app::PrototypeSessionDefinition prototypeSession(const J& config, std::string_vi
     prototype::PowerMapDefinition map;
     map.id = prototypeString(powertrainJson, "id") + "-map";
     map.version = prototypeString(powertrainJson, "version");
-    map.kind = prototype::PowerMapKind::IceFuelRate;
+    map.kind = edu ? prototype::PowerMapKind::EduDcPower : prototype::PowerMapKind::IceFuelRate;
     map.sourceBytes = prototypeString(powertrainJson, "sourceBytes");
     map.source =
-        prototypeSource(baseSourceRecord, "rad/s;N*m;kg/s", "shaft-relative",
+        prototypeSource(baseSourceRecord, edu ? "rad/s;N*m;W" : "rad/s;N*m;kg/s", "shaft-relative",
                         prototypeString(portJson, "stationId"), baseSourceRecord.domainReference, 3);
     map.source.sourceHash = common::sha256(map.sourceBytes);
     map.port = {prototypeString(portJson, "stationId"),
@@ -584,6 +855,15 @@ app::PrototypeSessionDefinition prototypeSession(const J& config, std::string_vi
     for (const auto& loss : mapJson.at("includedLossIds").array)
         map.includedLossIds.push_back(loss.str());
     map.efficiencyNormalization = prototypeNumber(mapJson, "efficiencyNormalization");
+    std::optional<double> fixedVoltage;
+    if (edu) {
+        fixedVoltage = prototypeNumber(powertrainJson, "fixedVoltageV");
+        prototypePositive(*fixedVoltage, "powertrain.fixedVoltageV");
+        map.fixedVoltageV = fixedVoltage;
+        if (map.includedLossIds.empty())
+            throw std::invalid_argument(
+                "prototype config: edu-dc-power requires declared current-path loss ids");
+    }
 
     prototype::PowertrainDefinition powertrain;
     powertrain.id = prototypeString(powertrainJson, "id");
@@ -611,13 +891,33 @@ app::PrototypeSessionDefinition prototypeSession(const J& config, std::string_vi
         throw std::invalid_argument("prototype config: only explicit lookup mode is supported");
     powertrain.mode = prototype::SourceMode::Lookup;
     powertrain.allowDcReturn = powertrainJson.at("allowDcReturn").bit();
+    if (edu) {
+        auto boundary = prototypeRange(powertrainJson, "dcBoundaryPowerW");
+        prototypeFiniteClosed(boundary, "powertrain.dcBoundaryPowerW", false);
+        powertrain.dcBoundaryPowerW = boundary;
+        auto voltageCurve = prototypeCurve(powertrainJson.at("voltageV"));
+        if (voltageCurve.timeS.front() != powertrain.requestedTorqueNm.timeS.front() ||
+            voltageCurve.timeS.back() != powertrain.requestedTorqueNm.timeS.back())
+            throw std::invalid_argument(
+                "prototype config: voltageV must share the requested torque time interval");
+        for (double sample : voltageCurve.values)
+            if (sample != *fixedVoltage)
+                throw std::invalid_argument(
+                    "prototype config: fixed-voltage map requires voltageV to stay equal to fixedVoltageV");
+        powertrain.voltageV = std::move(voltageCurve);
+        if (batteryRequested && powertrain.allowDcReturn)
+            throw std::invalid_argument(
+                "prototype config: the DC port does not admit battery regeneration; allowDcReturn must be false");
+    }
     mechanical.stagePorts =
         std::make_shared<const prototype::StagePortSet>(
             std::vector<std::shared_ptr<const prototype::StagePortProvider>>{
                 std::make_shared<const prototype::PowertrainStagePort>(std::move(powertrain))});
 
-    return app::PrototypeSessionDefinition{std::move(declaration), std::move(mechanical),
-                                           std::move(initial), stepS, endTimeS};
+    app::PrototypeSessionDefinition session{std::move(declaration), std::move(mechanical),
+                                            std::move(initial), stepS, endTimeS};
+    prototypeAttachJoint(config, session);
+    return session;
 }
 
 std::size_t prototypeRecordingCapacity(const app::PrototypeSessionDefinition& definition) {
@@ -1351,6 +1651,10 @@ int run(int argc, Character** argv) {
                              "vehicle_cli --cycle-energy cycle.txt --road-load A,B,C --mass kg\n"
                              "vehicle_cli --model dynamic --dynamic-config synthetic.json --output new.csv\n"
                              "vehicle_cli --model prototype --prototype-config prototype.json --output new.csv\n"
+                             "  prototype.json may add battery, thermal and jointSolver; batteryTemperatureK is the fixed\n"
+                             "  battery temperature only when battery is present and thermal is absent. Mechanical-only\n"
+                             "  configs keep the guided mechanical integrator. Units, source and initial time are required\n"
+                             "  on battery/thermal objects. scientific_acceptance=EXCLUDED\n"
                              "vehicle_cli --report-a A.csv.manifest.json [--report-b B.csv.manifest.json] --report-html new.html\n"
                              "vehicle_cli --prototype-report study.manifest.json --report-output new.html\n"
                              "vehicle_cli --prototype-bundle study.manifest.json --output-dir NEW_DIR\n"

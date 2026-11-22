@@ -628,7 +628,10 @@ if(BUILD_TESTING)
             "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/dynamic-cli-${name}" "-DSELECTOR=${name}"
             -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/dynamic_cli_test.cmake")
     endforeach()
-    foreach(name happy unknown_field existing_output old_manifest ev_assumed)
+    foreach(name happy unknown_field existing_output old_manifest ev_assumed
+                 mechanical_only mechanical_electrical mechanical_thermal mechanical_electrical_thermal
+                 joint_missing_field joint_wrong_type joint_unknown_field joint_illegal_soc
+                 joint_illegal_temperature joint_nonpositive_tolerance joint_missing_dc_port)
         add_test(NAME prototype_cli.${name} COMMAND "${CMAKE_COMMAND}"
             "-DCLI=$<TARGET_FILE:vehicle_cli>" "-DDATA=${CMAKE_CURRENT_SOURCE_DIR}/tests/data"
             "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/prototype-cli-${name}" "-DSELECTOR=${name}"
