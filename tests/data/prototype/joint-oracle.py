@@ -218,14 +218,18 @@ def electrical_oracle(config, csv):
     close(float(fields["battery.soc"]), expected_soc, SOC_BOUND, "soc")
     close(float(fields["battery.charge"]), current * time, CHARGE_BOUND, "charge")
     close(float(fields["battery.net"]), power * time, WORK_BOUND, "dcNet")
-    close(float(fields["battery.ohmic"]), current * current * resistance * time, WORK_BOUND, "ohmic")
+    ohmic_w = current * current * resistance
+    close(float(fields["battery.ohmic"]), ohmic_w * time, WORK_BOUND, "ohmic")
     close(float(fields["battery.charge"]), capacity * (soc0 - float(fields["battery.soc"])), CHARGE_BOUND, "q/Q")
     return {
         "power_w": power,
         "current_a": current,
+        "resistance_ohm": resistance,
+        "ohmic_w": ohmic_w,
         "time_s": time,
         "expected_soc": expected_soc,
         "actual_soc": float(fields["battery.soc"]),
+        "observed_ohmic_j": float(fields["battery.ohmic"]),
     }
 
 
@@ -261,10 +265,12 @@ def coupled_oracle(config, csv):
     source = float(fields.get("thermal.port.powertrain-source", "0"))
     gear = float(fields.get("thermal.port.external-gear", fields.get("thermal.port.transmission", "0")))
     ohmic = float(fields.get("thermal.port.battery-ohmic", "0"))
-    close(source, summary["power_w"] * time, WORK_BOUND, "source heat")
+    source_heat_w = summary["power_w"]
+    ohmic_heat_w = summary["current_a"] * summary["current_a"] * summary["resistance_ohm"]
+    close(source, source_heat_w * time, WORK_BOUND, "source heat")
     close(gear, 0, WORK_BOUND, "gear heat")
-    close(ohmic, float(fields["battery.ohmic"]), WORK_BOUND, "ohmic heat port")
-    heat = summary["power_w"] + float(fields["battery.ohmic"]) / time
+    close(ohmic, ohmic_heat_w * time, WORK_BOUND, "ohmic heat port")
+    heat = source_heat_w + ohmic_heat_w
     tb = thermal["boundaryTemperatureK"]
     t0 = thermal["initial"]["temperatureK"]
     h = thermal["heatTransferCoefficientWPerK"]
@@ -275,6 +281,10 @@ def coupled_oracle(config, csv):
     summary["expected_temperature_k"] = expected
     summary["actual_temperature_k"] = float(fields["thermal.temperature"])
     summary["heat_w"] = heat
+    summary["observed_source_j"] = source
+    summary["observed_gear_j"] = gear
+    summary["observed_ohmic_port_j"] = ohmic
+    summary["observed_battery_ohmic_j"] = float(fields["battery.ohmic"])
     return summary
 
 
