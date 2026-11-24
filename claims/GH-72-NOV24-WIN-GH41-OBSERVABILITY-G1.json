@@ -16,7 +16,7 @@
                    "executor":  "windows-native-codex",
                    "os":  "Microsoft Windows NT 10.0.22631.0"
                },
-    "state":  "RECEIPT_PENDING",
+    "state":  "BLOCKED",
     "attempt":  1,
     "max_attempts":  3,
     "failure_class":  "DETERMINISTIC_EXECUTOR_BLOCK",
@@ -31,8 +31,8 @@
               },
     "next_retry_at":  null,
     "receipt_marker":  "[symphony-claim-win GH-72 NOV24-WIN-GH41-OBSERVABILITY-G1 attempt=1/3]",
-    "receipt_comment_id":  null,
+    "receipt_comment_id":  7129181287,
     "side_effects":  "none",
     "last_error":  "Native Codex launch denied: 由于出现以下错误，无法运行此命令: The process cannot access the file because it is being used by another process。; exit_code=NONE",
-    "updated_at":  "2026-11-24T10:44:18Z"
+    "updated_at":  "2026-11-24T10:44:22Z"
 }
