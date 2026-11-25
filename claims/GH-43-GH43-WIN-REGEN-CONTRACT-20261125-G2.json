@@ -16,7 +16,7 @@
                    "model":  "gpt-6.2-sol",
                    "effort":  "high"
                },
-    "state":  "RECEIPT_PENDING",
+    "state":  "DONE",
     "attempt":  1,
     "max_attempts":  3,
     "failure_class":  null,
@@ -31,8 +31,8 @@
               },
     "next_retry_at":  null,
     "receipt_marker":  "[symphony-claim-win GH-43 GH43-WIN-REGEN-CONTRACT-20261125-G2 attempt=1/3]",
-    "receipt_comment_id":  null,
+    "receipt_comment_id":  7158754478,
     "side_effects":  "local isolated workspace; review output before any retry",
     "last_error":  "native codex exec --sandbox workspace-write; exit=0; logs=C:\\Users\\leiwu\\AppData\\Local\\IndigitCat\\SymphonyPilot\\GH-43-b0608e97c64e43f689798efc00ff9a31; pid=42360; started_utc=2026-11-25T09:39:34.0648237Z; exited_utc=2026-11-25T09:45:02.9712212Z; branch=codex/issue-43-regen-contract-audit; head=d6bf6223e0b2576592cbde7fd5a5b1133c42241b; effective_version=0.172.0; child_session=01a21213-250d-75a3-aaaf-1ec534a5f2b3; effective_model=gpt-6.2-sol; effective_effort=high; requested_model=gpt-6.2-sol; requested_effort=high; request_source=explicit dispatch; child_outcome=DONE; outcome_reason=formal report outcome; evidence=codex-report.txt bytes=15918 sha256=c64e79e1bc6acfc8fd4a7a8d20401800aa8ac37b3dd57dacac96c8114c700a72; codex-input.txt bytes=6049 sha256=c9624ebda89d5dfb4b82646e1e9e6d69233e45afb1495cccce123d3c89060162; codex-stderr.log bytes=633567 sha256=81de00ea228c6294a9f2d8c279d73429dcf97c8247a3dde6da9b01db20eb69cc; codex-stdout.log bytes=15919 sha256=39b2453c9d1e645e4fa7b46adaf727faad5b59bee815a764ce6148053ebc53a5",
-    "updated_at":  "2026-11-25T09:45:05Z"
+    "updated_at":  "2026-11-25T09:45:09Z"
 }
