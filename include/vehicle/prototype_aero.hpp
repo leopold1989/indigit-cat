@@ -1,5 +1,5 @@
 #pragma once
-#include "vehicle/component_vehicle.hpp"
+#include "vehicle/prototype_stage_ports.hpp"
 #include <array>
 #include <optional>
 #include <string>
@@ -104,6 +104,27 @@ struct AeroEvaluation {
     bool iterationEstablished = false;
     bool gridQualified = false;
     AeroCoefficients admittedSourceCoefficients;
+};
+
+// A constant, explicitly assumed wrench at body-fixed Q. Bounds are for the
+// live stage query in U, beta, height above the common road, pitch, roll, alpha.
+struct PrescribedAeroFixture {
+    component::Vector3 pointB, forceB, momentAtQBNm, windWorldMps;
+    std::array<component::Range, 6> domain;
+};
+
+class PrescribedAeroStagePort final : public StagePortProvider {
+  public:
+    PrescribedAeroStagePort(PrescribedAeroFixture, component::SourceRecord, component::Range timeS);
+    const StagePortDescriptor& descriptor() const noexcept override { return descriptor_; }
+    const std::string& canonicalBytes() const noexcept override { return canonical_; }
+    std::unique_ptr<const StagePortProvider> frozenCopy() const override;
+    StagePortContribution evaluate(const StagePortInput&) const override;
+
+  private:
+    PrescribedAeroFixture fixture_;
+    StagePortDescriptor descriptor_;
+    std::string canonical_;
 };
 
 // Canonical fixture bytes exclude the seal itself. Admission recomputes them.

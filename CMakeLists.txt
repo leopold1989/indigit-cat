@@ -637,6 +637,11 @@ if(BUILD_TESTING)
             "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/prototype-cli-${name}" "-DSELECTOR=${name}"
             -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/prototype_cli_test.cmake")
     endforeach()
+    add_test(NAME prototype_cli.stage_aero_fixture
+        COMMAND python3 "${CMAKE_CURRENT_SOURCE_DIR}/tests/prototype_stage_aero_cli_test.py"
+            "$<TARGET_FILE:vehicle_cli>" "${CMAKE_CURRENT_SOURCE_DIR}/tests/data/prototype"
+            "${CMAKE_CURRENT_BINARY_DIR}")
+    set_tests_properties(prototype_cli.stage_aero_fixture PROPERTIES TIMEOUT 180)
     add_test(NAME prototype_study.matches_single_runs COMMAND "${CMAKE_COMMAND}"
         "-DCLI=$<TARGET_FILE:vehicle_cli>"
         "-DSTUDY=${CMAKE_CURRENT_SOURCE_DIR}/tests/data/prototype/study-small.json"

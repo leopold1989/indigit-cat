@@ -1,5 +1,6 @@
 #include "vehicle/prototype_aero.hpp"
 #include "vehicle/common/sha256.hpp"
+#include "vehicle/component_suspension.hpp"
 #include <algorithm>
 #include <cmath>
 #include <limits>
@@ -347,4 +348,81 @@ AeroEvaluation admitPrototypeAero(const AeroDefinition& definition) {
     evaluation.admittedSourceCoefficients = admitted;
     return evaluation;
 }
+PrescribedAeroStagePort::PrescribedAeroStagePort(PrescribedAeroFixture fixture,
+                                                 component::SourceRecord source,
+                                                 component::Range timeS)
+    : fixture_(std::move(fixture)) {
+    if (source.source != component::Source::Assumed)
+        fail(AeroErrorCode::QualityProfileUnapproved, "source", "only an assumed stage fixture is admitted");
+    descriptor_.id = "stage-aero-fixture";
+    descriptor_.version = "prototype-stage-aero-wrench-fixture-1";
+    descriptor_.role = StagePortRole::BodyWrench;
+    descriptor_.source = std::move(source);
+    descriptor_.timeS = timeS;
+    descriptor_.pointB = fixture_.pointB;
+    descriptor_.referencePointId = "Q";
+    PortEncoding e;
+    e.text(descriptor_.version);
+    for (const auto& v : {fixture_.pointB, fixture_.forceB, fixture_.momentAtQBNm, fixture_.windWorldMps})
+        for (double x : v)
+            e.number(x);
+    for (const auto& range : fixture_.domain) {
+        if (!(range.lo <= range.hi))
+            fail(AeroErrorCode::OutsideDomain, "fixture.domain", "finite ordered bounds required");
+        e.number(range.lo);
+        e.number(range.hi);
+    }
+    if (!(fixture_.domain[0].lo > 0) || fixture_.domain[2].lo < 0)
+        fail(AeroErrorCode::OutsideDomain, "fixture.domain", "positive speed and nonnegative clearance required");
+    canonical_ = std::move(e.bytes);
+}
+
+std::unique_ptr<const StagePortProvider> PrescribedAeroStagePort::frozenCopy() const {
+    return std::make_unique<PrescribedAeroStagePort>(*this);
+}
+
+StagePortContribution PrescribedAeroStagePort::evaluate(const StagePortInput& in) const {
+    if (!in.kinematics.Q || in.kinematics.Q->pointId != descriptor_.referencePointId)
+        fail(AeroErrorCode::InvalidFrame, "stage.Q", "missing named body-fixed point");
+    const auto& q = *in.kinematics.Q;
+    const auto& rotation = in.kinematics.bodyToWorld;
+    component::Vector3 relativeB{};
+    for (std::size_t j = 0; j < 3; ++j)
+        for (std::size_t i = 0; i < 3; ++i)
+            relativeB[j] += rotation[3 * i + j] *
+                            (q.linearVelocityWorldMps[i] - fixture_.windWorldMps[i]);
+
+    const double roadHeight = in.prescribed.road[0].value;
+    for (const auto& road : in.prescribed.road)
+        if (road.value != roadHeight)
+            fail(AeroErrorCode::OutsideDomain, "stage.road", "fixture requires a common horizontal road plane");
+
+    const double horizontal = std::hypot(relativeB[0], relativeB[1]);
+    const double speed = std::hypot(horizontal, relativeB[2]);
+    if (!(speed > 0))
+        fail(AeroErrorCode::OutsideDomain, "stage.U", "relative speed must be positive");
+    const std::array<double, 6> query{speed, std::atan2(relativeB[1], relativeB[0]),
+                                      q.positionWorldM[2] - roadHeight, in.mechanical[5],
+                                      in.mechanical[4], std::atan2(relativeB[2], horizontal)};
+    constexpr std::array<const char*, 6> names{"stage.U", "stage.beta", "stage.height",
+                                               "stage.pitch", "stage.roll", "stage.alpha"};
+    for (std::size_t i = 0; i < query.size(); ++i)
+        if (!(query[i] >= fixture_.domain[i].lo && query[i] <= fixture_.domain[i].hi))
+            fail(i >= 3 ? AeroErrorCode::UnsupportedAttitude : AeroErrorCode::OutsideDomain,
+                 names[i], "stage query is outside the declared fixture domain");
+
+    StagePortContribution out;
+    out.configurationSha256 = in.configurationSha256;
+    out.stageId = in.stageId;
+    out.timeS = in.timeS;
+    // The fixture imposes a constant body-frame wrench. Its value derivatives
+    // vanish within the admitted domain; the mechanical projection handles Q
+    // and body orientation, including their state derivatives.
+    for (std::size_t i = 0; i < 3; ++i) {
+        out.forceB[i].value = fixture_.forceB[i];
+        out.momentBNm[i].value = fixture_.momentAtQBNm[i];
+    }
+    return out;
+}
+
 } // namespace vehicle::prototype
