@@ -13,10 +13,10 @@
                    "executor":  "windows-native-codex",
                    "version":  "codex-cli 0.172.0",
                    "session_id":  "3644513edd2b469fa1f9156ed648fd09",
-                   "model":  "unknown",
-                   "effort":  "unknown"
+                   "model":  "gpt-6.2-sol",
+                   "effort":  "high"
                },
-    "state":  "RUNNING",
+    "state":  "RECEIPT_PENDING",
     "attempt":  1,
     "max_attempts":  3,
     "failure_class":  null,
@@ -32,7 +32,7 @@
     "next_retry_at":  null,
     "receipt_marker":  "[symphony-claim-win GH-72 NOV24-WIN-GH41-OBSERVABILITY-G2 attempt=1/3]",
     "receipt_comment_id":  null,
-    "side_effects":  "unknown",
-    "last_error":  null,
-    "updated_at":  "2026-11-25T03:02:08Z"
+    "side_effects":  "local isolated workspace; review output before any retry",
+    "last_error":  "native codex exec --sandbox workspace-write; exit=0; logs=C:\\Users\\leiwu\\AppData\\Local\\IndigitCat\\SymphonyPilot\\GH-72-1e65fec64f1b42cc8ba21a213cfd4a6d; pid=34000; started_utc=2026-11-25T02:57:05.7711933Z; exited_utc=2026-11-25T03:05:37.2840975Z; branch=codex/nov25-win-gh41-observability-g2; head=d6bf6223e0b2576592cbde7fd5a5b1133c42241b; effective_version=0.172.0; child_session=01a210a2-ac47-7b33-9c1d-5fe17ff776ae; effective_model=gpt-6.2-sol; effective_effort=high; requested_model=gpt-6.2-sol; requested_effort=high; request_source=explicit dispatch; child_outcome=DONE; outcome_reason=formal report outcome; evidence=codex-report.txt bytes=27988 sha256=e40aabff4e183f1bffb0dd40a776cc7f1d0017fe4bc48baf8576901a40912a2e; codex-input.txt bytes=5238 sha256=e8a0b5f209d8a65b79b1c69080797d2ab358862034f03668e222924cdeebb558; codex-stderr.log bytes=601454 sha256=057d196eb404a0b88ade526b19eb2c44fc0543042790ec8edd09e8974dc8d521; codex-stdout.log bytes=27989 sha256=4cd40b7fc684d349fc7b84b63b6c84168fb05179aa25b5065b49590ad6065a72",
+    "updated_at":  "2026-11-25T03:05:39Z"
 }
