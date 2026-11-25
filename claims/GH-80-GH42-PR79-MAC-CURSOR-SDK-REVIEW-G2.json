@@ -1,0 +1,38 @@
+{
+  "schema": "indigit.symphony.claim/v1",
+  "dispatch_id": "GH42-PR79-MAC-CURSOR-SDK-REVIEW-G2",
+  "issue": 80,
+  "issue_body_sha256": "47b0a38ff0c9a6c1020b4acad4bfdaa7adc5e6f026e6065ab078390482bce34f",
+  "route": "run:mac-cursor",
+  "main_sha": "d6bf6223e0b2576592cbde7fd5a5b1133c42241b",
+  "candidate_sha": "d89472db1dbb3b4ca257652a56f623ab5dc6f273",
+  "claim_id": "GH-80-GH42-PR79-MAC-CURSOR-SDK-REVIEW-G2-2026-11-25T09:53:58Z-43863",
+  "worker": {
+    "host": "WudeMacBook-Pro",
+    "os": "Darwin 25.6.0",
+    "executor": "mac-cursor-sdk",
+    "version": "Cursor SDK 1.5.0",
+    "session_id": "unknown",
+    "model": "unknown",
+    "effort": "unknown"
+  },
+  "state": "CLAIMED",
+  "attempt": 1,
+  "max_attempts": 3,
+  "failure_class": null,
+  "auto_retry": false,
+  "lease": {
+    "started_at": "2026-11-25T09:53:58Z",
+    "expires_at": "2026-11-25T10:38:58Z",
+    "ttl_seconds": 2700,
+    "heartbeat_interval_seconds": 300,
+    "last_heartbeat_at": "2026-11-25T09:53:58Z",
+    "missed_heartbeats": 0
+  },
+  "next_retry_at": null,
+  "receipt_marker": "[symphony-claim-mac-cursor GH-80 GH42-PR79-MAC-CURSOR-SDK-REVIEW-G2 attempt=1/3]",
+  "receipt_comment_id": null,
+  "side_effects": "isolated read-only checkout and review response",
+  "last_error": null,
+  "updated_at": "2026-11-25T09:53:58Z"
+}
