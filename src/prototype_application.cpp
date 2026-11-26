@@ -3,6 +3,7 @@
 #include "vehicle/common/sha256.hpp"
 #include "vehicle/prototype_recording.hpp"
 #include "prototype_joint_internal.hpp"
+#include <algorithm>
 #include <atomic>
 #include <charconv>
 #include <cmath>
