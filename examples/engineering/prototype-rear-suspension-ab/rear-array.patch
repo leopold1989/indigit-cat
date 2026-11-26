@@ -1,0 +1,11 @@
+--- ev-assumed.json
++++ rear-array.json
+@@ -37,7 +37,7 @@
+   "wheel": {
+     "spinInertiaKgM2": 2,
+     "springRateNpm": 40000,
+-    "damperNspm": 2000,
++    "damperNspm": [2000, 2000, 2500, 2500],
+     "radialRateNpm": 200000,
+     "radialDamperNspm": 0,
+     "installationLengthM": 0.5,
