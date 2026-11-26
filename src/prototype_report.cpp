@@ -104,21 +104,33 @@ bool contained(const fs::path& directory, const fs::path& candidate) {
     return true;
 }
 
-fs::path containedFile(const fs::path& directory, std::string_view value) {
+fs::path containedFile(const fs::path& directory, std::string_view value,
+                       const std::string& field) {
     const auto relative = inputPath(value);
     if (value.empty() || relative.is_absolute() || relative.has_root_path() ||
         relative.lexically_normal().empty())
-        fail("artifact path must be a nonempty relative path");
+        fail(field + " must be a nonempty relative path");
     for (const auto& part : relative) {
         if (part == "..")
-            fail("artifact path must not traverse outside the manifest directory");
+            fail(field + " must not traverse outside the manifest directory");
     }
     std::error_code error;
     const auto candidate = fs::weakly_canonical(directory / relative, error);
-    if (error || !contained(directory, candidate) || candidate == directory ||
-        !fs::is_regular_file(candidate))
-        fail("artifact is missing, not regular, or outside the manifest directory");
+    if (error)
+        fail(field + " cannot be resolved: " + error.message());
+    if (!contained(directory, candidate) || candidate == directory)
+        fail(field + " is outside the manifest directory");
+    if (!fs::is_regular_file(candidate, error))
+        fail(field + " is missing or not a regular file: " + std::string(value));
     return candidate;
+}
+
+std::string readArtifact(const fs::path& source, const std::string& context) {
+    try {
+        return common::readFileBounded(source, artifactLimit);
+    } catch (const std::runtime_error& error) {
+        fail(context + ": " + error.what());
+    }
 }
 
 void writeFileNew(const fs::path& path, std::string_view bytes) {
@@ -152,11 +164,22 @@ struct Artifact {
     std::string license;
 };
 
+std::string readVerifiedArtifact(const Artifact& artifact,
+                                 const std::string& context) {
+    const auto bytes = readArtifact(artifact.path, context);
+    if (bytes.size() != artifact.bytes)
+        fail(context + " byte count does not match");
+    if (common::sha256(bytes) != artifact.sha256)
+        fail(context + " SHA-256 does not match");
+    return bytes;
+}
+
 struct LoadedManifest {
     fs::path path;
     fs::path directory;
     std::string identity;
     Json root;
+    std::string bytes;
     std::vector<Artifact> artifacts;
 };
 
@@ -177,11 +200,11 @@ void validateEntries(const Json& values, std::string_view path) {
 LoadedManifest loadManifest(const fs::path& manifestPath) {
     if (manifestPath.empty())
         fail("manifest path is required");
-    const auto bytes = common::readFileBounded(manifestPath, manifestLimit);
     LoadedManifest loaded;
+    loaded.bytes = common::readFileBounded(manifestPath, manifestLimit);
     loaded.path = fs::canonical(manifestPath);
     loaded.directory = loaded.path.parent_path();
-    loaded.root = dynamic_io::parse(bytes);
+    loaded.root = dynamic_io::parse(loaded.bytes);
     dynamic_io::keys(
         loaded.root,
         {"schema", "identity", "study_id", "seed", "status", "artifacts",
@@ -239,11 +262,9 @@ LoadedManifest loadManifest(const fs::path& manifestPath) {
         if (artifact.license != "project_generated" &&
             artifact.license != "authorized")
             fail(path + ".license_status does not authorize bundling");
-        artifact.path = containedFile(loaded.directory, artifact.relative);
-        const auto actual = common::readFileBounded(artifact.path, artifactLimit);
-        if (actual.size() != artifact.bytes ||
-            common::sha256(actual) != artifact.sha256)
-            fail(path + " bytes or SHA-256 do not match");
+        artifact.path = containedFile(loaded.directory, artifact.relative,
+                                      path + ".path");
+        (void)readVerifiedArtifact(artifact, path + " (" + artifact.id + ")");
         loaded.artifacts.push_back(std::move(artifact));
     }
 
@@ -463,12 +484,9 @@ fs::path stagingDirectory(const fs::path& parent) {
     fail("cannot reserve bundle staging directory");
 }
 
-void copyVerified(const fs::path& source, const fs::path& destination,
-                  const Artifact& artifact) {
-    const auto bytes = common::readFileBounded(source, artifactLimit);
-    if (bytes.size() != artifact.bytes ||
-        common::sha256(bytes) != artifact.sha256)
-        fail("artifact changed while packaging");
+void copyVerified(const fs::path& destination, const Artifact& artifact) {
+    const auto bytes =
+        readVerifiedArtifact(artifact, "packaging artifact " + artifact.id);
     fs::create_directories(destination.parent_path());
     std::ofstream stream(destination, std::ios::binary | std::ios::trunc);
     stream.exceptions(std::ios::badbit | std::ios::failbit);
@@ -518,7 +536,10 @@ void writePrototypeReportManifest(
         required(value.kind, path + ".kind");
         if (!artifactIds.insert(value.id).second)
             fail(path + ".id is duplicated");
-        const auto source = fs::canonical(value.sourcePath);
+        std::error_code error;
+        const auto source = fs::canonical(value.sourcePath, error);
+        if (error)
+            fail(path + ".sourcePath cannot be resolved: " + error.message());
         if (!contained(directory, source) || source == directory ||
             !fs::is_regular_file(source))
             fail(path + ".sourcePath must be a file inside the manifest directory");
@@ -530,7 +551,7 @@ void writePrototypeReportManifest(
         for (const auto& part : fs::relative(source, directory))
             if (part == "..")
                 fail(path + ".sourcePath escapes the manifest directory");
-        const auto bytes = common::readFileBounded(source, artifactLimit);
+        const auto bytes = readArtifact(source, path + ".sourcePath");
         const auto license =
             value.license == PrototypeArtifactLicense::Authorized
                 ? "authorized"
@@ -652,11 +673,11 @@ void writePrototypeReportBundle(const PrototypeReportBundleRequest& request) {
             const auto destination = staging / inputPath(artifact.relative);
             if (!contained(staging, destination))
                 fail("artifact destination escapes bundle");
-            copyVerified(artifact.path, destination, artifact);
+            copyVerified(destination, artifact);
         }
         const auto stagedManifest = staging / "study.manifest.json";
-        const auto manifestBytes =
-            common::readFileBounded(loaded.path, manifestLimit);
+        // Package the exact manifest snapshot whose identity was verified.
+        const auto& manifestBytes = loaded.bytes;
         std::ofstream manifestStream(stagedManifest,
                                      std::ios::binary | std::ios::trunc);
         manifestStream.exceptions(std::ios::badbit | std::ios::failbit);
