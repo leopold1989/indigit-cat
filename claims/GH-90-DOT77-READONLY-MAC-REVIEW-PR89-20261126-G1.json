@@ -16,7 +16,7 @@
     "model": "unknown",
     "effort": "unknown"
   },
-  "state": "RUNNING",
+  "state": "RECEIPT_PENDING",
   "attempt": 1,
   "max_attempts": 3,
   "failure_class": null,
@@ -33,6 +33,6 @@
   "receipt_marker": "[symphony-claim-mac-cursor GH-90 DOT77-READONLY-MAC-REVIEW-PR89-20261126-G1 attempt=1/3]",
   "receipt_comment_id": null,
   "side_effects": "none",
-  "last_error": null,
-  "updated_at": "2026-11-26T03:28:49Z"
+  "last_error": "DOT pilot: no uniquely matching verified PASS receipt; do not relaunch",
+  "updated_at": "2026-11-26T03:29:36Z"
 }
