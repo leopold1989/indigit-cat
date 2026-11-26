@@ -637,11 +637,34 @@ if(BUILD_TESTING)
             "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/prototype-cli-${name}" "-DSELECTOR=${name}"
             -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/prototype_cli_test.cmake")
     endforeach()
-    add_test(NAME prototype_cli.stage_aero_fixture
-        COMMAND python3 "${CMAKE_CURRENT_SOURCE_DIR}/tests/prototype_stage_aero_cli_test.py"
-            "$<TARGET_FILE:vehicle_cli>" "${CMAKE_CURRENT_SOURCE_DIR}/tests/data/prototype"
-            "${CMAKE_CURRENT_BINARY_DIR}")
-    set_tests_properties(prototype_cli.stage_aero_fixture PROPERTIES TIMEOUT 180)
+    block()
+        if(WIN32)
+            # Use the project venv by default, not a PATH/Store Python alias.
+            if(NOT Python3_EXECUTABLE)
+                set(Python3_EXECUTABLE "${CMAKE_CURRENT_SOURCE_DIR}/tools/.venv/Scripts/python.exe")
+            endif()
+            if(NOT IS_ABSOLUTE "${Python3_EXECUTABLE}" OR NOT EXISTS "${Python3_EXECUTABLE}")
+                message(FATAL_ERROR "stage_aero_fixture: Python not available at '${Python3_EXECUTABLE}'. Run tools/setup.ps1 or set Python3_EXECUTABLE to an absolute CPython 3.12.6 path.")
+            endif()
+        endif()
+        find_package(Python3 3.12.6 EXACT REQUIRED COMPONENTS Interpreter)
+        execute_process(
+            COMMAND "${Python3_EXECUTABLE}" -I -B -X utf8 -c
+                "import sys,csv,hashlib,io,json,math,pathlib,shutil,subprocess,tempfile; assert sys.implementation.name == 'cpython' and sys.version_info[:3] == (3,12,6); print(sys.executable); print(sys.version)"
+            RESULT_VARIABLE stage_aero_python_result
+            OUTPUT_VARIABLE stage_aero_python_identity
+            ERROR_VARIABLE stage_aero_python_error
+            OUTPUT_STRIP_TRAILING_WHITESPACE)
+        if(NOT stage_aero_python_result STREQUAL "0")
+            message(FATAL_ERROR "stage_aero_fixture: CPython 3.12.6 stdlib probe failed for '${Python3_EXECUTABLE}' (${stage_aero_python_result}): ${stage_aero_python_error}")
+        endif()
+        message(STATUS "stage_aero_fixture: Python stdlib probe passed: ${stage_aero_python_identity}")
+        add_test(NAME prototype_cli.stage_aero_fixture
+            COMMAND "${Python3_EXECUTABLE}" -I -B -X utf8 "${CMAKE_CURRENT_SOURCE_DIR}/tests/prototype_stage_aero_cli_test.py"
+                "$<TARGET_FILE:vehicle_cli>" "${CMAKE_CURRENT_SOURCE_DIR}/tests/data/prototype"
+                "${CMAKE_CURRENT_BINARY_DIR}")
+        set_tests_properties(prototype_cli.stage_aero_fixture PROPERTIES TIMEOUT 180)
+    endblock()
     add_test(NAME prototype_study.matches_single_runs COMMAND "${CMAKE_COMMAND}"
         "-DCLI=$<TARGET_FILE:vehicle_cli>"
         "-DSTUDY=${CMAKE_CURRENT_SOURCE_DIR}/tests/data/prototype/study-small.json"
