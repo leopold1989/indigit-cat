@@ -1,0 +1,38 @@
+{
+  "schema": "indigit.symphony.claim/v1",
+  "dispatch_id": "DOT77-READONLY-MAC-CODEX-SWITCH-20261126-G1",
+  "issue": 88,
+  "issue_body_sha256": "163c3ff5a87d15e90674677741e0165f0b1edc40a589fea6f8e6852873f564bc",
+  "route": "run:mac",
+  "main_sha": "d6bf6223e0b2576592cbde7fd5a5b1133c42241b",
+  "candidate_sha": "d6bf6223e0b2576592cbde7fd5a5b1133c42241b",
+  "claim_id": "GH-88-DOT77-READONLY-MAC-CODEX-SWITCH-20261126-G1-2026-11-26T03:02:09Z-52953",
+  "worker": {
+    "host": "WudeMacBook-Pro",
+    "os": "Darwin 25.6.0",
+    "executor": "mac-symphony",
+    "version": "2026.11.22-e9042b2",
+    "session_id": "unknown",
+    "model": "unknown",
+    "effort": "unknown"
+  },
+  "state": "RUNNING",
+  "attempt": 1,
+  "max_attempts": 3,
+  "failure_class": null,
+  "auto_retry": false,
+  "lease": {
+    "started_at": "2026-11-26T03:02:09Z",
+    "expires_at": "2026-11-26T03:47:09Z",
+    "ttl_seconds": 2700,
+    "heartbeat_interval_seconds": 300,
+    "last_heartbeat_at": "2026-11-26T03:02:09Z",
+    "missed_heartbeats": 0
+  },
+  "next_retry_at": null,
+  "receipt_marker": "[symphony-claim-mac-cursor GH-88 DOT77-READONLY-MAC-CODEX-SWITCH-20261126-G1 attempt=1/3]",
+  "receipt_comment_id": null,
+  "side_effects": "none",
+  "last_error": null,
+  "updated_at": "2026-11-26T03:02:09Z"
+}
