@@ -13,13 +13,13 @@
                    "executor":  "windows-native-codex",
                    "version":  "codex-cli 0.172.0",
                    "session_id":  "11327696002a479aa0e47440fec3f1c0",
-                   "model":  "unknown",
-                   "effort":  "unknown"
+                   "model":  "gpt-6.2-sol",
+                   "effort":  "high"
                },
-    "state":  "RUNNING",
+    "state":  "RECEIPT_PENDING",
     "attempt":  1,
     "max_attempts":  3,
-    "failure_class":  null,
+    "failure_class":  "DETERMINISTIC_EXECUTOR_BLOCK",
     "auto_retry":  false,
     "lease":  {
                   "expires_at":  "2026-11-26T06:57:35Z",
@@ -32,7 +32,7 @@
     "next_retry_at":  null,
     "receipt_marker":  "[symphony-claim-win GH-92 NOV25PST-MAIN-PR79-PYTHON-G1 attempt=1/3]",
     "receipt_comment_id":  null,
-    "side_effects":  "unknown",
-    "last_error":  null,
-    "updated_at":  "2026-11-26T06:12:35Z"
+    "side_effects":  "local isolated workspace; review output before any retry",
+    "last_error":  "native codex exec --sandbox workspace-write; exit=0; logs=C:\\Users\\leiwu\\AppData\\Local\\IndigitCat\\SymphonyPilot\\GH-92-423072b452834a3c915cc36d3e3817d5; pid=36416; started_utc=2026-11-26T06:07:32.6602690Z; exited_utc=2026-11-26T06:15:47.9838375Z; branch=codex/nov25-pr79-test-python; head=d89472db1dbb3b4ca257652a56f623ab5dc6f273; effective_version=0.172.0; child_session=01a21677-6414-7a73-9385-452bc2c932fa; effective_model=gpt-6.2-sol; effective_effort=high; requested_model=gpt-6.2-sol; requested_effort=high; request_source=explicit dispatch; child_outcome=BLOCKED; outcome_reason=formal report outcome; evidence=codex-report.txt bytes=7052 sha256=a9520b6c897bb531d612525bda3e1213637e8f2dbfc10eb361273e1a39b19d01; codex-input.txt bytes=3421 sha256=afb0e94e4b62865eff8f0962a31855bc68dc391db4024a66824ee6fbeb51d38f; codex-stderr.log bytes=408226 sha256=4429523417bb9ed9edf0184854880c858f61e42438d911e861adee16ffe40115; codex-stdout.log bytes=7053 sha256=447577183c80431731c0272648d340f8f53ddad6db128444934e5c56b99ce0b4",
+    "updated_at":  "2026-11-26T06:15:51Z"
 }
