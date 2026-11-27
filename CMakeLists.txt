@@ -326,11 +326,20 @@ endif()
 include(CPack)
 include(CTest)
 option(VEHICLE_ENABLE_WORKBENCH_WORKER_TESTS "Register stdlib Python native worker subprocess tests" OFF)
+if(BUILD_TESTING)
+    if(CMAKE_HOST_WIN32 AND NOT Python3_EXECUTABLE)
+        set(Python3_EXECUTABLE "${CMAKE_CURRENT_SOURCE_DIR}/tools/.venv/Scripts/python.exe")
+    endif()
+    if(VEHICLE_ENABLE_WORKBENCH_WORKER_TESTS OR VEHICLE_ENABLE_DESIGN_STUDY_TESTS)
+        find_package(Python3 3.12.6 EXACT REQUIRED COMPONENTS Interpreter)
+    else()
+        find_package(Python3 REQUIRED COMPONENTS Interpreter)
+    endif()
+endif()
 if(VEHICLE_ENABLE_WORKBENCH_WORKER_TESTS)
     if(NOT BUILD_TESTING)
         message(FATAL_ERROR "VEHICLE_ENABLE_WORKBENCH_WORKER_TESTS requires BUILD_TESTING=ON")
     endif()
-    find_package(Python3 3.12.6 EXACT REQUIRED COMPONENTS Interpreter)
     add_test(NAME workbench.worker COMMAND "${CMAKE_COMMAND}" -E env
         "PYTHONNOUSERSITE=1" "PYTHONDONTWRITEBYTECODE=1"
         "VEHICLE_WORKER_BINARY=$<TARGET_FILE:vehicle_workbench_worker>"
@@ -638,7 +647,7 @@ if(BUILD_TESTING)
             -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/prototype_cli_test.cmake")
     endforeach()
     add_test(NAME prototype_cli.stage_aero_fixture
-        COMMAND python3 "${CMAKE_CURRENT_SOURCE_DIR}/tests/prototype_stage_aero_cli_test.py"
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/prototype_stage_aero_cli_test.py"
             "$<TARGET_FILE:vehicle_cli>" "${CMAKE_CURRENT_SOURCE_DIR}/tests/data/prototype"
             "${CMAKE_CURRENT_BINARY_DIR}")
     set_tests_properties(prototype_cli.stage_aero_fixture PROPERTIES TIMEOUT 180)
@@ -1111,7 +1120,6 @@ if(VEHICLE_ENABLE_DESIGN_STUDY_TESTS)
     if(NOT BUILD_TESTING)
         message(FATAL_ERROR "VEHICLE_ENABLE_DESIGN_STUDY_TESTS requires BUILD_TESTING=ON")
     endif()
-    find_package(Python3 3.12.6 EXACT REQUIRED COMPONENTS Interpreter)
     add_test(NAME design_study.python COMMAND "${CMAKE_COMMAND}" -E env
         "PYTHONDONTWRITEBYTECODE=1" "PYTHONIOENCODING=utf-8"
         "VEHICLE_STUDY_CMAKE=${CMAKE_COMMAND}"

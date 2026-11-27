@@ -51,12 +51,12 @@ test "$("$fmt" --version)" = 'clang-format version 18.1.3'
   -DCMAKE_BUILD_TYPE=Release -DVEHICLE_DESKTOP=OFF -DBUILD_TESTING=ON \
   -DVEHICLE_INTERNAL_ORIGINAL_BODY=OFF \
   -DCMAKE_CXX_COMPILER="$cxx" -DCMAKE_MAKE_PROGRAM="$ninja" \
-  -DCLANG_FORMAT_EXE:FILEPATH="$fmt"
+  -DCLANG_FORMAT_EXE:FILEPATH="$fmt" -DPython3_EXECUTABLE:FILEPATH="$py"
 "$cmake" --build "$b" --parallel 2
 BASH
 ```
 
-保存上述命令和退出码、源码 SHA/洁净状态、OS/CPU/内存/负载、工具绝对路径及版本、`CMakeCache.txt`、构建日志和 CLI/worker 的 SHA-256。若运行可选 Python CTest，在**另一个**构建树用 `-DPython3_EXECUTABLE:FILEPATH="$py"` 与相应 `VEHICLE_ENABLE_{WORKBENCH_WORKER,DESIGN_STUDY}_TESTS=ON` 开关，单列结果；默认核心集不查找 Python，避免传入无消费方的参数。可选 Workbench 单列报告，已有批准的锁文件安装后，用 **Node/npm 已核对的 bin** 放在 PATH 首位，执行 `(cd workbench && WORKBENCH_PYTHON="$py" npm run check)`。历史 Windows 专属跳过项和 Node 版本告警不能冒充本次结果。
+保存上述命令和退出码、源码 SHA/洁净状态、OS/CPU/内存/负载、工具绝对路径及版本、`CMakeCache.txt`、构建日志和 CLI/worker 的 SHA-256。默认核心集的 `prototype_cli.stage_aero_fixture` 使用配置时选定的解释器。若运行可选 Python CTest，在**另一个**构建树绑定同一个解释器并启用相应的 `VEHICLE_ENABLE_{WORKBENCH_WORKER,DESIGN_STUDY}_TESTS=ON`，单列结果。可选 Workbench 单列报告，已有批准的锁文件安装后，用 **Node/npm 已核对的 bin** 放在 PATH 首位，执行 `(cd workbench && WORKBENCH_PYTHON="$py" npm run check)`。历史 Windows 专属跳过项和 Node 版本告警不能冒充本次结果。
 
 Mac 如获批试跑核心，使用新目录 `build-reference-macos-core`，同样显式绑定共享根 `.venv/bin` 下的 CMake/CTest/CPack/Ninja、`/usr/bin/clang++`、表中 Python 路径和经核实的 **18.1.3** formatter 绝对路径；另传 `-DCMAKE_OSX_SYSROOT="$(/usr/bin/xcrun --sdk macosx --show-sdk-path)"`。记录实际版本和指纹，结果单列。已核实的 #14 临时 formatter 可用于后续 Mac 核心试跑；本轮 Mac 仅完成盘点，#29 全仓格式门仍因 #14 阻塞。
 
