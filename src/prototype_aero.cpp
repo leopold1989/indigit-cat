@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <cmath>
 #include <limits>
+#include <locale>
 #include <sstream>
 
 namespace vehicle::prototype {
@@ -16,6 +17,14 @@ constexpr int kHistory = 2000;
 
 [[noreturn]] void fail(AeroErrorCode code, const char* path, const char* reason) {
     throw AeroError(code, path, reason);
+}
+[[noreturn]] void failStage(const StagePortInput& input, StagePortErrorCode code,
+                            const char* path, const char* reason) {
+    std::ostringstream diagnostic;
+    diagnostic.imbue(std::locale::classic());
+    diagnostic.precision(std::numeric_limits<double>::max_digits10);
+    diagnostic << reason << " stage=" << input.stageId << " time_s=" << input.timeS;
+    throw StagePortError(code, path, diagnostic.str());
 }
 bool finite(double value) {
     return std::isfinite(value);
@@ -383,7 +392,7 @@ std::unique_ptr<const StagePortProvider> PrescribedAeroStagePort::frozenCopy() c
 
 StagePortContribution PrescribedAeroStagePort::evaluate(const StagePortInput& in) const {
     if (!in.kinematics.Q || in.kinematics.Q->pointId != descriptor_.referencePointId)
-        fail(AeroErrorCode::InvalidFrame, "stage.Q", "missing named body-fixed point");
+        failStage(in, StagePortErrorCode::StageIdentityMismatch, "stage.Q", "missing named body-fixed point");
     const auto& q = *in.kinematics.Q;
     const auto& rotation = in.kinematics.bodyToWorld;
     component::Vector3 relativeB{};
@@ -395,12 +404,12 @@ StagePortContribution PrescribedAeroStagePort::evaluate(const StagePortInput& in
     const double roadHeight = in.prescribed.road[0].value;
     for (const auto& road : in.prescribed.road)
         if (road.value != roadHeight)
-            fail(AeroErrorCode::OutsideDomain, "stage.road", "fixture requires a common horizontal road plane");
+            failStage(in, StagePortErrorCode::ConditionMismatch, "stage.road", "fixture requires a common horizontal road plane");
 
     const double horizontal = std::hypot(relativeB[0], relativeB[1]);
     const double speed = std::hypot(horizontal, relativeB[2]);
     if (!(speed > 0))
-        fail(AeroErrorCode::OutsideDomain, "stage.U", "relative speed must be positive");
+        failStage(in, StagePortErrorCode::OutOfMap, "stage.U", "relative speed must be positive");
     const std::array<double, 6> query{speed, std::atan2(relativeB[1], relativeB[0]),
                                       q.positionWorldM[2] - roadHeight, in.mechanical[5],
                                       in.mechanical[4], std::atan2(relativeB[2], horizontal)};
@@ -408,8 +417,7 @@ StagePortContribution PrescribedAeroStagePort::evaluate(const StagePortInput& in
                                                "stage.pitch", "stage.roll", "stage.alpha"};
     for (std::size_t i = 0; i < query.size(); ++i)
         if (!(query[i] >= fixture_.domain[i].lo && query[i] <= fixture_.domain[i].hi))
-            fail(i >= 3 ? AeroErrorCode::UnsupportedAttitude : AeroErrorCode::OutsideDomain,
-                 names[i], "stage query is outside the declared fixture domain");
+            failStage(in, StagePortErrorCode::OutOfMap, names[i], "stage query is outside the declared fixture domain");
 
     StagePortContribution out;
     out.configurationSha256 = in.configurationSha256;

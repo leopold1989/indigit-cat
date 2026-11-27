@@ -6,6 +6,7 @@ import io
 import json
 import math
 import pathlib
+import re
 import shutil
 import subprocess
 import sys
@@ -78,7 +79,7 @@ def run_all(cli, data, scratch):
         if error is not None:
             assert result.returncode and error in show, (error, result.returncode, show)
             assert not output.exists() and not manifest.exists() and "Completed prototype" not in show
-            return
+            return result
         assert result.returncode == 0, show
         assert "scientific_acceptance=EXCLUDED" in show, show
         rows = list(csv.DictReader(io.StringIO("".join(
@@ -123,7 +124,14 @@ def run_all(cli, data, scratch):
     assert abs(float(pitch_row["aero_work_j"]) - 3 * 0.2 * 1e-5) < 1e-7, pitch_row["aero_work_j"]
     narrow_domain = dict(fixture["domain"], pitch_rad=[-1e-12, 1e-12])
     late = write(scratch / "late.json", seal(dict(fixture, domain=narrow_domain)))
-    run("late_attitude_exit", cfg=moving_input, paths=(late,), error="stage.pitch")
+    before = set(scratch.iterdir())
+    rejected = run("late_attitude_exit", cfg=moving_input, paths=(late,), error="stage.pitch")
+    context = re.search(r"\bstage=(\S+) time_s=(\S+)", rejected.stderr)
+    assert context is not None and "StagePortFailure:stage.pitch:" in rejected.stderr, rejected.stderr
+    failure_time_s = float(context[2])
+    assert math.isfinite(failure_time_s) and failure_time_s > 0, rejected.stderr
+    assert set(scratch.iterdir()) == before, "late rejection left output artifacts"
+    print(f"late rejection: stage={context[1]} time_s={failure_time_s:.17g}; no output artifacts")
     versioned = data.parents[2] / "adapters/aero/examples/assumed-stage.aeromap.json"
     run("versioned_not_consumed", paths=(versioned,), error="not admitted")
     aero.unlink()
