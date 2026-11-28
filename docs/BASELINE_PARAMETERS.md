@@ -97,3 +97,11 @@ Tesla 能耗换算为 `25.4472 * 3.6e6 / 160934.4 = 569.237652111… J/m`，
 | 循环 | O-006 原件在库。距离积分为派生统计，不是 REQ-003 A5 通过。 |
 
 结论：下载完成 ≠ 参数可填 ≠ 第一张证据卡可解锁。验收状态不因本段改变。科学结论维持未验证。
+
+## 7. issue-45 盘点增量（2026-11-16，不填值）
+
+本节只记录 Agent-DATA 在 main `c192e6ec07e956f601236f6691958c90b2a3360a` 上的只读复核，并指向 `docs/evidence/issue-45-parameter-source-matrix.md`。不改 §1–§6 的字段、不把 `missing` 写成数值、不让动力学读取这两份 `.params`。科学验收保持 EXCLUDED。状态建议在 `docs/evidence/issue-45-status-change-draft.md`，中央状态列未改。
+
+本轮 `python3 tools/verify-baseline-epa.py` 退出码 0。`vehicles.csv` SHA-256 仍为 `33e3caeb63f7161b4d46036b6d3cb48f50d4497e23cdb3d0b2f7ec15b7ac770a`（21752221 B）。XLSX SHA-256 仍为 `e3a5378fa5e6820861d705e36fd2f2046234be8d050026bcfde29f0b8e63a6f9`（1533005 B）；未打开工作表。id 46656 的 `displ=2.0` 重算为 0.002 m³。id 47909 的续航重算为 437741.568 m；`combE=25.4472` 重算为 569.237652111668 J/m，文件中的 569.2376521 J/m 仍由既有相对容差 1e-9 接受。本轮不改该保存值。
+
+#39 的 CLI 电池/热/联合积分、#42 的真实气动消费、#43 的再生联合链路在该矩阵里标为待定。完整 Loughborough 包、DrivAerML `run_1` 与历史 OpenFOAM req033 沿用 #31：在该次 Mac 盘点中未找到，相关真实气动验证保持缺失或 blocked。没有完成百分比。
