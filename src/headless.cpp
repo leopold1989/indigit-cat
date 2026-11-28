@@ -460,7 +460,15 @@ app::PrototypeSessionDefinition prototypeSession(const J& config, std::string_vi
     prototypeKeys(wheelJson,
                   {"spinInertiaKgM2", "springRateNpm", "damperNspm", "radialRateNpm",
                    "radialDamperNspm", "installationLengthM", "rotorMassKg",
-                   "rotorTransverseInertiaKgM2", "temperatureK", "pressurePa"});
+                   "rotorTransverseInertiaKgM2", "temperatureK", "pressurePa"},
+                  {"rearDamperNspm"});
+    const auto rearDamper = wheelJson.object.find("rearDamperNspm");
+    if (rearDamper != wheelJson.object.end()) {
+        if (wheelJson.at("damperNspm").kind != J::Kind::Number)
+            throw std::invalid_argument("prototype config: damperNspm must be a finite scalar when rearDamperNspm is present");
+        if (rearDamper->second.kind != J::Kind::Number)
+            throw std::invalid_argument("prototype config: rearDamperNspm must be a finite number");
+    }
     const double spinInertiaKgM2 = prototypeNumber(wheelJson, "spinInertiaKgM2");
     const double rotorMassKg = prototypeNumber(wheelJson, "rotorMassKg");
     const double rotorInertiaKgM2 = prototypeNumber(wheelJson, "rotorTransverseInertiaKgM2");
@@ -575,8 +583,12 @@ app::PrototypeSessionDefinition prototypeSession(const J& config, std::string_vi
             prototypeParameter(prototypeNumber(wheelJson, "springRateNpm"),
                                prototypeSource(baseSourceRecord, "N/m", "B", "quantity_definition",
                                                domainVersion));
+        const bool rearWheel = i >= static_cast<std::size_t>(component::WheelId::RL);
+        const double damperNspm = rearWheel && rearDamper != wheelJson.object.end()
+                                      ? rearDamper->second.real()
+                                      : prototypeNumber(wheelJson, "damperNspm");
         wheel.damperNspm =
-            prototypeParameter(prototypeNumber(wheelJson, "damperNspm"),
+            prototypeParameter(damperNspm,
                                prototypeSource(baseSourceRecord, "N*s/m", "B", "quantity_definition",
                                                domainVersion));
         wheel.radialRateNpm =
