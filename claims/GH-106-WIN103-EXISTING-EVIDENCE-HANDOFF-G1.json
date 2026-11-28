@@ -1,0 +1,38 @@
+{
+    "schema":  "indigit.symphony.claim/v1",
+    "dispatch_id":  "WIN103-EXISTING-EVIDENCE-HANDOFF-G1",
+    "issue":  106,
+    "issue_body_sha256":  "a5860cb7fbe0df5d5662103d658c8a3c42923cfcfe963f39829d6c2df1baca1e",
+    "route":  "run:win-native",
+    "main_sha":  "030cac07346da23d22d4e03107706cdecbc7b482",
+    "candidate_sha":  "030cac07346da23d22d4e03107706cdecbc7b482",
+    "claim_id":  "28f897c34405495d9f2a717580fb0731",
+    "worker":  {
+                   "host":  "LEIWU",
+                   "os":  "Microsoft Windows NT 10.0.22631.0",
+                   "executor":  "windows-native-codex",
+                   "version":  "unknown",
+                   "session_id":  "dcc92209a4b64ab38a82bc3ca0c7d5ed",
+                   "model":  "unknown",
+                   "effort":  "unknown"
+               },
+    "state":  "CLAIMED",
+    "attempt":  1,
+    "max_attempts":  3,
+    "failure_class":  null,
+    "auto_retry":  false,
+    "lease":  {
+                  "expires_at":  "2026-11-28T20:41:07Z",
+                  "ttl_seconds":  2700,
+                  "last_heartbeat_at":  "2026-11-28T19:56:07Z",
+                  "missed_heartbeats":  0,
+                  "heartbeat_interval_seconds":  300,
+                  "started_at":  "2026-11-28T19:56:07Z"
+              },
+    "next_retry_at":  null,
+    "receipt_marker":  "[symphony-claim-win GH-106 WIN103-EXISTING-EVIDENCE-HANDOFF-G1 attempt=1/3]",
+    "receipt_comment_id":  null,
+    "side_effects":  "none",
+    "last_error":  null,
+    "updated_at":  "2026-11-28T19:56:07Z"
+}
