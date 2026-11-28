@@ -1,8 +1,13 @@
 #include "vehicle/prototype_report.hpp"
 
+#include "vehicle/common/io.hpp"
+#include "vehicle/common/sha256.hpp"
+#include "strict_json.hpp"
+
 #include <filesystem>
 #include <fstream>
 #include <iostream>
+#include <set>
 #include <stdexcept>
 #include <string>
 
@@ -40,7 +45,11 @@ PrototypeReportManifestInput fixture(const fs::path& directory) {
         {"note", "external_note", directory / "note.txt",
          PrototypeArtifactLicense::Authorized}};
     package.cases = {
-        {"case-1", "<candidate & one>", "flat", "nominal", {"case-csv", "case-manifest"}}};
+        {"case-1", "<candidate & one>", "flat", "nominal", {"case-csv", "case-manifest"}},
+        {"case-0", "second", "flat", "nominal", {"note"}}};
+    package.bom = {
+        {"z-last", "Last label", "2", "kg", "case-1", "mass", "evidence-z"},
+        {"a-first", "First label", "1", "kg", "case-1", "mass", "evidence-a"}};
     package.uncertainty = {
         {"unc-1", "<script>alert('x')</script>", "12.0", "s", "case-1",
          "mass", "evidence-mass"}};
@@ -54,10 +63,8 @@ PrototypeReportManifestInput fixture(const fs::path& directory) {
 }
 
 void tamperAndEscape() {
-    const auto directory =
-        fs::temp_directory_path() / "vehicle-prototype-report-tamper";
-    fs::remove_all(directory);
-    fs::create_directory(directory);
+    const vehicle::common::ScratchDirectory scratch;
+    const auto& directory = scratch.path();
     try {
         write(directory / "case.csv", "time_s,value\n0,1\n");
         write(directory / "case.csv.manifest.json", "{\"schema\":\"fixture\"}\n");
@@ -65,10 +72,28 @@ void tamperAndEscape() {
         write(directory / "omitted.txt", "VENDOR-BYTES-DO-NOT-BUNDLE\n");
         const auto manifest = directory / "study.manifest.json";
         writePrototypeReportManifest(manifest, fixture(directory));
+        const auto secondManifest = directory / "second.manifest.json";
+        writePrototypeReportManifest(secondManifest, fixture(directory));
+        require(read(manifest) == read(secondManifest),
+                "same inputs reproduce the exact manifest and identity");
 
         const auto report = directory / "report.html";
         writePrototypeReport({manifest, report});
         const auto rendered = read(report);
+        const auto firstRow = rendered.find(
+            "<tr><td>z-last</td><td>Last label</td><td>2</td><td>kg</td>"
+            "<td>case-1</td><td>mass</td><td>evidence-z</td></tr>");
+        const auto secondRow = rendered.find(
+            "<tr><td>a-first</td><td>First label</td><td>1</td><td>kg</td>"
+            "<td>case-1</td><td>mass</td><td>evidence-a</td></tr>");
+        require(firstRow != std::string::npos && secondRow != std::string::npos &&
+                    firstRow < secondRow,
+                "BOM rows preserve input order and fixed column order");
+        const auto firstCase = rendered.find("<tr><td>case-1</td><td>");
+        const auto secondCase = rendered.find("<tr><td>case-0</td><td>");
+        require(firstCase != std::string::npos && secondCase != std::string::npos &&
+                    firstCase < secondCase,
+                "case rows preserve input order");
         require(rendered.find("Recomputed identity (matched)") != std::string::npos &&
                     rendered.find(std::string(64, 'a')) != std::string::npos,
                 "report displays the recomputed manifest identity");
@@ -95,6 +120,9 @@ void tamperAndEscape() {
                     read(bundle / "study.manifest.json").find("VENDOR-BYTES-DO-NOT-BUNDLE") ==
                         std::string::npos,
                 "unauthorized original path and bytes are not bundled");
+        require(read(bundle / "study.manifest.json") == read(manifest) &&
+                    read(bundle / "report.html") == rendered,
+                "bundle retains the verified manifest bytes and original report");
 
         const auto replay = directory / "replayed.html";
         writePrototypeReport({bundle / "study.manifest.json", replay});
@@ -125,6 +153,101 @@ void tamperAndEscape() {
     fs::remove_all(directory, ignored);
 }
 
+template <typename Action>
+void requireFailure(Action action, std::string_view diagnostic) {
+    try {
+        action();
+    } catch (const std::exception& error) {
+        require(std::string_view(error.what()).find(diagnostic) !=
+                    std::string_view::npos,
+                "expected diagnostic '" + std::string(diagnostic) +
+                    "', got: " + error.what());
+        return;
+    }
+    throw std::runtime_error("expected failure: " + std::string(diagnostic));
+}
+
+std::set<fs::path> directoryContents(const fs::path& directory) {
+    std::set<fs::path> contents;
+    for (const auto& entry : fs::directory_iterator(directory))
+        contents.insert(entry.path());
+    return contents;
+}
+
+void rejectsReportAndBundle(const fs::path& manifest, std::string_view diagnostic) {
+    const auto directory = manifest.parent_path();
+    const auto report = directory / "rejected.html";
+    const auto bundle = directory / "rejected-bundle";
+    const auto before = directoryContents(directory);
+    requireFailure([&] { writePrototypeReport({manifest, report}); }, diagnostic);
+    requireFailure([&] { writePrototypeReportBundle({manifest, bundle}); }, diagnostic);
+    require(!fs::exists(report) && !fs::exists(bundle) &&
+                directoryContents(directory) == before,
+            "rejection publishes no output or staging directory");
+}
+
+void rejectionDiagnostics() {
+    namespace json = vehicle::dynamic_io;
+    const vehicle::common::ScratchDirectory scratch;
+    const auto& directory = scratch.path();
+    try {
+        const auto csv = directory / "case.csv";
+        const auto manifest = directory / "study.manifest.json";
+        write(csv, "time_s,value\n0,1\n");
+        write(directory / "case.csv.manifest.json", "{\"schema\":\"fixture\"}\n");
+        write(directory / "note.txt", "external <b>note</b> & evidence\n");
+        writePrototypeReportManifest(manifest, fixture(directory));
+        const auto original = read(manifest);
+        auto changed = json::parse(original);
+        changed.object["seed"] = json::Json::integer(43);
+        write(manifest, json::compact(changed));
+        rejectsReportAndBundle(manifest, "manifest identity does not match");
+
+        write(manifest, original);
+        fs::remove(csv);
+        rejectsReportAndBundle(manifest, "artifacts[0].path is missing");
+        write(csv, "short\n");
+        rejectsReportAndBundle(manifest, "artifacts[0] (case-csv) byte count");
+        write(csv, "time_s,value\n0,2\n");
+        rejectsReportAndBundle(manifest, "artifacts[0] (case-csv) SHA-256");
+        write(csv, "time_s,value\n0,1\n");
+
+        // Recompute the manifest identity so containment, rather than the
+        // earlier identity check, must reject the invalid artifact path.
+        changed = json::parse(original);
+        changed.object.at("artifacts").array[0].object["path"] =
+            json::Json::string("../outside.csv");
+        changed.object.erase("identity");
+        changed.object["identity"] =
+            json::Json::string(vehicle::common::sha256(json::compact(changed)));
+        write(manifest, json::compact(changed));
+        rejectsReportAndBundle(manifest, "artifacts[0].path must not traverse");
+
+        // A valid artifact named report.html collides with the generated report
+        // only after staging starts. The bundle must not publish or leave staging.
+        write(directory / "report.html", "original report artifact\n");
+        auto package = fixture(directory);
+        package.artifacts.push_back({"original-report", "external_note",
+                                     directory / "report.html",
+                                     PrototypeArtifactLicense::Authorized});
+        const auto collision = directory / "collision.manifest.json";
+        writePrototypeReportManifest(collision, package);
+        const auto bundle = directory / "rejected-bundle";
+        const auto before = directoryContents(directory);
+        requireFailure([&] { writePrototypeReportBundle({collision, bundle}); },
+                       "refusing to replace an existing report");
+        require(!fs::exists(bundle) && directoryContents(directory) == before &&
+                    read(directory / "report.html") == "original report artifact\n",
+                "staging failure leaves no partial bundle or modified source");
+    } catch (...) {
+        std::error_code ignored;
+        fs::remove_all(directory, ignored);
+        throw;
+    }
+    std::error_code ignored;
+    fs::remove_all(directory, ignored);
+}
+
 } // namespace
 
 int main(int argc, char** argv) {
@@ -132,10 +255,16 @@ int main(int argc, char** argv) {
         return 2;
     try {
         const std::string name = argv[1];
-        if (name == "tamper_and_escape")
+        if (name == "tamper_and_escape") {
             tamperAndEscape();
-        else
+            rejectionDiagnostics();
+        } else if (name == "rejection_diagnostics") {
+            rejectionDiagnostics();
+        } else if (name == "identity_and_order") {
+            tamperAndEscape();
+        } else {
             return 2;
+        }
         std::cout << "prototype_report." << name << " passed\n";
         return 0;
     } catch (const std::exception& error) {
