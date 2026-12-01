@@ -2,18 +2,18 @@
 
 原始清单见 [queue.json](queue.json)，共 42 张工单，基线 `030cac07346da23d22d4e03107706cdecbc7b482`。下表链接到各自实际推送的提交与回执。同一份文件在不同分支可能对应不同结果，请使用表中版本。
 
-已回填的结果覆盖工程实测、历史原件核对与具体阻塞。科学验证边界以各工单的原合同为准。
+已回填的结果覆盖工程实测、历史原件核对与具体阻塞。[独立运行记录](independent-runtime.md)给出复算、故障输入与适用范围。
 
 |工单|已回读的本机验证结果|工件|工单回执|
 |---|---|---|---|
-|#22|本批待回填|—|—|
+|#22|本机 Linux 用 Node 24.20.0、npm 10.9.2、Python 3.12.6 运行 `npm run check` 退出 0。478 项中 471 通过、0 失败、7 跳过；独立 Python 检查 20/20，另列 15 个独立 QA 文件。修复了早退子进程导致测试清理挂死的问题，并依据原源码重绑格式化后漂移的 Qt 引用。本次固定组合复用了此前安装的依赖，安装证据另列。|[0a5aa2d4](https://github.com/leopold1989/indigit-cat/blob/0a5aa2d4171a00436129d683e165e4d110f70aac/docs/evidence/local-issues-20261202/22.md)|[回执](https://github.com/leopold1989/indigit-cat/issues/22#issuecomment-7318455204)|
 |#29|本批待回填|—|—|
-|#31|本批待回填|—|—|
+|#31|本机盘点找到 A 组的三份 Force CSV、一份中心面流场原件和 `flow.json`，所列匹配文件已核字节数与 SHA-256。完整 105 文件集合及历史整套三维算例仍缺，本轮未求解或发布第三方原始数据。 本机三个搜索根中 A 为 PARTIAL；B、C 均未找到。|[0a5aa2d4](https://github.com/leopold1989/indigit-cat/blob/0a5aa2d4171a00436129d683e165e4d110f70aac/docs/evidence/local-issues-20261202/31.md)|[回执](https://github.com/leopold1989/indigit-cat/issues/31#issuecomment-7318251620)|
 |#41|PARTIAL。48/53 个历史可变量、单列回充量和五项缺列沿用原证据。本机未取得三档原始状态与 13 个公共接受端点，五字段复算阻塞；Linux 118 的终态文件也未取得。|[c01fef90](https://github.com/leopold1989/indigit-cat/blob/c01fef90b8a42036b5a417b2303d004f83b2a644/docs/evidence/local-issues-20261202/41.md)|[回执](https://github.com/leopold1989/indigit-cat/issues/41#issuecomment-7317915350)|
-|#42|本批待回填|—|—|
-|#43|本批待回填|—|—|
-|#44|本批待回填|—|—|
-|#45|本批待回填|—|—|
+|#42|PARTIAL。已核阶段诊断修订与当前气动候选 `945532b7` 的四文件差异。六分量样例的正式审查等待 #80，本轮没有新的真实 CFD 证据。|[dbad0356](https://github.com/leopold1989/indigit-cat/blob/dbad035605c4dc88eebd29382e0f7aee43d2ac71/docs/evidence/local-issues-20261202/42.md)|[回执](https://github.com/leopold1989/indigit-cat/issues/42#issuecomment-7318211063)|
+|#43|PARTIAL。已核同阶段电流、SOC、电热积分与现有拒绝条件。负扭矩控制分配、反向效率、满 SOC 制动回退与限充仍需来源和合同，原 G2 完整报告未取得。|[6123f919](https://github.com/leopold1989/indigit-cat/blob/6123f9197d7a97ecc12208ec574705d249ef8156/docs/evidence/local-issues-20261202/43.md)|[回执](https://github.com/leopold1989/indigit-cat/issues/43#issuecomment-7318253439)|
+|#44|新修订候选 `14957c628e99db7de2959e9a435b18155240fe72` 已推送。非零反向损耗 100 J、摩擦制动 100 J、DC 回收 800 J 分开核算。正常样例退出 0，故障模式退出 2，故意放行 LHV 的突变触发漏检诊断；结论限于代数核算。|[6123f919](https://github.com/leopold1989/indigit-cat/blob/6123f9197d7a97ecc12208ec574705d249ef8156/docs/evidence/local-issues-20261202/44.md)|[回执](https://github.com/leopold1989/indigit-cat/issues/44#issuecomment-7318255207)|
+|#45|WAITING。已定位旧参数矩阵中关于固定 ICE、无电池热联合入口的陈述，当前 main 的行为已有变化。#80 正式复核仍缺前置，#50 的车辆身份冲突与留出集缺失仍保留。|[6123f919](https://github.com/leopold1989/indigit-cat/blob/6123f9197d7a97ecc12208ec574705d249ef8156/docs/evidence/local-issues-20261202/45.md)|[回执](https://github.com/leopold1989/indigit-cat/issues/45#issuecomment-7318256890)|
 |#46|已对照 GitHub 实际合入提交核清求解器依赖。#39、#40 的工程入口分别经 PR #49、#71 合入；#42 对应的气动候选 PR #79、#44 的能量核算 PR #48、#45/#50 的数据证据 PR #47/#51 仍是开放草稿。#41 缺少原接受端点，#103/#106 缺原件，正式 #80 保持等待。其余独立工单在本机推进。|[f5dba7f8](https://github.com/leopold1989/indigit-cat/blob/f5dba7f8a9ff49016de6929915e9d9e314b745f6/docs/evidence/local-issues-20261202/pr-bindings.json)|[回执](https://github.com/leopold1989/indigit-cat/issues/46#issuecomment-7317964599)|
 |#50|本机已复算固定 EPA 工作簿，正确输入退出 0，错误哈希退出 2。Tesla 记录的驱动方式与目标身份冲突，仍缺独立留出集，纵向实车验证保持阻塞。|[b2109431](https://github.com/leopold1989/indigit-cat/blob/b210943185afd054ff348d7c2666be0aa8c78bf2/docs/evidence/local-issues-20261202/50.md)|[回执](https://github.com/leopold1989/indigit-cat/issues/50#issuecomment-7317618496)|
 |#53|本机核对固定提交与既有 Windows pilot 回执，原只读 HEAD 检查在历史范围内 PASS。|[94438b55](https://github.com/leopold1989/indigit-cat/blob/94438b55e23ce770e61feb14f828bb8691b3370d/docs/evidence/local-issues-20261202/53.md)|[回执](https://github.com/leopold1989/indigit-cat/issues/53#issuecomment-7317863702)|
@@ -33,18 +33,18 @@
 |#75|补证 BLOCKED。缺 3494 字节 G2 报告、左右镜像夹具、非法时段夹具及原日志。可验收出口为原件哈希、轮位/单位及实际解析结果。|[c01fef90](https://github.com/leopold1989/indigit-cat/blob/c01fef90b8a42036b5a417b2303d004f83b2a644/docs/evidence/local-issues-20261202/75.md)|[回执](https://github.com/leopold1989/indigit-cat/issues/75#issuecomment-7317922414)|
 |#77|PARTIAL。已有 Mac→Windows 固定版本接力记录，恢复场景仍缺验收证据。|[94438b55](https://github.com/leopold1989/indigit-cat/blob/94438b55e23ce770e61feb14f828bb8691b3370d/docs/evidence/local-issues-20261202/77.md)|[回执](https://github.com/leopold1989/indigit-cat/issues/77#issuecomment-7317882143)|
 |#78|已核固定 SHA 的 G3→G4 历史接力，限定范围 PASS。另发现旧 G2 有 PASS 评论，固定 claim 仍为 RUNNING 且未登记回执 ID，两个代次分别保留。|[94438b55](https://github.com/leopold1989/indigit-cat/blob/94438b55e23ce770e61feb14f828bb8691b3370d/docs/evidence/local-issues-20261202/78.md)|[回执](https://github.com/leopold1989/indigit-cat/issues/78#issuecomment-7317883531)|
-|#80|本批待回填|—|—|
+|#80|WAITING。已确认预览 `c2332553` 的两个父提交和组合树 `c36fcada`。原报告和原 JUnit 尚缺；正式评审与 #45 的下游门继续等待。|[dbad0356](https://github.com/leopold1989/indigit-cat/blob/dbad035605c4dc88eebd29382e0f7aee43d2ac71/docs/evidence/local-issues-20261202/80.md)|[回执](https://github.com/leopold1989/indigit-cat/issues/80#issuecomment-7318213002)|
 |#81|本机重跑 24 组离线灵敏度算例。已知排名、近并列差值区间含零、失效样本排名为空均符合合同；原始 JSON 随提交保存。|[c7236311](https://github.com/leopold1989/indigit-cat/blob/c723631164c77f3420c66090dfd28a28a2ff318d/docs/evidence/local-issues-20261202/81.md)|[回执](https://github.com/leopold1989/indigit-cat/issues/81#issuecomment-7317620090)|
-|#82|本批待回填|—|—|
-|#83|本批待回填|—|—|
-|#84|本批待回填|—|—|
+|#82|BLOCKED。当前主线和已核远端分支没有原 `preflight.cmake` 或其三类夹具，未能在本机运行原预检。已有历史 1/1 仅绑定原宿主；请以原候选提交或补丁、日志哈希解除。|[6123f919](https://github.com/leopold1989/indigit-cat/blob/6123f9197d7a97ecc12208ec574705d249ef8156/docs/evidence/local-issues-20261202/82.md)|[回执](https://github.com/leopold1989/indigit-cat/issues/82#issuecomment-7318258605)|
+|#83|候选短时 A/B 实测完成。唯一变化为后轴阻尼由 2000 调为 2500 N·s/m。0–3 ms 四个共同端点均已配对，两份 manifest 重放成功。3 ms 时俯仰差 −1.13383×10⁻⁶ rad、水平车速差 −5.17242×10⁻⁷ m/s。稳态、轮胎滑移和四轮法向载荷尚缺。|[dbad0356](https://github.com/leopold1989/indigit-cat/blob/dbad035605c4dc88eebd29382e0f7aee43d2ac71/docs/evidence/local-issues-20261202/83.md)|[回执](https://github.com/leopold1989/indigit-cat/issues/83#issuecomment-7318215000)|
+|#84|BLOCKED。未取得原离线看板、归约器、状态 fixture 或约定大小 2179 字节的报告。恢复原候选后方可验证 DONE/BLOCKED 和过期状态；当前无可核下载版本或可执行使用命令。|[6123f919](https://github.com/leopold1989/indigit-cat/blob/6123f9197d7a97ecc12208ec574705d249ef8156/docs/evidence/local-issues-20261202/84.md)|[回执](https://github.com/leopold1989/indigit-cat/issues/84#issuecomment-7318260514)|
 |#85|本机 Python 3.12.6 验证 assumed 泵模型的液压功率 3000 W、轴功率 4000 W、电输入约 4444.444 W。正常运行退出 0，故障注入将非零泵损耗置零后退出 1，恢复后退出 0。结果限于合成工程算例。|[2e62afc2](https://github.com/leopold1989/indigit-cat/blob/2e62afc260a47ec8a521d43d9437a428c641fac4/docs/evidence/local-issues-20261202/85.md)|[回执](https://github.com/leopold1989/indigit-cat/issues/85#issuecomment-7317990438)|
 |#86|本机 Python 3.12.6 验证合成 1R1C 模型。对 0.37 h 的开关事件作时间分割后，末端误差约 4.60×10⁻⁷ K；关闭分割后约 0.0160 K，故障检查退出 1。单位拒绝与稳态下热容不可辨识均已检查，实楼持出数据仍缺。|[813952cd](https://github.com/leopold1989/indigit-cat/blob/813952cd366b6b8e24ccb6ec861499fd730bc8b3/docs/evidence/local-issues-20261202/86.md)|[回执](https://github.com/leopold1989/indigit-cat/issues/86#issuecomment-7318015318)|
 |#88|历史 Mac Symphony 接单与只读 HEAD 回执可核，限定范围 PASS。原回执未验证实际模型，保留该缺项。|[94438b55](https://github.com/leopold1989/indigit-cat/blob/94438b55e23ce770e61feb14f828bb8691b3370d/docs/evidence/local-issues-20261202/88.md)|[回执](https://github.com/leopold1989/indigit-cat/issues/88#issuecomment-7317885033)|
-|#91|本批待回填|—|—|
-|#92|本批待回填|—|—|
+|#91|PARTIAL。旧 REQUEST_CHANGES、诊断局部批准和解释器局部批准分别绑定原提交，已核三者的提交关系。正式门见 #80。|[dbad0356](https://github.com/leopold1989/indigit-cat/blob/dbad035605c4dc88eebd29382e0f7aee43d2ac71/docs/evidence/local-issues-20261202/91.md)|[回执](https://github.com/leopold1989/indigit-cat/issues/91#issuecomment-7318216885)|
+|#92|PARTIAL。已取得旧补丁 `8c00384b` 并与 `945532b7` 比较：CTest 的解释器选择机制已变化，旧补丁上的 23/23 只适用于当时的实现。|[dbad0356](https://github.com/leopold1989/indigit-cat/blob/dbad035605c4dc88eebd29382e0f7aee43d2ac71/docs/evidence/local-issues-20261202/92.md)|[回执](https://github.com/leopold1989/indigit-cat/issues/92#issuecomment-7318218818)|
 |#94|本批待回填|—|—|
-|#97|本批待回填|—|—|
-|#102|本批待回填|—|—|
+|#97|PARTIAL。#44 的三文件修订已发布。固定新 main 的 20/20 个直属 JSON 逐字节相同；旧候选只有 10 个且归档工作文件为 CRLF，按原字节核得 0/10。原 G1 报告及其他被引用工件未全部取回。|[6123f919](https://github.com/leopold1989/indigit-cat/blob/6123f9197d7a97ecc12208ec574705d249ef8156/docs/evidence/local-issues-20261202/97.md)|[回执](https://github.com/leopold1989/indigit-cat/issues/97#issuecomment-7318262449)|
+|#102|PARTIAL。固定 main 与 PR #104 对照均完成原生构建。旧 manifest 重放及工程边界核验通过；作者原脚本遇 Windows CRLF 断言失败。CTest 首轮 5/16，提供私有 Python 入口后重跑原失败的 11 项，11/11 通过。全仓格式目标缺失。|[dbad0356](https://github.com/leopold1989/indigit-cat/blob/dbad035605c4dc88eebd29382e0f7aee43d2ac71/docs/evidence/local-issues-20261202/102.md)|[回执](https://github.com/leopold1989/indigit-cat/issues/102#issuecomment-7318220689)|
 |#103|BLOCKED。本机在原单约定与授权的搜索范围内，未找到 3458 字节的原报告、原 JUnit 或三类解释器配置的日志。原派发 DONE 和 build/CTest=NOT_RUN 按原值保留，当前无法核准 Windows 测试通过。|[c01fef90](https://github.com/leopold1989/indigit-cat/blob/c01fef90b8a42036b5a417b2303d004f83b2a644/docs/evidence/local-issues-20261202/103.md)|[回执](https://github.com/leopold1989/indigit-cat/issues/103#issuecomment-7317924322)|
 |#106|BLOCKED。未找到 #103 可交接的匹配原件，也未找到 #106 G2 本机报告。解除条件是取得原报告和它指向的原 JUnit/配置记录，并核对字节数、哈希和被测树。|[c01fef90](https://github.com/leopold1989/indigit-cat/blob/c01fef90b8a42036b5a417b2303d004f83b2a644/docs/evidence/local-issues-20261202/106.md)|[回执](https://github.com/leopold1989/indigit-cat/issues/106#issuecomment-7317926441)|
