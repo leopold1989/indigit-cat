@@ -1,0 +1,14 @@
+[
+  {
+    "name": "bad-snapshot",
+    "exit": 1,
+    "stderr": "Traceback (most recent call last):\r\n  File \"C:\\Users\\94720\\.codex\\worktrees\\dec02-engineering\\\u6570\u5b57\u6c7d\u8f66\\examples\\engineering\\prototype-rear-suspension-ab\\compare.py\", line 90, in <module>\r\n    compare(*(Path(arg) for arg in sys.argv[1:]))\r\n  File \"C:\\Users\\94720\\.codex\\worktrees\\dec02-engineering\\\u6570\u5b57\u6c7d\u8f66\\examples\\engineering\\prototype-rear-suspension-ab\\compare.py\", line 75, in compare\r\n    left, right = responses(base), responses(rear)\r\n                  ^^^^^^^^^^^^^^^\r\n  File \"C:\\Users\\94720\\.codex\\worktrees\\dec02-engineering\\\u6570\u5b57\u6c7d\u8f66\\examples\\engineering\\prototype-rear-suspension-ab\\compare.py\", line 59, in responses\r\n    raise InvalidJournal(f\"snapshot hash mismatch: {path}\")\r\nInvalidJournal: snapshot hash mismatch: C:\\Users\\94720\\AppData\\Local\\Temp\\dec02-eng-ho7efa24\\e\\tampered.csv\r\n",
+    "no_new_bad_output": true
+  },
+  {
+    "name": "existing-output",
+    "exit": 1,
+    "stderr": "Traceback (most recent call last):\r\n  File \"C:\\Users\\94720\\.codex\\worktrees\\dec02-engineering\\\u6570\u5b57\u6c7d\u8f66\\examples\\engineering\\prototype-rear-suspension-ab\\compare.py\", line 90, in <module>\r\n    compare(*(Path(arg) for arg in sys.argv[1:]))\r\n  File \"C:\\Users\\94720\\.codex\\worktrees\\dec02-engineering\\\u6570\u5b57\u6c7d\u8f66\\examples\\engineering\\prototype-rear-suspension-ab\\compare.py\", line 78, in compare\r\n    with output.open(\"x\", encoding=\"utf-8\", newline=\"\") as stream:\r\n         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\r\n  File \"C:\\Users\\94720\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\pathlib.py\", line 1013, in open\r\n    return io.open(self, mode, buffering, encoding, errors, newline)\r\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\r\nFileExistsError: [Errno 17] File exists: 'C:\\\\Users\\\\94720\\\\.codex\\\\worktrees\\\\dec02-engineering\\\\\u6570\u5b57\u6c7d\u8f66\\\\docs\\\\evidence\\\\local-issues-20261202\\\\83-response.csv'\r\n",
+    "no_new_bad_output": true
+  }
+]

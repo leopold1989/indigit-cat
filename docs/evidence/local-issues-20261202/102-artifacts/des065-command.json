@@ -1,0 +1,32 @@
+[
+  {
+    "name": "baseline",
+    "argv": [
+      "rtk",
+      "C:\\Users\\94720\\AppData\\Local\\Temp\\dec02-eng-ho7efa24\\e\\baseline-build\\vehicle_cli.exe",
+      "--model",
+      "prototype",
+      "--prototype-config",
+      "C:\\Users\\94720\\AppData\\Local\\Temp\\dec02-eng-ho7efa24\\e\\baseline\\tests\\data\\prototype\\ev-assumed.json",
+      "--output",
+      "C:\\Users\\94720\\AppData\\Local\\Temp\\dec02-eng-ho7efa24\\e\\baseline-run\\result.csv"
+    ],
+    "cwd": "C:\\Users\\94720\\AppData\\Local\\Temp\\dec02-eng-ho7efa24\\e\\baseline-run",
+    "exit": 0
+  },
+  {
+    "name": "des065",
+    "argv": [
+      "rtk",
+      "D:\\\u6570\u5b57\u6c7d\u8f66\\tools\\.venv\\Scripts\\python.exe",
+      "-X",
+      "utf8",
+      "C:\\Users\\94720\\AppData\\Local\\Temp\\dec02-eng-ho7efa24\\e\\pr104\\tests\\prototype_rear_damper_cli_test.py",
+      "C:\\Users\\94720\\AppData\\Local\\Temp\\dec02-eng-ho7efa24\\e\\win104-ascii\\vehicle_cli.exe",
+      "C:\\Users\\94720\\AppData\\Local\\Temp\\dec02-eng-ho7efa24\\e\\baseline-run\\result.csv",
+      "C:\\Users\\94720\\AppData\\Local\\Temp\\dec02-eng-ho7efa24\\e\\des065-run"
+    ],
+    "cwd": "C:\\Users\\94720\\AppData\\Local\\Temp\\dec02-eng-ho7efa24\\e",
+    "exit": 1
+  }
+]

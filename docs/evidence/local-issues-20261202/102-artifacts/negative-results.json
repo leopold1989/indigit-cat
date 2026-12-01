@@ -1,0 +1,154 @@
+[
+  {
+    "name": "rear-array",
+    "exit": 2,
+    "stderr_hex": "436f6e66696775726174696f6e206572726f723a2064796e616d6963204a534f4e3a2065787065637465642066696e697465206e756d6265720d0a",
+    "expected_text": "dynamic JSON: expected finite number",
+    "reused": true,
+    "logical_lines_and_no_artifacts_pass": true
+  },
+  {
+    "name": "missing-common",
+    "exit": 2,
+    "stderr_hex": "436f6e66696775726174696f6e206572726f723a2064796e616d6963204a534f4e3a206d697373696e67206669656c643a2064616d7065724e73706d0d0a",
+    "expected_text": "dynamic JSON: missing field: damperNspm",
+    "reused": false,
+    "logical_lines_and_no_artifacts_pass": true
+  },
+  {
+    "name": "array-common-with-rear",
+    "exit": 2,
+    "stderr_hex": "436f6e66696775726174696f6e206572726f723a2070726f746f7479706520636f6e6669673a2064616d7065724e73706d206d75737420626520612066696e697465207363616c6172207768656e207265617244616d7065724e73706d2069732070726573656e740d0a",
+    "expected_text": "prototype config: damperNspm must be a finite scalar when rearDamperNspm is present",
+    "reused": false,
+    "logical_lines_and_no_artifacts_pass": true
+  },
+  {
+    "name": "both-arrays",
+    "exit": 2,
+    "stderr_hex": "436f6e66696775726174696f6e206572726f723a2070726f746f7479706520636f6e6669673a2064616d7065724e73706d206d75737420626520612066696e697465207363616c6172207768656e207265617244616d7065724e73706d2069732070726573656e740d0a",
+    "expected_text": "prototype config: damperNspm must be a finite scalar when rearDamperNspm is present",
+    "reused": false,
+    "logical_lines_and_no_artifacts_pass": true
+  },
+  {
+    "name": "rear-type-array",
+    "exit": 2,
+    "stderr_hex": "436f6e66696775726174696f6e206572726f723a2070726f746f7479706520636f6e6669673a207265617244616d7065724e73706d206d75737420626520612066696e697465206e756d6265720d0a",
+    "expected_text": "prototype config: rearDamperNspm must be a finite number",
+    "reused": false,
+    "logical_lines_and_no_artifacts_pass": true
+  },
+  {
+    "name": "rear-type-string",
+    "exit": 2,
+    "stderr_hex": "436f6e66696775726174696f6e206572726f723a2070726f746f7479706520636f6e6669673a207265617244616d7065724e73706d206d75737420626520612066696e697465206e756d6265720d0a",
+    "expected_text": "prototype config: rearDamperNspm must be a finite number",
+    "reused": false,
+    "logical_lines_and_no_artifacts_pass": true
+  },
+  {
+    "name": "rear-type-object",
+    "exit": 2,
+    "stderr_hex": "436f6e66696775726174696f6e206572726f723a2070726f746f7479706520636f6e6669673a207265617244616d7065724e73706d206d75737420626520612066696e697465206e756d6265720d0a",
+    "expected_text": "prototype config: rearDamperNspm must be a finite number",
+    "reused": false,
+    "logical_lines_and_no_artifacts_pass": true
+  },
+  {
+    "name": "rear-type-boolean",
+    "exit": 2,
+    "stderr_hex": "436f6e66696775726174696f6e206572726f723a2070726f746f7479706520636f6e6669673a207265617244616d7065724e73706d206d75737420626520612066696e697465206e756d6265720d0a",
+    "expected_text": "prototype config: rearDamperNspm must be a finite number",
+    "reused": false,
+    "logical_lines_and_no_artifacts_pass": true
+  },
+  {
+    "name": "rear-type-null",
+    "exit": 2,
+    "stderr_hex": "436f6e66696775726174696f6e206572726f723a2070726f746f7479706520636f6e6669673a207265617244616d7065724e73706d206d75737420626520612066696e697465206e756d6265720d0a",
+    "expected_text": "prototype config: rearDamperNspm must be a finite number",
+    "reused": false,
+    "logical_lines_and_no_artifacts_pass": true
+  },
+  {
+    "name": "rear-overflow",
+    "exit": 2,
+    "stderr_hex": "436f6e66696775726174696f6e206572726f723a2064796e616d6963204a534f4e3a206e6f6e66696e6974652f756e726570726573656e7461626c65206e756d6265720d0a",
+    "expected_text": "dynamic JSON: nonfinite/unrepresentable number",
+    "reused": false,
+    "logical_lines_and_no_artifacts_pass": true
+  },
+  {
+    "name": "common-overflow",
+    "exit": 2,
+    "stderr_hex": "436f6e66696775726174696f6e206572726f723a2064796e616d6963204a534f4e3a206e6f6e66696e6974652f756e726570726573656e7461626c65206e756d6265720d0a",
+    "expected_text": "dynamic JSON: nonfinite/unrepresentable number",
+    "reused": false,
+    "logical_lines_and_no_artifacts_pass": true
+  },
+  {
+    "name": "bare-nan",
+    "exit": 2,
+    "stderr_hex": "436f6e66696775726174696f6e206572726f723a2064796e616d6963204a534f4e3a20696e76616c6964206e756d6265720d0a",
+    "expected_text": "dynamic JSON: invalid number",
+    "reused": false,
+    "logical_lines_and_no_artifacts_pass": true
+  },
+  {
+    "name": "rear-negative",
+    "exit": 2,
+    "stderr_hex": "436f6e66696775726174696f6e206572726f723a207072657061726550726f746f747970653a2066756c6c3a496e76616c6964506172616d657465723a776865656c735b325d2e64616d7065724e73706d3a6e6f7420706f7369746976652f6e6f6e6e656761746976650d0a",
+    "expected_text": "preparePrototype: full:InvalidParameter:wheels[2].damperNspm:not positive/nonnegative",
+    "reused": false,
+    "logical_lines_and_no_artifacts_pass": true
+  },
+  {
+    "name": "common-negative",
+    "exit": 2,
+    "stderr_hex": "436f6e66696775726174696f6e206572726f723a207072657061726550726f746f747970653a2066756c6c3a496e76616c6964506172616d657465723a776865656c735b305d2e64616d7065724e73706d3a6e6f7420706f7369746976652f6e6f6e6e656761746976650d0a",
+    "expected_text": "preparePrototype: full:InvalidParameter:wheels[0].damperNspm:not positive/nonnegative",
+    "reused": false,
+    "logical_lines_and_no_artifacts_pass": true
+  },
+  {
+    "name": "rear-outside-domain",
+    "exit": 2,
+    "stderr_hex": "436f6e66696775726174696f6e206572726f723a207072657061726550726f746f747970653a2066756c6c3a496e76616c6964506172616d657465723a776865656c735b325d2e64616d7065724e73706d3a6f7574736964652066726f7a656e20696e74657276616c0d0a",
+    "expected_text": "preparePrototype: full:InvalidParameter:wheels[2].damperNspm:outside frozen interval",
+    "reused": false,
+    "logical_lines_and_no_artifacts_pass": true
+  },
+  {
+    "name": "common-outside-domain",
+    "exit": 2,
+    "stderr_hex": "436f6e66696775726174696f6e206572726f723a207072657061726550726f746f747970653a2066756c6c3a496e76616c6964506172616d657465723a776865656c735b305d2e64616d7065724e73706d3a6f7574736964652066726f7a656e20696e74657276616c0d0a",
+    "expected_text": "preparePrototype: full:InvalidParameter:wheels[0].damperNspm:outside frozen interval",
+    "reused": false,
+    "logical_lines_and_no_artifacts_pass": true
+  },
+  {
+    "name": "unknown-wheel-key",
+    "exit": 2,
+    "stderr_hex": "436f6e66696775726174696f6e206572726f723a2064796e616d6963204a534f4e3a20756e6b6e6f776e206669656c643a2072656172537072696e67526174654e706d0d0a",
+    "expected_text": "dynamic JSON: unknown field: rearSpringRateNpm",
+    "reused": false,
+    "logical_lines_and_no_artifacts_pass": true
+  },
+  {
+    "name": "duplicate-rear",
+    "exit": 2,
+    "stderr_hex": "436f6e66696775726174696f6e206572726f723a2064796e616d6963204a534f4e3a206475706c6963617465206b65793a207265617244616d7065724e73706d0d0a",
+    "expected_text": "dynamic JSON: duplicate key: rearDamperNspm",
+    "reused": false,
+    "logical_lines_and_no_artifacts_pass": true
+  },
+  {
+    "name": "duplicate-common",
+    "exit": 2,
+    "stderr_hex": "436f6e66696775726174696f6e206572726f723a2064796e616d6963204a534f4e3a206475706c6963617465206b65793a2064616d7065724e73706d0d0a",
+    "expected_text": "dynamic JSON: duplicate key: damperNspm",
+    "reused": false,
+    "logical_lines_and_no_artifacts_pass": true
+  }
+]

@@ -1,0 +1,141 @@
+Internal ctest changing into directory: C:/Users/94720/AppData/Local/Temp/dec02-eng-ho7efa24/e/win104-ascii
+Test project C:/Users/94720/AppData/Local/Temp/dec02-eng-ho7efa24/e/win104-ascii
+      Start 205: prototype_cli.mechanical_only
+ 1/11 Test #205: prototype_cli.mechanical_only .................***Failed    1.06 sec
+CMake Error at C:/Users/94720/AppData/Local/Temp/dec02-eng-ho7efa24/e/pr104/tests/prototype_cli_test.cmake:160 (message):
+  artifact assertion failed for mechanical
+
+
+
+Call Stack (most recent call first):
+  C:/Users/94720/AppData/Local/Temp/dec02-eng-ho7efa24/e/pr104/tests/prototype_cli_test.cmake:251 (assert_mode)
+
+
+
+      Start 206: prototype_cli.mechanical_electrical
+ 2/11 Test #206: prototype_cli.mechanical_electrical ...........***Failed    1.05 sec
+CMake Error at C:/Users/94720/AppData/Local/Temp/dec02-eng-ho7efa24/e/pr104/tests/prototype_cli_test.cmake:160 (message):
+  artifact assertion failed for electrical
+
+
+
+Call Stack (most recent call first):
+  C:/Users/94720/AppData/Local/Temp/dec02-eng-ho7efa24/e/pr104/tests/prototype_cli_test.cmake:256 (assert_mode)
+
+
+
+      Start 207: prototype_cli.mechanical_thermal
+ 3/11 Test #207: prototype_cli.mechanical_thermal ..............***Failed    1.09 sec
+CMake Error at C:/Users/94720/AppData/Local/Temp/dec02-eng-ho7efa24/e/pr104/tests/prototype_cli_test.cmake:160 (message):
+  artifact assertion failed for thermal
+
+
+
+Call Stack (most recent call first):
+  C:/Users/94720/AppData/Local/Temp/dec02-eng-ho7efa24/e/pr104/tests/prototype_cli_test.cmake:261 (assert_mode)
+
+
+
+      Start 208: prototype_cli.mechanical_electrical_thermal
+ 4/11 Test #208: prototype_cli.mechanical_electrical_thermal ...***Failed    3.70 sec
+CMake Error at C:/Users/94720/AppData/Local/Temp/dec02-eng-ho7efa24/e/pr104/tests/prototype_cli_test.cmake:160 (message):
+  artifact assertion failed for both
+
+
+
+Call Stack (most recent call first):
+  C:/Users/94720/AppData/Local/Temp/dec02-eng-ho7efa24/e/pr104/tests/prototype_cli_test.cmake:266 (assert_mode)
+
+
+
+      Start 209: prototype_cli.joint_missing_field
+ 5/11 Test #209: prototype_cli.joint_missing_field .............***Failed    0.17 sec
+CMake Error at C:/Users/94720/AppData/Local/Temp/dec02-eng-ho7efa24/e/pr104/tests/prototype_cli_test.cmake:208 (message):
+  could not prepare missing_field
+
+Call Stack (most recent call first):
+  C:/Users/94720/AppData/Local/Temp/dec02-eng-ho7efa24/e/pr104/tests/prototype_cli_test.cmake:268 (expect_reject)
+
+
+
+      Start 210: prototype_cli.joint_wrong_type
+ 6/11 Test #210: prototype_cli.joint_wrong_type ................***Failed    0.16 sec
+CMake Error at C:/Users/94720/AppData/Local/Temp/dec02-eng-ho7efa24/e/pr104/tests/prototype_cli_test.cmake:208 (message):
+  could not prepare wrong_type
+
+Call Stack (most recent call first):
+  C:/Users/94720/AppData/Local/Temp/dec02-eng-ho7efa24/e/pr104/tests/prototype_cli_test.cmake:270 (expect_reject)
+
+
+
+      Start 211: prototype_cli.joint_unknown_field
+ 7/11 Test #211: prototype_cli.joint_unknown_field .............***Failed    0.16 sec
+CMake Error at C:/Users/94720/AppData/Local/Temp/dec02-eng-ho7efa24/e/pr104/tests/prototype_cli_test.cmake:208 (message):
+  could not prepare unknown_field
+
+Call Stack (most recent call first):
+  C:/Users/94720/AppData/Local/Temp/dec02-eng-ho7efa24/e/pr104/tests/prototype_cli_test.cmake:272 (expect_reject)
+
+
+
+      Start 212: prototype_cli.joint_illegal_soc
+ 8/11 Test #212: prototype_cli.joint_illegal_soc ...............***Failed    0.16 sec
+CMake Error at C:/Users/94720/AppData/Local/Temp/dec02-eng-ho7efa24/e/pr104/tests/prototype_cli_test.cmake:208 (message):
+  could not prepare illegal_soc
+
+Call Stack (most recent call first):
+  C:/Users/94720/AppData/Local/Temp/dec02-eng-ho7efa24/e/pr104/tests/prototype_cli_test.cmake:274 (expect_reject)
+
+
+
+      Start 213: prototype_cli.joint_illegal_temperature
+ 9/11 Test #213: prototype_cli.joint_illegal_temperature .......***Failed    0.18 sec
+CMake Error at C:/Users/94720/AppData/Local/Temp/dec02-eng-ho7efa24/e/pr104/tests/prototype_cli_test.cmake:208 (message):
+  could not prepare illegal_temperature
+
+Call Stack (most recent call first):
+  C:/Users/94720/AppData/Local/Temp/dec02-eng-ho7efa24/e/pr104/tests/prototype_cli_test.cmake:276 (expect_reject)
+
+
+
+      Start 214: prototype_cli.joint_nonpositive_tolerance
+10/11 Test #214: prototype_cli.joint_nonpositive_tolerance .....***Failed    0.17 sec
+CMake Error at C:/Users/94720/AppData/Local/Temp/dec02-eng-ho7efa24/e/pr104/tests/prototype_cli_test.cmake:208 (message):
+  could not prepare nonpositive_tolerance
+
+Call Stack (most recent call first):
+  C:/Users/94720/AppData/Local/Temp/dec02-eng-ho7efa24/e/pr104/tests/prototype_cli_test.cmake:278 (expect_reject)
+
+
+
+      Start 215: prototype_cli.joint_missing_dc_port
+11/11 Test #215: prototype_cli.joint_missing_dc_port ...........***Failed    0.15 sec
+CMake Error at C:/Users/94720/AppData/Local/Temp/dec02-eng-ho7efa24/e/pr104/tests/prototype_cli_test.cmake:208 (message):
+  could not prepare missing_dc_port
+
+Call Stack (most recent call first):
+  C:/Users/94720/AppData/Local/Temp/dec02-eng-ho7efa24/e/pr104/tests/prototype_cli_test.cmake:280 (expect_reject)
+
+
+
+
+0% tests passed, 11 tests failed out of 11
+
+Label Time Summary:
+fast    =   8.04 sec*proc (11 tests)
+
+Total Test time (real) =   8.11 sec
+
+The following tests FAILED:
+	205 - prototype_cli.mechanical_only (Failed)            fast
+	206 - prototype_cli.mechanical_electrical (Failed)      fast
+	207 - prototype_cli.mechanical_thermal (Failed)         fast
+	208 - prototype_cli.mechanical_electrical_thermal (Failed) fast
+	209 - prototype_cli.joint_missing_field (Failed)        fast
+	210 - prototype_cli.joint_wrong_type (Failed)           fast
+	211 - prototype_cli.joint_unknown_field (Failed)        fast
+	212 - prototype_cli.joint_illegal_soc (Failed)          fast
+	213 - prototype_cli.joint_illegal_temperature (Failed)  fast
+	214 - prototype_cli.joint_nonpositive_tolerance (Failed) fast
+	215 - prototype_cli.joint_missing_dc_port (Failed)      fast
+Errors while running CTest

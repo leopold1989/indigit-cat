@@ -1,0 +1,105 @@
+[
+  {
+    "argv": [
+      "rtk",
+      "hostname"
+    ],
+    "exit": 0,
+    "stdout": "alpha\r\n",
+    "stderr": ""
+  },
+  {
+    "argv": [
+      "rtk",
+      "wsl.exe",
+      "--list",
+      "--verbose"
+    ],
+    "exit": 0,
+    "stdout": "  NAME            STATE           VERSION\r\n* Ubuntu-24.04    Running         2\r\n",
+    "stderr": "",
+    "decode": "utf-16le; recovered garbled output"
+  },
+  {
+    "argv": [
+      "rtk",
+      "git",
+      "rev-parse",
+      "HEAD"
+    ],
+    "exit": 0,
+    "stdout": "c01fef90b8a42036b5a417b2303d004f83b2a644\n",
+    "stderr": "[rtk] /!\\ No hook installed — run `rtk init -g` for automatic token savings\n"
+  },
+  {
+    "argv": [
+      "rtk",
+      "git",
+      "status",
+      "--short",
+      "--branch"
+    ],
+    "exit": 0,
+    "stdout": "## codex/dec02-engineering...origin/codex/dec02-engineering\n\n",
+    "stderr": "[rtk] /!\\ No hook installed — run `rtk init -g` for automatic token savings\n"
+  },
+  {
+    "argv": [
+      "rtk",
+      "C:\\Users\\94720\\AppData\\Local\\Temp\\dec02-eng-ho7efa24\\gcc\\bin\\g++.exe",
+      "--version"
+    ],
+    "exit": 0,
+    "stdout": "g++.exe (x86_64-posix-seh-rev1, Built by MinGW-Builds project) 13.1.0\r\nCopyright (C) 2023 Free Software Foundation, Inc.\r\nThis is free software; see the source for copying conditions.  There is NO\r\nwarranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.\r\n\r\n",
+    "stderr": ""
+  },
+  {
+    "argv": [
+      "rtk",
+      "D:\\数字汽车\\tools\\.venv\\Scripts\\cmake.exe",
+      "--version"
+    ],
+    "exit": 0,
+    "stdout": "cmake version 3.31.6\n\nCMake suite maintained and supported by Kitware (kitware.com/cmake).\n",
+    "stderr": ""
+  },
+  {
+    "argv": [
+      "rtk",
+      "D:\\数字汽车\\tools\\.venv\\Scripts\\ctest.exe",
+      "--version"
+    ],
+    "exit": 0,
+    "stdout": "ctest version 3.31.6\n\nCMake suite maintained and supported by Kitware (kitware.com/cmake).\n",
+    "stderr": ""
+  },
+  {
+    "argv": [
+      "rtk",
+      "D:\\数字汽车\\tools\\.venv\\Scripts\\ninja.exe",
+      "--version"
+    ],
+    "exit": 0,
+    "stdout": "1.11.1.git.kitware.jobserver-1\r\n",
+    "stderr": ""
+  },
+  {
+    "argv": [
+      "rtk",
+      "D:\\数字汽车\\tools\\.venv\\Scripts\\python.exe",
+      "-X",
+      "utf8",
+      "-I",
+      "-c",
+      "import sys,encodings,json; print(sys.executable); print(sys.version)"
+    ],
+    "exit": 0,
+    "stdout": "D:\\数字汽车\\tools\\.venv\\Scripts\\python.exe\r\n3.12.6 (tags/v3.12.6:a4a2d2b, Sep  6 2024, 20:11:23) [MSC v.1940 64 bit (AMD64)]\r\n",
+    "stderr": ""
+  },
+  {
+    "missing_interpreter": "C:\\Users\\94720\\.codex\\worktrees\\dec02-engineering\\数字汽车\\docs\\evidence\\local-issues-20261202\\nonexistent-python.exe",
+    "expected_error": "FileNotFoundError",
+    "winerror": 2
+  }
+]

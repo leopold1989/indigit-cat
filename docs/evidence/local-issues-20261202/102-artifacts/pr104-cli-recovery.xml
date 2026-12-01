@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="Win32-ninja"
+	tests="11"
+	failures="0"
+	disabled="0"
+	skipped="0"
+	hostname="alpha"
+	time="5"
+	timestamp="2026-12-02T00:42:39"
+	>
+	<testcase name="prototype_cli.mechanical_only" classname="prototype_cli.mechanical_only" time="0.503626" status="run">
+		<properties>
+			<property name="cmake_labels" value="fast"/>
+		</properties>
+		<system-out>-- artifact-ok mode=mechanical integrator=dormand-prince-54-full-guided-1 electrical= thermal= soc=-&gt; temperature=-&gt; accepted_trials=0 rejected_trials=0
+
+</system-out>
+	</testcase>
+	<testcase name="prototype_cli.mechanical_electrical" classname="prototype_cli.mechanical_electrical" time="0.489384" status="run">
+		<properties>
+			<property name="cmake_labels" value="fast"/>
+		</properties>
+		<system-out>-- artifact-ok mode=electrical integrator=dormand-prince-54-prototype-joint-1 electrical=d16e676f6c5ea3fedeccb315445f637009aa24888ab6101312eaacee191f3851 thermal= soc=0.5-&gt;0.49999699894439636 temperature=-&gt; accepted_trials=2 rejected_trials=0
+
+</system-out>
+	</testcase>
+	<testcase name="prototype_cli.mechanical_thermal" classname="prototype_cli.mechanical_thermal" time="0.491005" status="run">
+		<properties>
+			<property name="cmake_labels" value="fast"/>
+		</properties>
+		<system-out>-- artifact-ok mode=thermal integrator=dormand-prince-54-prototype-joint-1 electrical= thermal=6a062811fdd73ec0a6257929edd7be5f786bb6694694b614d67a445b210e81b1 soc=-&gt; temperature=305-&gt;304.99955015830278 accepted_trials=2 rejected_trials=0
+
+</system-out>
+	</testcase>
+	<testcase name="prototype_cli.mechanical_electrical_thermal" classname="prototype_cli.mechanical_electrical_thermal" time="3.35695" status="run">
+		<properties>
+			<property name="cmake_labels" value="fast"/>
+		</properties>
+		<system-out>-- artifact-ok mode=both integrator=dormand-prince-54-prototype-joint-1 electrical=d16e676f6c5ea3fedeccb315445f637009aa24888ab6101312eaacee191f3851 thermal=f6cb8cfb3e2e1363a497fc2e75617dbc95a1f13d0ca2173d1b1fab82b90d1eb4 soc=0.5-&gt;0.49999989999880917 temperature=310-&gt;308.42613664357606 accepted_trials=64 rejected_trials=1
+
+</system-out>
+	</testcase>
+	<testcase name="prototype_cli.joint_missing_field" classname="prototype_cli.joint_missing_field" time="0.125828" status="run">
+		<properties>
+			<property name="cmake_labels" value="fast"/>
+		</properties>
+		<system-out></system-out>
+	</testcase>
+	<testcase name="prototype_cli.joint_wrong_type" classname="prototype_cli.joint_wrong_type" time="0.115893" status="run">
+		<properties>
+			<property name="cmake_labels" value="fast"/>
+		</properties>
+		<system-out></system-out>
+	</testcase>
+	<testcase name="prototype_cli.joint_unknown_field" classname="prototype_cli.joint_unknown_field" time="0.110448" status="run">
+		<properties>
+			<property name="cmake_labels" value="fast"/>
+		</properties>
+		<system-out></system-out>
+	</testcase>
+	<testcase name="prototype_cli.joint_illegal_soc" classname="prototype_cli.joint_illegal_soc" time="0.110321" status="run">
+		<properties>
+			<property name="cmake_labels" value="fast"/>
+		</properties>
+		<system-out></system-out>
+	</testcase>
+	<testcase name="prototype_cli.joint_illegal_temperature" classname="prototype_cli.joint_illegal_temperature" time="0.137829" status="run">
+		<properties>
+			<property name="cmake_labels" value="fast"/>
+		</properties>
+		<system-out></system-out>
+	</testcase>
+	<testcase name="prototype_cli.joint_nonpositive_tolerance" classname="prototype_cli.joint_nonpositive_tolerance" time="0.14006" status="run">
+		<properties>
+			<property name="cmake_labels" value="fast"/>
+		</properties>
+		<system-out></system-out>
+	</testcase>
+	<testcase name="prototype_cli.joint_missing_dc_port" classname="prototype_cli.joint_missing_dc_port" time="0.129114" status="run">
+		<properties>
+			<property name="cmake_labels" value="fast"/>
+		</properties>
+		<system-out></system-out>
+	</testcase>
+</testsuite>

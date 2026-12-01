@@ -1,0 +1,36 @@
+[
+  {
+    "name": "configure",
+    "argv": [
+      "rtk",
+      "D:\\\u6570\u5b57\u6c7d\u8f66\\tools\\.venv\\Scripts\\cmake.exe",
+      "-S",
+      "C:\\Users\\94720\\AppData\\Local\\Temp\\dec02-eng-ho7efa24\\e\\pr104",
+      "-B",
+      "C:\\Users\\94720\\AppData\\Local\\Temp\\dec02-eng-ho7efa24\\e\\win104-ascii",
+      "-G",
+      "Ninja",
+      "-DVEHICLE_DESKTOP=OFF",
+      "-DBUILD_TESTING=ON",
+      "-DCMAKE_BUILD_TYPE=Release",
+      "-DCMAKE_CXX_COMPILER=C:\\Users\\94720\\AppData\\Local\\Temp\\dec02-eng-ho7efa24\\gcc\\bin\\g++.exe",
+      "-DCMAKE_MAKE_PROGRAM=D:\\\u6570\u5b57\u6c7d\u8f66\\tools\\.venv\\Scripts\\ninja.exe",
+      "-DPython3_EXECUTABLE:FILEPATH=D:\\\u6570\u5b57\u6c7d\u8f66\\tools\\.venv\\Scripts\\python.exe"
+    ],
+    "exit": 0
+  },
+  {
+    "name": "build",
+    "argv": [
+      "rtk",
+      "D:\\\u6570\u5b57\u6c7d\u8f66\\tools\\.venv\\Scripts\\cmake.exe",
+      "--build",
+      "C:\\Users\\94720\\AppData\\Local\\Temp\\dec02-eng-ho7efa24\\e\\win104-ascii",
+      "--target",
+      "vehicle_cli",
+      "--parallel",
+      "4"
+    ],
+    "exit": 0
+  }
+]
