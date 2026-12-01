@@ -8,6 +8,8 @@
 
 突变核验真实执行：用 `runpy.run_path` 加载本脚本，将 `failure_report.__globals__['require_chemical_closure']` 替成 `lambda _: None`，调用 `main(['oracle','failure'])` 退出 1，`missed` 同时含 `invented_lhv_not_admitted` 与 `missing_lhv_not_admitted`。突变仅内存中生效，未修改源码。这证明拒绝逻辑错误放行时负例能失败；不代表产品化学模型被测试。
 
+字节口径：上述 oracle SHA 为 Windows CRLF 工作文件（17298 B）；提交14957c62中可下载的LF Git blob为16916 B / SHA256 `0fc0bbc9f124121f5ac26a0da3fb8dd8b0c77abfa46ada67ac42a1885e7ebffb`。两者不混作同一原字节。工具仅依赖现有CPython3.12.6；Windows官方固定发行物 https://www.python.org/ftp/python/3.12.6/python-3.12.6-amd64.exe （PSF许可），本次未安装。
+
 当前 CLI 电热支持和 #43 仅设计的修订见 DES-064 顶部；历史“CLI 无电池/热”的结论仅限旧基线。再生 assumed 对照已分开非零反向传动损耗 100 J、摩擦制动 100 J 与 DC 回收 800 J。未新增厂家参数或放宽门槛。
 
 | 字段 | 内容 |
