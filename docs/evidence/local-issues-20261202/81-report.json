@@ -1,0 +1,1555 @@
+{
+  "source": "assumed",
+  "scientific_acceptance": "EXCLUDED",
+  "seeds": [
+    27,
+    81
+  ],
+  "sample_sizes": [
+    16,
+    256,
+    4096
+  ],
+  "radius": 0.1,
+  "steps": [
+    0.005,
+    0.0025
+  ],
+  "alpha_per_interval": 0.05,
+  "units": [
+    {
+      "mass": "kg",
+      "damper": "N*s/m",
+      "objective": "s",
+      "nominal": [
+        1500.0,
+        2000.0
+      ],
+      "objective_nominal": 10.0
+    },
+    {
+      "mass": "g",
+      "damper": "kN*s/m",
+      "objective": "ms",
+      "nominal": [
+        1500000.0,
+        2.0
+      ],
+      "objective_nominal": 10000.0
+    }
+  ],
+  "unit_invariance": "passed",
+  "numerical_tolerance": 1e-10,
+  "models": [
+    {
+      "name": "known_rank",
+      "linear": [
+        2.0,
+        0.5
+      ],
+      "quadratic": [
+        1.5,
+        0.75
+      ],
+      "interaction": 0.0,
+      "domain": 0.11,
+      "inject_failure": false
+    },
+    {
+      "name": "near_tie",
+      "linear": [
+        1.0,
+        1.003
+      ],
+      "quadratic": [
+        3.0,
+        2.0
+      ],
+      "interaction": 0.0,
+      "domain": 0.11,
+      "inject_failure": false
+    },
+    {
+      "name": "pure_interaction",
+      "linear": [
+        0.0,
+        0.0
+      ],
+      "quadratic": [
+        0.0,
+        0.0
+      ],
+      "interaction": 40.0,
+      "domain": 0.11,
+      "inject_failure": false
+    },
+    {
+      "name": "failed_samples",
+      "linear": [
+        2.0,
+        0.5
+      ],
+      "quadratic": [
+        0.0,
+        0.0
+      ],
+      "interaction": 0.0,
+      "domain": 0.1,
+      "inject_failure": true
+    }
+  ],
+  "interaction_probe": {
+    "center": [
+      0.0,
+      0.0
+    ],
+    "damper_offset_minus_0.05": [
+      -1.9999999999999751,
+      0.0
+    ],
+    "damper_offset_plus_0.05": [
+      1.9999999999999751,
+      0.0
+    ],
+    "mixed_derivative": 39.99999999999781
+  },
+  "point_order_flips": [
+    {
+      "case": "near_tie",
+      "from_seed_n": [
+        27,
+        256
+      ],
+      "to_seed_n": [
+        27,
+        4096
+      ],
+      "from_order": "mass>damper",
+      "to_order": "damper>mass"
+    },
+    {
+      "case": "near_tie",
+      "from_seed_n": [
+        81,
+        16
+      ],
+      "to_seed_n": [
+        81,
+        256
+      ],
+      "from_order": "damper>mass",
+      "to_order": "mass>damper"
+    },
+    {
+      "case": "near_tie",
+      "from_seed_n": [
+        27,
+        16
+      ],
+      "to_seed_n": [
+        81,
+        16
+      ],
+      "from_order": "mass>damper",
+      "to_order": "damper>mass"
+    },
+    {
+      "case": "near_tie",
+      "from_seed_n": [
+        27,
+        4096
+      ],
+      "to_seed_n": [
+        81,
+        4096
+      ],
+      "from_order": "damper>mass",
+      "to_order": "mass>damper"
+    },
+    {
+      "case": "pure_interaction",
+      "from_seed_n": [
+        81,
+        256
+      ],
+      "to_seed_n": [
+        81,
+        4096
+      ],
+      "from_order": "mass>damper",
+      "to_order": "damper>mass"
+    },
+    {
+      "case": "pure_interaction",
+      "from_seed_n": [
+        27,
+        16
+      ],
+      "to_seed_n": [
+        81,
+        16
+      ],
+      "from_order": "damper>mass",
+      "to_order": "mass>damper"
+    },
+    {
+      "case": "pure_interaction",
+      "from_seed_n": [
+        27,
+        256
+      ],
+      "to_seed_n": [
+        81,
+        256
+      ],
+      "from_order": "damper>mass",
+      "to_order": "mass>damper"
+    }
+  ],
+  "runs": [
+    {
+      "case": "known_rank",
+      "seed": 27,
+      "result": {
+        "size": 16,
+        "valid_samples": 16,
+        "failures": [],
+        "ranking": {
+          "mass": [
+            2.049218928948424,
+            1.8455037015873312,
+            2.252934156309517
+          ],
+          "damper": [
+            0.5005921485299147,
+            0.39873453484936827,
+            0.6024497622104612
+          ],
+          "paired_mass_minus_damper": [
+            1.5486267804185094,
+            1.24305393937687,
+            1.8541996214601488
+          ],
+          "point_order": "mass>damper",
+          "intervals_overlap": false,
+          "decision": "mass>damper"
+        }
+      },
+      "half_step": {
+        "size": 16,
+        "valid_samples": 16,
+        "failures": [],
+        "ranking": {
+          "mass": [
+            2.049218928948402,
+            1.845503701587309,
+            2.252934156309495
+          ],
+          "damper": [
+            0.5005921485299125,
+            0.39873453484936605,
+            0.602449762210459
+          ],
+          "paired_mass_minus_damper": [
+            1.5486267804184894,
+            1.24305393937685,
+            1.8541996214601288
+          ],
+          "point_order": "mass>damper",
+          "intervals_overlap": false,
+          "decision": "mass>damper"
+        }
+      },
+      "max_unit_delta": 8.659739592076221e-15,
+      "max_half_step_delta": 2.220446049250313e-14
+    },
+    {
+      "case": "known_rank",
+      "seed": 27,
+      "result": {
+        "size": 256,
+        "valid_samples": 256,
+        "failures": [],
+        "ranking": {
+          "mass": [
+            2.01796330220635,
+            1.967034495366077,
+            2.0688921090466232
+          ],
+          "damper": [
+            0.502719050102881,
+            0.47725464668274437,
+            0.5281834535230177
+          ],
+          "paired_mass_minus_damper": [
+            1.515244252103469,
+            1.4388510418430591,
+            1.591637462363879
+          ],
+          "point_order": "mass>damper",
+          "intervals_overlap": false,
+          "decision": "mass>damper"
+        }
+      },
+      "half_step": {
+        "size": 256,
+        "valid_samples": 256,
+        "failures": [],
+        "ranking": {
+          "mass": [
+            2.0179633022063395,
+            1.9670344953660663,
+            2.0688921090466126
+          ],
+          "damper": [
+            0.5027190501028799,
+            0.47725464668274326,
+            0.5281834535230165
+          ],
+          "paired_mass_minus_damper": [
+            1.5152442521034597,
+            1.4388510418430498,
+            1.5916374623638696
+          ],
+          "point_order": "mass>damper",
+          "intervals_overlap": false,
+          "decision": "mass>damper"
+        }
+      },
+      "max_unit_delta": 1.7763568394002505e-15,
+      "max_half_step_delta": 1.0658141036401503e-14
+    },
+    {
+      "case": "known_rank",
+      "seed": 27,
+      "result": {
+        "size": 4096,
+        "valid_samples": 4096,
+        "failures": [],
+        "ranking": {
+          "mass": [
+            2.0035966346226433,
+            1.9908644329125749,
+            2.0163288363327116
+          ],
+          "damper": [
+            0.5024531352197077,
+            0.49608703436467355,
+            0.5088192360747419
+          ],
+          "paired_mass_minus_damper": [
+            1.5011434994029358,
+            1.4820451968378334,
+            1.5202418019680382
+          ],
+          "point_order": "mass>damper",
+          "intervals_overlap": false,
+          "decision": "mass>damper"
+        }
+      },
+      "half_step": {
+        "size": 4096,
+        "valid_samples": 4096,
+        "failures": [],
+        "ranking": {
+          "mass": [
+            2.003596634622633,
+            1.9908644329125647,
+            2.0163288363327014
+          ],
+          "damper": [
+            0.502453135219706,
+            0.4960870343646719,
+            0.5088192360747402
+          ],
+          "paired_mass_minus_damper": [
+            1.5011434994029271,
+            1.4820451968378248,
+            1.5202418019680295
+          ],
+          "point_order": "mass>damper",
+          "intervals_overlap": false,
+          "decision": "mass>damper"
+        }
+      },
+      "max_unit_delta": 1.6653345369377348e-15,
+      "max_half_step_delta": 1.021405182655144e-14
+    },
+    {
+      "case": "known_rank",
+      "seed": 81,
+      "result": {
+        "size": 16,
+        "valid_samples": 16,
+        "failures": [],
+        "ranking": {
+          "mass": [
+            1.993001445438689,
+            1.7892862180775961,
+            2.196716672799782
+          ],
+          "damper": [
+            0.5289681219063014,
+            0.4271105082257549,
+            0.6308257355868478
+          ],
+          "paired_mass_minus_damper": [
+            1.4640333235323877,
+            1.1584604824907483,
+            1.769606164574027
+          ],
+          "point_order": "mass>damper",
+          "intervals_overlap": false,
+          "decision": "mass>damper"
+        }
+      },
+      "half_step": {
+        "size": 16,
+        "valid_samples": 16,
+        "failures": [],
+        "ranking": {
+          "mass": [
+            1.9930014454386802,
+            1.7892862180775873,
+            2.196716672799773
+          ],
+          "damper": [
+            0.5289681219063058,
+            0.42711050822575936,
+            0.6308257355868523
+          ],
+          "paired_mass_minus_damper": [
+            1.4640333235323744,
+            1.158460482490735,
+            1.7696061645740138
+          ],
+          "point_order": "mass>damper",
+          "intervals_overlap": false,
+          "decision": "mass>damper"
+        }
+      },
+      "max_unit_delta": 1.532107773982716e-14,
+      "max_half_step_delta": 1.3322676295501878e-14
+    },
+    {
+      "case": "known_rank",
+      "seed": 81,
+      "result": {
+        "size": 256,
+        "valid_samples": 256,
+        "failures": [],
+        "ranking": {
+          "mass": [
+            2.0002905832719597,
+            1.9493617764316866,
+            2.051219390112233
+          ],
+          "damper": [
+            0.4983477238679935,
+            0.47288332044785686,
+            0.5238121272881301
+          ],
+          "paired_mass_minus_damper": [
+            1.5019428594039663,
+            1.4255496491435564,
+            1.5783360696643762
+          ],
+          "point_order": "mass>damper",
+          "intervals_overlap": false,
+          "decision": "mass>damper"
+        }
+      },
+      "half_step": {
+        "size": 256,
+        "valid_samples": 256,
+        "failures": [],
+        "ranking": {
+          "mass": [
+            2.000290583271947,
+            1.9493617764316737,
+            2.05121939011222
+          ],
+          "damper": [
+            0.49834772386799453,
+            0.4728833204478579,
+            0.5238121272881312
+          ],
+          "paired_mass_minus_damper": [
+            1.5019428594039523,
+            1.4255496491435424,
+            1.5783360696643622
+          ],
+          "point_order": "mass>damper",
+          "intervals_overlap": false,
+          "decision": "mass>damper"
+        }
+      },
+      "max_unit_delta": 7.105427357601002e-15,
+      "max_half_step_delta": 1.3988810110276972e-14
+    },
+    {
+      "case": "known_rank",
+      "seed": 81,
+      "result": {
+        "size": 4096,
+        "valid_samples": 4096,
+        "failures": [],
+        "ranking": {
+          "mass": [
+            2.003107227474268,
+            1.9903750257641994,
+            2.0158394291843362
+          ],
+          "damper": [
+            0.4992907590867936,
+            0.49292465823175946,
+            0.5056568599418277
+          ],
+          "paired_mass_minus_damper": [
+            1.5038164683874744,
+            1.484718165822372,
+            1.5229147709525768
+          ],
+          "point_order": "mass>damper",
+          "intervals_overlap": false,
+          "decision": "mass>damper"
+        }
+      },
+      "half_step": {
+        "size": 4096,
+        "valid_samples": 4096,
+        "failures": [],
+        "ranking": {
+          "mass": [
+            2.0031072274742567,
+            1.9903750257641883,
+            2.015839429184325
+          ],
+          "damper": [
+            0.49929075908679277,
+            0.49292465823175863,
+            0.505656859941827
+          ],
+          "paired_mass_minus_damper": [
+            1.503816468387464,
+            1.4847181658223616,
+            1.5229147709525663
+          ],
+          "point_order": "mass>damper",
+          "intervals_overlap": false,
+          "decision": "mass>damper"
+        }
+      },
+      "max_unit_delta": 1.7763568394002505e-15,
+      "max_half_step_delta": 1.1102230246251565e-14
+    },
+    {
+      "case": "near_tie",
+      "seed": 27,
+      "result": {
+        "size": 16,
+        "valid_samples": 16,
+        "failures": [],
+        "ranking": {
+          "mass": [
+            1.098437857896849,
+            0.6910074031746631,
+            1.5058683126190349
+          ],
+          "damper": [
+            1.0045790627464413,
+            0.7329587595983174,
+            1.2761993658945652
+          ],
+          "paired_mass_minus_damper": [
+            0.09385879515040774,
+            -0.5851919627199021,
+            0.7729095530207176
+          ],
+          "point_order": "mass>damper",
+          "intervals_overlap": true,
+          "decision": "unresolved"
+        }
+      },
+      "half_step": {
+        "size": 16,
+        "valid_samples": 16,
+        "failures": [],
+        "ranking": {
+          "mass": [
+            1.0984378578968346,
+            0.6910074031746487,
+            1.5058683126190204
+          ],
+          "damper": [
+            1.0045790627464446,
+            0.7329587595983207,
+            1.2761993658945685
+          ],
+          "paired_mass_minus_damper": [
+            0.09385879515038996,
+            -0.5851919627199199,
+            0.7729095530206999
+          ],
+          "point_order": "mass>damper",
+          "intervals_overlap": true,
+          "decision": "unresolved"
+        }
+      },
+      "max_unit_delta": 1.0880185641326534e-14,
+      "max_half_step_delta": 1.777744618181032e-14
+    },
+    {
+      "case": "near_tie",
+      "seed": 27,
+      "result": {
+        "size": 256,
+        "valid_samples": 256,
+        "failures": [],
+        "ranking": {
+          "mass": [
+            1.035926604412702,
+            0.9340689907321555,
+            1.1377842180932485
+          ],
+          "damper": [
+            1.0102508002743478,
+            0.9423457244873168,
+            1.0781558760613787
+          ],
+          "paired_mass_minus_damper": [
+            0.025675804138354238,
+            -0.14408688532922323,
+            0.1954384936059317
+          ],
+          "point_order": "mass>damper",
+          "intervals_overlap": true,
+          "decision": "unresolved"
+        }
+      },
+      "half_step": {
+        "size": 256,
+        "valid_samples": 256,
+        "failures": [],
+        "ranking": {
+          "mass": [
+            1.035926604412693,
+            0.9340689907321464,
+            1.1377842180932394
+          ],
+          "damper": [
+            1.010250800274348,
+            0.942345724487317,
+            1.078155876061379
+          ],
+          "paired_mass_minus_damper": [
+            0.025675804138344947,
+            -0.14408688532923253,
+            0.19543849360592241
+          ],
+          "point_order": "mass>damper",
+          "intervals_overlap": true,
+          "decision": "unresolved"
+        }
+      },
+      "max_unit_delta": 2.9698465908722937e-15,
+      "max_half_step_delta": 9.298117831235686e-15
+    },
+    {
+      "case": "near_tie",
+      "seed": 27,
+      "result": {
+        "size": 4096,
+        "valid_samples": 4096,
+        "failures": [],
+        "ranking": {
+          "mass": [
+            1.007193269245288,
+            0.9817288658251514,
+            1.0326576726654246
+          ],
+          "damper": [
+            1.0095416939192199,
+            0.9925654249724621,
+            1.0265179628659777
+          ],
+          "paired_mass_minus_damper": [
+            -0.0023484246739317945,
+            -0.04478909704082616,
+            0.040092247692962574
+          ],
+          "point_order": "damper>mass",
+          "intervals_overlap": true,
+          "decision": "unresolved"
+        }
+      },
+      "half_step": {
+        "size": 4096,
+        "valid_samples": 4096,
+        "failures": [],
+        "ranking": {
+          "mass": [
+            1.0071932692452819,
+            0.9817288658251452,
+            1.0326576726654184
+          ],
+          "damper": [
+            1.0095416939192177,
+            0.9925654249724599,
+            1.0265179628659755
+          ],
+          "paired_mass_minus_damper": [
+            -0.0023484246739359023,
+            -0.04478909704083027,
+            0.040092247692958466
+          ],
+          "point_order": "damper>mass",
+          "intervals_overlap": true,
+          "decision": "unresolved"
+        }
+      },
+      "max_unit_delta": 3.615163723935666e-15,
+      "max_half_step_delta": 6.217248937900877e-15
+    },
+    {
+      "case": "near_tie",
+      "seed": 81,
+      "result": {
+        "size": 16,
+        "valid_samples": 16,
+        "failures": [],
+        "ranking": {
+          "mass": [
+            0.9860028908773766,
+            0.5785724361551907,
+            1.3934333455995624
+          ],
+          "damper": [
+            1.0802483250834705,
+            0.8086280219353466,
+            1.3518686282315944
+          ],
+          "paired_mass_minus_damper": [
+            -0.09424543420609388,
+            -0.7732961920764038,
+            0.584805323664216
+          ],
+          "point_order": "damper>mass",
+          "intervals_overlap": true,
+          "decision": "unresolved"
+        }
+      },
+      "half_step": {
+        "size": 16,
+        "valid_samples": 16,
+        "failures": [],
+        "ranking": {
+          "mass": [
+            0.9860028908773666,
+            0.5785724361551807,
+            1.3934333455995525
+          ],
+          "damper": [
+            1.080248325083466,
+            0.8086280219353421,
+            1.35186862823159
+          ],
+          "paired_mass_minus_damper": [
+            -0.09424543420609943,
+            -0.7732961920764093,
+            0.5848053236642105
+          ],
+          "point_order": "damper>mass",
+          "intervals_overlap": true,
+          "decision": "unresolved"
+        }
+      },
+      "max_unit_delta": 1.5987211554602254e-14,
+      "max_half_step_delta": 9.992007221626409e-15
+    },
+    {
+      "case": "near_tie",
+      "seed": 81,
+      "result": {
+        "size": 256,
+        "valid_samples": 256,
+        "failures": [],
+        "ranking": {
+          "mass": [
+            1.0005811665439177,
+            0.8987235528633712,
+            1.1024387802244642
+          ],
+          "damper": [
+            0.9985939303146536,
+            0.9306888545276226,
+            1.0664990061016846
+          ],
+          "paired_mass_minus_damper": [
+            0.0019872362292641457,
+            -0.16777545323831333,
+            0.1717499256968416
+          ],
+          "point_order": "mass>damper",
+          "intervals_overlap": true,
+          "decision": "unresolved"
+        }
+      },
+      "half_step": {
+        "size": 256,
+        "valid_samples": 256,
+        "failures": [],
+        "ranking": {
+          "mass": [
+            1.0005811665439128,
+            0.8987235528633664,
+            1.1024387802244593
+          ],
+          "damper": [
+            0.9985939303146537,
+            0.9306888545276227,
+            1.0664990061016848
+          ],
+          "paired_mass_minus_damper": [
+            0.0019872362292592633,
+            -0.16777545323831822,
+            0.17174992569683672
+          ],
+          "point_order": "mass>damper",
+          "intervals_overlap": true,
+          "decision": "unresolved"
+        }
+      },
+      "max_unit_delta": 4.218847493575595e-15,
+      "max_half_step_delta": 4.884981308350689e-15
+    },
+    {
+      "case": "near_tie",
+      "seed": 81,
+      "result": {
+        "size": 4096,
+        "valid_samples": 4096,
+        "failures": [],
+        "ranking": {
+          "mass": [
+            1.0062144549485363,
+            0.9807500515283997,
+            1.031678858368673
+          ],
+          "damper": [
+            1.0011086908981162,
+            0.9841324219513584,
+            1.018084959844874
+          ],
+          "paired_mass_minus_damper": [
+            0.0051057640504202275,
+            -0.03733490831647414,
+            0.0475464364173146
+          ],
+          "point_order": "mass>damper",
+          "intervals_overlap": true,
+          "decision": "unresolved"
+        }
+      },
+      "half_step": {
+        "size": 4096,
+        "valid_samples": 4096,
+        "failures": [],
+        "ranking": {
+          "mass": [
+            1.0062144549485295,
+            0.9807500515283928,
+            1.031678858368666
+          ],
+          "damper": [
+            1.0011086908981144,
+            0.9841324219513566,
+            1.0180849598448722
+          ],
+          "paired_mass_minus_damper": [
+            0.005105764050415154,
+            -0.03733490831647921,
+            0.047546436417309525
+          ],
+          "point_order": "mass>damper",
+          "intervals_overlap": true,
+          "decision": "unresolved"
+        }
+      },
+      "max_unit_delta": 1.3322676295501878e-15,
+      "max_half_step_delta": 6.8833827526759706e-15
+    },
+    {
+      "case": "pure_interaction",
+      "seed": 27,
+      "result": {
+        "size": 16,
+        "valid_samples": 16,
+        "failures": [],
+        "ranking": {
+          "mass": [
+            1.789731979049204,
+            0.43163046330858434,
+            3.1478334947898237
+          ],
+          "damper": [
+            2.49696967959671,
+            1.1388681638560905,
+            3.8550711953373296
+          ],
+          "paired_mass_minus_damper": [
+            -0.7072377005475061,
+            -3.4234407320287454,
+            2.0089653309337328
+          ],
+          "point_order": "damper>mass",
+          "intervals_overlap": true,
+          "decision": "unresolved"
+        }
+      },
+      "half_step": {
+        "size": 16,
+        "valid_samples": 16,
+        "failures": [],
+        "ranking": {
+          "mass": [
+            1.7897319790491928,
+            0.43163046330857324,
+            3.147833494789812
+          ],
+          "damper": [
+            2.496969679596702,
+            1.1388681638560825,
+            3.8550711953373216
+          ],
+          "paired_mass_minus_damper": [
+            -0.7072377005475095,
+            -3.4234407320287485,
+            2.0089653309337296
+          ],
+          "point_order": "damper>mass",
+          "intervals_overlap": true,
+          "decision": "unresolved"
+        }
+      },
+      "max_unit_delta": 8.43769498715119e-15,
+      "max_half_step_delta": 1.1546319456101628e-14
+    },
+    {
+      "case": "pure_interaction",
+      "seed": 27,
+      "result": {
+        "size": 256,
+        "valid_samples": 256,
+        "failures": [],
+        "ranking": {
+          "mass": [
+            1.9476296968308207,
+            1.6081043178956658,
+            2.2871550757659755
+          ],
+          "damper": [
+            1.99282107825748,
+            1.6532956993223251,
+            2.332346457192635
+          ],
+          "paired_mass_minus_damper": [
+            -0.04519138142665941,
+            -0.7242421392969692,
+            0.6338593764436503
+          ],
+          "point_order": "damper>mass",
+          "intervals_overlap": true,
+          "decision": "unresolved"
+        }
+      },
+      "half_step": {
+        "size": 256,
+        "valid_samples": 256,
+        "failures": [],
+        "ranking": {
+          "mass": [
+            1.9476296968308102,
+            1.6081043178956553,
+            2.2871550757659653
+          ],
+          "damper": [
+            1.9928210782574756,
+            1.6532956993223207,
+            2.3323464571926307
+          ],
+          "paired_mass_minus_damper": [
+            -0.04519138142666539,
+            -0.7242421392969751,
+            0.6338593764436444
+          ],
+          "point_order": "damper>mass",
+          "intervals_overlap": true,
+          "decision": "unresolved"
+        }
+      },
+      "max_unit_delta": 2.4424906541753444e-15,
+      "max_half_step_delta": 1.0436096431476471e-14
+    },
+    {
+      "case": "pure_interaction",
+      "seed": 27,
+      "result": {
+        "size": 4096,
+        "valid_samples": 4096,
+        "failures": [],
+        "ranking": {
+          "mass": [
+            1.9657410222195566,
+            1.880859677485768,
+            2.050622366953345
+          ],
+          "damper": [
+            2.0077970198094346,
+            1.9229156750756458,
+            2.0926783645432234
+          ],
+          "paired_mass_minus_damper": [
+            -0.042055997589878144,
+            -0.2118186870574556,
+            0.12770669187769929
+          ],
+          "point_order": "damper>mass",
+          "intervals_overlap": true,
+          "decision": "unresolved"
+        }
+      },
+      "half_step": {
+        "size": 4096,
+        "valid_samples": 4096,
+        "failures": [],
+        "ranking": {
+          "mass": [
+            1.9657410222195477,
+            1.880859677485759,
+            2.0506223669533363
+          ],
+          "damper": [
+            2.0077970198094306,
+            1.9229156750756418,
+            2.0926783645432194
+          ],
+          "paired_mass_minus_damper": [
+            -0.042055997589883,
+            -0.21181868705746043,
+            0.12770669187769446
+          ],
+          "point_order": "damper>mass",
+          "intervals_overlap": true,
+          "decision": "unresolved"
+        }
+      },
+      "max_unit_delta": 5.329070518200751e-15,
+      "max_half_step_delta": 8.881784197001252e-15
+    },
+    {
+      "case": "pure_interaction",
+      "seed": 81,
+      "result": {
+        "size": 16,
+        "valid_samples": 16,
+        "failures": [],
+        "ranking": {
+          "mass": [
+            2.006529397157114,
+            0.6484278814164943,
+            3.3646309128977334
+          ],
+          "damper": [
+            1.6265018833203782,
+            0.2684003675797586,
+            2.9846033990609975
+          ],
+          "paired_mass_minus_damper": [
+            0.38002751383673594,
+            -2.336175517644503,
+            3.096230545317975
+          ],
+          "point_order": "mass>damper",
+          "intervals_overlap": true,
+          "decision": "unresolved"
+        }
+      },
+      "half_step": {
+        "size": 16,
+        "valid_samples": 16,
+        "failures": [],
+        "ranking": {
+          "mass": [
+            2.0065293971570908,
+            0.6484278814164712,
+            3.3646309128977103
+          ],
+          "damper": [
+            1.626501883320366,
+            0.2684003675797464,
+            2.9846033990609855
+          ],
+          "paired_mass_minus_damper": [
+            0.38002751383672484,
+            -2.3361755176445143,
+            3.096230545317964
+          ],
+          "point_order": "mass>damper",
+          "intervals_overlap": true,
+          "decision": "unresolved"
+        }
+      },
+      "max_unit_delta": 8.604228440844963e-15,
+      "max_half_step_delta": 2.3092638912203256e-14
+    },
+    {
+      "case": "pure_interaction",
+      "seed": 81,
+      "result": {
+        "size": 256,
+        "valid_samples": 256,
+        "failures": [],
+        "ranking": {
+          "mass": [
+            2.0182569043308223,
+            1.6787315253956674,
+            2.357782283265977
+          ],
+          "damper": [
+            1.986481065246639,
+            1.646955686311484,
+            2.326006444181794
+          ],
+          "paired_mass_minus_damper": [
+            0.03177583908418315,
+            -0.6472749187861266,
+            0.7108265969544929
+          ],
+          "point_order": "mass>damper",
+          "intervals_overlap": true,
+          "decision": "unresolved"
+        }
+      },
+      "half_step": {
+        "size": 256,
+        "valid_samples": 256,
+        "failures": [],
+        "ranking": {
+          "mass": [
+            2.01825690433081,
+            1.678731525395655,
+            2.3577822832659647
+          ],
+          "damper": [
+            1.9864810652466398,
+            1.646955686311485,
+            2.326006444181795
+          ],
+          "paired_mass_minus_damper": [
+            0.03177583908417009,
+            -0.6472749187861397,
+            0.7108265969544798
+          ],
+          "point_order": "mass>damper",
+          "intervals_overlap": true,
+          "decision": "unresolved"
+        }
+      },
+      "max_unit_delta": 6.661338147750939e-15,
+      "max_half_step_delta": 1.3100631690576847e-14
+    },
+    {
+      "case": "pure_interaction",
+      "seed": 81,
+      "result": {
+        "size": 4096,
+        "valid_samples": 4096,
+        "failures": [],
+        "ranking": {
+          "mass": [
+            1.9968148454412324,
+            1.9119335007074438,
+            2.081696190175021
+          ],
+          "damper": [
+            2.007849823141306,
+            1.9229684784075172,
+            2.092731167875095
+          ],
+          "paired_mass_minus_damper": [
+            -0.011034977700073402,
+            -0.18079766716765083,
+            0.15872771176750405
+          ],
+          "point_order": "damper>mass",
+          "intervals_overlap": true,
+          "decision": "unresolved"
+        }
+      },
+      "half_step": {
+        "size": 4096,
+        "valid_samples": 4096,
+        "failures": [],
+        "ranking": {
+          "mass": [
+            1.9968148454412222,
+            1.9119335007074336,
+            2.081696190175011
+          ],
+          "damper": [
+            2.007849823141303,
+            1.922968478407514,
+            2.0927311678750917
+          ],
+          "paired_mass_minus_damper": [
+            -0.01103497770008046,
+            -0.1807976671676579,
+            0.15872771176749698
+          ],
+          "point_order": "damper>mass",
+          "intervals_overlap": true,
+          "decision": "unresolved"
+        }
+      },
+      "max_unit_delta": 3.1086244689504383e-15,
+      "max_half_step_delta": 1.021405182655144e-14
+    },
+    {
+      "case": "failed_samples",
+      "seed": 27,
+      "result": {
+        "size": 16,
+        "valid_samples": 13,
+        "failures": [
+          {
+            "reason": "non_finite_response",
+            "count": 2,
+            "first_sample": 2,
+            "first_background": [
+              0.09140940053161359,
+              -0.060719378182367945
+            ]
+          },
+          {
+            "reason": "out_of_domain",
+            "count": 1,
+            "first_sample": 11,
+            "first_background": [
+              0.09854104571001363,
+              -0.09757929169384015
+            ]
+          }
+        ],
+        "ranking": null
+      },
+      "half_step": {
+        "size": 16,
+        "valid_samples": 13,
+        "failures": [
+          {
+            "reason": "non_finite_response",
+            "count": 2,
+            "first_sample": 2,
+            "first_background": [
+              0.09140940053161359,
+              -0.060719378182367945
+            ]
+          },
+          {
+            "reason": "out_of_domain",
+            "count": 1,
+            "first_sample": 11,
+            "first_background": [
+              0.09854104571001363,
+              -0.09757929169384015
+            ]
+          }
+        ],
+        "ranking": null
+      },
+      "max_unit_delta": null,
+      "max_half_step_delta": null
+    },
+    {
+      "case": "failed_samples",
+      "seed": 27,
+      "result": {
+        "size": 256,
+        "valid_samples": 206,
+        "failures": [
+          {
+            "reason": "non_finite_response",
+            "count": 22,
+            "first_sample": 2,
+            "first_background": [
+              0.09140940053161359,
+              -0.060719378182367945
+            ]
+          },
+          {
+            "reason": "out_of_domain",
+            "count": 28,
+            "first_sample": 11,
+            "first_background": [
+              0.09854104571001363,
+              -0.09757929169384015
+            ]
+          }
+        ],
+        "ranking": null
+      },
+      "half_step": {
+        "size": 256,
+        "valid_samples": 218,
+        "failures": [
+          {
+            "reason": "non_finite_response",
+            "count": 24,
+            "first_sample": 2,
+            "first_background": [
+              0.09140940053161359,
+              -0.060719378182367945
+            ]
+          },
+          {
+            "reason": "out_of_domain",
+            "count": 14,
+            "first_sample": 11,
+            "first_background": [
+              0.09854104571001363,
+              -0.09757929169384015
+            ]
+          }
+        ],
+        "ranking": null
+      },
+      "max_unit_delta": null,
+      "max_half_step_delta": null
+    },
+    {
+      "case": "failed_samples",
+      "seed": 27,
+      "result": {
+        "size": 4096,
+        "valid_samples": 3354,
+        "failures": [
+          {
+            "reason": "non_finite_response",
+            "count": 352,
+            "first_sample": 2,
+            "first_background": [
+              0.09140940053161359,
+              -0.060719378182367945
+            ]
+          },
+          {
+            "reason": "out_of_domain",
+            "count": 390,
+            "first_sample": 11,
+            "first_background": [
+              0.09854104571001363,
+              -0.09757929169384015
+            ]
+          }
+        ],
+        "ranking": null
+      },
+      "half_step": {
+        "size": 4096,
+        "valid_samples": 3538,
+        "failures": [
+          {
+            "reason": "non_finite_response",
+            "count": 355,
+            "first_sample": 2,
+            "first_background": [
+              0.09140940053161359,
+              -0.060719378182367945
+            ]
+          },
+          {
+            "reason": "out_of_domain",
+            "count": 203,
+            "first_sample": 11,
+            "first_background": [
+              0.09854104571001363,
+              -0.09757929169384015
+            ]
+          }
+        ],
+        "ranking": null
+      },
+      "max_unit_delta": null,
+      "max_half_step_delta": null
+    },
+    {
+      "case": "failed_samples",
+      "seed": 81,
+      "result": {
+        "size": 16,
+        "valid_samples": 14,
+        "failures": [
+          {
+            "reason": "non_finite_response",
+            "count": 1,
+            "first_sample": 3,
+            "first_background": [
+              0.06690422746144484,
+              -0.06811824865810531
+            ]
+          },
+          {
+            "reason": "out_of_domain",
+            "count": 1,
+            "first_sample": 10,
+            "first_background": [
+              0.09220921274978117,
+              0.09894153454665794
+            ]
+          }
+        ],
+        "ranking": null
+      },
+      "half_step": {
+        "size": 16,
+        "valid_samples": 14,
+        "failures": [
+          {
+            "reason": "non_finite_response",
+            "count": 1,
+            "first_sample": 3,
+            "first_background": [
+              0.06690422746144484,
+              -0.06811824865810531
+            ]
+          },
+          {
+            "reason": "out_of_domain",
+            "count": 1,
+            "first_sample": 10,
+            "first_background": [
+              0.09220921274978117,
+              0.09894153454665794
+            ]
+          }
+        ],
+        "ranking": null
+      },
+      "max_unit_delta": null,
+      "max_half_step_delta": null
+    },
+    {
+      "case": "failed_samples",
+      "seed": 81,
+      "result": {
+        "size": 256,
+        "valid_samples": 204,
+        "failures": [
+          {
+            "reason": "non_finite_response",
+            "count": 24,
+            "first_sample": 3,
+            "first_background": [
+              0.06690422746144484,
+              -0.06811824865810531
+            ]
+          },
+          {
+            "reason": "out_of_domain",
+            "count": 28,
+            "first_sample": 10,
+            "first_background": [
+              0.09220921274978117,
+              0.09894153454665794
+            ]
+          }
+        ],
+        "ranking": null
+      },
+      "half_step": {
+        "size": 256,
+        "valid_samples": 214,
+        "failures": [
+          {
+            "reason": "non_finite_response",
+            "count": 28,
+            "first_sample": 3,
+            "first_background": [
+              0.06690422746144484,
+              -0.06811824865810531
+            ]
+          },
+          {
+            "reason": "out_of_domain",
+            "count": 14,
+            "first_sample": 10,
+            "first_background": [
+              0.09220921274978117,
+              0.09894153454665794
+            ]
+          }
+        ],
+        "ranking": null
+      },
+      "max_unit_delta": null,
+      "max_half_step_delta": null
+    },
+    {
+      "case": "failed_samples",
+      "seed": 81,
+      "result": {
+        "size": 4096,
+        "valid_samples": 3331,
+        "failures": [
+          {
+            "reason": "non_finite_response",
+            "count": 360,
+            "first_sample": 3,
+            "first_background": [
+              0.06690422746144484,
+              -0.06811824865810531
+            ]
+          },
+          {
+            "reason": "out_of_domain",
+            "count": 405,
+            "first_sample": 10,
+            "first_background": [
+              0.09220921274978117,
+              0.09894153454665794
+            ]
+          }
+        ],
+        "ranking": null
+      },
+      "half_step": {
+        "size": 4096,
+        "valid_samples": 3541,
+        "failures": [
+          {
+            "reason": "non_finite_response",
+            "count": 364,
+            "first_sample": 3,
+            "first_background": [
+              0.06690422746144484,
+              -0.06811824865810531
+            ]
+          },
+          {
+            "reason": "out_of_domain",
+            "count": 191,
+            "first_sample": 10,
+            "first_background": [
+              0.09220921274978117,
+              0.09894153454665794
+            ]
+          }
+        ],
+        "ranking": null
+      },
+      "max_unit_delta": null,
+      "max_half_step_delta": null
+    }
+  ]
+}
