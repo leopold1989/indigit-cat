@@ -1,0 +1,1489 @@
+{
+  "candidate": "87b990b3e72a49c1fb6695a2272188e1507a4b4c",
+  "source_checked_files": 356,
+  "source_hashes": [
+    {
+      "path": ".clang-format",
+      "sha256": "f92cd29b7249700d2bc2ce19e1ba893a506bb75c802c0f7986fdfdec6b3c65d0"
+    },
+    {
+      "path": ".omo/evidence/issue29-timeout-diagnosis-20261115/prefix.cpp",
+      "sha256": "4359293640e9850671f01e988978c214700e5b43a08ba7c085f784a3a3514888"
+    },
+    {
+      "path": ".omo/evidence/remaining-prototype-tasks-20261111/macos-task16-a5-body5-20261112/joint_probe.cpp",
+      "sha256": "eca29816e6fbb9cdab53892e2385473cc2eac7f8c0ba5c9ae5ee7bd457a56a29"
+    },
+    {
+      "path": ".omo/evidence/remaining-prototype-tasks-20261111/macos-task16-a5-body5-20261112/pilots/alternate/joint_probe.cpp",
+      "sha256": "d95ce3886d777c967c5019cb5ee28c1c87a7b0de2f6240eeb2c41783f445e4b1"
+    },
+    {
+      "path": ".omo/evidence/remaining-prototype-tasks-20261111/macos-task16-a5-body5-20261112/pilots/camber/joint_probe.cpp",
+      "sha256": "4b357d851eacc0f473669d7e3b85cb2ba9b5ddbd3d3347368409c5187b00363c"
+    },
+    {
+      "path": ".omo/evidence/remaining-prototype-tasks-20261111/macos-task16-a5-body5-20261112/pilots/heave-dyadic/joint_probe.cpp",
+      "sha256": "40ace8bb9d6b4a62daabe6809a2621aba9c6be928d9750968941da8194c84177"
+    },
+    {
+      "path": ".omo/evidence/remaining-prototype-tasks-20261111/macos-task16-a5-body5-20261112/pilots/heave-var/joint_probe.cpp",
+      "sha256": "955e5730cccef03a281a2ca611e555abe7029affdf05564d24ff2a26d514aa47"
+    },
+    {
+      "path": ".omo/evidence/remaining-prototype-tasks-20261111/macos-task16-a5-body5-20261112/pilots/heave/joint_probe.cpp",
+      "sha256": "ed2554a9b7ab63b31440fd87b51c4da5fe359a2fbda18cde83c1e67a85f8294a"
+    },
+    {
+      "path": ".omo/evidence/remaining-prototype-tasks-20261111/macos-task16-a5-body5-20261112/pilots/initial/joint_probe.cpp",
+      "sha256": "b9e1f14c6fef148d6c9d94d1f65c30be93b462bd4e61e49b924cdb109f52fec1"
+    },
+    {
+      "path": ".omo/evidence/remaining-prototype-tasks-20261111/macos-task16-a5-body5-20261112/pilots/mixed/joint_probe.cpp",
+      "sha256": "41d98a71a4594f484c3c7db75777266527765d06e0df29d6052f78e2762a81d7"
+    },
+    {
+      "path": ".omo/evidence/remaining-prototype-tasks-20261111/macos-task16-a5-coupled-20261112/joint_probe.cpp",
+      "sha256": "7acc69414cc104d4d225cb076e51e290cde79e61ec1288a1c1509afc5e28765a"
+    },
+    {
+      "path": ".omo/evidence/remaining-prototype-tasks-20261111/macos-task16-a5-coupled-20261112/pilots/pilot1.cpp",
+      "sha256": "1fbeb945a454bce653ee79f73e8fd6035537edbf13422b0c6747a3676c897b9e"
+    },
+    {
+      "path": ".omo/evidence/remaining-prototype-tasks-20261111/macos-task16-a5-coupled-20261112/pilots/pilot2.cpp",
+      "sha256": "24fe611be2796d1b48d02e1a431d7c8005ae0a408db3fc9a363ec52a7ad94672"
+    },
+    {
+      "path": ".omo/evidence/remaining-prototype-tasks-20261111/macos-task16-a5-coupled-20261112/pilots/pilot3.cpp",
+      "sha256": "37476cf0e704eb912c1101b9da97793495cc2b7bbbd503a547599d4dc4ac7f1b"
+    },
+    {
+      "path": ".omo/evidence/remaining-prototype-tasks-20261111/macos-task16-a5-coupled-20261112/pilots/pilot4.cpp",
+      "sha256": "9e7e1ae00408347d5205ce3664cd7f2fdf0932547eaaebbe12e7f96517ffa3f1"
+    },
+    {
+      "path": ".omo/evidence/remaining-prototype-tasks-20261111/macos-task16-a5-coupled-20261112/pilots/pilot5.cpp",
+      "sha256": "4834c6389eef4f12b7f8a63a2df3afb244f41354455929de8cbea74ad8147178"
+    },
+    {
+      "path": ".omo/evidence/remaining-prototype-tasks-20261111/macos-task16-a5-coupled-20261112/pilots/pilot6.cpp",
+      "sha256": "07965e0a8de8798d9c137bd930e7014fbb36f320e40923ae5c118522f0d8407b"
+    },
+    {
+      "path": ".omo/evidence/remaining-prototype-tasks-20261111/macos-task16-a5-coupled-20261112/pilots/pilot7.cpp",
+      "sha256": "13c735977d12edd590f5272998a7e15759084af574129d68423e2df0d95c3a88"
+    },
+    {
+      "path": ".omo/evidence/remaining-prototype-tasks-20261111/macos-task16-a5-coupled-20261112/pilots/pilot8.cpp",
+      "sha256": "aec301a0a964e339e304f068172b40172b4e313d21587468a40c5a10266b2ac3"
+    },
+    {
+      "path": ".omo/evidence/remaining-prototype-tasks-20261111/macos-task16-a5-coupled-20261112/prior/old_probe.cpp",
+      "sha256": "e9ca8ac71baa0265e59a8030fdcbef4a939ec89575c739c2174b3fcd5917e150"
+    },
+    {
+      "path": ".omo/evidence/remaining-prototype-tasks-20261111/macos-task16-a5-front-angle-20261112/joint_probe.cpp",
+      "sha256": "152dbecb84e423896834cbd30204936b524446a84d923607b1a2c5ca850a48d7"
+    },
+    {
+      "path": ".omo/evidence/remaining-prototype-tasks-20261111/macos-task16-a5-front-angle-20261112/pilots/pilot_probe.cpp",
+      "sha256": "6abd5de65420cea0259cb2e17298f939c945faff8329723521fd3c6658772085"
+    },
+    {
+      "path": ".omo/evidence/remaining-prototype-tasks-20261111/macos-task16-a5-front-angle-20261112/prior-control/control_probe.cpp",
+      "sha256": "40e2dc05fa3f633e8c4c20d8d88f17d4e743847c87e74c731f32e481080fa24a"
+    },
+    {
+      "path": ".omo/evidence/remaining-prototype-tasks-20261111/macos-task16-a5-full-vector-20261112/joint_probe.cpp",
+      "sha256": "ebd150030e5a5d8aae82f6850cbbf16aa7215785f240be9b34323ef44d655636"
+    },
+    {
+      "path": ".omo/evidence/remaining-prototype-tasks-20261111/macos-task16-a5-full-vector-20261112/pilots/pilot-driver.cpp",
+      "sha256": "b80eacabf9ebf89b7bcd199c8a66f5ce56adaf33ae52a93c79b3bc03460f35ab"
+    },
+    {
+      "path": ".omo/evidence/remaining-prototype-tasks-20261111/macos-task16-a5-full-vector-20261112/pilots/pilot-long.cpp",
+      "sha256": "e04a33895f8f78b5645405104eb3a60835c73f027964e2782888e2b24b09e7c4"
+    },
+    {
+      "path": ".omo/evidence/remaining-prototype-tasks-20261111/macos-task16-a5-full-vector-20261112/pilots/pilot-short.cpp",
+      "sha256": "b80eacabf9ebf89b7bcd199c8a66f5ce56adaf33ae52a93c79b3bc03460f35ab"
+    },
+    {
+      "path": ".omo/evidence/remaining-prototype-tasks-20261111/macos-task16-a5-priority-columns-20261112/joint_probe.cpp",
+      "sha256": "aeee632df510ed956540a05ae2345dd7dd8676ba1376e23729b48ee1a624a176"
+    },
+    {
+      "path": ".omo/evidence/remaining-prototype-tasks-20261111/macos-task16-a5-priority-columns-20261112/pilots/pilot-driver.cpp",
+      "sha256": "466cfe06b0ad2fe2726fc94e828e2d89a6b10f8c8de998267cd8b3982f57dc55"
+    },
+    {
+      "path": ".omo/evidence/remaining-prototype-tasks-20261111/macos-task16-a5-remaining14-20261112/joint_probe.cpp",
+      "sha256": "ff294a1eb735be0c02fb5b829ba916acba6421aada7a88cfe9d3e9513af4c57f"
+    },
+    {
+      "path": ".omo/evidence/remaining-prototype-tasks-20261111/macos-task16-a5-remaining14-20261112/pilots/pilot-driver.cpp",
+      "sha256": "df456b06fcf1da6ef750c486e7e215b06e481cd7184508c7c2515a4cad3af3d5"
+    },
+    {
+      "path": ".omo/evidence/remaining-prototype-tasks-20261111/macos-task16-a5-single-vector-20261112/joint_probe.cpp",
+      "sha256": "7ba4bad89c49c61ace364e3e5d782b40e15bc87851794810010f4a0694424ebd"
+    },
+    {
+      "path": ".omo/evidence/remaining-prototype-tasks-20261111/macos-task16-a5-single-vector-20261112/pilots/combined/joint_probe.cpp",
+      "sha256": "936150f1f0e1ee2972ee611cbf89091f86f81f5785b9a20c59c5a043b9c562ed"
+    },
+    {
+      "path": ".omo/evidence/remaining-prototype-tasks-20261111/macos-task16-a5-single-vector-20261112/pilots/heave-base/joint_probe.cpp",
+      "sha256": "f2533fee91e288ab3a8ac34cf66b3a046e2167925dd12dea3d6dc790ead73711"
+    },
+    {
+      "path": ".omo/evidence/remaining-prototype-tasks-20261111/macos-task16-a5-single-vector-20261112/pilots/hybrid/joint_probe.cpp",
+      "sha256": "9f811f407dcdb621b1c0a719fc1e0cad3fea65546dc993267fbe78de666d828a"
+    },
+    {
+      "path": ".omo/evidence/remaining-prototype-tasks-20261111/macos-task16-a5-single-vector-20261112/pilots/pitch/joint_probe.cpp",
+      "sha256": "dce2c2632d8bd68e2f68a761f1ede07f97c449e7190671461a0392e96889d319"
+    },
+    {
+      "path": ".omo/q3/component_tests.cpp",
+      "sha256": "a452058f3391639d22cb49e28d69b7f80720cc1026a22861cc6947bdd9cdba1e"
+    },
+    {
+      "path": "CMakeLists.txt",
+      "sha256": "9ea8a8487911d104b0e1cdc33eced0a54ec3f5dd401345485bbc37ac579faec8"
+    },
+    {
+      "path": "adapters/aero/aero_import.cpp",
+      "sha256": "9239f3ef9dc7c4e1257f7d61fc8c2888d5b09bd9570d6bf24feded3a3dd3146f"
+    },
+    {
+      "path": "adapters/aero/aero_import.hpp",
+      "sha256": "322790111d966d1408a490701b58de822a7383c70ef501a231b4379db52e855b"
+    },
+    {
+      "path": "adapters/chrono/chrono_model.cpp",
+      "sha256": "18e1e803b247891f33a5aa71599045214fdc3a029f09e2384de7e9b8df4c0bc9"
+    },
+    {
+      "path": "adapters/chrono/contract.cpp",
+      "sha256": "bf4a935a8237a17ad098ed3315948bdfae5a2555eeb4bb7182d0d93548b9ff39"
+    },
+    {
+      "path": "adapters/chrono/contract.hpp",
+      "sha256": "5d4fd3f32f6c2e1cc11d3c573debd31dc7ac0e71dfc68665552b2792a5d9e6d7"
+    },
+    {
+      "path": "adapters/chrono/offline_cli.cpp",
+      "sha256": "6b7ad99b3868ec9ffdfc0d71ffc39980133b6c41d85aaabc45bc7c83b6a8d913"
+    },
+    {
+      "path": "adapters/chrono/offline_cli.hpp",
+      "sha256": "153fde0b9f410d6bf9466e263802d60b70423f1d8b28750ea679df03a1e72523"
+    },
+    {
+      "path": "adapters/chrono/tests/causal_csv.hpp",
+      "sha256": "38476a624e626a329e9220411acf034b57ad4b847b2a68e74b7ed50602dc26e1"
+    },
+    {
+      "path": "adapters/chrono/tests/contract_tests.cpp",
+      "sha256": "2b359c5aa1b6e00a0a66d68cb9b201f862d97a4d2ebb42f4fe7f791ab5b90c5d"
+    },
+    {
+      "path": "adapters/chrono/tests/fixture_model.cpp",
+      "sha256": "1d7d2341a4cb0fcc7f1f922f5567a16a51ad7b840e82d3706f62fc911a2772b7"
+    },
+    {
+      "path": "adapters/chrono/tests/fixture_model.hpp",
+      "sha256": "21d921d83c9e85314ef42a9d5e873b24fe516a72ff2149e171f6285c8c22a177"
+    },
+    {
+      "path": "adapters/chrono/tests/frame_ref.cpp",
+      "sha256": "d8b43029209c2ae225537a25ecb47388b3a2d79ff25cf54f9951e4b3601412c4"
+    },
+    {
+      "path": "adapters/chrono/vehicle_backend.cpp",
+      "sha256": "d2b5ae696df638e8735e4d769bedc6d3474fdf6c30c59575322cadd438063140"
+    },
+    {
+      "path": "adapters/chrono/vehicle_backend.hpp",
+      "sha256": "a096b5de292e75515278a86cf2f04c98bd7769b7a48dfb0236f01e6ee998b653"
+    },
+    {
+      "path": "adapters/chrono/vehicle_backend_internal.hpp",
+      "sha256": "5b8c3cb5bf9e28a3f53146c2d83fc0bad80138acf084c235c733fceb6abb712f"
+    },
+    {
+      "path": "adapters/chrono/vehicle_backend_main.cpp",
+      "sha256": "1e879e489212344b2d711140a5685e9687c16b77f4be891502bbcae733f67662"
+    },
+    {
+      "path": "adapters/chrono/wheel_observation.hpp",
+      "sha256": "af81edebbd0fc2e5715b57985740b7c67094bd6d61b2b20b9fe0432540cef199"
+    },
+    {
+      "path": "adapters/cycle/cycle_import.cpp",
+      "sha256": "50c46734ed5c093d0d9daa143ca4c4092d6ed2857950d8469eb98b95785439d2"
+    },
+    {
+      "path": "adapters/cycle/cycle_import.hpp",
+      "sha256": "fb583af77942abbe19eae942abcf72626d168ff220f911a6bd5806d95096fb5c"
+    },
+    {
+      "path": "adapters/dynamic/dynamic_config.cpp",
+      "sha256": "9ddf49894a2ad5ca6f8b27439ab94ccf0f2749b79d41816bf0fbf5c7a1f66c13"
+    },
+    {
+      "path": "adapters/dynamic/dynamic_config.hpp",
+      "sha256": "e17870e15045aabbd2f67fa4bb7d896918cdc0610b30fe11436905a479d69d50"
+    },
+    {
+      "path": "adapters/dynamic/strict_json.cpp",
+      "sha256": "dd6b261c46d7e381cec2c047e06613420d3eef720cd1689c095b4ebe7123336f"
+    },
+    {
+      "path": "adapters/dynamic/strict_json.hpp",
+      "sha256": "be77cff56185473b639bff73f0b823e8121b838364f385f6f7bc32b259039bad"
+    },
+    {
+      "path": "adapters/flow/mean_flow_import.cpp",
+      "sha256": "cb9dc2990da69cc76a15597a6ecaa24a1ce54fcac83e98252205d7b796f73bc0"
+    },
+    {
+      "path": "adapters/flow/mean_flow_import.hpp",
+      "sha256": "02dd5e4a2fa13d1e843e1b76b9631884da6d131cfd20ca5f877b87171f18ed07"
+    },
+    {
+      "path": "adapters/params/baseline_params.cpp",
+      "sha256": "f8eafd2eded406b033dad762fa349ff33c82aff158fbe4d596a140bf0121664b"
+    },
+    {
+      "path": "adapters/params/baseline_params.hpp",
+      "sha256": "223e2920f7dd4fcfc64b7a6aa8fb6e6170482c77dc30cba05a93674ca5a24733"
+    },
+    {
+      "path": "adapters/prototype/prototype_import.cpp",
+      "sha256": "1c5b259f9b9362519faa10be2fb982257c1e344c2c8ce116ef900ca39a35a6cf"
+    },
+    {
+      "path": "adapters/prototype/prototype_import.hpp",
+      "sha256": "23517f3228e6d442dbadd5fe1e74f6102053af4f8b673fbf0ac693f6e8f6e3dc"
+    },
+    {
+      "path": "codex/tasks/copilot-three-qt-20261103/candidates/task8/files/include/vehicle/studio_assembly.hpp",
+      "sha256": "322e95326814a707ef59992e353e0c5f0e829690063850bf8735f7e1d0d4069b"
+    },
+    {
+      "path": "codex/tasks/copilot-three-qt-20261103/candidates/task8/files/include/vehicle/studio_display.hpp",
+      "sha256": "b22dbaa75dd5380919cfebbf39021ee0ca157600c6bd5b6652b25d644be9fa83"
+    },
+    {
+      "path": "codex/tasks/copilot-three-qt-20261103/candidates/task8/files/include/vehicle/studio_geometry.hpp",
+      "sha256": "c69e2fecdba148cf44911d95fc0f0b37de2a7f41c28377cdf3b1839021e03e2d"
+    },
+    {
+      "path": "codex/tasks/copilot-three-qt-20261103/candidates/task8/files/src/model_studio.cpp",
+      "sha256": "f17ea28d6a39b8d837e55f33e2f85e563dbea8a687897d2c6d188d4b3bab5515"
+    },
+    {
+      "path": "codex/tasks/copilot-three-qt-20261103/candidates/task8/files/src/studio_assembly.cpp",
+      "sha256": "26f37512651c0ea20a55d4a52786d2ac98c7f275ae1c8723aed1952ac600e678"
+    },
+    {
+      "path": "codex/tasks/copilot-three-qt-20261103/candidates/task8/files/src/studio_display.cpp",
+      "sha256": "e6cfef4885df42278200f805942a1e93e72843a6484f59313cc53db6c5355d3e"
+    },
+    {
+      "path": "codex/tasks/copilot-three-qt-20261103/candidates/task8/files/src/studio_geometry.cpp",
+      "sha256": "070d808ae92d32d0bb4536a6f82bd9eceb004bfdecdf618413cb1236b3a356f9"
+    },
+    {
+      "path": "codex/tasks/copilot-three-qt-20261103/candidates/task8/files/tests/studio_assembly_tests.cpp",
+      "sha256": "4bcd2b864badd86e582cdb412652d8c84eb18f3ed56eda4a9ce80e647057d4a6"
+    },
+    {
+      "path": "codex/tasks/copilot-three-qt-20261103/candidates/task8/files/tests/studio_display_tests.cpp",
+      "sha256": "a227ba7b44dfa0dc54359816161c6e4bf02050eca7bf82aee6adafe92356384c"
+    },
+    {
+      "path": "codex/tasks/copilot-three-qt-20261103/evidence/01/0158c938863c2cb491f7cdc5dcd8353880e25f7fe84e1fa3b007662e60d1e6ad.hpp",
+      "sha256": "0158c938863c2cb491f7cdc5dcd8353880e25f7fe84e1fa3b007662e60d1e6ad"
+    },
+    {
+      "path": "codex/tasks/copilot-three-qt-20261103/evidence/07/070d808ae92d32d0bb4536a6f82bd9eceb004bfdecdf618413cb1236b3a356f9.cpp",
+      "sha256": "070d808ae92d32d0bb4536a6f82bd9eceb004bfdecdf618413cb1236b3a356f9"
+    },
+    {
+      "path": "codex/tasks/copilot-three-qt-20261103/evidence/16/16c3caf530548cee1313315e3a6e1c0db15a5215c0a8ee3331107bb674362fa4.hpp",
+      "sha256": "16c3caf530548cee1313315e3a6e1c0db15a5215c0a8ee3331107bb674362fa4"
+    },
+    {
+      "path": "codex/tasks/copilot-three-qt-20261103/evidence/20/2091ab8abf43ff3667fb0f8187e5176a60df08d78fd5100cfbdfdb7e646a5912.cpp",
+      "sha256": "2091ab8abf43ff3667fb0f8187e5176a60df08d78fd5100cfbdfdb7e646a5912"
+    },
+    {
+      "path": "codex/tasks/copilot-three-qt-20261103/evidence/25/25c4f8dca590b09fc6d41026cf10f1e78af4fea1a7d654e6fdf71a302a074f97.cpp",
+      "sha256": "25c4f8dca590b09fc6d41026cf10f1e78af4fea1a7d654e6fdf71a302a074f97"
+    },
+    {
+      "path": "codex/tasks/copilot-three-qt-20261103/evidence/26/26f37512651c0ea20a55d4a52786d2ac98c7f275ae1c8723aed1952ac600e678.cpp",
+      "sha256": "26f37512651c0ea20a55d4a52786d2ac98c7f275ae1c8723aed1952ac600e678"
+    },
+    {
+      "path": "codex/tasks/copilot-three-qt-20261103/evidence/29/29dfa031883f53efabdf6e078b681412d49771f651582823ad7a8a4dbf69cd91.cpp",
+      "sha256": "29dfa031883f53efabdf6e078b681412d49771f651582823ad7a8a4dbf69cd91"
+    },
+    {
+      "path": "codex/tasks/copilot-three-qt-20261103/evidence/30/30d9aa0e4b45e238898191062bc34b2996c3111e0aa52a76a3f775f3a41e913b.hpp",
+      "sha256": "30d9aa0e4b45e238898191062bc34b2996c3111e0aa52a76a3f775f3a41e913b"
+    },
+    {
+      "path": "codex/tasks/copilot-three-qt-20261103/evidence/31/31e87f6ba143b88360e60b82b3d1aff2deb7262bd685e6ce9d02b59245c3dbc4.cpp",
+      "sha256": "31e87f6ba143b88360e60b82b3d1aff2deb7262bd685e6ce9d02b59245c3dbc4"
+    },
+    {
+      "path": "codex/tasks/copilot-three-qt-20261103/evidence/32/322e95326814a707ef59992e353e0c5f0e829690063850bf8735f7e1d0d4069b.hpp",
+      "sha256": "322e95326814a707ef59992e353e0c5f0e829690063850bf8735f7e1d0d4069b"
+    },
+    {
+      "path": "codex/tasks/copilot-three-qt-20261103/evidence/36/3672380a117a9c129e51db4eeed8aae30dfe52fca1c06a754f5baa95a9083ac5.cpp",
+      "sha256": "3672380a117a9c129e51db4eeed8aae30dfe52fca1c06a754f5baa95a9083ac5"
+    },
+    {
+      "path": "codex/tasks/copilot-three-qt-20261103/evidence/37/377541f3e102631f3f60c9de757e121adb1c4dee2531e875fcf37494c3dfe56a.cpp",
+      "sha256": "377541f3e102631f3f60c9de757e121adb1c4dee2531e875fcf37494c3dfe56a"
+    },
+    {
+      "path": "codex/tasks/copilot-three-qt-20261103/evidence/3f/3ffc0b123d7aa0556e2a0874e7be62ae9df1b20e1cd66f028a5790bb23f27992.cpp",
+      "sha256": "3ffc0b123d7aa0556e2a0874e7be62ae9df1b20e1cd66f028a5790bb23f27992"
+    },
+    {
+      "path": "codex/tasks/copilot-three-qt-20261103/evidence/41/41750eace11d7e769f8fbdb31a57f2593eda557811a936748b2452385a74ee29.hpp",
+      "sha256": "41750eace11d7e769f8fbdb31a57f2593eda557811a936748b2452385a74ee29"
+    },
+    {
+      "path": "codex/tasks/copilot-three-qt-20261103/evidence/4b/4bcd2b864badd86e582cdb412652d8c84eb18f3ed56eda4a9ce80e647057d4a6.cpp",
+      "sha256": "4bcd2b864badd86e582cdb412652d8c84eb18f3ed56eda4a9ce80e647057d4a6"
+    },
+    {
+      "path": "codex/tasks/copilot-three-qt-20261103/evidence/50/505a0a2fa73d7ffda6fb8bbea2a174cc275e0252b2e6f37a2b5ad58a15398f27.hpp",
+      "sha256": "505a0a2fa73d7ffda6fb8bbea2a174cc275e0252b2e6f37a2b5ad58a15398f27"
+    },
+    {
+      "path": "codex/tasks/copilot-three-qt-20261103/evidence/55/554742fa125ffbd6cf3f5fdfabc5ca44b5d3bbc9f3b3eb300e85c1ee08424730.cpp",
+      "sha256": "554742fa125ffbd6cf3f5fdfabc5ca44b5d3bbc9f3b3eb300e85c1ee08424730"
+    },
+    {
+      "path": "codex/tasks/copilot-three-qt-20261103/evidence/59/592cab9940f5226f58b8d0e9c39fa551138ad39f8177edeed8447ba0355cdd91.cpp",
+      "sha256": "592cab9940f5226f58b8d0e9c39fa551138ad39f8177edeed8447ba0355cdd91"
+    },
+    {
+      "path": "codex/tasks/copilot-three-qt-20261103/evidence/5a/5a1b23e696bec939ae1b3ceafb3d1e9a0ef9315f950104595b2069c10f368a0d.hpp",
+      "sha256": "5a1b23e696bec939ae1b3ceafb3d1e9a0ef9315f950104595b2069c10f368a0d"
+    },
+    {
+      "path": "codex/tasks/copilot-three-qt-20261103/evidence/5c/5c6d9b26ecd9a7cc60dfa57f49a1f4e9ffe9d6c74b0067729a5a6d5330b0958d.cpp",
+      "sha256": "5c6d9b26ecd9a7cc60dfa57f49a1f4e9ffe9d6c74b0067729a5a6d5330b0958d"
+    },
+    {
+      "path": "codex/tasks/copilot-three-qt-20261103/evidence/5d/5da6a81f0209a7a33c7f7c45bfe29ee0c72af29e3c2380963df457bed4b0a1fb.hpp",
+      "sha256": "5da6a81f0209a7a33c7f7c45bfe29ee0c72af29e3c2380963df457bed4b0a1fb"
+    },
+    {
+      "path": "codex/tasks/copilot-three-qt-20261103/evidence/60/608ef4b9a39a9efb9074c8fdb26f611e3d99f8f8dd25f0e024d7950238d5f466.cpp",
+      "sha256": "608ef4b9a39a9efb9074c8fdb26f611e3d99f8f8dd25f0e024d7950238d5f466"
+    },
+    {
+      "path": "codex/tasks/copilot-three-qt-20261103/evidence/69/6914a35f87a6ecd2fb9f1febc63c7e3af2ea77ba274f210e50c3a59c23ebd9d7.cpp",
+      "sha256": "6914a35f87a6ecd2fb9f1febc63c7e3af2ea77ba274f210e50c3a59c23ebd9d7"
+    },
+    {
+      "path": "codex/tasks/copilot-three-qt-20261103/evidence/6a/6aeab929a547dfaa39f49f1517b5e685b619b97c6f9f7cb14cfce7cf6d72b93b.hpp",
+      "sha256": "6aeab929a547dfaa39f49f1517b5e685b619b97c6f9f7cb14cfce7cf6d72b93b"
+    },
+    {
+      "path": "codex/tasks/copilot-three-qt-20261103/evidence/6c/6ced09624a07eda7b82998a7b2539e964b154842a51fcfa6492db51145cce3cd.cpp",
+      "sha256": "6ced09624a07eda7b82998a7b2539e964b154842a51fcfa6492db51145cce3cd"
+    },
+    {
+      "path": "codex/tasks/copilot-three-qt-20261103/evidence/8d/8dfb3ed40558d51750401171fc99c7b4e060932ff21c1bdea5c4ad5cada8bf85.cpp",
+      "sha256": "8dfb3ed40558d51750401171fc99c7b4e060932ff21c1bdea5c4ad5cada8bf85"
+    },
+    {
+      "path": "codex/tasks/copilot-three-qt-20261103/evidence/95/95c85de708891575bc78b8190dd63448a3123acad8170c0dfe49ec6d7a35ac90.hpp",
+      "sha256": "95c85de708891575bc78b8190dd63448a3123acad8170c0dfe49ec6d7a35ac90"
+    },
+    {
+      "path": "codex/tasks/copilot-three-qt-20261103/evidence/a0/a038b59c99e3bd71d30c37538490d943a8bb03368cd0950540295132e7f0dae6.hpp",
+      "sha256": "a038b59c99e3bd71d30c37538490d943a8bb03368cd0950540295132e7f0dae6"
+    },
+    {
+      "path": "codex/tasks/copilot-three-qt-20261103/evidence/a2/a227ba7b44dfa0dc54359816161c6e4bf02050eca7bf82aee6adafe92356384c.cpp",
+      "sha256": "a227ba7b44dfa0dc54359816161c6e4bf02050eca7bf82aee6adafe92356384c"
+    },
+    {
+      "path": "codex/tasks/copilot-three-qt-20261103/evidence/ad/ad25ba4cee9902107ad785ba95e3a5decfaddf5a5821d63b02802a8c069f73a0.hpp",
+      "sha256": "ad25ba4cee9902107ad785ba95e3a5decfaddf5a5821d63b02802a8c069f73a0"
+    },
+    {
+      "path": "codex/tasks/copilot-three-qt-20261103/evidence/ad/ad87b851998d058d3172d44d381e1131250545111c11dab27eb70d8b9146f081.cpp",
+      "sha256": "ad87b851998d058d3172d44d381e1131250545111c11dab27eb70d8b9146f081"
+    },
+    {
+      "path": "codex/tasks/copilot-three-qt-20261103/evidence/b2/b22dbaa75dd5380919cfebbf39021ee0ca157600c6bd5b6652b25d644be9fa83.hpp",
+      "sha256": "b22dbaa75dd5380919cfebbf39021ee0ca157600c6bd5b6652b25d644be9fa83"
+    },
+    {
+      "path": "codex/tasks/copilot-three-qt-20261103/evidence/b7/b741724761ce142c1bbceeaaf76393411f7d4a527fba56064180bc9f1776c2bd.cpp",
+      "sha256": "b741724761ce142c1bbceeaaf76393411f7d4a527fba56064180bc9f1776c2bd"
+    },
+    {
+      "path": "codex/tasks/copilot-three-qt-20261103/evidence/bc/bc4a4b4a87c1bbbd46fe79693a92ad5bac3288a390a410209d4367b626c32b9d.cpp",
+      "sha256": "bc4a4b4a87c1bbbd46fe79693a92ad5bac3288a390a410209d4367b626c32b9d"
+    },
+    {
+      "path": "codex/tasks/copilot-three-qt-20261103/evidence/c6/c69e2fecdba148cf44911d95fc0f0b37de2a7f41c28377cdf3b1839021e03e2d.hpp",
+      "sha256": "c69e2fecdba148cf44911d95fc0f0b37de2a7f41c28377cdf3b1839021e03e2d"
+    },
+    {
+      "path": "codex/tasks/copilot-three-qt-20261103/evidence/ca/cae62594896ce8ce148d7de0b4b1ff9f4a143eda5570863b03ad0f337128b4f3.hpp",
+      "sha256": "cae62594896ce8ce148d7de0b4b1ff9f4a143eda5570863b03ad0f337128b4f3"
+    },
+    {
+      "path": "codex/tasks/copilot-three-qt-20261103/evidence/cb/cbfc861de5d079b662a8d4040a2041f581106cc7760b73142547d18524e23cd6.cpp",
+      "sha256": "cbfc861de5d079b662a8d4040a2041f581106cc7760b73142547d18524e23cd6"
+    },
+    {
+      "path": "codex/tasks/copilot-three-qt-20261103/evidence/d3/d38997e364f95f03b4019c78f36f55c8115a307feecf9a9918a902c1b13e44d1.hpp",
+      "sha256": "d38997e364f95f03b4019c78f36f55c8115a307feecf9a9918a902c1b13e44d1"
+    },
+    {
+      "path": "codex/tasks/copilot-three-qt-20261103/evidence/d9/d9efb08b589660b1d7715776ca585c3d50cd9ff9051aa331d197a505a0090c0a.cpp",
+      "sha256": "d9efb08b589660b1d7715776ca585c3d50cd9ff9051aa331d197a505a0090c0a"
+    },
+    {
+      "path": "codex/tasks/copilot-three-qt-20261103/evidence/db/dbf359c58c916115be031368d2fdde0c18213372739cfffc4d5ece9d31026277.cpp",
+      "sha256": "dbf359c58c916115be031368d2fdde0c18213372739cfffc4d5ece9d31026277"
+    },
+    {
+      "path": "codex/tasks/copilot-three-qt-20261103/evidence/e2/e2d5f2ee90575f1946a8f55eab26ff25454780dadc3c2471a05bd7df43ace683.hpp",
+      "sha256": "e2d5f2ee90575f1946a8f55eab26ff25454780dadc3c2471a05bd7df43ace683"
+    },
+    {
+      "path": "codex/tasks/copilot-three-qt-20261103/evidence/e6/e604d58b762a12dca1e677162ab1b5ec7484b86e60d17e70859d6b5842b76b2e.cpp",
+      "sha256": "e604d58b762a12dca1e677162ab1b5ec7484b86e60d17e70859d6b5842b76b2e"
+    },
+    {
+      "path": "codex/tasks/copilot-three-qt-20261103/evidence/e6/e6cfef4885df42278200f805942a1e93e72843a6484f59313cc53db6c5355d3e.cpp",
+      "sha256": "e6cfef4885df42278200f805942a1e93e72843a6484f59313cc53db6c5355d3e"
+    },
+    {
+      "path": "codex/tasks/copilot-three-qt-20261103/evidence/ef/efce2c6ee24e58399cd6190e79c9a75cbcf4940063974aded0887a5e1f02c1d3.cpp",
+      "sha256": "efce2c6ee24e58399cd6190e79c9a75cbcf4940063974aded0887a5e1f02c1d3"
+    },
+    {
+      "path": "codex/tasks/copilot-three-qt-20261103/evidence/f1/f17ea28d6a39b8d837e55f33e2f85e563dbea8a687897d2c6d188d4b3bab5515.cpp",
+      "sha256": "f17ea28d6a39b8d837e55f33e2f85e563dbea8a687897d2c6d188d4b3bab5515"
+    },
+    {
+      "path": "codex/tasks/copilot-three-qt-20261103/evidence/f3/f34c9fc35ac43f749a41feacb4eda630bb67f3b13885a39649afa6f488310a16.hpp",
+      "sha256": "f34c9fc35ac43f749a41feacb4eda630bb67f3b13885a39649afa6f488310a16"
+    },
+    {
+      "path": "codex/tasks/copilot-three-qt-20261103/evidence/f4/f4ce22d8340c201c360433f3bf226617b7168ee4bd6cb07474639edf7bcbf0e9.cpp",
+      "sha256": "f4ce22d8340c201c360433f3bf226617b7168ee4bd6cb07474639edf7bcbf0e9"
+    },
+    {
+      "path": "codex/tasks/copilot-three-qt-20261103/evidence/f5/f509169e6f20ca400411074e959bc20eb51a3e8ec5fc54b220a699a863ec708f.hpp",
+      "sha256": "f509169e6f20ca400411074e959bc20eb51a3e8ec5fc54b220a699a863ec708f"
+    },
+    {
+      "path": "codex/tasks/copilot-three-qt-20261103/evidence/f6/f6932429f2e0c855aaa8f7952f12bf56e8391c99716eb476ceef20fd32789847.cpp",
+      "sha256": "f6932429f2e0c855aaa8f7952f12bf56e8391c99716eb476ceef20fd32789847"
+    },
+    {
+      "path": "codex/tasks/copilot-three-qt-20261103/evidence/ff/ff71b0b2fec9e1a44de89ec220fca9d910882566ae411d2026e74d6cfcd2ceb6.cpp",
+      "sha256": "ff71b0b2fec9e1a44de89ec220fca9d910882566ae411d2026e74d6cfcd2ceb6"
+    },
+    {
+      "path": "codex/tasks/copilot-three-qt-20261103/evidence/ff/ff7a9933c9a8e080c6d384b2fe42fbb2394f9b5f0c3bee66370014cfc65c0c7b.cpp",
+      "sha256": "ff7a9933c9a8e080c6d384b2fe42fbb2394f9b5f0c3bee66370014cfc65c0c7b"
+    },
+    {
+      "path": "codex/tasks/copilot-three-qt-20261103/evidence/ff/ffd27a0c411bca25019f2feaa5711683d0f1653170ac0191573fdd537006c6aa.cpp",
+      "sha256": "ffd27a0c411bca25019f2feaa5711683d0f1653170ac0191573fdd537006c6aa"
+    },
+    {
+      "path": "include/vehicle/aero.hpp",
+      "sha256": "ccd6e3d39cf77012659094be4c91cb8a25669407ebd7a69877edaf0034bd32dc"
+    },
+    {
+      "path": "include/vehicle/common/io.hpp",
+      "sha256": "2beff0e86153a0a6b724b68124e8554d0e859ba83344bcbd7b1edd33efc7c287"
+    },
+    {
+      "path": "include/vehicle/common/sha256.hpp",
+      "sha256": "079de578010c7a4d48c3f8911341671049062386f520125f009995d06df459f6"
+    },
+    {
+      "path": "include/vehicle/component_dynamics.hpp",
+      "sha256": "f442a4429db4223ee9d1eb434017ee8abe81902187644f524170d4ae47310c2c"
+    },
+    {
+      "path": "include/vehicle/component_suspension.hpp",
+      "sha256": "14643d86c492e822359409ee18bc2e176c518ca2f1b0654c09a8f09a5eacc5ff"
+    },
+    {
+      "path": "include/vehicle/component_vehicle.hpp",
+      "sha256": "fc68a0429b525f3e88fc36b899edb14231dede5c602d658eb5413e2b4896d312"
+    },
+    {
+      "path": "include/vehicle/csv_writer.hpp",
+      "sha256": "ca179e17ad71dfd9c5ee9f925502bdd7a2364fa6fc9ec09360f6a77c078406ee"
+    },
+    {
+      "path": "include/vehicle/cycle.hpp",
+      "sha256": "4c1dcd11d9e89504b219c7804fcb20f0a8eea3ebade58b7ba0a6e819be867d0d"
+    },
+    {
+      "path": "include/vehicle/detail/contact_load.hpp",
+      "sha256": "20f165b7c676d3eb5fe7fc2a30877d2ebb85c0277afe25e683a57a5ce4b1cf24"
+    },
+    {
+      "path": "include/vehicle/detail/fuel_metadata.hpp",
+      "sha256": "d87d14e2c163673e8e1ece5d6f4eb0079cdeaacea0a205aca7a1dfc9754248a8"
+    },
+    {
+      "path": "include/vehicle/detail/positive_bound.hpp",
+      "sha256": "001ee7082c5448f8026ca684b64aa669ce520b365fbc999da3f8c9fa7d480d77"
+    },
+    {
+      "path": "include/vehicle/display_geometry.hpp",
+      "sha256": "bda8d223c731c3ae89349f959f3df4a2b16a059c093edd256ff5be7b84de7f03"
+    },
+    {
+      "path": "include/vehicle/display_parts.hpp",
+      "sha256": "5a1b23e696bec939ae1b3ceafb3d1e9a0ef9315f950104595b2069c10f368a0d"
+    },
+    {
+      "path": "include/vehicle/dynamic_application.hpp",
+      "sha256": "fa9f3406d5f90ba2eab9adb39304f879679e51ecc3105d13a3ee79d9ca3ef7b9"
+    },
+    {
+      "path": "include/vehicle/dynamic_fuel.hpp",
+      "sha256": "79139f1afd804ba681afafd6d84943824dc3e06954958fbcb55ff1be48ecea77"
+    },
+    {
+      "path": "include/vehicle/dynamic_recording.hpp",
+      "sha256": "3b8ef77449d064541d5e539ed47e1214cb35a50421ea9ceb08d40169e574adde"
+    },
+    {
+      "path": "include/vehicle/experiment_report.hpp",
+      "sha256": "c5e17de53ccd017563c75efc0453783d1cbe1dbcaf9a0deb2fcc148f173ca778"
+    },
+    {
+      "path": "include/vehicle/extended.hpp",
+      "sha256": "12a002d81f618d7a8576143e6686bf6e1763174a17a9c06e689770f083d30e2c"
+    },
+    {
+      "path": "include/vehicle/extended_csv.hpp",
+      "sha256": "223aeec5cdd4482ae261cea29ed52496b20757636099ee60b864f27ae76a80fc"
+    },
+    {
+      "path": "include/vehicle/fuel.hpp",
+      "sha256": "2c6c6de25989f29d5d4dfcaa68fc4d33ce1032477834c0bec9b377f5845d4056"
+    },
+    {
+      "path": "include/vehicle/lateral.hpp",
+      "sha256": "6571b3111f209a29232121dd6e71d321207fc9bf6eefec5cda2bd72475e22cd5"
+    },
+    {
+      "path": "include/vehicle/manifest.hpp",
+      "sha256": "b0dc27ffd5529a62858f0e515e3c59a01e5005028b627d7643ce3762d94f7228"
+    },
+    {
+      "path": "include/vehicle/model_identity.hpp",
+      "sha256": "1d9e14db4ddc0a0d909cdc250b28ac355f93b65b8541f67318df1d60598760ac"
+    },
+    {
+      "path": "include/vehicle/neutral_body.hpp",
+      "sha256": "0158c938863c2cb491f7cdc5dcd8353880e25f7fe84e1fa3b007662e60d1e6ad"
+    },
+    {
+      "path": "include/vehicle/paired_experiment.hpp",
+      "sha256": "3c31324f18c7cb916f13ca865f9f4e5fffae24cadc7cedd79f4e9bc468d91b60"
+    },
+    {
+      "path": "include/vehicle/pressure_surface.hpp",
+      "sha256": "70d2984ecde44697ab77ba9ee74423344b2c0252f93bde622d8637055ea6583f"
+    },
+    {
+      "path": "include/vehicle/prototype_aero.hpp",
+      "sha256": "8fde84029daf99fa9508f13f34ee4313613635443522c37700c333b963ff4899"
+    },
+    {
+      "path": "include/vehicle/prototype_application.hpp",
+      "sha256": "12f471f669df6fb7fe69f6c49f31c892e063dc5acc2580b3866170038dbadf52"
+    },
+    {
+      "path": "include/vehicle/prototype_assembly.hpp",
+      "sha256": "902c0c12145fdf7d887f7033e0c5a9fbf9366a6df30b1352751952150ccf588c"
+    },
+    {
+      "path": "include/vehicle/prototype_catalog.hpp",
+      "sha256": "7c7ed5d4ca3ef05659ce3fae391ec0d0de3373f9063982bf1e55ed2f37e2ee5a"
+    },
+    {
+      "path": "include/vehicle/prototype_constraints.hpp",
+      "sha256": "c7e22c6ff14e36ed08dfcb46fe34b3d6ef145ee83ada8467a1750b8853169895"
+    },
+    {
+      "path": "include/vehicle/prototype_definition.hpp",
+      "sha256": "56ae960f11cd9451456b6a2279d6907f444deab0b3d916dad477919a3d1dd416"
+    },
+    {
+      "path": "include/vehicle/prototype_design_space.hpp",
+      "sha256": "4e4b21d0e9aa956114ce82c998d9c43ce307505141638101970bd5765cf9378c"
+    },
+    {
+      "path": "include/vehicle/prototype_dynamics.hpp",
+      "sha256": "8af4cce966dad3137218a56a3d80fc20625cc8265b6733533b328fda85235d27"
+    },
+    {
+      "path": "include/vehicle/prototype_electrical.hpp",
+      "sha256": "6344d36f3e3a15da35615d585a0dc7463e2d09d0f16e5faeee125d4cdb55cdea"
+    },
+    {
+      "path": "include/vehicle/prototype_layout.hpp",
+      "sha256": "3c8f365d0781f8c72ed3031a8458c80203cd90d3d4ea411066a396856de4c843"
+    },
+    {
+      "path": "include/vehicle/prototype_measurement_plan.hpp",
+      "sha256": "4fa2f6778817769e84da51f8a05873c595f6c49bdf73d3ea04b6286165661ef4"
+    },
+    {
+      "path": "include/vehicle/prototype_powertrain.hpp",
+      "sha256": "0ecc5904e744938195fd4bc9c01c71bf4abff0d368593cd65e9962be32b27014"
+    },
+    {
+      "path": "include/vehicle/prototype_recording.hpp",
+      "sha256": "bd4b7ce841f5dacbd1b75e58f4a9c8aeaf4e8fabce678568bcdd35c0d7ec0a62"
+    },
+    {
+      "path": "include/vehicle/prototype_report.hpp",
+      "sha256": "3f95f5861d9ff9165926367d41191ad1222f384de776fe16a4c9d3d025bac35c"
+    },
+    {
+      "path": "include/vehicle/prototype_stage_ports.hpp",
+      "sha256": "fada1af4a1a4a31acb7729f0efdee9e709b0d51912a03c757087d41a52bf7244"
+    },
+    {
+      "path": "include/vehicle/prototype_study.hpp",
+      "sha256": "3dd9d8ee82d83d479b868a27e79f718ffecb3a194cf5a70cb86e2b65c1c0f308"
+    },
+    {
+      "path": "include/vehicle/prototype_surrogate_admission.hpp",
+      "sha256": "c55589f5fbe2cc3ef1138fe124e936b89edde5969ac3c628ef20c6e7a7b832eb"
+    },
+    {
+      "path": "include/vehicle/prototype_teaching.hpp",
+      "sha256": "0eba33c13f7afe3121a48601d33866a8326e357990d122890faa2f997faf7bb2"
+    },
+    {
+      "path": "include/vehicle/prototype_thermal.hpp",
+      "sha256": "d0d24689bc81c2edc8e101809ed71597ca5fb46e353e0de128491ed16559fad8"
+    },
+    {
+      "path": "include/vehicle/prototype_uncertainty.hpp",
+      "sha256": "2895b9182593924a4caa1fbf185834dd706e605bc549d4b6061139687d24b8d4"
+    },
+    {
+      "path": "include/vehicle/prototype_validation_gate.hpp",
+      "sha256": "b535f5b1ec4f40002c2df5e23a02c075b34585cfe20c95462b4eab32a4e98ae8"
+    },
+    {
+      "path": "include/vehicle/road.hpp",
+      "sha256": "deb7a0ecd7dde5c32cf4a8a9ce1b5a2e2e94bb88337adbea26b8455bbcecb645"
+    },
+    {
+      "path": "include/vehicle/rwd.hpp",
+      "sha256": "39c95272accf5bb2db86161ba594c9ed10d89816790a66d54688e93385b79d8e"
+    },
+    {
+      "path": "include/vehicle/scientific_colormap.hpp",
+      "sha256": "c1979f64748588fb4b54d45ef209b4108904057f7569c53a76b4be02f69b9466"
+    },
+    {
+      "path": "include/vehicle/simulation.hpp",
+      "sha256": "39fc6e8df10a47ace42f249c1f80389f38f48c63583a3c5749c4de2354f8c4bc"
+    },
+    {
+      "path": "include/vehicle/smoke_geometry.hpp",
+      "sha256": "ae98f7629ddc0aad3f11fb1427f725acbb33d0b37ed5a7918d86adc45bff1997"
+    },
+    {
+      "path": "include/vehicle/studio_assembly.hpp",
+      "sha256": "29fbd1d3062dfbee196991b6c7f60e53b11fa51d5b68aa3843e91dfb64436cc6"
+    },
+    {
+      "path": "include/vehicle/studio_display.hpp",
+      "sha256": "b22dbaa75dd5380919cfebbf39021ee0ca157600c6bd5b6652b25d644be9fa83"
+    },
+    {
+      "path": "include/vehicle/studio_geometry.hpp",
+      "sha256": "4bf70405960955b153e9c47d9f6030eb7e2dbf6b2e50cfd255d888ba0b866b9a"
+    },
+    {
+      "path": "include/vehicle/studio_model.hpp",
+      "sha256": "30d9aa0e4b45e238898191062bc34b2996c3111e0aa52a76a3f775f3a41e913b"
+    },
+    {
+      "path": "include/vehicle/tire.hpp",
+      "sha256": "60b6e691fcf1d8654b133431ac2ec2f2fe631d1a4ce0a9f954a803ed784b9b5d"
+    },
+    {
+      "path": "include/vehicle/tunnel_geometry.hpp",
+      "sha256": "728f6bc88247ef463107878b0a774d8698030113ea2d665e584f872719183d14"
+    },
+    {
+      "path": "include/vehicle/tunnel_presentation.hpp",
+      "sha256": "e91af5218d81df262b50a26c2ef5770637d1d448c8b8f65cd842d6865289767d"
+    },
+    {
+      "path": "include/vehicle/wheel_contact.hpp",
+      "sha256": "c5a0cc5191b9582ef3eac766ef278f817970a3e6b0627f12da0af3b26407811d"
+    },
+    {
+      "path": "include/vehicle/workbench_session.hpp",
+      "sha256": "6aeab929a547dfaa39f49f1517b5e685b619b97c6f9f7cb14cfce7cf6d72b93b"
+    },
+    {
+      "path": "src/aero.cpp",
+      "sha256": "8055332e79e34902e0405e9de1c9e4f11a7d0193158da4df98f1304770a1783f"
+    },
+    {
+      "path": "src/card_panel_bridge.cpp",
+      "sha256": "6ce073a298086737cc33a255da49757605f66a51ab3a339f6ff542d1cd8064a9"
+    },
+    {
+      "path": "src/card_panel_bridge.hpp",
+      "sha256": "93b7fd6ed590f27afe23340f7b03ffca61c5ac0e4d5906ffead3300cfef63fa5"
+    },
+    {
+      "path": "src/card_panel_host.cpp",
+      "sha256": "ca661b08fd11c66f7bd8b6f80a7e9da365793ab5de38f68700a2be0bd623c9f5"
+    },
+    {
+      "path": "src/card_panel_host.hpp",
+      "sha256": "dc8b06f5319c16cdf2892000190a8c664db100966b660f3a5d62a054972f7c24"
+    },
+    {
+      "path": "src/cfd_job_client.cpp",
+      "sha256": "3b28010e3164c34b5c2f7ff5f9adfe3d90f03a9d3ddd799708359ef56fcba166"
+    },
+    {
+      "path": "src/cfd_job_client.hpp",
+      "sha256": "d07730b867b093f8b1a3a57d6ded68a3cf4b6d554cc3fe746939eb50fda83051"
+    },
+    {
+      "path": "src/common/io.cpp",
+      "sha256": "df3a37e76cc271a8dd7adad14ce9cc37afd8a6616ded1981e6cefe5f146d0524"
+    },
+    {
+      "path": "src/common/sha256.cpp",
+      "sha256": "2e91469efe4e8818a913323de0c3c858103dc911d05afb32de28ab1de8a9646c"
+    },
+    {
+      "path": "src/component_dynamics.cpp",
+      "sha256": "75307794da2449783b6bd9887969280a696cb40a3ee54c098f116b983e598d49"
+    },
+    {
+      "path": "src/component_suspension.cpp",
+      "sha256": "e2c1c1805849992e238ad639071bf32c5db1ea7741210e5db27318c11f9b9ff6"
+    },
+    {
+      "path": "src/component_vehicle.cpp",
+      "sha256": "12d50e19a78ff44e039ccc0ce9e2d53ec086f97051d9080d30624050dec7be4c"
+    },
+    {
+      "path": "src/cycle.cpp",
+      "sha256": "ca6e943c25a0049f03522d7a0b0365645adc310a0852c540ceed5d4961f76d9d"
+    },
+    {
+      "path": "src/data_checksum.cpp",
+      "sha256": "03affa71a2dd20c6ea1f4be091ab0342962ac3cc178fc9bf390d66fb42465874"
+    },
+    {
+      "path": "src/desktop.cpp",
+      "sha256": "f174512ee4bba918e317646c84de4cedb0abb54504e2c4348e0b9d38fc84d9e0"
+    },
+    {
+      "path": "src/desktop_font.hpp",
+      "sha256": "8e1982c1c1dd6c9f9e096a2ad3566b94d9adf6984d2722143318eb7653856b5c"
+    },
+    {
+      "path": "src/desktop_prototype.cpp",
+      "sha256": "6170290593be74bb8a90456f832843be3284ca3d89d194bbc95f8985ffe7c944"
+    },
+    {
+      "path": "src/desktop_prototype.hpp",
+      "sha256": "ee242c9fb95f2f48f112f5421a61f1aca97aa25aed1f6b8c9d298da97ca6c77a"
+    },
+    {
+      "path": "src/desktop_prototype_comparison.cpp",
+      "sha256": "6401598c628eb355f9b7911c04a241ac34d6b604a073be7a45d82532de4723bf"
+    },
+    {
+      "path": "src/desktop_prototype_editor.cpp",
+      "sha256": "00a244928727dba8f11210ee7d8df47eb7bd5235b1b5b3c9e75631ff8bfd5ccc"
+    },
+    {
+      "path": "src/desktop_prototype_qa.cpp",
+      "sha256": "e4ee45780f28316c162d0e6b8f493f144fc20b317b232f7a4aba4cc71dffb39d"
+    },
+    {
+      "path": "src/desktop_prototype_support.hpp",
+      "sha256": "c6d3766a43df89eaa12d494b5a3f848e61c01059f727a892d521599f07659239"
+    },
+    {
+      "path": "src/desktop_prototype_teaching.cpp",
+      "sha256": "83313d96a7e617f8ae7dfeabb0f1c6ea591665191fb1b3cbf42435fb1cbf3e57"
+    },
+    {
+      "path": "src/desktop_theme.hpp",
+      "sha256": "5122165597d04e7734bc0b370695923fd449dce9aec95de0b24d2897d66dcc9a"
+    },
+    {
+      "path": "src/desktop_workbench.hpp",
+      "sha256": "45da8b2ca2fb178d98ff45956065e5494fd35aca269ef80c095a3363f0ef0e92"
+    },
+    {
+      "path": "src/dynamic_application.cpp",
+      "sha256": "cea4afc7acaf049199e3ca66e57cd3146143251d2665a08645bac5e24108b686"
+    },
+    {
+      "path": "src/dynamic_fuel.cpp",
+      "sha256": "40fba62a83fb56fcf28f795f7ea58ba2632a557686e6bf1563c066441061c86a"
+    },
+    {
+      "path": "src/dynamic_recording.cpp",
+      "sha256": "c4b9fabcfebe938fa3facd4d87dd8d90169d5713463f6aed8dbdf1ef23dbab73"
+    },
+    {
+      "path": "src/experiment_report.cpp",
+      "sha256": "8675e568b2d1fb393ae3136a082ab18651f1f31e976996a9b6f73546a9753a89"
+    },
+    {
+      "path": "src/extended.cpp",
+      "sha256": "db42a4f54a21dd30a0b0e1418c0e19b4406f3d8561ac73fb4cc7fe98c130b186"
+    },
+    {
+      "path": "src/fuel.cpp",
+      "sha256": "9ed856e332c7f20a1c13fd393f4888958f634af7507204949ef3998252b63941"
+    },
+    {
+      "path": "src/geometry_export.cpp",
+      "sha256": "b74afbb564f3dbd6c2322d3e9b34d95149861b282bef12af55a6dcbefe2fcd95"
+    },
+    {
+      "path": "src/headless.cpp",
+      "sha256": "c19f160cc25ae4ed6ea5075250e566316b1d5bec978409d3cc46ceba80c47157"
+    },
+    {
+      "path": "src/lateral.cpp",
+      "sha256": "2af2bbf85f304a032730d7d8c508bea9d25f7c30d70e3f7f5e8f4e57be136103"
+    },
+    {
+      "path": "src/manifest.cpp",
+      "sha256": "88319bf89add82d18f99bb89daec5aaf012892d67232ded182f961c39fd3d7b6"
+    },
+    {
+      "path": "src/model_studio.cpp",
+      "sha256": "49f9b1e7712e551d8f16921f71a25a1654112a6897e3dc03873a8db04806a32e"
+    },
+    {
+      "path": "src/model_studio.hpp",
+      "sha256": "f34c9fc35ac43f749a41feacb4eda630bb67f3b13885a39649afa6f488310a16"
+    },
+    {
+      "path": "src/paired_experiment.cpp",
+      "sha256": "14efa90572940d488632e923a82078d50664f1f72f820e7c38568c716a041b25"
+    },
+    {
+      "path": "src/paired_window.cpp",
+      "sha256": "8e511c889068dfaa46ac5868c722c4b4c7d95e96cea0386ec9a24a299075053e"
+    },
+    {
+      "path": "src/paired_window.hpp",
+      "sha256": "1faee40346c58d646fd5b557902572097cfbd7ca1b810156ebf24ccb75ef7c4f"
+    },
+    {
+      "path": "src/pressure_surface_import.cpp",
+      "sha256": "d979d9372ae360a0d0d353238b2e239289a90e3a00a0dadca3786aa6e14eaefc"
+    },
+    {
+      "path": "src/pressure_surface_import.hpp",
+      "sha256": "4e3b4bd361c8ec1bf52063c6209e53526d73518d14a0f23bd7f0fee2132ac791"
+    },
+    {
+      "path": "src/prototype_aero.cpp",
+      "sha256": "99e58f952352f4a6768d53dce110242008623d90a91417a7782432ec9b99823c"
+    },
+    {
+      "path": "src/prototype_application.cpp",
+      "sha256": "e544f999b9190a2b4d9132dd747a7d6f53400c66897d8644cf7d9d1baea0c933"
+    },
+    {
+      "path": "src/prototype_assembly.cpp",
+      "sha256": "eec28a9bf8dade54d53f31cde33639b721d1f05ad6b56991e82d9bd39ae2b0ae"
+    },
+    {
+      "path": "src/prototype_catalog.cpp",
+      "sha256": "a4dd69e0cb5b54f6f5197944427561136fc9444f771db608f388a134e2a19e16"
+    },
+    {
+      "path": "src/prototype_constraints.cpp",
+      "sha256": "9e21bf3f66e7d64163ea448d7f2423a317859d5e86ca8689e3daf5993f3766d8"
+    },
+    {
+      "path": "src/prototype_definition.cpp",
+      "sha256": "8a077c81fde521899cadac952d54f5ad72c2a28413c776d2f4ce09647e144b58"
+    },
+    {
+      "path": "src/prototype_design_space.cpp",
+      "sha256": "6064a8cc4df51efe22ee872ab65813c988cce7fbe607d6aa679bd48a56b8768d"
+    },
+    {
+      "path": "src/prototype_dynamics.cpp",
+      "sha256": "0a8113f7ec5ec0ce6795b1c400477a5270a6d954a173ac9c01c169d879728c65"
+    },
+    {
+      "path": "src/prototype_electrical.cpp",
+      "sha256": "e36dad2194060cb26f3ff1be3b334dffacfd3d9c895233a245893edac6df7400"
+    },
+    {
+      "path": "src/prototype_joint_integrator.cpp",
+      "sha256": "c83edd059436eac9ff09aa62b831c5267608e9699b8c6afae0cfbb9566b78bb9"
+    },
+    {
+      "path": "src/prototype_joint_internal.hpp",
+      "sha256": "b98abc5e567a52cc06b52d774adbe1502357b4bd1a08844bacef7688bbec4188"
+    },
+    {
+      "path": "src/prototype_joint_stage.cpp",
+      "sha256": "edb2a9d2ec4f4912221810742dbe3a8c856f08619f83800cb5138c8ccfabaec2"
+    },
+    {
+      "path": "src/prototype_layout.cpp",
+      "sha256": "dfc476568d66d9e6e5685fda7ab4fa9c36bf8257299a5c4f1559475bd6f16a11"
+    },
+    {
+      "path": "src/prototype_measurement_plan.cpp",
+      "sha256": "5d157430163df730e4f3b87bb3c67bb311dc810df644ef3c1de23762510327c9"
+    },
+    {
+      "path": "src/prototype_powertrain.cpp",
+      "sha256": "5476011aef4f3f0ba139b9f8f64345be13e95a1fe2558ce755666ff1ab9d12d7"
+    },
+    {
+      "path": "src/prototype_recording.cpp",
+      "sha256": "a0537944c64dc66e831ad1f60dad97ef592211c03c8a259402db186c276ab87f"
+    },
+    {
+      "path": "src/prototype_report.cpp",
+      "sha256": "ac45e780cff405d47014c192cf61caf2f073315aa73ab200c670a7280e0df5d4"
+    },
+    {
+      "path": "src/prototype_stage_ports.cpp",
+      "sha256": "93c7daf1d7aa29f6fb4fcfc63011d24a9adfc8f9a13e24ce68bf18a185cd01eb"
+    },
+    {
+      "path": "src/prototype_study.cpp",
+      "sha256": "975f41437470a7046ee79df9c9048da5d92664303380cc644af14e9a0cb70f04"
+    },
+    {
+      "path": "src/prototype_surrogate_admission.cpp",
+      "sha256": "a0436e78f7cad08c48d1fd3e2473b2dc942fc4b32d58af42c7e3842888c69213"
+    },
+    {
+      "path": "src/prototype_teaching.cpp",
+      "sha256": "8fb26bddb8c62eac8daa8acd8b18129a0ba14f781da2a2d55431e37770f2ada2"
+    },
+    {
+      "path": "src/prototype_teaching_config.cpp",
+      "sha256": "df54f3805732993fe034b3f14fcdea23f2810e12a64563041e861a1e5ce8f514"
+    },
+    {
+      "path": "src/prototype_teaching_internal.hpp",
+      "sha256": "541b6a558edd642343fd1a1ae123db33ab95481cd210aa69bc109822ec679a81"
+    },
+    {
+      "path": "src/prototype_teaching_lesson.cpp",
+      "sha256": "1c0fcf6724e60ee79cb2ba965bbe8720125f5c32bf59ceeaf661499b136f443a"
+    },
+    {
+      "path": "src/prototype_thermal.cpp",
+      "sha256": "4a26639025cf7b00db647fc88041d25c072055faeca153a40f9360b0786d5e66"
+    },
+    {
+      "path": "src/prototype_uncertainty.cpp",
+      "sha256": "8ffd8a5860b271b767a0efa5cce7eeb7362d5450c51c5cc4439639c84ce3b227"
+    },
+    {
+      "path": "src/prototype_validation_gate.cpp",
+      "sha256": "6f43e4563d3f257c0f70cae6bcb8aa937a0804647e1328795f6fdef4d5c57a26"
+    },
+    {
+      "path": "src/recording_limits.hpp",
+      "sha256": "ab9f0ac816e252d45634861e8467c6a9a13e825510578843868634937c7d2d19"
+    },
+    {
+      "path": "src/rwd.cpp",
+      "sha256": "9e6f25cbcfdee06c2d4dd56f0ba7a3db57a6d0be7c230d943ba628a1fa604cb0"
+    },
+    {
+      "path": "src/simulation.cpp",
+      "sha256": "fae826e98c0c096f0cdeedac4a64993e809a8323e340cde1c640df81d2c931b1"
+    },
+    {
+      "path": "src/studio_assembly.cpp",
+      "sha256": "15d2f7a481417fd64db8c19921157b7605068ac9e066d5d282bbd34cae60a559"
+    },
+    {
+      "path": "src/studio_display.cpp",
+      "sha256": "635a5748d905495e488a1985afd7c1ede33c16459bcd94289fd1000c9eef1529"
+    },
+    {
+      "path": "src/studio_display_export.cpp",
+      "sha256": "e604d58b762a12dca1e677162ab1b5ec7484b86e60d17e70859d6b5842b76b2e"
+    },
+    {
+      "path": "src/studio_geometry.cpp",
+      "sha256": "3c84f5ebe32138af8e3b87bb1b0ebed0ca52151814e8accc5fa8059e193f84d7"
+    },
+    {
+      "path": "src/tire.cpp",
+      "sha256": "a4206884498b7f1625ef166e9922a0a2079ac3b509ed1b6c9b3d90ba029e97b4"
+    },
+    {
+      "path": "src/vehicle_scene.cpp",
+      "sha256": "4166013fc598edffbc92396f42aaa9969fbd5594948f9c05870c0c7cd1f62c61"
+    },
+    {
+      "path": "src/vehicle_scene.hpp",
+      "sha256": "ac94dcdffcc21dc59ec0ec846dbf4be04185a33331f8c17e19ce1ba7ddfaa0de"
+    },
+    {
+      "path": "src/wheel_contact.cpp",
+      "sha256": "1b59b08a9b8cda585a2fe39188fc7ee8f4f31e0bea2c488ff9057c0e2e0a0d47"
+    },
+    {
+      "path": "src/workbench_recording.hpp",
+      "sha256": "a8f32998b2e4b3d7290d24e805ac903ff3ee0619931a87c71228157fcf7f2790"
+    },
+    {
+      "path": "src/workbench_session.cpp",
+      "sha256": "513bc968d9778b043e9845bc490832d84b7cf76736f0eccafa3d2b07dd5ab145"
+    },
+    {
+      "path": "src/workbench_worker.cpp",
+      "sha256": "0e63402e94aac1d5378d2aca3bca5e846053d7c05bcb5f3b84eb6f9db9393704"
+    },
+    {
+      "path": "tests/aero_allocation_tests.cpp",
+      "sha256": "caff1f72de3cb63133ded9fc330cda690dc43ee5f4129fddc80fc93107cc4893"
+    },
+    {
+      "path": "tests/aero_tests.cpp",
+      "sha256": "e2103f61c04b0daa16e9b0dfd93db44b82025bcc9ca938edef4bb5eac9973fdc"
+    },
+    {
+      "path": "tests/aeromap_integration_tests.cpp",
+      "sha256": "f813573c051481854dd4e6208ab38cdf3d10af48babd80f182c577815dfd68b5"
+    },
+    {
+      "path": "tests/aeromap_manifest_tests.cpp",
+      "sha256": "efbb28bc10b2ffbc2bf65b548f57d4dfc1ecfc247e1f8074d216197b8291ca32"
+    },
+    {
+      "path": "tests/aeromap_test_helpers.hpp",
+      "sha256": "527a0d680b692ba7d7f270663012b909f239409a6b26cad1f6fd7f8e29f14292"
+    },
+    {
+      "path": "tests/body_geometry_tests.cpp",
+      "sha256": "ebd971aa98763211552062c2de8624c3ccaab5c97e1cc8b348f777479ed9653d"
+    },
+    {
+      "path": "tests/camera_input_tests.cpp",
+      "sha256": "61983293573623b7de72748034dd1c1ad8ad93d15ae1eedc4934675f6c84c71b"
+    },
+    {
+      "path": "tests/card_panel_bridge_tests.cpp",
+      "sha256": "a86526d62b2e83dc813b100ad45e895b92cc13099768277cac0a31f7e55b1bce"
+    },
+    {
+      "path": "tests/card_ui_native_tests.cpp",
+      "sha256": "d6fb2462b1b950ebe44d2bf1888b092c533abde585937f236a54fd8db68207d5"
+    },
+    {
+      "path": "tests/cfd_job_client_tests.cpp",
+      "sha256": "ecff8df3af291243e65a0078d373712e7e3e2c60007901ef1f38f7300802514c"
+    },
+    {
+      "path": "tests/common_tests.cpp",
+      "sha256": "6cd7b97c29b3b741b753f818cf46d5017082fb0829320fbf7a8197259d8833eb"
+    },
+    {
+      "path": "tests/component_dynamics_tests.cpp",
+      "sha256": "4530b0e18e5b6cfd076ddafe1a245a2dc3df5188454a9d18a0f87f72a3e12735"
+    },
+    {
+      "path": "tests/component_suspension_tests.cpp",
+      "sha256": "fdae9fea2fee23baeada3303ad2dd3443f5174308ea37947008658f2e8756b0f"
+    },
+    {
+      "path": "tests/component_vehicle_tests.cpp",
+      "sha256": "b667829367bd849b5fb59f862e5712d2092f37bb65fad4382b8dd6a9a3350a20"
+    },
+    {
+      "path": "tests/cycle_tests.cpp",
+      "sha256": "85c3ab63d8b225ba5a0039ee2b399c187ac0e6bed3d02f8a7929beb746e77db4"
+    },
+    {
+      "path": "tests/desktop_workbench_tests.cpp",
+      "sha256": "bde5aba4806b5bbfd18881e44485846e9d980a4da63326128c13b6e617f3c0dc"
+    },
+    {
+      "path": "tests/direct_rate_tests.cpp",
+      "sha256": "85df9e954bedf7fc9afda06c63bbc4ed74e2dfc1a6dd0426b9f1f8f84d4e75c7"
+    },
+    {
+      "path": "tests/display_part_scene_tests.cpp",
+      "sha256": "3ac993dcd825d431945cac66613c37b581c39a61ccf9766618533bacc14a6c14"
+    },
+    {
+      "path": "tests/display_parts_tests.cpp",
+      "sha256": "bc79c037ada1ee55697c08492b491d0302fc856c6be4b596032e49e10d749ecd"
+    },
+    {
+      "path": "tests/dynamic_fuel_tests.cpp",
+      "sha256": "0ffcc396561a54f43a1ec97f85d4f64821ac0b62cde1ee168aacef5f010e1c3f"
+    },
+    {
+      "path": "tests/dynamic_production_tests.cpp",
+      "sha256": "29dfa031883f53efabdf6e078b681412d49771f651582823ad7a8a4dbf69cd91"
+    },
+    {
+      "path": "tests/dynamic_session_tests.cpp",
+      "sha256": "27e20108aa1ce45c7594ebb3787ffa588887ac3138e179b2e040306c48054054"
+    },
+    {
+      "path": "tests/engineering_hardening_tests.cpp",
+      "sha256": "13f5606d5526c5de2420054bb552eee5b9e76beacfdfbd1848bd0e0b92d99a7a"
+    },
+    {
+      "path": "tests/experiment_report_tests.cpp",
+      "sha256": "045042c99f29a3a27b4a616ae8e8404ea2aec304b3fe8123727a698c49e2d768"
+    },
+    {
+      "path": "tests/extended_tests.cpp",
+      "sha256": "ff005095f822e935d423fa8ae37e6c2a06f77d0970e3e8908f035c8a3f62ca54"
+    },
+    {
+      "path": "tests/fuel_tests.cpp",
+      "sha256": "2750a0e627462137a962ac0e21b821344ed42f3a816861d408d9df93d29f1bb7"
+    },
+    {
+      "path": "tests/grade_tests.cpp",
+      "sha256": "94fedae76a93fb624eaec9203c150f92433605537841fc23ad2b5b8125928edf"
+    },
+    {
+      "path": "tests/gtest_demo.cpp",
+      "sha256": "5f2772e04ac6cc5029a3a0eefc40b4bfbb39fcde232715ab83e7efc078d506ba"
+    },
+    {
+      "path": "tests/lateral_endpoint_oracle.hpp",
+      "sha256": "be18a76bb8d2af120ae781f601eda36f0874015d6f985c82eefa575168fa48b7"
+    },
+    {
+      "path": "tests/lateral_tests.cpp",
+      "sha256": "0152c8abfc3c26539d7b9dde34ac75ec1fc9e72d3c35c8b43eb6374a0b5763f4"
+    },
+    {
+      "path": "tests/manifest_tests.cpp",
+      "sha256": "fbe3954450fb3f229b991d7bc14845142ae50cf39dd58fb60f83983e60db0087"
+    },
+    {
+      "path": "tests/mean_flow_tests.cpp",
+      "sha256": "aebe3272137c663c7f38f595d09eecce860b5449044906a177a36d61c5ed9185"
+    },
+    {
+      "path": "tests/model_identity_tests.cpp",
+      "sha256": "ac8d65d248daad7b0a1f9ebde03eebf482b28a8eafc094d654272ad7483f8dbf"
+    },
+    {
+      "path": "tests/native_recording_format_tests.cpp",
+      "sha256": "4d09aafdd8d8d69a9ddc34086dc63761fa40feecbcf3cdba88e3d53ca2dcb64c"
+    },
+    {
+      "path": "tests/paired_experiment_tests.cpp",
+      "sha256": "5b45706942a8609f4f3ba3267700521d16a2d24439c55487198c4ffdb6e045ba"
+    },
+    {
+      "path": "tests/params_tests.cpp",
+      "sha256": "d27a566673b50d47d52800aa8eefead3dd392f6ff0a79efba1c1ba63c28a493c"
+    },
+    {
+      "path": "tests/partial_replay_tests.cpp",
+      "sha256": "decf7cb8b2b1c769130ea38ccc381dfa0e7e847ceb9ce33deb9ea1f9f68a234a"
+    },
+    {
+      "path": "tests/pressure_import_tests.cpp",
+      "sha256": "ce9052dce31e16ff86658959e2b8f21cced3a21dc74e99bca70db6acd3c81024"
+    },
+    {
+      "path": "tests/pressure_surface_tests.cpp",
+      "sha256": "92b3059ba8974b501f2fd86dd35096e7bb67c4cd83ddfe9bfc81d028e47e1dc7"
+    },
+    {
+      "path": "tests/prototype_aero_tests.cpp",
+      "sha256": "c4ac893f72741bfa2dda82764162512819bd1fa2ddf0b2390630d64fb8c4933a"
+    },
+    {
+      "path": "tests/prototype_assembly_tests.cpp",
+      "sha256": "156674799cae9e0b78696c5ba19a4f2383e3166bd06ad083a6d74a604bad5b31"
+    },
+    {
+      "path": "tests/prototype_catalog_tests.cpp",
+      "sha256": "e10babacab4ab65c5756b156c7c5e009aee6e067f84872091caea4f639f16225"
+    },
+    {
+      "path": "tests/prototype_constraints_tests.cpp",
+      "sha256": "28e4b8513faa64ab5efec961fa71d53b55bc2c8c3e8bdbf039d314e8f425712f"
+    },
+    {
+      "path": "tests/prototype_desktop_tests.cpp",
+      "sha256": "a256c3ecaff2624252fe7867b34a9e728bcbab1ab635063133d1c049969c1ab1"
+    },
+    {
+      "path": "tests/prototype_drive_tests.cpp",
+      "sha256": "21541357725aa72093b1214c0af847649ef79d358afac20e53c44451ed955067"
+    },
+    {
+      "path": "tests/prototype_electrical_tests.cpp",
+      "sha256": "ff3ece94e9f13a59beb99da83d5d2daaae783f8cd097cf55bb2af6b7cb9ec00b"
+    },
+    {
+      "path": "tests/prototype_import_tests.cpp",
+      "sha256": "04d08c5c2e55f33676d602a10a5d84d916b0c75cb3a11991884240698fb64e16"
+    },
+    {
+      "path": "tests/prototype_joint_tests.cpp",
+      "sha256": "d9d5b4185598a8bf51f2a46e39e136d47672a05dd7d3818165890c91e9efc1a0"
+    },
+    {
+      "path": "tests/prototype_layout_tests.cpp",
+      "sha256": "1f2108ebd393a5d226d3c900b29f180285f631fccc986fb063537eb39eaa9f1b"
+    },
+    {
+      "path": "tests/prototype_measurement_tests.cpp",
+      "sha256": "67a14e689e241a4a20115c84675ce942920ae8acdcd07cbfe91c9a4e5688a979"
+    },
+    {
+      "path": "tests/prototype_powertrain_tests.cpp",
+      "sha256": "a2aed82a910a92c0406f81584bc0d2359bb9ff00179e369aca9120f9082fcb10"
+    },
+    {
+      "path": "tests/prototype_report_tests.cpp",
+      "sha256": "2714b3860c71fcd52ccc439d5e11fa7c18d00d830c44abafbf2c06b3551f35dd"
+    },
+    {
+      "path": "tests/prototype_search_tests.cpp",
+      "sha256": "03e71769cade709527beed2e3d3898197f240eb26fa85bd89c4b4e62bc8d4481"
+    },
+    {
+      "path": "tests/prototype_session_fixture.hpp",
+      "sha256": "397a5d2ec002791ce3213f2623d8954f7992b49cf8b6399d0026818b558d6c48"
+    },
+    {
+      "path": "tests/prototype_session_tests.cpp",
+      "sha256": "6cc5cff04bfd548481e475c28f073c3b025920e4181f0fa0fdb674204c63fdfb"
+    },
+    {
+      "path": "tests/prototype_space_tests.cpp",
+      "sha256": "d5f9e5c50b1d7c53f4c330c0718a94414222c76e137010cfce872d045e03ee72"
+    },
+    {
+      "path": "tests/prototype_study_tests.cpp",
+      "sha256": "52b2cf64fd808c9bc32c3f3562f75274fa4c8f457abe8082a43bb3cc1aba524f"
+    },
+    {
+      "path": "tests/prototype_surrogate_admission_tests.cpp",
+      "sha256": "accb692a4e8729034df0243d95cd9b7fb7006ddf36ba66f733b64e8e4865f158"
+    },
+    {
+      "path": "tests/prototype_teaching_tests.cpp",
+      "sha256": "7ef9904a52020e54c0912b18a3cfcf9bbf3a8dc2a22c17e78d7bcac4b7f009b2"
+    },
+    {
+      "path": "tests/prototype_thermal_tests.cpp",
+      "sha256": "9c0a139cfd108cb83afbf003c11146452f53b0f8e1cb47a229b6b4203b73f1d7"
+    },
+    {
+      "path": "tests/prototype_uncertainty_tests.cpp",
+      "sha256": "a9f14b908984a60d1b810da979c56bd35877001765d7de90aea4528a99ebb164"
+    },
+    {
+      "path": "tests/prototype_validation_gate_tests.cpp",
+      "sha256": "9ac32ab3941093673e28450f9dc5748c0b9568d730cd0387efc7754c208d2b3f"
+    },
+    {
+      "path": "tests/rwd_tests.cpp",
+      "sha256": "bda84966623323914806a88ebcad78e5ae74cdefbd936604aa4c6c287c757269"
+    },
+    {
+      "path": "tests/scene_geometry_tests.cpp",
+      "sha256": "55b854384f56689caf82da5641d3aee3aa77df90855afc0310d5fd948da86b1e"
+    },
+    {
+      "path": "tests/scientific_colormap_tests.cpp",
+      "sha256": "2d0b5f3e005ddf5048431840c445660de297a24c5ff3d436f650250f691bcf57"
+    },
+    {
+      "path": "tests/simulation_tests.cpp",
+      "sha256": "439c10ec0254807e3972992f751477c645b85ccb88fbb567ea2d4fc623fce73e"
+    },
+    {
+      "path": "tests/smoke_generation_tests.cpp",
+      "sha256": "452f0082afa71cafbeb5c39204e0ba222fe4b4fa08de88f734e41ad48f8438d0"
+    },
+    {
+      "path": "tests/smoke_geometry_tests.cpp",
+      "sha256": "1ff85e79265ed7823f6042ef52c912027faa0259cbf074228598905e587be3df"
+    },
+    {
+      "path": "tests/studio_assembly_tests.cpp",
+      "sha256": "03adec33c1f4ea2e6572759416aac83711b934c5c2d522aaf7fdfd40d34eabf4"
+    },
+    {
+      "path": "tests/studio_display_tests.cpp",
+      "sha256": "a227ba7b44dfa0dc54359816161c6e4bf02050eca7bf82aee6adafe92356384c"
+    },
+    {
+      "path": "tests/studio_geometry_tests.cpp",
+      "sha256": "31f25edce6067dddfc6370899b38c2de56bbe68853f4088c8ccfa28818bbf7bc"
+    },
+    {
+      "path": "tests/studio_material_hotspot_tests.cpp",
+      "sha256": "8d72d27d6d641152cceb9d26502c8ab0a063f2d9bcfc0fbc00b974092b8b690f"
+    },
+    {
+      "path": "tests/studio_model_tests.cpp",
+      "sha256": "f876aa97ab8fdb54f731fb290036815d2840ce7f87f533a99fcb266282b403a1"
+    },
+    {
+      "path": "tests/tire_tests.cpp",
+      "sha256": "4c8e4d665d9fd52dd6faebc708ed0ab01633fd911c585580e2d2a0c6b93c4364"
+    },
+    {
+      "path": "tests/tunnel_geometry_tests.cpp",
+      "sha256": "9947a0caf27130fb78d78a749a0a6886a37c87298c649c4a06ea51c867b34697"
+    },
+    {
+      "path": "tests/tunnel_presentation_tests.cpp",
+      "sha256": "9c0355ea743108b11dd8d66cfe61d8d391034148da22d070ea64fd9c7f015a32"
+    },
+    {
+      "path": "tests/wheel_contact_tests.cpp",
+      "sha256": "2191ee42fc8b633c38bba7158c2b3770de4565d8f8a20d7c8f18c71044cc4ad3"
+    },
+    {
+      "path": "tests/workbench_session_tests.cpp",
+      "sha256": "592cab9940f5226f58b8d0e9c39fa551138ad39f8177edeed8447ba0355cdd91"
+    },
+    {
+      "path": "tools/body_geometry/qt_preview.cpp",
+      "sha256": "ff9d53a7668e0480c858dd037fe4e7c0863e51fe1c7e625d5a4cc8cc4ecc1393"
+    },
+    {
+      "path": "tools/verify/eigen/eigen_demo.cpp",
+      "sha256": "cb962e3530579a5c574ed15dc5d3be207d7905e8c3d0c20391d586184a66ca35"
+    },
+    {
+      "path": "tools/verify/hdf5/h5_verify.cpp",
+      "sha256": "e51c6702aac03a3c720a26a20afadbaadae1a71c6b29b725da6f97ce6fa71044"
+    },
+    {
+      "path": "tools/verify/vtk/src/vtk_render_demo.cpp",
+      "sha256": "709962b473d3755fdde874b5e81d61738bbfbb01e3e05d07de024e273e98f92e"
+    },
+    {
+      "path": "tools/verify/vtk/src/vtkqt_demo.cpp",
+      "sha256": "cf204e10ce04c196e19d6ca0a3d68b152712fb3c01043e9ae858d71bf4459394"
+    },
+    {
+      "path": "tools/verify/vtk/src/vtkqt_snapshot_bench.cpp",
+      "sha256": "d9f390033e79e27edd32d7a47105873b9d8ab25fff61ec9b872e0540d0c385b7"
+    }
+  ],
+  "build": "/home/vsim/.cache/indigit-dec02-102-format/build",
+  "environment": {
+    "LD_LIBRARY_PATH": "/home/vsim/.cache/indigit-dec02-29/tool/root/usr/lib/x86_64-linux-gnu:/home/vsim/.cache/indigit-dec02-support-fj4h7eiv/ubuntu/usr/lib/x86_64-linux-gnu:"
+  },
+  "commands": [
+    {
+      "name": "cmake-version",
+      "argv": [
+        "/home/vsim/.cache/indigit-dec02-29/tool/root/usr/bin/cmake",
+        "--version"
+      ],
+      "exit": 0
+    },
+    {
+      "name": "ninja-version",
+      "argv": [
+        "/home/vsim/.cache/indigit-dec02-29/tool/root/usr/bin/ninja",
+        "--version"
+      ],
+      "exit": 0
+    },
+    {
+      "name": "formatter-version",
+      "argv": [
+        "/home/vsim/.cache/indigit-dec02-29/tool/root/usr/lib/llvm-18/bin/clang-format",
+        "--version"
+      ],
+      "exit": 0
+    },
+    {
+      "name": "configure",
+      "argv": [
+        "/home/vsim/.cache/indigit-dec02-29/tool/root/usr/bin/cmake",
+        "-S",
+        "/mnt/c/Users/94720/AppData/Local/Temp/dec02-eng-ho7efa24/e/pr104",
+        "-B",
+        "/home/vsim/.cache/indigit-dec02-102-format/build",
+        "-G",
+        "Ninja",
+        "-DVEHICLE_DESKTOP=OFF",
+        "-DBUILD_TESTING=OFF",
+        "-DCMAKE_BUILD_TYPE=Release",
+        "-DCMAKE_MAKE_PROGRAM=/home/vsim/.cache/indigit-dec02-29/tool/root/usr/bin/ninja",
+        "-DCLANG_FORMAT_EXE=/home/vsim/.cache/indigit-dec02-29/tool/root/usr/lib/llvm-18/bin/clang-format"
+      ],
+      "exit": 0
+    },
+    {
+      "name": "format-check",
+      "argv": [
+        "/home/vsim/.cache/indigit-dec02-29/tool/root/usr/bin/cmake",
+        "--build",
+        "/home/vsim/.cache/indigit-dec02-102-format/build",
+        "--target",
+        "format-check"
+      ],
+      "exit": 0
+    }
+  ]
+}
