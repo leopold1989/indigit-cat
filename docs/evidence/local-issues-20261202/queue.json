@@ -1,0 +1,609 @@
+{
+  "repository": "leopold1989/indigit-cat",
+  "snapshotUTC": "2026-12-01 16:20:57 UTC",
+  "main": "030cac07346da23d22d4e03107706cdecbc7b482",
+  "issueRows": 42,
+  "openPulls": [
+    {
+      "number": 104,
+      "head": "87b990b3e72a49c1fb6695a2272188e1507a4b4c",
+      "title": "[DES-065][#102] 支持可选后轴阻尼标量并保持旧 manifest 重放兼容"
+    },
+    {
+      "number": 101,
+      "head": "a7c440d69836a91fc6951aff08fa8f8eb64a844d",
+      "title": "docs(evidence): verify the Mac core ZIP for #29"
+    },
+    {
+      "number": 99,
+      "head": "f7ddae2a249024f804cb0ebf84c84944b3df62a0",
+      "title": "DES-065：原型 CLI 后轴阻尼可选标量（设计，#83）"
+    },
+    {
+      "number": 79,
+      "head": "945532b778578ab2c40ca37ea8c8c67feb0f96f8",
+      "title": "[#42] Connect an assumed six-component aero fixture to the prototype CLI"
+    },
+    {
+      "number": 51,
+      "head": "03f374597077f469c654f57b5a9cd3e0464a712e",
+      "title": "[#50] 实车数据准入：330i / Model 3 RWD 的试验质量、CdA、轮胎与滑行 A/B/C"
+    },
+    {
+      "number": 48,
+      "head": "6f454c53c8aeb72b80c0a4d9a6d5e5e667f8daff",
+      "title": "docs: issue 44 energy-boundary design and accounting oracle"
+    },
+    {
+      "number": 47,
+      "head": "8c54e6070a5b5ed6232d0a44cd9716b9fa97bb67",
+      "title": "docs: issue-45 参数来源与验证缺口矩阵"
+    }
+  ],
+  "commentsRead": 98,
+  "coverageControls": {
+    "observed": {
+      "missing": [],
+      "duplicate": [],
+      "extra": []
+    },
+    "remove106": {
+      "missing": [
+        106
+      ],
+      "duplicate": [],
+      "extra": []
+    },
+    "duplicate81": {
+      "missing": [],
+      "duplicate": [
+        81
+      ],
+      "extra": []
+    }
+  },
+  "issues": [
+    {
+      "number": 106,
+      "title": "[Windows 宿主交接][#103] 回传已有原报告与 JUnit，仅补证",
+      "updated": "2026-11-28T20:07:28Z",
+      "labels": [
+        "run:win-native"
+      ],
+      "comments": [
+        "https://github.com/leopold1989/indigit-cat/issues/106#issuecomment-7244916009",
+        "https://github.com/leopold1989/indigit-cat/issues/106#issuecomment-7245052351"
+      ],
+      "workBranch": "codex/dec02-engineering"
+    },
+    {
+      "number": 103,
+      "title": "[Windows Codex][#79] 在固定待合树核验项目 Python、原生构建及三项 CTest",
+      "updated": "2026-11-28T19:53:25Z",
+      "labels": [
+        "run:win-native"
+      ],
+      "comments": [
+        "https://github.com/leopold1989/indigit-cat/issues/103#issuecomment-7244864221",
+        "https://github.com/leopold1989/indigit-cat/issues/103#issuecomment-7244879681"
+      ],
+      "workBranch": "codex/dec02-engineering"
+    },
+    {
+      "number": 102,
+      "title": "[Mac Codex][DES-065] 实现可选后轴阻尼标量并验证旧配置与旧 manifest 重放",
+      "updated": "2026-11-28T19:45:21Z",
+      "labels": [
+        "run:mac"
+      ],
+      "comments": [
+        "https://github.com/leopold1989/indigit-cat/issues/102#issuecomment-7233624896",
+        "https://github.com/leopold1989/indigit-cat/issues/102#issuecomment-7244781004"
+      ],
+      "workBranch": "codex/dec02-engineering"
+    },
+    {
+      "number": 97,
+      "title": "[PR #89 合入后][Windows Codex] 交接现存工件并修订 #48 能量核算候选",
+      "updated": "2026-11-26T07:05:22Z",
+      "labels": [
+        "run:win-native"
+      ],
+      "comments": [
+        "https://github.com/leopold1989/indigit-cat/issues/97#issuecomment-7185082707"
+      ],
+      "workBranch": "codex/dec02-data-platform"
+    },
+    {
+      "number": 94,
+      "title": "[今日总集成] 42 张存量工单处置与五个 PR 的串行合入队列",
+      "updated": "2026-11-28T20:08:53Z",
+      "labels": [],
+      "comments": [
+        "https://github.com/leopold1989/indigit-cat/issues/94#issuecomment-7184214796",
+        "https://github.com/leopold1989/indigit-cat/issues/94#issuecomment-7184349854",
+        "https://github.com/leopold1989/indigit-cat/issues/94#issuecomment-7184698960",
+        "https://github.com/leopold1989/indigit-cat/issues/94#issuecomment-7184849447",
+        "https://github.com/leopold1989/indigit-cat/issues/94#issuecomment-7185175408",
+        "https://github.com/leopold1989/indigit-cat/issues/94#issuecomment-7233509257",
+        "https://github.com/leopold1989/indigit-cat/issues/94#issuecomment-7233599997",
+        "https://github.com/leopold1989/indigit-cat/issues/94#issuecomment-7244832195",
+        "https://github.com/leopold1989/indigit-cat/issues/94#issuecomment-7244938846"
+      ],
+      "workBranch": "codex/dec02-issue-index"
+    },
+    {
+      "number": 92,
+      "title": "[今日合入][Windows Codex] 修复 PR #79 的 CTest 解释器并交付可复核候选",
+      "updated": "2026-11-26T10:32:20Z",
+      "labels": [
+        "run:win-native"
+      ],
+      "comments": [
+        "https://github.com/leopold1989/indigit-cat/issues/92#issuecomment-7184259354",
+        "https://github.com/leopold1989/indigit-cat/issues/92#issuecomment-7184278208"
+      ],
+      "workBranch": "codex/dec02-engineering"
+    },
+    {
+      "number": 91,
+      "title": "[Mac Codex][复核] PR #79 气动样例补充静态复核",
+      "updated": "2026-11-27T03:01:21Z",
+      "labels": [
+        "symphony:pilot",
+        "run:mac"
+      ],
+      "comments": [
+        "https://github.com/leopold1989/indigit-cat/issues/91#issuecomment-7183909065",
+        "https://github.com/leopold1989/indigit-cat/issues/91#issuecomment-7186520721",
+        "https://github.com/leopold1989/indigit-cat/issues/91#issuecomment-7208631153"
+      ],
+      "workBranch": "codex/dec02-engineering"
+    },
+    {
+      "number": 88,
+      "title": "[Mac Codex][切换验收] Symphony 本机自动领单与回执",
+      "updated": "2026-11-26T03:03:08Z",
+      "labels": [
+        "symphony:pilot",
+        "run:mac"
+      ],
+      "comments": [
+        "https://github.com/leopold1989/indigit-cat/issues/88#issuecomment-7181348157"
+      ],
+      "workBranch": "codex/dec02-workflow-research"
+    },
+    {
+      "number": 86,
+      "title": "[12h][Mac Cursor][Research] 将热账与步长验收迁移到建筑单区热模型",
+      "updated": "2026-11-26T09:23:14Z",
+      "labels": [
+        "run:mac-cursor"
+      ],
+      "comments": [
+        "https://github.com/leopold1989/indigit-cat/issues/86#issuecomment-7160001066",
+        "https://github.com/leopold1989/indigit-cat/issues/86#issuecomment-7187895896"
+      ],
+      "workBranch": "codex/dec02-workflow-research"
+    },
+    {
+      "number": 85,
+      "title": "[12h][Mac Cursor][Research] 将传动端口与能量闭合迁移到电机驱动离心泵",
+      "updated": "2026-11-25T10:18:47Z",
+      "labels": [],
+      "comments": [],
+      "workBranch": "codex/dec02-workflow-research"
+    },
+    {
+      "number": 84,
+      "title": "[P1][workflow] 私有只读任务看板：区分排队、认领、阻塞和完成",
+      "updated": "2026-11-25T11:03:56Z",
+      "labels": [
+        "run:win-native"
+      ],
+      "comments": [
+        "https://github.com/leopold1989/indigit-cat/issues/84#issuecomment-7160538222"
+      ],
+      "workBranch": "codex/dec02-data-platform"
+    },
+    {
+      "number": 83,
+      "title": "[P1][engineering] 原型 CLI 单变量 A/B：换后悬架后哪些响应真的变了",
+      "updated": "2026-11-26T06:25:37Z",
+      "labels": [],
+      "comments": [
+        "https://github.com/leopold1989/indigit-cat/issues/83#issuecomment-7184250636",
+        "https://github.com/leopold1989/indigit-cat/issues/83#issuecomment-7184352646"
+      ],
+      "workBranch": "codex/dec02-engineering"
+    },
+    {
+      "number": 82,
+      "title": "[P1][test-infra] CTest 解释器预检：在编译前发现 Windows Python 误选",
+      "updated": "2026-11-26T01:14:12Z",
+      "labels": [
+        "run:win-native"
+      ],
+      "comments": [
+        "https://github.com/leopold1989/indigit-cat/issues/82#issuecomment-7159702740"
+      ],
+      "workBranch": "codex/dec02-data-platform"
+    },
+    {
+      "number": 81,
+      "title": "[P2][engineering] 参数敏感度排名的可信度：检出不稳或不可辨识的优化结论",
+      "updated": "2026-11-26T06:32:01Z",
+      "labels": [],
+      "comments": [
+        "https://github.com/leopold1989/indigit-cat/issues/81#issuecomment-7184251196",
+        "https://github.com/leopold1989/indigit-cat/issues/81#issuecomment-7184423896"
+      ],
+      "workBranch": "codex/dec02-engineering"
+    },
+    {
+      "number": 80,
+      "title": "[Mac Cursor][#42] 独立复核 PR #79 的六分量气动样例",
+      "updated": "2026-11-28T19:53:40Z",
+      "labels": [
+        "run:mac-cursor"
+      ],
+      "comments": [
+        "https://github.com/leopold1989/indigit-cat/issues/80#issuecomment-7159169660",
+        "https://github.com/leopold1989/indigit-cat/issues/80#issuecomment-7187190899",
+        "https://github.com/leopold1989/indigit-cat/issues/80#issuecomment-7209950004",
+        "https://github.com/leopold1989/indigit-cat/issues/80#issuecomment-7213028158",
+        "https://github.com/leopold1989/indigit-cat/issues/80#issuecomment-7244882580"
+      ],
+      "workBranch": "codex/dec02-engineering"
+    },
+    {
+      "number": 78,
+      "title": "[Dot #77][DOT77-READONLY] Mac → Windows 固定 SHA 只读接力",
+      "updated": "2026-11-25T06:27:34Z",
+      "labels": [
+        "symphony:pilot",
+        "run:win-native"
+      ],
+      "comments": [
+        "https://github.com/leopold1989/indigit-cat/issues/78#issuecomment-7154682149",
+        "https://github.com/leopold1989/indigit-cat/issues/78#issuecomment-7154737268",
+        "https://github.com/leopold1989/indigit-cat/issues/78#issuecomment-7154810052"
+      ],
+      "workBranch": "codex/dec02-workflow-research"
+    },
+    {
+      "number": 77,
+      "title": "设计讨论：用 ChatGPT Dot 跟踪任务依赖，协调 Mac 与 Windows 全天候执行",
+      "updated": "2026-11-25T06:10:05Z",
+      "labels": [],
+      "comments": [
+        "https://github.com/leopold1989/indigit-cat/issues/77#issuecomment-7154511249"
+      ],
+      "workBranch": "codex/dec02-workflow-research"
+    },
+    {
+      "number": 75,
+      "title": "[Windows Codex][M40] 设计分轮路面时程输入与左右镜像过坎夹具",
+      "updated": "2026-11-25T03:49:26Z",
+      "labels": [
+        "run:win-native"
+      ],
+      "comments": [
+        "https://github.com/leopold1989/indigit-cat/issues/75#issuecomment-7149915128",
+        "https://github.com/leopold1989/indigit-cat/issues/75#issuecomment-7149947929",
+        "https://github.com/leopold1989/indigit-cat/issues/75#issuecomment-7152148651",
+        "https://github.com/leopold1989/indigit-cat/issues/75#issuecomment-7152241966"
+      ],
+      "workBranch": "codex/dec02-engineering"
+    },
+    {
+      "number": 74,
+      "title": "[Mac Cursor][M40] 验证四轮载荷与机械能增量的已接受端点读出",
+      "updated": "2026-11-25T05:52:56Z",
+      "labels": [
+        "run:mac-cursor"
+      ],
+      "comments": [
+        "https://github.com/leopold1989/indigit-cat/issues/74#issuecomment-7149888657",
+        "https://github.com/leopold1989/indigit-cat/issues/74#issuecomment-7149915087",
+        "https://github.com/leopold1989/indigit-cat/issues/74#issuecomment-7154228153"
+      ],
+      "workBranch": "codex/dec02-engineering"
+    },
+    {
+      "number": 73,
+      "title": "[Windows Codex][8h] 启动排查、#41 五项取数、CLI 重放示例与开源候选清单",
+      "updated": "2026-11-25T03:47:18Z",
+      "labels": [
+        "run:win-native"
+      ],
+      "comments": [
+        "https://github.com/leopold1989/indigit-cat/issues/73#issuecomment-7129869257",
+        "https://github.com/leopold1989/indigit-cat/issues/73#issuecomment-7149159477",
+        "https://github.com/leopold1989/indigit-cat/issues/73#issuecomment-7151901344",
+        "https://github.com/leopold1989/indigit-cat/issues/73#issuecomment-7152241659"
+      ],
+      "workBranch": "codex/dec02-engineering"
+    },
+    {
+      "number": 72,
+      "title": "[Windows Codex][#41] 固定 M40 追踪五个缺失观测量并给出最小取数方案",
+      "updated": "2026-11-25T03:47:17Z",
+      "labels": [
+        "run:win-native"
+      ],
+      "comments": [
+        "https://github.com/leopold1989/indigit-cat/issues/72#issuecomment-7129181287",
+        "https://github.com/leopold1989/indigit-cat/issues/72#issuecomment-7151585623",
+        "https://github.com/leopold1989/indigit-cat/issues/72#issuecomment-7152241389"
+      ],
+      "workBranch": "codex/dec02-engineering"
+    },
+    {
+      "number": 70,
+      "title": "[Windows Codex] #58 合入前审查材料与部署差异核对",
+      "updated": "2026-11-22T06:32:18Z",
+      "labels": [
+        "run:win-native"
+      ],
+      "comments": [
+        "https://github.com/leopold1989/indigit-cat/issues/70#issuecomment-7075274728"
+      ],
+      "workBranch": "codex/dec02-workflow-research"
+    },
+    {
+      "number": 68,
+      "title": "[Windows Codex][G3] #58 原生进程五分钟在线续租验收",
+      "updated": "2026-11-25T01:46:16Z",
+      "labels": [
+        "run:win-native"
+      ],
+      "comments": [
+        "https://github.com/leopold1989/indigit-cat/issues/68#issuecomment-7073953012",
+        "https://github.com/leopold1989/indigit-cat/issues/68#issuecomment-7074245255",
+        "https://github.com/leopold1989/indigit-cat/issues/68#issuecomment-7074974928",
+        "https://github.com/leopold1989/indigit-cat/issues/68#issuecomment-7149515363",
+        "https://github.com/leopold1989/indigit-cat/issues/68#issuecomment-7149936635"
+      ],
+      "workBranch": "codex/dec02-workflow-research"
+    },
+    {
+      "number": 67,
+      "title": "[两日计划][Mac Cursor] #40 执行前证据矩阵与跨机领单协作",
+      "updated": "2026-11-22T05:20:50Z",
+      "labels": [
+        "run:mac-cursor"
+      ],
+      "comments": [
+        "https://github.com/leopold1989/indigit-cat/issues/67#issuecomment-7074271806"
+      ],
+      "workBranch": "codex/dec02-workflow-research"
+    },
+    {
+      "number": 65,
+      "title": "[D7][Mac Cursor][G2] 绑定 M39 并复验固定温身份和旧记录重放",
+      "updated": "2026-11-22T10:43:52Z",
+      "labels": [
+        "run:mac-cursor"
+      ],
+      "comments": [
+        "https://github.com/leopold1989/indigit-cat/issues/65#issuecomment-7067001195",
+        "https://github.com/leopold1989/indigit-cat/issues/65#issuecomment-7077806455"
+      ],
+      "workBranch": "codex/dec02-workflow-research"
+    },
+    {
+      "number": 62,
+      "title": "[D7][Mac Cursor] F39-TEMP-ID 消费者核对与兼容修复验收设计",
+      "updated": "2026-11-21T18:01:05Z",
+      "labels": [
+        "run:mac-cursor"
+      ],
+      "comments": [
+        "https://github.com/leopold1989/indigit-cat/issues/62#issuecomment-7066881147"
+      ],
+      "workBranch": "codex/dec02-workflow-research"
+    },
+    {
+      "number": 60,
+      "title": "[scratch] symphony claims acceptance 20261120T101021Z",
+      "updated": "2026-11-20T10:10:58Z",
+      "labels": [
+        "run:mac-cursor"
+      ],
+      "comments": [
+        "https://github.com/leopold1989/indigit-cat/issues/60#issuecomment-7036861827"
+      ],
+      "workBranch": "codex/dec02-workflow-research"
+    },
+    {
+      "number": 58,
+      "title": "[Symphony 整改][Windows Codex] 原生 PowerShell 领单生命周期接入",
+      "updated": "2026-11-21T18:09:26Z",
+      "labels": [
+        "run:win-native"
+      ],
+      "comments": [
+        "https://github.com/leopold1989/indigit-cat/issues/58#issuecomment-7034294887",
+        "https://github.com/leopold1989/indigit-cat/issues/58#issuecomment-7066423254",
+        "https://github.com/leopold1989/indigit-cat/issues/58#issuecomment-7066651081"
+      ],
+      "workBranch": "codex/dec02-workflow-research"
+    },
+    {
+      "number": 56,
+      "title": "[H03][Windows Codex] #39 原生工具链预检",
+      "updated": "2026-11-20T08:04:35Z",
+      "labels": [
+        "run:win-native"
+      ],
+      "comments": [
+        "https://github.com/leopold1989/indigit-cat/issues/56#issuecomment-7033800144",
+        "https://github.com/leopold1989/indigit-cat/issues/56#issuecomment-7033948123"
+      ],
+      "workBranch": "codex/dec02-workflow-research"
+    },
+    {
+      "number": 55,
+      "title": "[H03][Mac Cursor] #39 固定温度身份与合入前审查补证",
+      "updated": "2026-11-21T17:11:27Z",
+      "labels": [
+        "run:mac-cursor"
+      ],
+      "comments": [
+        "https://github.com/leopold1989/indigit-cat/issues/55#issuecomment-7066244150"
+      ],
+      "workBranch": "codex/dec02-workflow-research"
+    },
+    {
+      "number": 54,
+      "title": "[Symphony pilot] mac read-only HEAD check",
+      "updated": "2026-11-20T06:48:57Z",
+      "labels": [
+        "symphony:pilot",
+        "run:mac"
+      ],
+      "comments": [],
+      "workBranch": "codex/dec02-workflow-research"
+    },
+    {
+      "number": 53,
+      "title": "[Symphony pilot] win-native read-only HEAD check",
+      "updated": "2026-11-20T06:55:16Z",
+      "labels": [
+        "symphony:pilot",
+        "run:win-native"
+      ],
+      "comments": [
+        "https://github.com/leopold1989/indigit-cat/issues/53#issuecomment-7032729891"
+      ],
+      "workBranch": "codex/dec02-workflow-research"
+    },
+    {
+      "number": 50,
+      "title": "实车数据准入：330i / Model 3 RWD 的试验质量、CdA、轮胎与滑行 A/B/C",
+      "updated": "2026-11-16T08:09:07Z",
+      "labels": [],
+      "comments": [
+        "https://github.com/leopold1989/indigit-cat/issues/50#issuecomment-6910724386",
+        "https://github.com/leopold1989/indigit-cat/issues/50#issuecomment-6910939266"
+      ],
+      "workBranch": "codex/dec02-data-platform"
+    },
+    {
+      "number": 46,
+      "title": "[Tracker][solver] 核心物理求解器缺口：依赖顺序、独立认领与验证交付",
+      "updated": "2026-11-25T05:41:52Z",
+      "labels": [],
+      "comments": [
+        "https://github.com/leopold1989/indigit-cat/issues/46#issuecomment-7153846172",
+        "https://github.com/leopold1989/indigit-cat/issues/46#issuecomment-7154050528"
+      ],
+      "workBranch": "codex/dec02-issue-index"
+    },
+    {
+      "number": 45,
+      "title": "[P2][solver-data] 建立物理模块参数来源、适用域与独立验证缺口矩阵",
+      "updated": "2026-11-25T09:56:18Z",
+      "labels": [
+        "dispatch:ready",
+        "run:mac-cursor"
+      ],
+      "comments": [
+        "https://github.com/leopold1989/indigit-cat/issues/45#issuecomment-6909553734",
+        "https://github.com/leopold1989/indigit-cat/issues/45#issuecomment-6909725759",
+        "https://github.com/leopold1989/indigit-cat/issues/45#issuecomment-7158817569"
+      ],
+      "workBranch": "codex/dec02-data-platform"
+    },
+    {
+      "number": 44,
+      "title": "[P2][solver-energy] 核对整车能量边界与缺失闭合项，形成可实施设计",
+      "updated": "2026-11-16T07:17:50Z",
+      "labels": [],
+      "comments": [
+        "https://github.com/leopold1989/indigit-cat/issues/44#issuecomment-6909553246",
+        "https://github.com/leopold1989/indigit-cat/issues/44#issuecomment-6910037301"
+      ],
+      "workBranch": "codex/dec02-data-platform"
+    },
+    {
+      "number": 43,
+      "title": "[P2][solver-regen] 补齐已准入负扭矩到电池回充的联合链路",
+      "updated": "2026-11-25T09:45:20Z",
+      "labels": [
+        "run:win-native"
+      ],
+      "comments": [
+        "https://github.com/leopold1989/indigit-cat/issues/43#issuecomment-7158754478"
+      ],
+      "workBranch": "codex/dec02-data-platform"
+    },
+    {
+      "number": 42,
+      "title": "[P1][solver-aero] 接通 prototype 阶段气动消费与 CLI，保持真实 CFD 准入边界",
+      "updated": "2026-11-28T03:58:47Z",
+      "labels": [],
+      "comments": [
+        "https://github.com/leopold1989/indigit-cat/issues/42#issuecomment-7208457024",
+        "https://github.com/leopold1989/indigit-cat/issues/42#issuecomment-7233567080"
+      ],
+      "workBranch": "codex/dec02-engineering"
+    },
+    {
+      "number": 41,
+      "title": "[P1][solver-a5] 在 CLI 联合入口补齐单工况全向量细化证据",
+      "updated": "2026-11-27T02:51:23Z",
+      "labels": [
+        "run:win-native"
+      ],
+      "comments": [
+        "https://github.com/leopold1989/indigit-cat/issues/41#issuecomment-7155322080",
+        "https://github.com/leopold1989/indigit-cat/issues/41#issuecomment-7155645296",
+        "https://github.com/leopold1989/indigit-cat/issues/41#issuecomment-7179827067",
+        "https://github.com/leopold1989/indigit-cat/issues/41#issuecomment-7180364647",
+        "https://github.com/leopold1989/indigit-cat/issues/41#issuecomment-7185330339",
+        "https://github.com/leopold1989/indigit-cat/issues/41#issuecomment-7208494116"
+      ],
+      "workBranch": "codex/dec02-engineering"
+    },
+    {
+      "number": 31,
+      "title": "Mac 盘点：历史 CFD / 风洞原件是否仍在本机",
+      "updated": "2026-11-14T06:32:42Z",
+      "labels": [],
+      "comments": [
+        "https://github.com/leopold1989/indigit-cat/issues/31#issuecomment-6873177336"
+      ],
+      "workBranch": "codex/dec02-data-platform"
+    },
+    {
+      "number": 29,
+      "title": "Task 34：以 Linux/Mac 作为构建、性能与分发的替代参考环境",
+      "updated": "2026-11-28T03:16:36Z",
+      "labels": [
+        "executor:codex"
+      ],
+      "comments": [
+        "https://github.com/leopold1989/indigit-cat/issues/29#issuecomment-6871650985",
+        "https://github.com/leopold1989/indigit-cat/issues/29#issuecomment-6872331457",
+        "https://github.com/leopold1989/indigit-cat/issues/29#issuecomment-6872356272",
+        "https://github.com/leopold1989/indigit-cat/issues/29#issuecomment-6882548879",
+        "https://github.com/leopold1989/indigit-cat/issues/29#issuecomment-6883315586",
+        "https://github.com/leopold1989/indigit-cat/issues/29#issuecomment-7232881584",
+        "https://github.com/leopold1989/indigit-cat/issues/29#issuecomment-7232941459"
+      ],
+      "workBranch": "codex/dec02-data-platform"
+    },
+    {
+      "number": 22,
+      "title": "[Codex] 让 workbench `npm run check` 在 Linux 上全部通过",
+      "updated": "2026-11-13T12:05:18Z",
+      "labels": [],
+      "comments": [
+        "https://github.com/leopold1989/indigit-cat/issues/22#issuecomment-6852345583"
+      ],
+      "workBranch": "codex/dec02-data-platform"
+    }
+  ]
+}
