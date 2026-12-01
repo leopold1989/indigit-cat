@@ -104,6 +104,7 @@ target_include_directories(vehicle_prototype_import PUBLIC adapters/prototype)
 target_link_libraries(vehicle_prototype_import PUBLIC vehicle_core PRIVATE vehicle_json)
 add_library(vehicle_recording src/manifest.cpp src/dynamic_application.cpp src/dynamic_recording.cpp)
 target_sources(vehicle_recording PRIVATE src/prototype_application.cpp src/prototype_recording.cpp
+    src/guided_wheel_travel.cpp
     src/prototype_joint_stage.cpp src/prototype_joint_integrator.cpp)
 target_link_libraries(vehicle_recording PUBLIC vehicle_common vehicle_aero_import vehicle_dynamic_config)
 # Compatibility entry point for existing CLI/Qt/application users.
@@ -399,11 +400,11 @@ if(BUILD_TESTING)
     foreach(name continuous_limit rollback)
         add_test(NAME prototype_thermal.${name} COMMAND vehicle_prototype_thermal_tests ${name})
     endforeach()
-    add_executable(vehicle_prototype_session_tests tests/prototype_session_tests.cpp tests/prototype_joint_tests.cpp)
+    add_executable(vehicle_prototype_session_tests tests/prototype_session_tests.cpp tests/prototype_joint_tests.cpp tests/guided_wheel_travel_tests.cpp)
     target_link_libraries(vehicle_prototype_session_tests PRIVATE vehicle_recording vehicle_prototype_import)
     target_compile_definitions(vehicle_prototype_session_tests PRIVATE
         VEHICLE_PROTOTYPE_DATA="${CMAKE_CURRENT_SOURCE_DIR}/tests/data/prototype")
-    foreach(name run_replay cancel_atomic joint_quadrature joint_auxiliary_rejection joint_late_mechanical_rollback joint_stage_limits joint_snapshot_compatibility)
+    foreach(name run_replay cancel_atomic joint_quadrature joint_auxiliary_rejection joint_late_mechanical_rollback joint_stage_limits joint_snapshot_compatibility guided_wheel_travel)
         add_test(NAME prototype_session.${name} COMMAND vehicle_prototype_session_tests ${name})
     endforeach()
     add_test(NAME prototype_recording.write_failure COMMAND vehicle_prototype_session_tests write_failure)
@@ -628,7 +629,7 @@ if(BUILD_TESTING)
             "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/dynamic-cli-${name}" "-DSELECTOR=${name}"
             -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/dynamic_cli_test.cmake")
     endforeach()
-    foreach(name happy unknown_field existing_output old_manifest ev_assumed
+    foreach(name happy unknown_field existing_output old_manifest ev_assumed guided_wheel_travel
                  mechanical_only mechanical_electrical mechanical_thermal mechanical_electrical_thermal
                  joint_missing_field joint_wrong_type joint_unknown_field joint_illegal_soc
                  joint_illegal_temperature joint_nonpositive_tolerance joint_missing_dc_port)

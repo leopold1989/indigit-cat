@@ -9,6 +9,7 @@
 #include "vehicle/paired_experiment.hpp"
 #include "vehicle/prototype_powertrain.hpp"
 #include "vehicle/prototype_recording.hpp"
+#include "vehicle/guided_wheel_travel.hpp"
 #include "vehicle/prototype_report.hpp"
 #include "vehicle/prototype_study.hpp"
 #include <charconv>
@@ -1110,11 +1111,14 @@ bool isPrototypeRunManifest(const fs::path& path) {
     return false;
 }
 
-void runPrototypeCli(const fs::path& configPath, const fs::path& output) {
-    const auto finalCsv = fs::absolute(output).lexically_normal();
+void runPrototypeCli(const fs::path& configPath, const fs::path& output,
+                     const fs::path& wheelOutput = {}, std::optional<std::size_t> wheelSample = {}) {
+    const auto finalCsv = output.empty() ? fs::path{} : fs::absolute(output).lexically_normal();
     const auto finalManifest = app::prototypeManifestPathFor(finalCsv);
-    if (prototypePathPresent(finalCsv) || prototypePathPresent(finalManifest))
+    if (!output.empty() && (prototypePathPresent(finalCsv) || prototypePathPresent(finalManifest)))
         throw std::runtime_error("refusing to replace an existing prototype artifact");
+    if (!wheelOutput.empty() && prototypePathPresent(wheelOutput))
+        throw std::runtime_error("refusing to replace existing wheel display directory");
 
     const auto configuration = readPrototypeConfiguration(configPath);
     auto definition = prototypeSession(configuration.json, configuration.definitionBytes);
@@ -1122,15 +1126,18 @@ void runPrototypeCli(const fs::path& configPath, const fs::path& output) {
     app::PrototypeInteractiveSession session(app::preparePrototype(std::move(definition)),
                                              capacity);
     prototypeFinish(session);
-    prototypePublish(session, finalCsv, configuration.configBytes,
-                     configuration.definitionBytes);
+    if (!wheelOutput.empty())
+        app::exportGuidedWheelTravel(session, wheelOutput, wheelSample);
+    else
+        prototypePublish(session, finalCsv, configuration.configBytes,
+                         configuration.definitionBytes);
 
     const auto acceptedSteps = session.state().snapshot->acceptedSteps();
-    const auto utf8 = finalCsv.u8string();
+    const auto utf8 = (wheelOutput.empty() ? finalCsv : fs::absolute(wheelOutput)).u8string();
     std::cout << "Completed prototype model (scientific validation: UNVALIDATED; "
                  "scientific_acceptance=EXCLUDED); accepted_steps="
               << acceptedSteps << "; output=" << std::string(utf8.begin(), utf8.end())
-              << " (+ .manifest.json)\n";
+              << (wheelOutput.empty() ? " (+ .manifest.json)\n" : " (wheel-travel.obj + wheel-travel.json)\n");
 }
 
 void applyJsonPatch(J& target, const J& patch) {
@@ -1477,11 +1484,13 @@ int run(int argc, Character** argv) {
             return 0;
         }
         if (prototypeIntent) {
-            std::filesystem::path config, output;
+            std::filesystem::path config, output, wheelOutput;
+            std::optional<std::size_t> wheelSample;
             bool model = false, haveConfig = false, haveOutput = false;
             for (int i = 1; i < argc; ++i) {
                 const auto option = asciiArgument(argv[i]);
-                if (option != "--model" && option != "--prototype-config" && option != "--output")
+                if (option != "--model" && option != "--prototype-config" && option != "--output" &&
+                    option != "--prototype-wheel-travel-output" && option != "--prototype-wheel-travel-sample")
                     throw std::invalid_argument("Prototype run forbids option " + option);
                 if (++i >= argc || !*argv[i])
                     throw std::invalid_argument("Missing prototype value for " + option);
@@ -1494,6 +1503,19 @@ int run(int argc, Character** argv) {
                         throw std::invalid_argument("Duplicate --prototype-config");
                     haveConfig = true;
                     config = std::filesystem::path(argv[i]);
+                } else if (option == "--prototype-wheel-travel-output") {
+                    if (!wheelOutput.empty())
+                        throw std::invalid_argument("Duplicate --prototype-wheel-travel-output");
+                    wheelOutput = std::filesystem::path(argv[i]);
+                } else if (option == "--prototype-wheel-travel-sample") {
+                    if (wheelSample)
+                        throw std::invalid_argument("Duplicate --prototype-wheel-travel-sample");
+                    const auto value = asciiArgument(argv[i]);
+                    std::size_t index{};
+                    const auto parsed = std::from_chars(value.data(), value.data() + value.size(), index);
+                    if (parsed.ec != std::errc{} || parsed.ptr != value.data() + value.size())
+                        throw std::invalid_argument("Wheel travel sample must be an unsigned accepted sample index");
+                    wheelSample = index;
                 } else {
                     if (haveOutput)
                         throw std::invalid_argument("Duplicate --output");
@@ -1501,10 +1523,12 @@ int run(int argc, Character** argv) {
                     output = std::filesystem::path(argv[i]);
                 }
             }
-            if (!model || !haveConfig || !haveOutput)
+            if (!model || !haveConfig || (haveOutput == !wheelOutput.empty()))
                 throw std::invalid_argument(
-                    "Prototype run requires --model prototype --prototype-config path --output new.csv");
-            runPrototypeCli(config, output);
+                    "Prototype run requires --model prototype --prototype-config path and exactly one of --output new.csv or --prototype-wheel-travel-output NEW_DIR");
+            if (wheelSample && wheelOutput.empty())
+                throw std::invalid_argument("Wheel travel sample requires --prototype-wheel-travel-output");
+            runPrototypeCli(config, output, wheelOutput, wheelSample);
             return 0;
         }
         if (pairedIntent) {
@@ -1651,6 +1675,7 @@ int run(int argc, Character** argv) {
                              "vehicle_cli --cycle-energy cycle.txt --road-load A,B,C --mass kg\n"
                              "vehicle_cli --model dynamic --dynamic-config synthetic.json --output new.csv\n"
                              "vehicle_cli --model prototype --prototype-config prototype.json --output new.csv\n"
+                             "vehicle_cli --model prototype --prototype-config prototype.json --prototype-wheel-travel-output NEW_DIR [--prototype-wheel-travel-sample INDEX]\n"
                              "  prototype.json may add battery, thermal and jointSolver; batteryTemperatureK is the fixed\n"
                              "  battery temperature only when battery is present and thermal is absent. Mechanical-only\n"
                              "  configs keep the guided mechanical integrator. Units, source and initial time are required\n"

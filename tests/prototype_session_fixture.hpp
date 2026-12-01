@@ -10,4 +10,5 @@ void jointAuxiliaryRejection();
 void jointLateMechanicalRollback();
 void jointStageLimits();
 void jointSnapshotCompatibility();
+void guidedWheelTravelTests();
 } // namespace prototype_session_test
