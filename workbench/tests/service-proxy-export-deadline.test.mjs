@@ -23,7 +23,7 @@ test('export routes outlive the 15 s proxy deadline while ordinary routes keep i
   const serviceFile=path.join(directory,'service.json');await writeFile(serviceFile,JSON.stringify({url:'http://127.0.0.1:'+upstream.address().port+'/',token}));
   const child=spawn(process.execPath,[path.join(root,'workbench/server.mjs')],{cwd:root,windowsHide:true,stdio:['pipe','pipe','pipe'],env:{...process.env,PORT:'0',WORKBENCH_PYTHON:python,WORKBENCH_SERVICE_SESSION:serviceFile,WORKBENCH_PROXY_SESSION:path.join(directory,'proxy.json'),WORKBENCH_CONTROL_STDIN:'1'}});
   let stderr='';child.stderr.on('data',b=>{stderr+=b;});
-  t.after(async()=>{const exited=once(child,'exit');child.stdin.end('shutdown\n');await exited;});
+  t.after(async()=>{if(child.exitCode!==null||child.signalCode!==null)return;const exited=once(child,'exit');child.stdin.end('shutdown\n');await exited;});
   const [line]=await Promise.race([once(createInterface({input:child.stdout}),'line'),once(child,'exit').then(([code])=>{throw Error('proxy exited '+code+': '+stderr);})]);
   const ready=JSON.parse(line),session=JSON.parse(await readFile(path.join(directory,'proxy.json'),'utf8'));
   const get=route=>new Promise((resolve,reject)=>{const started=Date.now();http.get(new URL(route,ready.url),{headers:{Authorization:'Bearer '+session.token,Origin:ready.url}},res=>{const chunks=[];res.on('data',b=>chunks.push(b));res.on('end',()=>resolve({status:res.statusCode,body:Buffer.concat(chunks).toString(),ms:Date.now()-started}));}).on('error',error=>resolve({status:0,body:error.message,ms:Date.now()-started}));});
