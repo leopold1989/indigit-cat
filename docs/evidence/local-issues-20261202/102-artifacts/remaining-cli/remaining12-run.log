@@ -1,0 +1,54 @@
+Internal ctest changing into directory: C:/Users/94720/AppData/Local/Temp/dec02-eng-ho7efa24/e/win104-ascii
+Test project C:/Users/94720/AppData/Local/Temp/dec02-eng-ho7efa24/e/win104-ascii
+      Start  89: prototype_teaching.mass-position.cli_replay
+ 1/12 Test  #89: prototype_teaching.mass-position.cli_replay ......***Failed    0.04 sec
+CMake Error at C:/Users/94720/AppData/Local/Temp/dec02-eng-ho7efa24/e/pr104/tests/prototype_teaching_cli_test.cmake:15 (message):
+  teaching prepare failed (no such file or directory):
+
+
+
+      Start  90: prototype_teaching.drive-ratio.cli_replay
+ 2/12 Test  #90: prototype_teaching.drive-ratio.cli_replay ........***Failed    0.03 sec
+CMake Error at C:/Users/94720/AppData/Local/Temp/dec02-eng-ho7efa24/e/pr104/tests/prototype_teaching_cli_test.cmake:15 (message):
+  teaching prepare failed (no such file or directory):
+
+
+
+      Start  91: prototype_teaching.tire-grip.cli_replay
+ 3/12 Test  #91: prototype_teaching.tire-grip.cli_replay ..........***Failed    0.03 sec
+CMake Error at C:/Users/94720/AppData/Local/Temp/dec02-eng-ho7efa24/e/pr104/tests/prototype_teaching_cli_test.cmake:15 (message):
+  teaching prepare failed (no such file or directory):
+
+
+
+      Start  99: prototype_report.cli_replay
+ 4/12 Test  #99: prototype_report.cli_replay ......................   Passed    0.67 sec
+      Start 216: prototype_study.matches_single_runs
+ 5/12 Test #216: prototype_study.matches_single_runs ..............   Passed    0.74 sec
+      Start 217: prototype_joint_cli.identity_oracle
+ 6/12 Test #217: prototype_joint_cli.identity_oracle ..............   Passed    6.60 sec
+      Start 218: prototype_joint_cli.study_replay
+ 7/12 Test #218: prototype_joint_cli.study_replay .................   Passed    1.17 sec
+      Start 219: prototype_joint_cli.rejected_step_atomicity
+ 8/12 Test #219: prototype_joint_cli.rejected_step_atomicity ......   Passed    1.48 sec
+      Start 220: prototype_joint_cli.late_mechanical_failure
+ 9/12 Test #220: prototype_joint_cli.late_mechanical_failure ......   Passed    0.10 sec
+      Start 221: prototype_joint_cli.late_electrical_failure
+10/12 Test #221: prototype_joint_cli.late_electrical_failure ......   Passed    0.14 sec
+      Start 222: prototype_joint_cli.late_thermal_failure
+11/12 Test #222: prototype_joint_cli.late_thermal_failure .........   Passed    0.15 sec
+      Start 223: prototype_joint_cli.tamper_and_existing_output
+12/12 Test #223: prototype_joint_cli.tamper_and_existing_output ...   Passed    0.51 sec
+
+75% tests passed, 3 tests failed out of 12
+
+Label Time Summary:
+fast    =  11.65 sec*proc (12 tests)
+
+Total Test time (real) =  11.68 sec
+
+The following tests FAILED:
+	 89 - prototype_teaching.mass-position.cli_replay (Failed) fast
+	 90 - prototype_teaching.drive-ratio.cli_replay (Failed) fast
+	 91 - prototype_teaching.tire-grip.cli_replay (Failed)  fast
+Errors while running CTest

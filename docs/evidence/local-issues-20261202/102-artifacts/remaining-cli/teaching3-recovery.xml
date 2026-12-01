@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="Win32-ninja"
+	tests="3"
+	failures="0"
+	disabled="0"
+	skipped="0"
+	hostname="alpha"
+	time="2"
+	timestamp="2026-12-02T01:00:42"
+	>
+	<testcase name="prototype_teaching.mass-position.cli_replay" classname="prototype_teaching.mass-position.cli_replay" time="0.958616" status="run">
+		<properties>
+			<property name="cmake_labels" value="fast"/>
+		</properties>
+		<system-out>-- teaching native replay: lesson=mass-position; variants=2; scientific_acceptance=EXCLUDED
+</system-out>
+	</testcase>
+	<testcase name="prototype_teaching.drive-ratio.cli_replay" classname="prototype_teaching.drive-ratio.cli_replay" time="0.760281" status="run">
+		<properties>
+			<property name="cmake_labels" value="fast"/>
+		</properties>
+		<system-out>-- teaching native replay: lesson=drive-ratio; variants=2; scientific_acceptance=EXCLUDED
+</system-out>
+	</testcase>
+	<testcase name="prototype_teaching.tire-grip.cli_replay" classname="prototype_teaching.tire-grip.cli_replay" time="0.73663" status="run">
+		<properties>
+			<property name="cmake_labels" value="fast"/>
+		</properties>
+		<system-out>-- teaching native replay: lesson=tire-grip; variants=2; scientific_acceptance=EXCLUDED
+</system-out>
+	</testcase>
+</testsuite>

@@ -1,0 +1,42 @@
+{
+  "remaining12": {
+    "tests": [
+      "prototype_teaching.mass-position.cli_replay",
+      "prototype_teaching.drive-ratio.cli_replay",
+      "prototype_teaching.tire-grip.cli_replay",
+      "prototype_report.cli_replay",
+      "prototype_study.matches_single_runs",
+      "prototype_joint_cli.identity_oracle",
+      "prototype_joint_cli.study_replay",
+      "prototype_joint_cli.rejected_step_atomicity",
+      "prototype_joint_cli.late_mechanical_failure",
+      "prototype_joint_cli.late_electrical_failure",
+      "prototype_joint_cli.late_thermal_failure",
+      "prototype_joint_cli.tamper_and_existing_output"
+    ],
+    "failures": [
+      "prototype_teaching.mass-position.cli_replay",
+      "prototype_teaching.drive-ratio.cli_replay",
+      "prototype_teaching.tire-grip.cli_replay"
+    ]
+  },
+  "teaching3-recovery": {
+    "tests": [
+      "prototype_teaching.mass-position.cli_replay",
+      "prototype_teaching.drive-ratio.cli_replay",
+      "prototype_teaching.tire-grip.cli_replay"
+    ],
+    "failures": []
+  },
+  "adjacent6": {
+    "tests": [
+      "cli.export",
+      "cli.reject-invalid",
+      "cli.unicode-export",
+      "cli.write-failure",
+      "cli.extended-export",
+      "cli.replay-export"
+    ],
+    "failures": []
+  }
+}

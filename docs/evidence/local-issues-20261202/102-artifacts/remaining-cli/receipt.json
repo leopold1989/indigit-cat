@@ -1,0 +1,121 @@
+{
+  "candidate": "87b990b3e72a49c1fb6695a2272188e1507a4b4c",
+  "platform": "Windows native alpha",
+  "load": "Resource window after six issue29 performance samples; allowed concurrent issue29 serial long; only teaching helper built with parallel=2; no performance claim",
+  "direct_remaining": [
+    "prototype_joint_cli.identity_oracle",
+    "prototype_joint_cli.study_replay",
+    "prototype_joint_cli.rejected_step_atomicity",
+    "prototype_joint_cli.late_mechanical_failure",
+    "prototype_joint_cli.late_electrical_failure",
+    "prototype_joint_cli.late_thermal_failure",
+    "prototype_joint_cli.tamper_and_existing_output",
+    "prototype_study.matches_single_runs",
+    "prototype_teaching.mass-position.cli_replay",
+    "prototype_teaching.drive-ratio.cli_replay",
+    "prototype_teaching.tire-grip.cli_replay",
+    "prototype_report.cli_replay"
+  ],
+  "adjacent": [
+    "cli.export",
+    "cli.reject-invalid",
+    "cli.unicode-export",
+    "cli.write-failure",
+    "cli.extended-export",
+    "cli.replay-export"
+  ],
+  "commands": [
+    {
+      "argv": [
+        "rtk",
+        "D:\\\u6570\u5b57\u6c7d\u8f66\\tools\\.venv\\Scripts\\ctest.exe",
+        "--test-dir",
+        "C:\\Users\\94720\\AppData\\Local\\Temp\\dec02-eng-ho7efa24\\e\\win104-ascii",
+        "--tests-from-file",
+        "C:\\Users\\94720\\.codex\\worktrees\\dec02-engineering\\\u6570\u5b57\u6c7d\u8f66\\docs\\evidence\\local-issues-20261202\\102-artifacts\\remaining-cli\\remaining12-names.txt",
+        "-N",
+        "-V"
+      ],
+      "exit": 0,
+      "started_utc": "2026-12-01T16:59:37.631210+00:00",
+      "finished_utc": "2026-12-01T16:59:38.096631+00:00"
+    },
+    {
+      "argv": [
+        "rtk",
+        "D:\\\u6570\u5b57\u6c7d\u8f66\\tools\\.venv\\Scripts\\ctest.exe",
+        "--test-dir",
+        "C:\\Users\\94720\\AppData\\Local\\Temp\\dec02-eng-ho7efa24\\e\\win104-ascii",
+        "--tests-from-file",
+        "C:\\Users\\94720\\.codex\\worktrees\\dec02-engineering\\\u6570\u5b57\u6c7d\u8f66\\docs\\evidence\\local-issues-20261202\\102-artifacts\\remaining-cli\\remaining12-names.txt",
+        "--no-tests=error",
+        "--output-on-failure",
+        "--output-junit",
+        "C:\\Users\\94720\\.codex\\worktrees\\dec02-engineering\\\u6570\u5b57\u6c7d\u8f66\\docs\\evidence\\local-issues-20261202\\102-artifacts\\remaining-cli\\remaining12.xml"
+      ],
+      "exit": 8,
+      "started_utc": "2026-12-01T16:59:38.097567+00:00",
+      "finished_utc": "2026-12-01T16:59:50.164934+00:00"
+    },
+    {
+      "name": "build-teaching",
+      "argv": [
+        "rtk",
+        "D:\\\u6570\u5b57\u6c7d\u8f66\\tools\\.venv\\Scripts\\cmake.exe",
+        "--build",
+        "C:\\Users\\94720\\AppData\\Local\\Temp\\dec02-eng-ho7efa24\\e\\win104-ascii",
+        "--parallel",
+        "2",
+        "--target",
+        "vehicle_prototype_teaching_tests"
+      ],
+      "exit": 0
+    },
+    {
+      "name": "teaching3",
+      "argv": [
+        "rtk",
+        "D:\\\u6570\u5b57\u6c7d\u8f66\\tools\\.venv\\Scripts\\ctest.exe",
+        "--test-dir",
+        "C:\\Users\\94720\\AppData\\Local\\Temp\\dec02-eng-ho7efa24\\e\\win104-ascii",
+        "--tests-from-file",
+        "C:\\Users\\94720\\.codex\\worktrees\\dec02-engineering\\\u6570\u5b57\u6c7d\u8f66\\docs\\evidence\\local-issues-20261202\\102-artifacts\\remaining-cli\\teaching3-names.txt",
+        "--no-tests=error",
+        "--output-on-failure",
+        "--output-junit",
+        "C:\\Users\\94720\\.codex\\worktrees\\dec02-engineering\\\u6570\u5b57\u6c7d\u8f66\\docs\\evidence\\local-issues-20261202\\102-artifacts\\remaining-cli\\teaching3-recovery.xml"
+      ],
+      "exit": 0
+    },
+    {
+      "name": "adjacent6-list",
+      "argv": [
+        "rtk",
+        "D:\\\u6570\u5b57\u6c7d\u8f66\\tools\\.venv\\Scripts\\ctest.exe",
+        "--test-dir",
+        "C:\\Users\\94720\\AppData\\Local\\Temp\\dec02-eng-ho7efa24\\e\\win104-ascii",
+        "--tests-from-file",
+        "C:\\Users\\94720\\.codex\\worktrees\\dec02-engineering\\\u6570\u5b57\u6c7d\u8f66\\docs\\evidence\\local-issues-20261202\\102-artifacts\\remaining-cli\\adjacent6-names.txt",
+        "-N",
+        "-V"
+      ],
+      "exit": 0
+    },
+    {
+      "name": "adjacent6-run",
+      "argv": [
+        "rtk",
+        "D:\\\u6570\u5b57\u6c7d\u8f66\\tools\\.venv\\Scripts\\ctest.exe",
+        "--test-dir",
+        "C:\\Users\\94720\\AppData\\Local\\Temp\\dec02-eng-ho7efa24\\e\\win104-ascii",
+        "--tests-from-file",
+        "C:\\Users\\94720\\.codex\\worktrees\\dec02-engineering\\\u6570\u5b57\u6c7d\u8f66\\docs\\evidence\\local-issues-20261202\\102-artifacts\\remaining-cli\\adjacent6-names.txt",
+        "--no-tests=error",
+        "--output-on-failure",
+        "--output-junit",
+        "C:\\Users\\94720\\.codex\\worktrees\\dec02-engineering\\\u6570\u5b57\u6c7d\u8f66\\docs\\evidence\\local-issues-20261202\\102-artifacts\\remaining-cli\\adjacent6.xml"
+      ],
+      "exit": 0
+    }
+  ]
+}

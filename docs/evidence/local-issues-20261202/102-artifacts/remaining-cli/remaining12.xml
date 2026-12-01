@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="Win32-ninja"
+	tests="12"
+	failures="3"
+	disabled="0"
+	skipped="0"
+	hostname="alpha"
+	time="11"
+	timestamp="2026-12-02T00:59:38"
+	>
+	<testcase name="prototype_teaching.mass-position.cli_replay" classname="prototype_teaching.mass-position.cli_replay" time="0.0380386" status="fail">
+		<failure message="Failed"/>
+		<properties>
+			<property name="cmake_labels" value="fast"/>
+		</properties>
+		<system-out>CMake Error at C:/Users/94720/AppData/Local/Temp/dec02-eng-ho7efa24/e/pr104/tests/prototype_teaching_cli_test.cmake:15 (message):
+  teaching prepare failed (no such file or directory):
+
+
+</system-out>
+	</testcase>
+	<testcase name="prototype_teaching.drive-ratio.cli_replay" classname="prototype_teaching.drive-ratio.cli_replay" time="0.0279144" status="fail">
+		<failure message="Failed"/>
+		<properties>
+			<property name="cmake_labels" value="fast"/>
+		</properties>
+		<system-out>CMake Error at C:/Users/94720/AppData/Local/Temp/dec02-eng-ho7efa24/e/pr104/tests/prototype_teaching_cli_test.cmake:15 (message):
+  teaching prepare failed (no such file or directory):
+
+
+</system-out>
+	</testcase>
+	<testcase name="prototype_teaching.tire-grip.cli_replay" classname="prototype_teaching.tire-grip.cli_replay" time="0.028694" status="fail">
+		<failure message="Failed"/>
+		<properties>
+			<property name="cmake_labels" value="fast"/>
+		</properties>
+		<system-out>CMake Error at C:/Users/94720/AppData/Local/Temp/dec02-eng-ho7efa24/e/pr104/tests/prototype_teaching_cli_test.cmake:15 (message):
+  teaching prepare failed (no such file or directory):
+
+
+</system-out>
+	</testcase>
+	<testcase name="prototype_report.cli_replay" classname="prototype_report.cli_replay" time="0.670149" status="run">
+		<properties>
+			<property name="cmake_labels" value="fast"/>
+		</properties>
+		<system-out></system-out>
+	</testcase>
+	<testcase name="prototype_study.matches_single_runs" classname="prototype_study.matches_single_runs" time="0.738936" status="run">
+		<properties>
+			<property name="cmake_labels" value="fast"/>
+		</properties>
+		<system-out></system-out>
+	</testcase>
+	<testcase name="prototype_joint_cli.identity_oracle" classname="prototype_joint_cli.identity_oracle" time="6.60358" status="run">
+		<properties>
+			<property name="cmake_labels" value="fast"/>
+		</properties>
+		<system-out></system-out>
+	</testcase>
+	<testcase name="prototype_joint_cli.study_replay" classname="prototype_joint_cli.study_replay" time="1.16675" status="run">
+		<properties>
+			<property name="cmake_labels" value="fast"/>
+		</properties>
+		<system-out></system-out>
+	</testcase>
+	<testcase name="prototype_joint_cli.rejected_step_atomicity" classname="prototype_joint_cli.rejected_step_atomicity" time="1.4821" status="run">
+		<properties>
+			<property name="cmake_labels" value="fast"/>
+		</properties>
+		<system-out></system-out>
+	</testcase>
+	<testcase name="prototype_joint_cli.late_mechanical_failure" classname="prototype_joint_cli.late_mechanical_failure" time="0.0985988" status="run">
+		<properties>
+			<property name="cmake_labels" value="fast"/>
+		</properties>
+		<system-out></system-out>
+	</testcase>
+	<testcase name="prototype_joint_cli.late_electrical_failure" classname="prototype_joint_cli.late_electrical_failure" time="0.143643" status="run">
+		<properties>
+			<property name="cmake_labels" value="fast"/>
+		</properties>
+		<system-out></system-out>
+	</testcase>
+	<testcase name="prototype_joint_cli.late_thermal_failure" classname="prototype_joint_cli.late_thermal_failure" time="0.14676" status="run">
+		<properties>
+			<property name="cmake_labels" value="fast"/>
+		</properties>
+		<system-out></system-out>
+	</testcase>
+	<testcase name="prototype_joint_cli.tamper_and_existing_output" classname="prototype_joint_cli.tamper_and_existing_output" time="0.505241" status="run">
+		<properties>
+			<property name="cmake_labels" value="fast"/>
+		</properties>
+		<system-out></system-out>
+	</testcase>
+</testsuite>

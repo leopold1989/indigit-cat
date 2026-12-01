@@ -1,0 +1,42 @@
+Internal ctest changing into directory: C:/Users/94720/AppData/Local/Temp/dec02-eng-ho7efa24/e/win104-ascii
+UpdateCTestConfiguration  from :C:/Users/94720/AppData/Local/Temp/dec02-eng-ho7efa24/e/win104-ascii/DartConfiguration.tcl
+Parse Config file:C:/Users/94720/AppData/Local/Temp/dec02-eng-ho7efa24/e/win104-ascii/DartConfiguration.tcl
+UpdateCTestConfiguration  from :C:/Users/94720/AppData/Local/Temp/dec02-eng-ho7efa24/e/win104-ascii/DartConfiguration.tcl
+Parse Config file:C:/Users/94720/AppData/Local/Temp/dec02-eng-ho7efa24/e/win104-ascii/DartConfiguration.tcl
+Test project C:/Users/94720/AppData/Local/Temp/dec02-eng-ho7efa24/e/win104-ascii
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+
+277: Test command: C:\Users\94720\AppData\Local\Temp\dec02-eng-ho7efa24\e\win104-ascii\vehicle_cli.exe "--duration" "0.1" "--output" "C:/Users/94720/AppData/Local/Temp/dec02-eng-ho7efa24/e/win104-ascii/test-results.csv"
+277: Working Directory: C:/Users/94720/AppData/Local/Temp/dec02-eng-ho7efa24/e/win104-ascii
+Labels: fast
+  Test #277: cli.export
+
+278: Test command: C:\Users\94720\AppData\Local\Temp\dec02-eng-ho7efa24\e\win104-ascii\vehicle_cli.exe "--duration" "nan"
+278: Working Directory: C:/Users/94720/AppData/Local/Temp/dec02-eng-ho7efa24/e/win104-ascii
+Labels: fast
+  Test #278: cli.reject-invalid
+
+279: Test command: C:\Users\94720\AppData\Local\Temp\dec02-eng-ho7efa24\e\win104-ascii\vehicle_cli.exe "--duration" "0.01" "--output" "C:/Users/94720/AppData/Local/Temp/dec02-eng-ho7efa24/e/win104-ascii/中文记录.csv"
+279: Working Directory: C:/Users/94720/AppData/Local/Temp/dec02-eng-ho7efa24/e/win104-ascii
+Labels: fast
+  Test #279: cli.unicode-export
+
+280: Test command: C:\Users\94720\AppData\Local\Temp\dec02-eng-ho7efa24\e\win104-ascii\vehicle_cli.exe "--duration" "0.01" "--output" "C:/Users/94720/AppData/Local/Temp/dec02-eng-ho7efa24/e/win104-ascii/missing-output-directory/result.csv"
+280: Working Directory: C:/Users/94720/AppData/Local/Temp/dec02-eng-ho7efa24/e/win104-ascii
+Labels: fast
+  Test #280: cli.write-failure
+
+306: Test command: C:\Users\94720\AppData\Local\Temp\dec02-eng-ho7efa24\e\win104-ascii\vehicle_cli.exe "--model" "extended" "--powertrain" "combustion" "--duration" "0.1" "--output" "C:/Users/94720/AppData/Local/Temp/dec02-eng-ho7efa24/e/win104-ascii/extended-results.csv"
+306: Working Directory: C:/Users/94720/AppData/Local/Temp/dec02-eng-ho7efa24/e/win104-ascii
+Labels: fast
+  Test #306: cli.extended-export
+
+397: Test command: C:\Users\94720\AppData\Local\Temp\dec02-eng-ho7efa24\e\win104-ascii\vehicle_cli.exe "--replay" "C:/Users/94720/AppData/Local/Temp/dec02-eng-ho7efa24/e/win104-ascii/test-results.csv.manifest.json"
+397: Working Directory: C:/Users/94720/AppData/Local/Temp/dec02-eng-ho7efa24/e/win104-ascii
+Labels: fast
+  Test #397: cli.replay-export
+
+Total Tests: 6
