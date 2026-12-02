@@ -25,7 +25,7 @@
 ## 3. 本仓库既有约束（与本议题一致）
 
 - `.github/copilot-instructions.md`：不得下载/提交厂家 CAD，不得冒充厂家参数。
-- `docs/AGENT_HANDOFF.md`：外观为**原创程序化近似**；G80 为"风格近似、不要求完全一致"，且不替换 330i/Model 3 基线。
+- `docs/AGENT_HANDOFF.md` 与 2026-10-11 交接原文：外观为**原创程序化近似**；G80 为"风格近似、不要求完全一致"。当时写明该外形不替换 330i / Model 3 基线。2026-12-02 起，这两款不再是现行必须对齐的实车目标；外形仍须原创，不得下载或提交厂家 CAD，也不得把退役基线写成当前目标。现行三维车身身份为 `original-sculpted-fastback-display-v1` / `original-sculpted-fastback-engineering-v2`。
 
 ## 4. 决定
 

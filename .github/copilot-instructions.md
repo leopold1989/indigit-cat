@@ -10,7 +10,7 @@ This is an uncalibrated C++20 / Qt vehicle simulation prototype with longitudina
 - [ENVIRONMENT](../docs/ENVIRONMENT.md): reference build-machine inventory; [NEXT_STEPS](../docs/NEXT_STEPS.md): current priorities; [PHYSICS_AERO_STATUS](../docs/PHYSICS_AERO_STATUS.md): actual, assumed and display-only capabilities.
 - [MODEL_ROUTING](../docs/MODEL_ROUTING.md): native profiles and tool-specific compatibility; [AGENT_AUTOREVIEW](../docs/AGENT_AUTOREVIEW.md): review templates. The repository has no installed `.github/prompts/review.prompt.md` or guaranteed `/review` command.
 - [Documentation index](../docs/README.md) separates current guidance, historical evidence and proposals. Keep directly related Chinese documentation consistent with implementation decisions. Never update a historical result as if it were rerun.
-- Baselines are US 2024 BMW 330i Sedan RWD and Tesla Model 3 RWD. Freeze market, year, trim and tires before combining parameters. The 2020 D3 Dual Motor vehicle is a separate identity; Porsche remains a later candidate. See [BASELINE_PARAMETERS](../docs/BASELINE_PARAMETERS.md).
+- Current work uses original assumed parameters only. On 2026-12-02 the owner retired US 2024 BMW 330i Sedan RWD and Tesla Model 3 RWD as the current real-vehicle validation and parameter baselines. Their `.params` files and the raw EPA/D3 materials remain historical records; the solver must not silently ingest those files as a validated vehicle. Do not combine market, year, trim or tires across identities. The 2020 D3 Dual Motor vehicle stays a separate historical identity; Porsche remains a later candidate. See [BASELINE_PARAMETERS](../docs/BASELINE_PARAMETERS.md).
 
 ## Build, test, and lint status
 

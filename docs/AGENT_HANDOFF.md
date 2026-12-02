@@ -48,7 +48,7 @@
 
 当前任务和待验清单以 NEXT_STEPS 为准；工程执行获准后按 ENVIRONMENT 与对应功能交接验证，提交实际版本、命令、退出码、原生原件及失败路径。没有运行证据就保留 NOT-RUN；没有不同家族最终结论就保留“未经独立复核”。源码入库、推送 main、软件执行和科学验收分别记录。
 
-[2026-10-11 完整交接原文](archive/2026-10-18/original/docs/AGENT_HANDOFF.md) 保存当时用户选择、`de03326` 工作区、37/37及W1注记、G80视觉/物理细节、历史命令/截图和旧工具调查。“未提交”“无manifest”“无format目标”等只属于当时快照；不据此判断今天的工程，也不把旧第三方安装或目录视为当前可用。
+[2026-10-11 完整交接原文](archive/2026-10-18/original/docs/AGENT_HANDOFF.md) 保存当时用户选择、`de03326` 工作区、37/37及W1注记、G80视觉/物理细节、历史命令/截图和旧工具调查。“未提交”“无manifest”“无format目标”等只属于当时快照；不据此判断今天的工程，也不把旧第三方安装或目录视为当前可用。原文写明 BMW 330i 与后驱 Tesla Model 3 首期基线保留、G80 不替换该基线；该句只属于当时快照。2026-12-02 所有者决定：这两款退出现行实车验证 / 参数基线。现行外形仍为原创程序几何（`original-sculpted-fastback-display-v1` / `original-sculpted-fastback-engineering-v2`），不是厂家 CAD，也不再把上述两车当作当前必须对齐的目标。
 
 <!-- doc-organize-legacy-anchors -->
 <details>

@@ -93,7 +93,7 @@
 | 多体约束 | 位置残差 ≤ 1e-5 m、角度残差 ≤ 1e-4 rad | 阻塞：待 Chrono 接入应用 |
 | CFD 验证 | 三级网格、关键系数末两级差 ≤ 2% | 阻塞：待网格研究案例 |
 | 数据导入 | 原坐标/转换坐标结果一致；拒绝缺单位数据 | **已有（AeroMap）**：`aero.import_reject_missing_units`、`aero.frame_conversion_equivalence`（力/CG 力矩归一化误差 ≤1e-10）、`aero.out_of_domain`；仅覆盖 AeroMap 导入契约，示例表为 assumed，不是气动验证 |
-| 整车验证 | 主要标量误差 ≤ 5% | **阻塞：需授权参考数据**（见 `docs/BASELINE_PARAMETERS.md`） |
+| 整车验证 | 主要标量误差 ≤ 5% | **阻塞：需授权参考数据**。2026-12-02 起，US 2024 330i / Model 3 不再是现行基线（历史记录见 `docs/BASELINE_PARAMETERS.md`），本行不因此通过。科学验收保持 EXCLUDED。G-LONG 在后续经授权身份具备独立 holdout 之前保持阻塞。 |
 | 可复现性 | 同环境重复，关键时序归一化最大差 ≤ 1e-6 | 已有（确定性测试）；**实验清单重算**：`vehicle_cli --replay <manifest>` 校验 CSV SHA-256 后重算并逐列比较（归一化差 = \|重算−记录\|/列最大绝对值），`cli.replay_determinism`、`cli.replay-export`；同二进制实测最大差 0；变异检查（改写 1 个值 1e-5 并更新哈希）报告 MISMATCH。不覆盖跨平台/跨编译器 |
 | 软件可靠性 | 非法配置、取消、写盘失败、发散 → 明确失败 | 已有（`cli.*`、生命周期测试；`cli.write_failure_explicit` 覆盖 CSV 与清单写盘失败抛错） |
 
