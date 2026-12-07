@@ -1,0 +1,203 @@
+{
+  "schema": "task-13-fine-r48-v33-final-v1",
+  "utc": "2026-12-04T13:57:39.084761+00:00",
+  "status": "TERMINAL_STRICT_NOT_QUALIFIED",
+  "reason": "ScheduleStopped",
+  "node": [
+    25,
+    3,
+    160
+  ],
+  "level": "fine",
+  "ranks": 48,
+  "scientificValidated": false,
+  "individualGatePASS": false,
+  "familySpatial2PercentANDClaimed": false,
+  "executionOutcome": "Frozen scientific schedule terminated at actual strict9500 failure with no conditional extension; native runtime recovery succeeded",
+  "noFurtherCFDLaunched": true,
+  "operation": "/nfs/indigit-cat-leiwu/aero-original-20261126/receipts/ulw-20261127/cfd-convergence-recovery-20261201/studies/recovery/fine-anchor-r48-v33-20261204-001",
+  "attempt": "/nfs/indigit-cat-leiwu/aero-original-20261126/receipts/ulw-20261127/cfd-convergence-recovery-20261201/cohorts/recovery-38193cccce5272c750a46dba/runs/25_+3_160/fine/fine-native-odls-recovery-v33-001",
+  "runner": {
+    "path": "/nfs/indigit-cat-leiwu/aero-original-20261126/receipts/ulw-20261127/cfd-convergence-recovery-20261201/bin/run_grid_resources_v3_3.py",
+    "sha256": "871e6a3495e46e1c3e9b14c299ba5f73c99fb8dd9fc1360cbb9836fa1db8525c"
+  },
+  "rankWaitHelper": {
+    "path": "/nfs/indigit-cat-leiwu/aero-original-20261126/receipts/ulw-20261127/cfd-convergence-recovery-20261201/bin/rank_wait_v3_3.py",
+    "sha256": "f1712a84efa97d3231d6541760176b143d8fa9f76344a50d3fb6f84d184373cf"
+  },
+  "resumeHelper": {
+    "path": "/nfs/indigit-cat-leiwu/aero-original-20261126/receipts/ulw-20261127/cfd-convergence-recovery-20261201/bin/odls_resume_v3_3.py",
+    "sha256": "7874f22d6c1832ade7eeddd8c0441f4a13f081f550590a1b7bc582d6b105a79e"
+  },
+  "activePolicy": {
+    "path": "/nfs/indigit-cat-leiwu/aero-original-20261126/receipts/ulw-20261127/cfd-convergence-recovery-20261201/studies/recovery/fine-anchor-r48-v33-20261204-001/active-policy-authorized.json",
+    "sha256": "45eb204c54a82236f0150ec14189332929be4f68785257bf67921fe938b175ce"
+  },
+  "actualArgv": {
+    "path": "/nfs/indigit-cat-leiwu/aero-original-20261126/receipts/ulw-20261127/cfd-convergence-recovery-20261201/studies/recovery/fine-anchor-r48-v33-20261204-001/launch-argv-authorized.json",
+    "sha256": "ff0d248373c7e22104fdebb75d5988a47e8b35c9a8fa454ae4f8fdc0a9ca2b0f"
+  },
+  "launch": {
+    "path": "/nfs/indigit-cat-leiwu/aero-original-20261126/receipts/ulw-20261127/cfd-convergence-recovery-20261201/studies/recovery/fine-anchor-r48-v33-20261204-001/receipt-actual-launch.json",
+    "sha256": "399a0274aae8365c579f5b94d5a68649c473e2baf37db713e0f6bf531af9d5f7"
+  },
+  "ready": {
+    "path": "/nfs/indigit-cat-leiwu/aero-original-20261126/receipts/ulw-20261127/cfd-convergence-recovery-20261201/studies/recovery/fine-anchor-r48-v33-20261204-001/receipt-recovery-ready.json",
+    "sha256": "21032ec23ce3e23c59c360dd102e672708f963a813239dc250ee993ded704570"
+  },
+  "lineage": {
+    "path": "/nfs/indigit-cat-leiwu/aero-original-20261126/receipts/ulw-20261127/cfd-convergence-recovery-20261201/studies/recovery/fine-anchor-r48-v33-20261204-001/lineage.json",
+    "sha256": "cf3c518e45a6f720522ce396aa99272d676160925097e2639b820f106714d068"
+  },
+  "terminalAudit": {
+    "path": "/nfs/indigit-cat-leiwu/aero-original-20261126/receipts/ulw-20261127/cfd-convergence-recovery-20261201/studies/recovery/fine-anchor-r48-v33-20261204-001/terminal-audit-v1.json",
+    "sha256": "010410182dbd52ddc08aed06bfed7eadb9d63f43bab5eaa402aefd5fa10b407d"
+  },
+  "handover": {
+    "path": "/nfs/indigit-cat-leiwu/aero-original-20261126/receipts/ulw-20261127/cfd-convergence-recovery-20261201/studies/recovery/fine-anchor-r48-v33-20261204-001/HANDOVER-final.md",
+    "sha256": "af37363f72d83c45e631aad97a82e996ef426e4726dec8f79c53371a751160a2"
+  },
+  "controllerExit": {
+    "exit": 1,
+    "utc": "2026-12-04T13:50:09.275430+00:00",
+    "runnerLogSHA256": "6f90e2e4f3317a4a89f5e124db2fe58c9582142aaa28a3adfa0ae41a852b5498",
+    "receipt": {
+      "path": "/nfs/indigit-cat-leiwu/aero-original-20261126/receipts/ulw-20261127/cfd-convergence-recovery-20261201/studies/recovery/fine-anchor-r48-v33-20261204-001/controller-exit.json",
+      "sha256": "2887a799deb1f7ce869011bb83c9c5dd3dbad2f434aff78a57a91cb48c9b40a6"
+    }
+  },
+  "observerExit": {
+    "exit": 0,
+    "utc": "2026-12-04T13:50:18.128268+00:00",
+    "receipt": {
+      "path": "/nfs/indigit-cat-leiwu/aero-original-20261126/receipts/ulw-20261127/cfd-convergence-recovery-20261201/studies/recovery/fine-anchor-r48-v33-20261204-001/observer-exit.json",
+      "sha256": "01348de827476b0f6aac1b26e44aff6f63df40061fdc6c9ed4928b427de0ef25"
+    }
+  },
+  "closedPIDs": [
+    4156083,
+    4156086,
+    4156084
+  ],
+  "lastNativeExit": {
+    "path": "/nfs/indigit-cat-leiwu/aero-original-20261126/receipts/ulw-20261127/cfd-convergence-recovery-20261201/cohorts/recovery-38193cccce5272c750a46dba/runs/25_+3_160/fine/fine-native-odls-recovery-v33-001/cold-9000-9500/evidence/native-process-exit.json",
+    "sha256": "9f6202c4e234a69ad208620efe0a8c45bd208aef1706a14026ef78ebe297598d"
+  },
+  "strict9500": {
+    "path": "/nfs/indigit-cat-leiwu/aero-original-20261126/receipts/ulw-20261127/cfd-convergence-recovery-20261201/cohorts/recovery-38193cccce5272c750a46dba/runs/25_+3_160/fine/fine-native-odls-recovery-v33-001/strict-9500.json",
+    "sha256": "cfe5fbcaa9cb838f0f66fb9d02d1772463f64c3656c2797bf3251edeadf5d20c"
+  },
+  "checkpoint": 9500,
+  "strictReasons": [
+    "ConditioningAbsolute:p",
+    "ConditioningColdDrop:p",
+    "ConditioningAbsolute:Ux",
+    "ConditioningColdDrop:Ux",
+    "ConditioningAbsolute:Uy",
+    "ConditioningColdDrop:Uy",
+    "ConditioningAbsolute:Uz",
+    "ConditioningColdDrop:k",
+    "ConditioningColdDrop:omega",
+    "ConditioningLoad:0",
+    "ConditioningLoad:1",
+    "ConditioningLoad:3",
+    "ConditioningLoad:4",
+    "ConditioningLoad:5",
+    "ConditioningPower"
+  ],
+  "conditioningEstablished": false,
+  "conditionalExtensionAllowed": false,
+  "conditionalExtensionRule": "Each currently failing metric must strictly decrease across 8500,9000,9500 and quality-failure sets must be nested; exact original guards.extension unchanged",
+  "trendExamples": [
+    {
+      "metric": "ConditioningColdDrop:k",
+      "8500": 2.775943834335541,
+      "9000": 1.9807523331848045,
+      "9500": 2.2626291756499266,
+      "strictlyImproving": false
+    },
+    {
+      "metric": "ConditioningColdDrop:omega",
+      "8500": 3.8264770004365274,
+      "9000": 2.7780295121280134,
+      "9500": 3.757694571851538,
+      "strictlyImproving": false
+    }
+  ],
+  "nativeStages": 16,
+  "retainedNativeStagesBefore4000": 5,
+  "newNativeStages4000To9500": 11,
+  "allNativeContainerExits0": true,
+  "newIndependentRankExitReceipts": 528,
+  "allNewRankExits0": true,
+  "sameFrozenIMAGE": true,
+  "sameCommonNumericalSettings": true,
+  "same48RankScotch": true,
+  "DockerLimits": {
+    "Memory": 0,
+    "NanoCpus": 0,
+    "CpuQuota": 0,
+    "PidsLimit": null
+  },
+  "existingKernelPidsMax": {
+    "value": 231374,
+    "changed": false,
+    "note": "Existing systemd scope host limit; Docker PidsLimit remains null"
+  },
+  "resourceDemandRole": "estimated_from_measured host-admission forecast only, not container hard cap or measured target demand",
+  "forecastMemoryBytes": 161869779862,
+  "forecastDiskBytes": 2583852697860,
+  "observedV33CgroupMemorySamples": 1355,
+  "observedV33CgroupPeakBytes": 23715991552,
+  "observedOOMEvents": 0,
+  "observations": {
+    "path": "/nfs/indigit-cat-leiwu/aero-original-20261126/receipts/ulw-20261127/cfd-convergence-recovery-20261201/studies/recovery/fine-anchor-r48-v33-20261204-001/observations.jsonl",
+    "sha256": "3e7b1df4909950199761746631a6bff9d611d2b29913ddcbe22a891c13e8cfe8"
+  },
+  "oldFailedSolverExit134Preserved": true,
+  "oldIncompleteDataMerged": false,
+  "sourcePinsVerifiedAtCompletion": 121,
+  "fullRawCFDOrGateReplayedAtCompletion": false,
+  "formalExecuted": false,
+  "gate9500Generated": false,
+  "gate9500AbsenceReason": "qualification_recovery_v2.next_checkpoint raises original ScheduleStopped while forming failed strict result",
+  "finalRefGenerated": false,
+  "latestReturnedGate": {
+    "path": "/nfs/indigit-cat-leiwu/aero-original-20261126/receipts/ulw-20261127/cfd-convergence-recovery-20261201/cohorts/recovery-38193cccce5272c750a46dba/runs/25_+3_160/fine/fine-native-odls-recovery-v33-001/gate-9000.json",
+    "sha256": "0ff52c1e4277c5212ec308f0c5aa4eb35b294e318223fdecc434559bfb02d550"
+  },
+  "terminalStrictProof": {
+    "path": "/nfs/indigit-cat-leiwu/aero-original-20261126/receipts/ulw-20261127/cfd-convergence-recovery-20261201/cohorts/recovery-38193cccce5272c750a46dba/runs/25_+3_160/fine/fine-native-odls-recovery-v33-001/proof-9500.json",
+    "sha256": "efa66d4a89cfb11c251074533e34a0003125b2b40be5c9d1739fa299f5e67fdc"
+  },
+  "terminalReference": {
+    "path": "/nfs/indigit-cat-leiwu/aero-original-20261126/receipts/ulw-20261127/cfd-convergence-recovery-20261201/cohorts/recovery-38193cccce5272c750a46dba/runs/25_+3_160/fine/fine-native-odls-recovery-v33-001/ref-9500.json",
+    "sha256": "1f5a01179620a22d292fb5d7783d9e60c6d59dcc6f3f48d9bd721434e1238398"
+  },
+  "terminalManifest": {
+    "path": "/nfs/indigit-cat-leiwu/aero-original-20261126/receipts/ulw-20261127/cfd-convergence-recovery-20261201/cohorts/recovery-38193cccce5272c750a46dba/runs/25_+3_160/fine/fine-native-odls-recovery-v33-001/manifest-9500.json",
+    "sha256": "8b24980a2d6112e371a763081688fe38682010f65c7aced50fc836b40a8b8b03"
+  },
+  "tests": {
+    "passed": 11,
+    "record": {
+      "path": "/nfs/indigit-cat-leiwu/aero-original-20261126/receipts/ulw-20261127/cfd-convergence-recovery-20261201/studies/recovery/fine-anchor-r48-v33-20261204-001/verification-final.json",
+      "sha256": "c00456e2bb7ed24562b05dca433d2990b41540211a3d4972b425943ec4c11427"
+    },
+    "commands": [
+      [
+        "python3",
+        "/nfs/indigit-cat-leiwu/aero-original-20261126/receipts/ulw-20261127/cfd-convergence-recovery-20261201/tests/test_rank_wait_v3_3.py"
+      ],
+      [
+        "python3",
+        "/nfs/indigit-cat-leiwu/aero-original-20261126/receipts/ulw-20261127/cfd-convergence-recovery-20261201/tests/test_odls_resume_v3_3.py"
+      ],
+      [
+        "python3",
+        "/nfs/indigit-cat-leiwu/aero-original-20261126/receipts/ulw-20261127/cfd-convergence-recovery-20261201/tests/test_odls_policy_v3_3.py"
+      ]
+    ]
+  },
+  "independentReview": "No external-family scientific acceptance claimed; this receipt records actual native execution and frozen gate failure."
+}

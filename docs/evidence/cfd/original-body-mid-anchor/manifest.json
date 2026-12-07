@@ -1,0 +1,71 @@
+{
+  "nfs_root": "/nfs/indigit-cat-leiwu/aero-original-20261126/receipts/ulw-20261127/cfd-convergence-recovery-20261201",
+  "sources": [
+    {
+      "name": "force.dat",
+      "path": "cohorts/recovery-38193cccce5272c750a46dba/runs/25_+3_160/mid/formal-2000/postProcessing/loads/0/force.dat",
+      "sha256": "4d6f5b12203a2f7f1f546c8dfd2cde5636b9170ed01b751b10cc18c081355abf"
+    },
+    {
+      "name": "moment.dat",
+      "path": "cohorts/recovery-38193cccce5272c750a46dba/runs/25_+3_160/mid/formal-2000/postProcessing/loads/0/moment.dat",
+      "sha256": "cb3724bde08f3700ea5545e1b68579c93434d8a7a40662bf7bf2f93f15b788e1"
+    },
+    {
+      "name": "mid-receipt.json",
+      "path": "studies/recovery/mid-anchor-r24-v22-20261202-001/receipt-final.json",
+      "sha256": "04391978493ccddfd8e8f5109e1ab97824d86ea2a69a7c14cb7a3c507406fde8"
+    },
+    {
+      "name": "fine-receipt.json",
+      "path": "studies/recovery/fine-anchor-r48-v33-20261204-001/receipt-final.json",
+      "sha256": "f43ecfb369d58c701e9dcce89b0df9ec8eae348ccefab1f894ffea2c324d166b"
+    },
+    {
+      "name": "final-ref.json",
+      "path": "cohorts/recovery-38193cccce5272c750a46dba/runs/25_+3_160/mid/final-ref.json",
+      "sha256": "21518a3253dc48f07e5889be9a36513d001de26da299d44b629969c8cf0460ce"
+    },
+    {
+      "name": "proof-10000.json",
+      "path": "cohorts/recovery-38193cccce5272c750a46dba/runs/25_+3_160/mid/proof-10000.json",
+      "sha256": "863b603023dbaf8876343d7a8eea165ba34123c17617d14664b36551f13409f5"
+    }
+  ],
+  "formal_report": {
+    "path": "cohorts/recovery-38193cccce5272c750a46dba/runs/25_+3_160/mid/gate-10000.json",
+    "sha256": "546c08948df2970687bff8a25c44666657cc2f151515d9bcb0318e99549617fd",
+    "means_key": "formal.iteration.means"
+  },
+  "formal_iteration_means": [
+    -0.06247044378943318,
+    -0.022395935600926186,
+    -0.18021752063692356,
+    0.0030271905544888484,
+    0.0030362566465490445,
+    -0.022934631446180787
+  ],
+  "window": {
+    "records": 2000,
+    "first": 1801,
+    "last": 2000
+  },
+  "geometry": "original-long-tail-solar-prism-20261127-v1",
+  "geometry_formula_sha256": "79dd0118385234942d7bdfb8d59879b534516d5cacde3be3592e6a56c03bd4aa",
+  "mesh_family": "original-v3-caps80mm-hV-invsqrt2-bisectlongest-20261202",
+  "speed_m_s": 25.0,
+  "yaw_deg": 3,
+  "yaw_rad": 0.05235987755982989,
+  "clearance_m": 0.16,
+  "rho_kg_m3": 1.225,
+  "area_m2": 1.92,
+  "length_m": 4,
+  "moment_reference_world_m": [
+    0,
+    0,
+    0.16
+  ],
+  "provenance": "assumed",
+  "use": "single-condition prototype",
+  "scientifically_validated": false
+}

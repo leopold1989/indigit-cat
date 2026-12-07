@@ -1,0 +1,90 @@
+{
+  "schema": "task13-mid-anchor-r24-final-v1",
+  "status": "PASS",
+  "utc": "2026-12-03T04:25:18.581458+00:00",
+  "node": [
+    25,
+    3,
+    160
+  ],
+  "level": "mid",
+  "policySHA256": "9f9cc4708f7c2f9b2858b0abb79b4f09e884805a8db8c9ddafb322087057b9e1",
+  "controllerPID": 653792,
+  "runnerPID": 653793,
+  "controllerExit": {
+    "exit": 0,
+    "utc": "2026-12-03T04:22:14.214519+00:00",
+    "runnerLogSHA256": "b7bae4712a495a35087bd4f9b3ac50f67202fbc533810dfb4b071ad57ff3d1b2"
+  },
+  "firstStrictPassCheckpoint": 10000,
+  "strict": {
+    "conditioningEstablished": true,
+    "reasons": [],
+    "peaks": {
+      "p": 8.483409668865673e-07,
+      "Ux": 2.601682103093398e-09,
+      "Uy": 5.5433846756876384e-08,
+      "Uz": 1.784068429005817e-08,
+      "k": 6.085634640038727e-09,
+      "omega": 1.0057732516853145e-09
+    }
+  },
+  "formal": {
+    "engineeringQualified": true,
+    "iterationPass": true,
+    "records": 2000,
+    "exactHistoryVerified": true,
+    "sourceRehashVerified": true,
+    "reasons": []
+  },
+  "finalRef": {
+    "path": "/nfs/indigit-cat-leiwu/aero-original-20261126/receipts/ulw-20261127/cfd-convergence-recovery-20261201/cohorts/recovery-38193cccce5272c750a46dba/runs/25_+3_160/mid/final-ref.json",
+    "sha256": "21518a3253dc48f07e5889be9a36513d001de26da299d44b629969c8cf0460ce"
+  },
+  "gate": {
+    "path": "/nfs/indigit-cat-leiwu/aero-original-20261126/receipts/ulw-20261127/cfd-convergence-recovery-20261201/cohorts/recovery-38193cccce5272c750a46dba/runs/25_+3_160/mid/gate-10000.json",
+    "sha256": "546c08948df2970687bff8a25c44666657cc2f151515d9bcb0318e99549617fd"
+  },
+  "nativeAudit": {
+    "stages": 18,
+    "ranksAll": 24,
+    "allExitsZero": true,
+    "allOOMKilledFalse": true,
+    "allActualMemoryNanoCpusCpuQuotaZero": true,
+    "allPidsLimitNull": true,
+    "imagesAllMatchFrozenSHA": "sha256:1ba02114b1c025c370f2e269a07677c16c9bea8d990fcd75ac8378aff9d41b50",
+    "allSolverReconstructionEnd": true
+  },
+  "files": {
+    "/nfs/indigit-cat-leiwu/aero-original-20261126/receipts/ulw-20261127/cfd-convergence-recovery-20261201/studies/recovery/mid-anchor-r24-v22-20261202-001/active-policy.json": "9f9cc4708f7c2f9b2858b0abb79b4f09e884805a8db8c9ddafb322087057b9e1",
+    "/nfs/indigit-cat-leiwu/aero-original-20261126/receipts/ulw-20261127/cfd-convergence-recovery-20261201/studies/recovery/mid-anchor-r24-v22-20261202-001/controller.py": "a8898bf7ae12899e5b203dab839759afc6fff9faac9121f882d88efadc6a0103",
+    "/nfs/indigit-cat-leiwu/aero-original-20261126/receipts/ulw-20261127/cfd-convergence-recovery-20261201/studies/recovery/mid-anchor-r24-v22-20261202-001/launch-argv.json": "14c9f15fd6c1c73b0e56f9eb65254b122ac8d9f246cc89af1446bbe1436bc3aa",
+    "/nfs/indigit-cat-leiwu/aero-original-20261126/receipts/ulw-20261127/cfd-convergence-recovery-20261201/studies/recovery/mid-anchor-r24-v22-20261202-001/launch-process.json": "2db2f483515d22d77c4eb9f062bde34a3599ed8e798513030e9d4941f2c62482",
+    "/nfs/indigit-cat-leiwu/aero-original-20261126/receipts/ulw-20261127/cfd-convergence-recovery-20261201/studies/recovery/mid-anchor-r24-v22-20261202-001/controller-start.json": "8daed08559a066c634afc7ff1c4c8e1bdbaaa1b3abc1873452fada5e74d83b54",
+    "/nfs/indigit-cat-leiwu/aero-original-20261126/receipts/ulw-20261127/cfd-convergence-recovery-20261201/studies/recovery/mid-anchor-r24-v22-20261202-001/runner-process.json": "fc58f3d78d0b7a6be969e40ff3f86d8e1a88f8dc833720757b542a807de533e3",
+    "/nfs/indigit-cat-leiwu/aero-original-20261126/receipts/ulw-20261127/cfd-convergence-recovery-20261201/studies/recovery/mid-anchor-r24-v22-20261202-001/controller-exit.json": "1bdb575af9476a2edc55c3b57d07c20b267a85e8cf19bbe2bcf61ca59c741659",
+    "/nfs/indigit-cat-leiwu/aero-original-20261126/receipts/ulw-20261127/cfd-convergence-recovery-20261201/studies/recovery/mid-anchor-r24-v22-20261202-001/runner.log": "b7bae4712a495a35087bd4f9b3ac50f67202fbc533810dfb4b071ad57ff3d1b2",
+    "/nfs/indigit-cat-leiwu/aero-original-20261126/receipts/ulw-20261127/cfd-convergence-recovery-20261201/studies/recovery/mid-anchor-r24-v22-20261202-001/final-stage-audit-v2.json": "9a8bb3535e7bd70a3adbb734b37ef988dc584420d16af9357e14c50b7806020f",
+    "/nfs/indigit-cat-leiwu/aero-original-20261126/receipts/ulw-20261127/cfd-convergence-recovery-20261201/studies/recovery/mid-anchor-r24-v22-20261202-001/monitor-command-failure-001.json": "b2b7903156eddf11a4de993520f87ed8daa83891fa02589072bd7803ebeaa0b7",
+    "/nfs/indigit-cat-leiwu/aero-original-20261126/receipts/ulw-20261127/cfd-convergence-recovery-20261201/studies/recovery/mid-anchor-r24-v22-20261202-001/receipt-extension-9500.json": "e49c9e42ef4a84152de568c32cca218519d81cc859d44f749fc5541175e823b3",
+    "/nfs/indigit-cat-leiwu/aero-original-20261126/receipts/ulw-20261127/cfd-convergence-recovery-20261201/cohorts/recovery-38193cccce5272c750a46dba/runs/25_+3_160/mid/final-ref.json": "21518a3253dc48f07e5889be9a36513d001de26da299d44b629969c8cf0460ce",
+    "/nfs/indigit-cat-leiwu/aero-original-20261126/receipts/ulw-20261127/cfd-convergence-recovery-20261201/cohorts/recovery-38193cccce5272c750a46dba/runs/25_+3_160/mid/gate-10000.json": "546c08948df2970687bff8a25c44666657cc2f151515d9bcb0318e99549617fd",
+    "/nfs/indigit-cat-leiwu/aero-original-20261126/receipts/ulw-20261127/cfd-convergence-recovery-20261201/cohorts/recovery-38193cccce5272c750a46dba/runs/25_+3_160/mid/strict-10000.json": "3572fb65205a9d813d6c73a097df5f2866fc9483d9957dbc045b1f8185ac5ca9",
+    "/nfs/indigit-cat-leiwu/aero-original-20261126/receipts/ulw-20261127/cfd-convergence-recovery-20261201/cohorts/recovery-38193cccce5272c750a46dba/runs/25_+3_160/mid/manifest-10000.json": "53bfb23f55641e370dd05acdd48eb1e68db202f929ebb8fd3634c54ca6cfa688",
+    "/nfs/indigit-cat-leiwu/aero-original-20261126/receipts/ulw-20261127/cfd-convergence-recovery-20261201/cohorts/recovery-38193cccce5272c750a46dba/runs/25_+3_160/mid/proof-10000.json": "863b603023dbaf8876343d7a8eea165ba34123c17617d14664b36551f13409f5",
+    "/nfs/indigit-cat-leiwu/aero-original-20261126/receipts/ulw-20261127/cfd-convergence-recovery-20261201/cohorts/recovery-38193cccce5272c750a46dba/runs/25_+3_160/mid/ref-10000.json": "21518a3253dc48f07e5889be9a36513d001de26da299d44b629969c8cf0460ce",
+    "/nfs/indigit-cat-leiwu/aero-original-20261126/receipts/ulw-20261127/cfd-convergence-recovery-20261201/cohorts/recovery-38193cccce5272c750a46dba/runs/25_+3_160/mid/operational-policy-v2.json": "2c00a200740af557e995d9eee80f4e0e8e1d761d7c36168f16fa79645bd81bd0",
+    "/nfs/indigit-cat-leiwu/aero-original-20261126/receipts/ulw-20261127/cfd-convergence-recovery-20261201/cohorts/recovery-38193cccce5272c750a46dba/runs/25_+3_160/mid/formal-2000/evidence/conditioning-restart.json": "19c3a8e41ed3c9cc1ac6e3fbaa65f2a22aff8e3ea38c8fc50a0d8ef5789e5892"
+  },
+  "sourcePinsAllVerified": true,
+  "originalRunnerSHA256": "5ea4596fd70a9e2692f901299d4b5811750d5628c07720d0db5d5746e95e6e98",
+  "originalAdapterSHA256": "b58d9e0fa8f6def070c9298347d9ab8d48914b14ed3c1818ab108017e7ddd9bd",
+  "scientificValidated": false,
+  "fineLaunchedByThisTask": false,
+  "remainingOutsideMid": [
+    "fine numerical qualification",
+    "six-component spatial AND",
+    "independent scientific review"
+  ],
+  "observationIssue": "one read-only monitor empty-output exit1, explicitly logged and reconciled; no solver restart; final full native histories accepted by frozen gate"
+}
