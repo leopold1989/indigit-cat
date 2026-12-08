@@ -1,7 +1,7 @@
 import {loadNativeDisplay} from './display-loader.ts';
 import type {DisplayGroup, NativeDisplayPacket} from './display-loader.ts';
 import {ENGINE_MODES, HOOD_SPEEDS, TEACHING_RPM, createSession, reduceSession, requestPose} from './studio-session.ts';
-import type {StudioAction, StudioSession} from './studio-session.ts';
+import type {StudioAction, StudioPose, StudioSession} from './studio-session.ts';
 import {StudioView} from './studio-view.ts';
 import type {StudioSelection} from './studio-view.ts';
 
@@ -26,6 +26,10 @@ let hiddenWheels: string[] = [];
 let loading = false;
 let dirty = false;
 let disposed = false;
+let notice = '';
+let loadedStructural = '';
+let loadedPhase = Number.NaN;
+let loadedSupport = Number.NaN;
 let abort = new AbortController();
 const view = new StudioView(viewHost);
 
@@ -139,7 +143,7 @@ function paint(): void {
   if (pause instanceof HTMLButtonElement) pause.disabled = !session.playing;
   const shown = packet ? `已显示 ${packet.object === 'body' ? '整车' : '独立 I4'} · 模式 ${ENGINE_MODES[packet.mode] ?? packet.mode} · 机盖 ${packet.hoodDegrees}° · 相位 ${(packet.crankRadians * 180 / Math.PI).toFixed(1)}°` : '尚未显示';
   const requested = `控制 · 机盖 ${pose.hoodDeg.toFixed(1)}° · 相位 ${pose.phaseDeg.toFixed(1)}°`;
-  if (!loading) status.textContent = [session.error, session.playing ? '播放中' : '已暂停', requested, shown].filter(Boolean).join(' · ');
+  if (!loading) status.textContent = [session.error, notice, session.playing ? '播放中' : '已暂停', requested, shown].filter(Boolean).join(' · ');
   const p50 = view.frameP50();
   frame.textContent = p50 === null ? '软件帧间隔：采样中（不是车辆验证）' : `软件帧间隔 p50 ${p50.toFixed(1)} ms（渲染延迟，不是车辆验证）`;
 }
@@ -196,6 +200,26 @@ function showSelection(value: StudioSelection | null): void {
   selection.textContent = value ? `选中 ${value.component}${value.instance ? ' · ' + value.instance : ''} · 组 ${value.owner}` : '点击画面选择可见零件。';
 }
 
+function structuralKey(pose: StudioPose): string {
+  return [pose.object, pose.mode, pose.electric, pose.effects].join('|');
+}
+
+async function fetchPacket(path: string, payload: unknown, signal: AbortSignal): Promise<NativeDisplayPacket> {
+  const response = await fetch(path, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload), signal, cache: 'no-store'});
+  const body: unknown = await response.json();
+  if (!response.ok || !body || typeof body !== 'object') throw new Error(messageOf(body) || '显示请求失败。');
+  const record = body as {baseUrl?: unknown; trust?: unknown};
+  if (typeof record.baseUrl !== 'string' || !record.trust) throw new Error(messageOf(body) || '显示准入不完整。');
+  const trust = record.trust as {manifestSha256?: unknown; displayAssetHash?: unknown; sourceInputSha256?: unknown};
+  if (typeof trust.manifestSha256 !== 'string' || typeof trust.displayAssetHash !== 'string' || typeof trust.sourceInputSha256 !== 'string') throw new Error('显示身份不完整。');
+  return loadNativeDisplay({baseUrl: new URL(record.baseUrl, location.origin).href, trust: {manifestSha256: trust.manifestSha256, displayAssetHash: trust.displayAssetHash, sourceInputSha256: trust.sourceInputSha256}, signal});
+}
+
+function applyLiveHood(): void {
+  const hood = session.pose.object === 'body' ? session.pose.hoodDeg : 0;
+  view.setHood(hood, session.pose.object === 'body' && hood > 0.1);
+}
+
 async function pump(): Promise<void> {
   if (loading) { dirty = true; return; }
   loading = true;
@@ -205,27 +229,43 @@ async function pump(): Promise<void> {
       dirty = false;
       const pose = requestPose(session.pose);
       const signal = abort.signal;
-      status.textContent = '正在向原生显示导出器请求姿态…';
-      const response = await fetch('/api/studio/display', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(pose), signal, cache: 'no-store'});
-      const body: unknown = await response.json();
-      if (signal.aborted || disposed) return;
-      if (!response.ok || !body || typeof body !== 'object') throw new Error(messageOf(body) || '显示请求失败。');
-      const record = body as {baseUrl?: unknown; trust?: unknown; error?: unknown};
-      if (typeof record.baseUrl !== 'string' || !record.trust) throw new Error(messageOf(body) || '显示准入不完整。');
-      const trust = record.trust as {manifestSha256?: unknown; displayAssetHash?: unknown; sourceInputSha256?: unknown};
-      if (typeof trust.manifestSha256 !== 'string' || typeof trust.displayAssetHash !== 'string' || typeof trust.sourceInputSha256 !== 'string') throw new Error('显示身份不完整。');
-      packet = await loadNativeDisplay({baseUrl: new URL(record.baseUrl, location.origin).href, trust: {manifestSha256: trust.manifestSha256, displayAssetHash: trust.displayAssetHash, sourceInputSha256: trust.sourceInputSha256}, signal});
-      if (signal.aborted || disposed) return;
-      view.show(packet);
-      view.setHidden(hiddenOwners, hiddenWheels);
-      renderGroups();
-      const note = packet.object === 'body' && packet.hoodDegrees <= 0.1 ? '机盖关闭，机舱与运动件按生产者可见性隐藏。' : '';
-      status.textContent = ['已显示', packet.engineeringBodyId, ENGINE_MODES[packet.mode] ?? '', note, '科学状态 UNKNOWN', '科学验收 EXCLUDED'].filter(Boolean).join(' · ');
+      const structural = structuralKey(pose);
+      if (!packet || structural !== loadedStructural) {
+        notice = '';
+        status.textContent = '正在向原生显示导出器请求姿态…';
+        const base = pose.object === 'body' ? {...pose, hoodDeg: 0} : pose;
+        packet = await fetchPacket('/api/studio/display', base, signal);
+        if (signal.aborted || disposed) return;
+        view.show(packet);
+        view.setHidden(hiddenOwners, hiddenWheels);
+        renderGroups();
+        loadedStructural = structural;
+        loadedPhase = base.phaseDeg;
+        loadedSupport = pose.hoodDeg === 0 ? 0 : Number.NaN;
+      }
+      applyLiveHood();
+      if (pose.object === 'body' && pose.hoodDeg > 0 && loadedSupport !== pose.hoodDeg) {
+        const supportPose = pose;
+        loadedSupport = pose.hoodDeg;
+        const supports = await fetchPacket('/api/studio/part', {pose: supportPose, component: 'hood-supports'}, signal);
+        if (signal.aborted || disposed) return;
+        if (loadedSupport === supportPose.hoodDeg) view.replaceComponents(supports, ['hood-supports'], supportPose.hoodDeg);
+      }
+      if (loadedPhase !== pose.phaseDeg) {
+        const phase = pose.phaseDeg;
+        loadedPhase = phase;
+        const movingPose = pose.object === 'body' ? {...pose, hoodDeg: 0, effects: false} : pose;
+        const moving = await fetchPacket('/api/studio/part', {pose: movingPose, component: 'engine-moving'}, signal);
+        if (signal.aborted || disposed) return;
+        if (loadedPhase === phase) view.replaceComponents(moving, ['engine-moving']);
+      }
+      applyLiveHood();
+      notice = pose.object === 'body' ? '机盖按铰链矩阵更新' : '曲轴相位只替换运动件';
     } while (dirty && !disposed);
   } catch (error) {
     if (disposed || (error instanceof Error && error.name === 'AbortError')) return;
     session = reduceSession(session, {type: 'fail', message: error instanceof Error ? error.message : String(error)});
-    status.textContent = '加载失败：' + session.error + '。上一幅有效画面仍保留。';
+    notice = '上一幅有效画面仍保留。';
   } finally {
     loading = false;
     paint();
@@ -254,12 +294,13 @@ function tick(now: number): void {
   if (disposed) return;
   const elapsed = Math.min(0.25, (now - last) / 1000);
   last = now;
-  if (session.playing) {
+    if (session.playing) {
     const before = requestPose(session.pose);
     session = reduceSession(session, {type: 'tick', elapsedS: elapsed});
+    applyLiveHood();
     let after = before;
     try { after = requestPose(session.pose); } catch (error) { status.textContent = error instanceof Error ? error.message : String(error); }
-    if (JSON.stringify(before) !== JSON.stringify(after)) void pump();
+    if (before.hoodDeg !== after.hoodDeg || before.phaseDeg !== after.phaseDeg || before.object !== after.object || before.mode !== after.mode) void pump();
     paint();
   }
   requestAnimationFrame(tick);
@@ -273,4 +314,4 @@ void pump();
 declare global {
   var studioQa: {snapshot: () => unknown} | undefined;
 }
-globalThis.studioQa = {snapshot: () => ({playing: session.playing, error: session.error, pose: session.pose, status: status.textContent, selection: selection.textContent, view: view.snapshot(), packet: packet ? {object: packet.object, mode: packet.mode, hoodDegrees: packet.hoodDegrees, crankRadians: packet.crankRadians, engineeringBodyId: packet.engineeringBodyId, solverReady: packet.solverReady, mapEligible: packet.mapEligible, scientificStatus: packet.scientificStatus} : null})};
+globalThis.studioQa = {snapshot: () => ({playing: session.playing, error: session.error, pose: session.pose, displayed: {object: session.pose.object, mode: session.pose.mode, hoodDeg: session.pose.hoodDeg, phaseDeg: session.pose.phaseDeg}, status: status.textContent, selection: selection.textContent, view: view.snapshot(), packet: packet ? {object: packet.object, mode: packet.mode, hoodDegrees: packet.hoodDegrees, crankRadians: packet.crankRadians, engineeringBodyId: packet.engineeringBodyId, solverReady: packet.solverReady, mapEligible: packet.mapEligible, scientificStatus: packet.scientificStatus} : null})};

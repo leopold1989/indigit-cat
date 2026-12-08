@@ -74,9 +74,12 @@ test('headless Chrome loads the studio, changes pose, and survives reload', asyn
     assert.equal(JSON.parse(hidden.result.result.value).find(owner => owner.name === 'body').visible, false);
     assert.equal(exceptions.length, 0, exceptions.join('\n'));
     await client.send('Runtime.evaluate', {expression: `document.querySelector('#studio-hood').value='65'; document.querySelector('#studio-hood').dispatchEvent(new Event('input',{bubbles:true})); 'ok'`, returnByValue: true}, sessionId);
-    const opened = await client.send('Runtime.evaluate', {expression: `new Promise(resolve => { const start = Date.now(); const timer = setInterval(() => { const snap = studioQa.snapshot(); if (snap.packet && snap.packet.hoodDegrees === 65 || String(snap.status).includes('失败') || Date.now() - start > 20000) { clearInterval(timer); resolve(JSON.stringify(snap)); } }, 200); })`, awaitPromise: true, returnByValue: true}, sessionId);
+    const opened = await client.send('Runtime.evaluate', {expression: `new Promise(resolve => { const start = performance.now(); const timer = setInterval(() => { const snap = studioQa.snapshot(); const failed = String(snap.status).includes('失败'); if (snap.displayed && snap.displayed.hoodDeg === 65 && snap.view && snap.view.hoodDeg === 65 && snap.view.revealBay || failed || performance.now() - start > 20000) { clearInterval(timer); resolve(JSON.stringify({snap, ms: performance.now()-start, failed})); } }, 50); })`, awaitPromise: true, returnByValue: true}, sessionId);
     const openSnap = JSON.parse(opened.result.result.value);
-    assert.equal(openSnap.packet.hoodDegrees, 65);
+    assert.equal(openSnap.failed, false);
+    assert.equal(openSnap.snap.displayed.hoodDeg, 65);
+    assert.equal(openSnap.snap.view.hoodDeg, 65);
+    assert.ok(openSnap.ms < 1000, 'hood pose update regressed to ' + openSnap.ms + ' ms');
     await client.send('Runtime.evaluate', {expression: `document.querySelector('#studio-object').value='engine'; document.querySelector('#studio-object').dispatchEvent(new Event('change',{bubbles:true})); document.querySelector('#studio-mode').value='2'; document.querySelector('#studio-mode').dispatchEvent(new Event('change',{bubbles:true})); 'ok'`, returnByValue: true}, sessionId);
     const cutaway = await client.send('Runtime.evaluate', {expression: `new Promise(resolve => { const start = Date.now(); const timer = setInterval(() => { const snap = studioQa.snapshot(); if (snap.packet && snap.packet.object === 'engine' && snap.packet.mode === 2 || String(snap.status).includes('失败') || Date.now() - start > 20000) { clearInterval(timer); resolve(JSON.stringify(snap)); } }, 200); })`, awaitPromise: true, returnByValue: true}, sessionId);
     const cutSnap = JSON.parse(cutaway.result.result.value);
@@ -90,7 +93,7 @@ test('headless Chrome loads the studio, changes pose, and survives reload', asyn
     assert.equal(resetSnap.snap.packet.object, 'body');
     assert.equal(resetSnap.snap.playing, false);
     assert.match(resetSnap.frame, /软件帧间隔|采样中/);
-    console.log(JSON.stringify({frame: resetSnap.frame, hood65: openSnap.packet.hoodDegrees, cutaway: cutSnap.packet.mode, exceptions}));
+    console.log(JSON.stringify({frame: resetSnap.frame, hood65: openSnap.snap.displayed.hoodDeg, hoodMs: openSnap.ms, cutaway: cutSnap.packet.mode, exceptions}));
     await client.send('Page.reload', {}, sessionId);
     const reloaded = await client.send('Runtime.evaluate', {expression: `new Promise(resolve => { const start = Date.now(); const timer = setInterval(() => { const snap = globalThis.studioQa && studioQa.snapshot(); if (snap && snap.packet || Date.now() - start > 25000) { clearInterval(timer); resolve(JSON.stringify(snap)); } }, 200); })`, awaitPromise: true, returnByValue: true}, sessionId);
     assert.equal(JSON.parse(reloaded.result.result.value).packet.solverReady, false);

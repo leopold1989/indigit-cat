@@ -3,6 +3,8 @@ import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {assembleStudio, disposeAssembly} from './studio-assemble.ts';
 import type {StudioAssembly} from './studio-assemble.ts';
 import type {DisplayGroupId, NativeDisplayPacket} from './display-loader.ts';
+import {hoodMatrix} from './studio-motion.ts';
+import {quantizeHood} from './studio-session.ts';
 
 export type StudioSelection = Readonly<{owner: string; component: string; instance: string}>;
 
@@ -19,6 +21,9 @@ export class StudioView {
   private hiddenOwners = new Set<string>();
   private hiddenWheels = new Set<string>();
   private wireframe = false;
+  private hoodDeg = 0;
+  private revealBay = false;
+  private manageBay = false;
   private disposed = false;
   private fittedFor = '';
   private frame = 0;
@@ -74,10 +79,56 @@ export class StudioView {
     this.clearSelection();
     disposeAssembly(this.assembly);
     this.assembly = assembleStudio(packet);
+    this.manageBay = packet.object === 'body';
     this.scene.add(this.assembly.root);
     this.applyVisibility();
     this.applyWireframe();
+    this.warmupHidden();
+    this.applyHood();
     if (this.fittedFor !== packet.object) { this.fittedFor = packet.object; this.fit(packet); }
+  }
+
+  /** Rigid hood motion. The producer vertices stay put; only the hinge matrix and bay visibility change. */
+  setHood(degrees: number, revealBay: boolean): void {
+    this.hoodDeg = degrees;
+    this.revealBay = revealBay;
+    this.applyHood();
+  }
+
+  /** Swap one producer component. Used for hood struts and the teaching engine, not a full car rebuild. */
+  replaceComponents(packet: NativeDisplayPacket, names: readonly string[], supportDeg: number | null = null): void {
+    if (!this.assembly || this.disposed) { this.show(packet); return; }
+    const drop = new Set(names);
+    const removedGeom = new Set<THREE.BufferGeometry>();
+    const removedMat = new Set<THREE.Material>();
+    for (const owner of this.assembly.root.children) {
+      for (const child of [...owner.children]) {
+        if (!drop.has(String(child.userData.component))) continue;
+        this.collectResources(child, removedGeom, removedMat);
+        child.removeFromParent();
+      }
+    }
+    for (const geometry of removedGeom) geometry.dispose();
+    for (const material of removedMat) material.dispose();
+    const incoming = assembleStudio(packet);
+    for (const owner of [...incoming.root.children]) {
+      let target = this.assembly.root.getObjectByName(owner.name);
+      if (!target) { target = new THREE.Group(); target.name = owner.name; this.assembly.root.add(target); }
+      for (const child of [...owner.children]) {
+        if (supportDeg !== null) child.userData.supportDeg = supportDeg;
+        target.add(child);
+      }
+    }
+    incoming.root.clear();
+    this.assembly = {
+      root: this.assembly.root,
+      parts: [...this.assembly.parts.filter(part => !drop.has(part.component)), ...incoming.parts],
+      geometries: [...this.assembly.geometries.filter(geometry => !removedGeom.has(geometry)), ...incoming.geometries],
+      materials: [...this.assembly.materials.filter(material => !removedMat.has(material)), ...incoming.materials],
+    };
+    this.applyVisibility();
+    this.applyWireframe();
+    this.applyHood();
   }
 
   setHidden(owners: readonly string[], wheels: readonly string[]): void {
@@ -118,11 +169,11 @@ export class StudioView {
     return sorted[Math.floor((sorted.length - 1) / 2)] ?? null;
   }
 
-  snapshot(): {parts: number; owners: {name: string; visible: boolean}[]; selected: StudioSelection | null; wireframe: boolean; frameP50Ms: number | null; disposed: boolean} {
+  snapshot(): {parts: number; owners: {name: string; visible: boolean}[]; selected: StudioSelection | null; wireframe: boolean; frameP50Ms: number | null; disposed: boolean; hoodDeg: number; revealBay: boolean} {
     const owners = this.assembly ? this.assembly.root.children.map(child => ({name: child.name, visible: child.visible})) : [];
     const data = this.selected?.userData as {owner?: string; component?: string; instance?: string} | undefined;
     return {
-      parts: this.assembly?.parts.length ?? 0, owners, wireframe: this.wireframe, frameP50Ms: this.frameP50(), disposed: this.disposed,
+      parts: this.assembly?.parts.length ?? 0, owners, wireframe: this.wireframe, frameP50Ms: this.frameP50(), disposed: this.disposed, hoodDeg: this.hoodDeg, revealBay: this.revealBay,
       selected: data?.component && data.owner ? {owner: data.owner, component: data.component, instance: data.instance ?? ''} : null,
     };
   }
@@ -143,6 +194,54 @@ export class StudioView {
     let current: THREE.Object3D | null = object;
     while (current) { if (!current.visible) return false; current = current.parent; }
     return true;
+  }
+
+  private collectResources(object: THREE.Object3D, geometries: Set<THREE.BufferGeometry>, materials: Set<THREE.Material>): void {
+    if (object instanceof THREE.Mesh || object instanceof THREE.LineSegments || object instanceof THREE.Points) {
+      geometries.add(object.geometry);
+      const material = object.material;
+      if (Array.isArray(material)) for (const entry of material) materials.add(entry);
+      else materials.add(material);
+    }
+  }
+
+  /** Upload hidden bay buffers during the first load. Opacity stays 0 so the closed car does not flash the bay. */
+  private warmupHidden(): void {
+    if (!this.assembly) return;
+    const hidden: {object: THREE.Object3D; material: THREE.Material; opacity: number; transparent: boolean; depthWrite: boolean}[] = [];
+    for (const owner of this.assembly.root.children) for (const child of owner.children) {
+      if (child.visible) continue;
+      const material = child instanceof THREE.Mesh || child instanceof THREE.LineSegments || child instanceof THREE.Points ? child.material : null;
+      if (!material || Array.isArray(material)) continue;
+      hidden.push({object: child, material, opacity: material.opacity, transparent: material.transparent, depthWrite: material.depthWrite});
+      child.visible = true;
+      material.opacity = 0;
+      material.transparent = true;
+      material.depthWrite = false;
+    }
+    if (!hidden.length) return;
+    this.renderer.render(this.scene, this.camera);
+    for (const entry of hidden) {
+      entry.object.visible = false;
+      entry.material.opacity = entry.opacity;
+      entry.material.transparent = entry.transparent;
+      entry.material.depthWrite = entry.depthWrite;
+    }
+  }
+
+  private applyHood(): void {
+    if (!this.assembly) return;
+    const matrix = hoodMatrix(Math.min(65, Math.max(0, this.hoodDeg)));
+    const bay = new Set(['engine-bay', 'engine-moving', 'electric-bay', 'hood-inner']);
+    for (const owner of this.assembly.root.children) for (const child of owner.children) {
+      const component = String(child.userData.component ?? '');
+      if (component === 'hood' || component === 'hood-inner') {
+        child.matrix.fromArray(matrix);
+        child.matrixWorldNeedsUpdate = true;
+      }
+      if (this.manageBay && bay.has(component)) child.visible = this.revealBay;
+      if (component === 'hood-supports') child.visible = this.revealBay && child.userData.supportDeg === quantizeHood(Math.min(65, Math.max(0, this.hoodDeg)));
+    }
   }
 
   private applyVisibility(): void {

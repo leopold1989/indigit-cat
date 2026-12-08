@@ -1,6 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createSession, defaultPose, quantizeHood, quantizePhase, reduceSession, requestPose, teachingAdvance, StudioInputError} from '../src/studio-session.ts';
+import {hoodMatrix, matricesMatch} from '../src/studio-motion.ts';
+
+test('hood hinge matrix matches the native producer at 0, 5, 32 and 65 degrees', () => {
+  assert.ok(matricesMatch(hoodMatrix(0), [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]));
+  assert.ok(matricesMatch(hoodMatrix(5), [0.99619469809174555, 0, 0.08715574274765818, 0, 0, 1, 0, 0, -0.08715574274765818, 0, 0.99619469809174555, 0, 0.088116376943002672, 0, -0.085221079430351176, 1]));
+  assert.ok(matricesMatch(hoodMatrix(32), [0.84804809615642585, 0, 0.5299192642332049, 0, 0, 1, 0, 0, -0.5299192642332049, 0, 0.84804809615642596, 0, 0.66715148792847678, 0, -0.39365797618235443, 1]));
+  assert.ok(matricesMatch(hoodMatrix(65), [0.42261826174069927, 0, 0.90630778703665005, 0, 0, 1, 0, 0, -0.90630778703665005, 0, 0.42261826174069927, 0, 1.4648648643142481, 0, -0.36640149089087504, 1]));
+  assert.throws(() => hoodMatrix(66), /0–65/);
+});
 
 test('teaching clock matches the native 5/15/30 RPM advance', () => {
   assert.equal(teachingAdvance(0, 1, 15), 90);

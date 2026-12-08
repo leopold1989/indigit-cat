@@ -8,6 +8,7 @@ import {fileURLToPath} from 'node:url';
 import {createStudioService, validateStudioPose} from '../studio-service.mjs';
 import {readNativeDisplay} from '../src/display-loader.ts';
 import {assembleStudio, disposeAssembly, packetInventory} from '../src/studio-assemble.ts';
+import {hoodMatrix, matricesMatch} from '../src/studio-motion.ts';
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const exporter = path.join(repo, 'build-linux', 'vehicle_studio_display_export');
@@ -79,12 +80,20 @@ test('model-studio packets expose the existing body, cabin, bay and I4 motions',
     const openHood = openDraw.parts.find(part => part.component === 'hood');
     assert.ok(closedHood && openHood);
     assert.ok(closedHood.vertexCount > 100 && openHood.vertexCount > 100);
-    assert.notDeepEqual(closedHood.matrix, openHood.matrix);
-    assert.ok(openDraw.parts.some(part => part.component === 'engine-moving' && part.vertexCount > 0));
+    assert.ok(matricesMatch(openHood.matrix, hoodMatrix(32)));
+    assert.ok(openDraw.parts.some(part => part.component === 'engine-moving' && part.visible && part.vertexCount > 0));
     disposeAssembly(openDraw);
     const hidden = assembleStudio(closedPacket);
-    assert.equal(hidden.parts.some(part => part.component === 'engine-moving'), false);
+    const hiddenMoving = hidden.parts.find(part => part.component === 'engine-moving');
+    assert.equal(hiddenMoving?.visible, false);
+    assert.ok((hiddenMoving?.vertexCount ?? 0) > 0);
     disposeAssembly(hidden);
+    const supports = await service.exportPart({pose: {...body, hoodDeg: 32}, component: 'hood-supports'});
+    const moving = await service.exportPart({pose: {object: 'engine', mode: 2, phaseDeg: 90, hoodDeg: 0, electric: false, effects: true}, component: 'engine-moving'});
+    assert.ok(supports.elapsedMs < 200, 'hood supports export regressed: ' + supports.elapsedMs);
+    assert.ok(moving.elapsedMs < 200, 'engine-moving export regressed: ' + moving.elapsedMs);
+    assert.ok(supports.binary.length < 100000, 'supports packet grew: ' + supports.binary.length);
+    assert.ok(moving.binary.length < 8000000, 'moving packet grew past a component export: ' + moving.binary.length);
   });
 });
 

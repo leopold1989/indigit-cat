@@ -56,9 +56,19 @@ export function validateStudioPose(input) {
   return {object: input.object, mode: input.mode, phaseDeg, hoodDeg, electric: input.electric, effects: input.effects};
 }
 
-export function poseId(pose) {
-  const canonical = JSON.stringify({effects: pose.effects, electric: pose.electric, hoodDeg: pose.hoodDeg, mode: pose.mode, object: pose.object, phaseDeg: pose.phaseDeg});
+export function poseId(pose, component = '') {
+  const canonical = JSON.stringify({component, effects: pose.effects, electric: pose.electric, hoodDeg: pose.hoodDeg, mode: pose.mode, object: pose.object, phaseDeg: pose.phaseDeg});
   return createHash('sha256').update(canonical).digest('hex');
+}
+
+const partNames = new Set(['hood-supports', 'engine-moving']);
+export function validateStudioPart(input) {
+  if (!input || typeof input !== 'object' || Array.isArray(input)) throw fail('format', '零件请求必须是对象。');
+  const pose = validateStudioPose(input.pose);
+  if (!partNames.has(input.component)) throw fail('component', '只接受已有的 hood-supports 或 engine-moving，不新造零件。');
+  if (input.component === 'hood-supports' && pose.object !== 'body') throw fail('component', '机盖撑杆只属于整车视图。');
+  if (input.component === 'engine-moving' && pose.object === 'engine' && pose.hoodDeg !== 0) throw fail('hood-on-engine', '独立 I4 的机盖必须为 0。');
+  return {pose, component: input.component};
 }
 
 function sha256(bytes) {
@@ -136,16 +146,16 @@ export async function createStudioService(options = {}) {
     return run;
   }
 
-  async function runExport(pose, signal) {
+  async function runExport(pose, signal, component = '') {
     if (disposed) throw fail('disposed', '造型服务已关闭。');
     if (!executable || !(await stat(executable).catch(() => null))?.isFile()) throw fail('unavailable', '未找到 vehicle_studio_display_export。请先构建该目标，或设置 WORKBENCH_STUDIO_EXPORT。');
     if (signal?.aborted) throw fail('cancelled', '导出已取消。');
-    const id = poseId(pose);
+    const id = poseId(pose, component);
     const cached = memory.get(id);
     if (cached) return {...cached, cache: 'hit'};
     const parent = await mkdtemp(path.join(tmpdir(), 'indigit-studio-'));
     const output = path.join(parent, 'out');
-    const args = ['--output', output, '--surface', 'model-studio', '--object', pose.object, '--mode', String(pose.mode), '--phase-deg', argNumber(pose.phaseDeg), '--hood-deg', argNumber(pose.hoodDeg), '--electric', String(pose.electric), '--awd', 'false', '--neutral-track', 'true', '--structure', 'false', '--effects', String(pose.effects), '--appearance', 'A'];
+    const args = ['--output', output, '--surface', 'model-studio', '--object', pose.object, '--mode', String(pose.mode), '--phase-deg', argNumber(pose.phaseDeg), '--hood-deg', argNumber(pose.hoodDeg), '--electric', String(pose.electric), '--awd', 'false', '--neutral-track', 'true', '--structure', 'false', '--effects', String(pose.effects), '--appearance', 'A', ...(component ? ['--component', component] : [])];
     const started = Date.now();
     let stdout = '', stderr = '';
     const child = spawn(executable, args, {stdio: ['ignore', 'pipe', 'pipe']});
@@ -196,10 +206,19 @@ export async function createStudioService(options = {}) {
 
   function exportPose(pose, signal) {
     const validated = validateStudioPose(pose);
-    const id = poseId(validated);
+    return startExport(validated, signal, '');
+  }
+
+  function exportPart(part, signal) {
+    const validated = validateStudioPart(part);
+    return startExport(validated.pose, signal, validated.component);
+  }
+
+  function startExport(pose, signal, component) {
+    const id = poseId(pose, component);
     const existing = inflight.get(id);
     if (existing) return existing;
-    const pending = schedule(async () => runExport(validated, signal)).finally(() => inflight.delete(id));
+    const pending = schedule(async () => runExport(pose, signal, component)).finally(() => inflight.delete(id));
     inflight.set(id, pending);
     return pending;
   }
@@ -220,7 +239,7 @@ export async function createStudioService(options = {}) {
       res.end(body);
       return true;
     }
-    if (url.pathname !== '/api/studio/display') return false;
+    if (url.pathname !== '/api/studio/display' && url.pathname !== '/api/studio/part') return false;
     if (req.method !== 'POST') { json(res, 405, errorBody('method', '显示请求只接受 POST。')); return true; }
     try {
       const chunks = [];
@@ -233,7 +252,7 @@ export async function createStudioService(options = {}) {
       const pose = JSON.parse(Buffer.concat(chunks).toString('utf8'));
       const controller = new AbortController();
       res.once('close', () => { if (!res.writableFinished) controller.abort(); });
-      const entry = await exportPose(pose, controller.signal);
+      const entry = url.pathname === '/api/studio/part' ? await exportPart(pose, controller.signal) : await exportPose(pose, controller.signal);
       json(res, 200, {
         schema: 'workbench-studio-display-1', scientificValidation: 'excluded', solverReady: false, mapEligible: false, scientificStatus: 'UNKNOWN',
         id: entry.id, cache: entry.cache, elapsedMs: entry.elapsedMs, baseUrl: '/api/studio/packets/' + entry.id + '/', trust: entry.trust,
@@ -254,7 +273,7 @@ export async function createStudioService(options = {}) {
     await rm(cacheDir, {recursive: true, force: true}).catch(() => undefined);
   }
 
-  return {exportPose, handle, dispose, executable, cacheDir, validateStudioPose};
+  return {exportPose, exportPart, handle, dispose, executable, cacheDir, validateStudioPose, validateStudioPart};
 }
 
 function errorBody(code, message) {

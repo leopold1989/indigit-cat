@@ -7,6 +7,7 @@ export type StudioPart = Readonly<{
   instance: string;
   primitive: 'mesh' | 'lines' | 'points';
   vertexCount: number;
+  visible: boolean;
   matrix: readonly number[];
 }>;
 
@@ -50,8 +51,8 @@ function makeMaterial(batch: DisplayBatch): THREE.Material {
 export function assembleStudio(packet: NativeDisplayPacket): StudioAssembly {
   const groups = new Map<string, {batch: DisplayBatch; positions: number[]; normals: number[]; indices: number[]}>();
   for (const batch of packet.batches) {
-    if (!batch.visible) continue;
-    const key = [batch.owner, batch.component, batch.instance, batch.primitive, matrixKey(batch.matrix), materialKey(batch)].join('\n');
+    // Hidden batches stay in the scene so hood and phase changes can reveal them without a full export.
+    const key = [batch.owner, batch.component, batch.instance, batch.visible, batch.primitive, matrixKey(batch.matrix), materialKey(batch)].join('\n');
     let group = groups.get(key);
     if (!group) { group = {batch, positions: [], normals: [], indices: []}; groups.set(key, group); }
     const offset = group.positions.length / 3;
@@ -82,13 +83,14 @@ export function assembleStudio(packet: NativeDisplayPacket): StudioAssembly {
     else object = new THREE.Mesh(geometry, material);
     object.matrix.fromArray(group.batch.matrix.slice());
     object.matrixAutoUpdate = false;
+    object.visible = group.batch.visible;
     object.name = group.batch.component + (group.batch.instance ? ':' + group.batch.instance : '');
-    object.userData = {owner: group.batch.owner, component: group.batch.component, instance: group.batch.instance, canonicalPart: group.batch.canonicalPart};
+    object.userData = {owner: group.batch.owner, component: group.batch.component, instance: group.batch.instance, canonicalPart: group.batch.canonicalPart, supportDeg: null};
     owner.add(object);
     parts.push(Object.freeze({
       owner: group.batch.owner, component: group.batch.component, instance: group.batch.instance,
       primitive: group.batch.primitive === 'points' ? 'points' : group.batch.primitive === 'lines' || group.batch.primitive === 'line-strip' ? 'lines' : 'mesh',
-      vertexCount: group.positions.length / 3, matrix: Object.freeze(group.batch.matrix.slice()),
+      vertexCount: group.positions.length / 3, visible: group.batch.visible, matrix: Object.freeze(group.batch.matrix.slice()),
     }));
   }
   return {parts: Object.freeze(parts), geometries, materials, root};
