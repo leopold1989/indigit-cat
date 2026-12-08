@@ -6,12 +6,14 @@ import path from 'node:path';
 import {spawn,spawnSync} from 'node:child_process';
 import {inspectEnvelope} from './dist/records.js';
 import {createGeometryAssetDelivery} from './geometry-assets.mjs';
+import {createStudioService} from './studio-service.mjs';
 const root=fileURLToPath(new URL('.',import.meta.url));
 const port=Number(process.env.PORT??4173);
 const sessionToken=randomBytes(32).toString('base64url');
 const sessionFile=process.env.WORKBENCH_PROXY_SESSION;
 const service=process.env.WORKBENCH_SERVICE_SESSION?JSON.parse(await readFile(process.env.WORKBENCH_SERVICE_SESSION,'utf8')):null;
 const geometryAssets=await createGeometryAssetDelivery({descriptorPath:process.env.WORKBENCH_GEOMETRY_ADMISSION,descriptorSha256:process.env.WORKBENCH_GEOMETRY_ADMISSION_SHA256});
+const studioService=await createStudioService();
 let displayAssets;
 if(service){const u=new URL(service.url);if(u.protocol!=='http:'||u.hostname!=='127.0.0.1'||u.username||u.password||u.pathname!=='/'||u.search||u.hash||!u.port||typeof service.token!=='string')throw new Error('Loopback service descriptor required');}
 let authority,origin;
@@ -76,6 +78,7 @@ const server=http.createServer(async(req,res)=>{
     if(req.headers.origin&&req.headers.origin!==origin){await discard(req,26000001);return fail(res,403,'UnsafePath','Origin denied');}
     if(req.url.includes('..')||req.url.includes('%')||req.url.includes('\\')||!req.url.startsWith('/')||req.url.startsWith('//'))return fail(res,403,'UnsafePath','Path denied');
     const url=new URL(req.url,origin);
+    if(url.pathname.startsWith('/api/studio')){req.socket?.setTimeout(120000);return await studioService.handle(req,res,url);}
     if(geometryAssets(req,res,url))return;
     if(url.pathname.startsWith('/assets/native-display/')){
       displayAssets??=import('./native-display-assets.mjs').then(({createNativeDisplayAssetDelivery})=>createNativeDisplayAssetDelivery({descriptorPath:process.env.WORKBENCH_DISPLAY_ADMISSION,descriptorSha256:process.env.WORKBENCH_DISPLAY_ADMISSION_SHA256,canonicalBody:geometryAssets.canonicalBody}));
@@ -99,8 +102,8 @@ const server=http.createServer(async(req,res)=>{
     if(req.method!=='GET')return json(res,405,{error:'Method not allowed'});
     const pathname=decodeURIComponent(url.pathname);
     const physicsCatalog=pathname==='/contracts/physics-catalog-v1.json'&&!req.url.includes('?')&&!req.url.includes('#');
-    if(!(physicsCatalog||pathname==='/'||pathname==='/index.html'||pathname==='/style.css'||pathname.startsWith('/dist/')||pathname.startsWith('/node_modules/three/build/')||pathname.startsWith('/node_modules/three/examples/jsm/')))return json(res,404,{error:'Not found'});
-    const target=path.resolve(root,'.'+(pathname==='/'?'/index.html':pathname));
+    if(!(physicsCatalog||pathname==='/'||pathname==='/index.html'||pathname==='/style.css'||pathname==='/studio'||pathname==='/studio.html'||pathname==='/studio.css'||pathname.startsWith('/dist/')||pathname.startsWith('/node_modules/three/build/')||pathname.startsWith('/node_modules/three/examples/jsm/')))return json(res,404,{error:'Not found'});
+    const target=path.resolve(root,'.'+(pathname==='/'?'/index.html':pathname==='/studio'?'/studio.html':pathname));
     if(!target.startsWith(root)||(!physicsCatalog&&!['.html','.css','.js'].includes(path.extname(target))))return json(res,403,{error:'Path denied'});
     const resolved=await realpath(target);if(!resolved.startsWith(root))return fail(res,403,'UnsafePath','Path denied');
     const content=await readFile(resolved);res.writeHead(200,{'Content-Type':physicsCatalog?'application/json; charset=utf-8':({'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8'})[path.extname(target)],'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(content);
@@ -113,6 +116,6 @@ server.listen(port,'127.0.0.1',async()=>{
   console.log(JSON.stringify({url:origin,sessionFile:sessionFile??null,python:version.stdout.trim()}));
 });
 let stopping=false;
-async function shutdown(){if(stopping)return;stopping=true;server.close(async()=>{if(sessionFile)await unlink(sessionFile);process.exitCode=0;});server.closeIdleConnections();}
+async function shutdown(){if(stopping)return;stopping=true;server.close(async()=>{if(sessionFile)await unlink(sessionFile);await studioService.dispose();process.exitCode=0;});server.closeIdleConnections();}
 process.on('SIGINT',shutdown);process.on('SIGTERM',shutdown);
 if(process.env.WORKBENCH_CONTROL_STDIN==='1'){process.stdin.setEncoding('utf8');process.stdin.on('data',data=>{if(data.trim()==='shutdown')void shutdown();});process.stdin.on('end',()=>void shutdown());}
