@@ -2,12 +2,15 @@
 
 #include "strict_json.hpp"
 #include "vehicle/common/io.hpp"
+#include "vehicle/common/sha256.hpp"
 
 #include <cmath>
 #include <filesystem>
+#include <fstream>
 #include <iostream>
 #include <stdexcept>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace {
@@ -88,8 +91,48 @@ void massPosition(const fs::path& root) {
                  "prediction_retained=true scientific_acceptance=EXCLUDED\n";
 }
 
+void invalidTeachingInputs(p::TeachingLesson lesson) {
+    const auto reject = [](auto read, std::string_view detail) {
+        try {
+            read();
+        } catch (const p::TeachingError& error) {
+            require(error.code() == p::TeachingErrorCode::InvalidLesson &&
+                        error.detail() == detail && std::string_view(error.what()) == detail,
+                    "unexpected teaching diagnostic: " + error.detail());
+            return;
+        }
+        throw std::runtime_error("malformed teaching input accepted");
+    };
+    struct Case {
+        std::string_view input, lessonError, configError;
+    };
+    for (const Case& sample : {
+             Case{"[]", "teaching object expected", "teaching object expected"},
+             Case{"{}", "teaching field missing: schema", "teaching field missing: definitionPath"},
+             Case{R"({"schema":false,"id":false,"definitionPath":7,"tire":false})",
+                  "teaching string expected: schema", "teaching string expected: definitionPath"},
+         }) {
+        vehicle::common::ScratchDirectory scratch;
+        const auto path = scratch.file("malformed.json");
+        std::ofstream stream;
+        stream.exceptions(std::ios::failbit | std::ios::badbit);
+        stream.open(path, std::ios::binary);
+        stream << sample.input;
+        stream.close();
+        reject([&] { (void)p::readTeachingLesson(path); }, sample.lessonError);
+
+        lesson.prototypeConfig = path;
+        lesson.prototypeConfigSha256 = vehicle::common::sha256(sample.input);
+        const auto output = scratch.file("variant");
+        reject([&] { (void)p::prepareTeachingVariant(lesson, "baseline", output); }, sample.configError);
+        require(!fs::exists(output) || (fs::is_directory(output) && fs::is_empty(output)),
+                "malformed teaching config published an artifact");
+    }
+}
+
 void driveRatio(const fs::path& root) {
     const auto lesson = p::readTeachingLesson(lessonPath("drive-ratio"));
+    invalidTeachingInputs(lesson);
     const auto baseline =
         p::prepareTeachingVariant(lesson, "baseline", newDirectory(root, "baseline"));
     const auto higher = p::prepareTeachingVariant(
