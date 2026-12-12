@@ -1,5 +1,5 @@
 #include "cycle_import.hpp"
-#include "prototype_import.hpp"
+#include "prototype_session_config.hpp"
 #include "strict_json.hpp"
 #include "vehicle/common/io.hpp"
 #include "vehicle/common/sha256.hpp"
@@ -7,920 +7,36 @@
 #include "vehicle/dynamic_recording.hpp"
 #include "vehicle/experiment_report.hpp"
 #include "vehicle/paired_experiment.hpp"
-#include "vehicle/prototype_powertrain.hpp"
 #include "vehicle/prototype_recording.hpp"
 #include "vehicle/prototype_report.hpp"
 #include "vehicle/prototype_study.hpp"
 #include <charconv>
 #include <chrono>
 #include <cmath>
+#include <filesystem>
 #include <fstream>
 #include <iomanip>
 #include <iostream>
-#include <limits>
 #include <map>
 #include <optional>
 #include <set>
+#include <stdexcept>
 #include <string>
 #include <string_view>
-#include <tuple>
+#include <utility>
 #include <vector>
 
 namespace {
 namespace app = vehicle::app;
 namespace common = vehicle::common;
-namespace component = vehicle::component;
-namespace component_suspension = vehicle::component_suspension;
 namespace dynamic_io = vehicle::dynamic_io;
 namespace fs = std::filesystem;
 namespace prototype = vehicle::prototype;
 namespace prototype_io = vehicle::prototype_io;
-namespace wheel_contact = vehicle::wheel_contact;
-using J = dynamic_io::Json;
+using dynamic_io::Json;
 
 inline constexpr std::string_view prototypeRunManifestSchema = "prototype-run-1";
 inline constexpr std::string_view prototypeStudyCliSchema = "prototype-study-1";
-
-void prototypeKeys(const J& json, std::initializer_list<std::string_view> required,
-                   std::initializer_list<std::string_view> optional = {}) {
-    dynamic_io::keys(json, required, optional);
-}
-
-std::string prototypeString(const J& json, std::string_view key) {
-    return json.at(key).str();
-}
-
-double prototypeNumber(const J& json, std::string_view key) {
-    return json.at(key).real();
-}
-
-std::vector<double> prototypeNumbers(const J& json, std::size_t expected = 0) {
-    if (json.kind != J::Kind::Array || (expected && json.array.size() != expected))
-        throw std::invalid_argument(
-            "prototype config: numeric array dimension mismatch actual=" +
-            std::to_string(json.kind == J::Kind::Array ? json.array.size() : 0) +
-            " expected=" + std::to_string(expected));
-    std::vector<double> result;
-    result.reserve(json.array.size());
-    for (const auto& value : json.array)
-        result.push_back(value.real());
-    return result;
-}
-
-std::vector<bool> prototypeBooleans(const J& json, std::size_t expected = 0) {
-    if (json.kind != J::Kind::Array || (expected && json.array.size() != expected))
-        throw std::invalid_argument("prototype config: boolean array dimension mismatch");
-    std::vector<bool> result;
-    result.reserve(json.array.size());
-    for (const auto& value : json.array)
-        result.push_back(value.bit());
-    return result;
-}
-
-component::Range prototypeRange(const J& json) {
-    const auto values = prototypeNumbers(json, 2);
-    return {values[0], values[1]};
-}
-
-component::Range prototypeRange(const J& json, std::string_view key) {
-    return prototypeRange(json.at(key));
-}
-
-component::SourceRecord prototypeSource(const J& json) {
-    prototypeKeys(json,
-                  {"source", "sourceReference", "sourceHash", "applicableIdentity", "sourceVersion",
-                   "originalUnits", "siUnits", "conversionReference", "frame", "referencePoint",
-                   "quantityDefinition", "extractionDate", "licenseStatus", "uncertainty",
-                   "domainReference", "valueRangeSI", "calibration", "fixedConstraint"});
-    component::SourceRecord source;
-    source.source = component::sourceFromString(prototypeString(json, "source"));
-    source.sourceReference = prototypeString(json, "sourceReference");
-    source.sourceHash = prototypeString(json, "sourceHash");
-    source.applicableIdentity = prototypeString(json, "applicableIdentity");
-    source.sourceVersion = prototypeString(json, "sourceVersion");
-    source.originalUnits = prototypeString(json, "originalUnits");
-    source.siUnits = prototypeString(json, "siUnits");
-    source.conversionReference = prototypeString(json, "conversionReference");
-    source.frame = prototypeString(json, "frame");
-    source.referencePoint = prototypeString(json, "referencePoint");
-    source.quantityDefinition = prototypeString(json, "quantityDefinition");
-    source.extractionDate = prototypeString(json, "extractionDate");
-    source.licenseStatus = prototypeString(json, "licenseStatus");
-    source.uncertainty = prototypeString(json, "uncertainty");
-    source.domainReference = prototypeString(json, "domainReference");
-    if (json.at("valueRangeSI").kind != J::Kind::Array)
-        throw std::invalid_argument("prototype config: source ranges must be an array");
-    for (const auto& range : json.at("valueRangeSI").array) {
-        prototypeKeys(range, {"lo", "hi"});
-        source.valueRangeSI.push_back(
-            {prototypeNumber(range, "lo"), prototypeNumber(range, "hi")});
-    }
-    if (json.at("calibration").kind != J::Kind::Null)
-        throw std::invalid_argument("prototype config: calibration records are not supported by the CLI fixture");
-    source.fixedConstraint = prototypeString(json, "fixedConstraint");
-    return source;
-}
-
-component::SourceRecord prototypeSource(component::SourceRecord source, std::string unit,
-                                        std::string frame, std::string referencePoint,
-                                        std::string domainReference, std::size_t rangeCount = 1) {
-    source.originalUnits = source.siUnits = std::move(unit);
-    source.frame = std::move(frame);
-    source.referencePoint = std::move(referencePoint);
-    source.domainReference = std::move(domainReference);
-    source.valueRangeSI.assign(rangeCount, {-1e8, 1e8});
-    return source;
-}
-
-template <class T>
-component::Parameter<T> prototypeParameter(T value, component::SourceRecord source) {
-    return {std::move(value), std::move(source)};
-}
-
-component_suspension::TimeFunction prototypeConstant(double value = 0) {
-    component_suspension::TimeFunction result;
-    result.kind = component_suspension::FunctionKind::Constant;
-    result.constant = value;
-    return result;
-}
-
-unsigned prototypeUnsigned(const J& json, std::string_view key) {
-    const auto value = json.at(key).uint64();
-    if (value > std::numeric_limits<unsigned>::max())
-        throw std::invalid_argument("prototype config: unsigned value overflow");
-    return static_cast<unsigned>(value);
-}
-
-std::size_t prototypeSize(const J& json, std::string_view key) {
-    const auto value = json.at(key).uint64();
-    if (value > std::numeric_limits<std::size_t>::max())
-        throw std::invalid_argument("prototype config: size value overflow");
-    return static_cast<std::size_t>(value);
-}
-
-void prototypeRootKeys(const J& config) {
-    // battery, thermal, batteryTemperatureK and jointSolver are optional so mechanical-only
-    // records keep their original key set. Presence is validated together below.
-    prototypeKeys(config,
-                  {"schema", "definitionPath", "definitionSha256", "configurationId", "source",
-                   "gravityMps2", "crossPreloadN", "stepS", "endTimeS", "initial", "wheel",
-                   "contact", "tire", "domain", "solver", "program", "powertrain"},
-                  {"battery", "thermal", "batteryTemperatureK", "jointSolver"});
-    if (prototypeString(config, "schema") != app::prototypeSessionSchema)
-        throw std::invalid_argument("prototype config: unsupported schema");
-}
-
-app::PrototypeSessionDefinition prototypeSession(const J& config, std::string_view definitionBytes);
-
-struct PrototypeConfiguration {
-    J json;
-    std::string configBytes, definitionBytes;
-};
-
-PrototypeConfiguration readPrototypeConfiguration(const fs::path& path) {
-    PrototypeConfiguration result;
-    result.configBytes = common::readFileBounded(path, common::metadataByteLimit);
-    result.json = dynamic_io::parse(result.configBytes);
-    prototypeRootKeys(result.json);
-    auto definitionPath = common::utf8Path(prototypeString(result.json, "definitionPath"));
-    if (definitionPath.is_relative())
-        definitionPath = path.parent_path() / definitionPath;
-    result.definitionBytes =
-        common::readFileBounded(definitionPath, prototype_io::definitionByteLimit);
-    if (common::sha256(result.definitionBytes) != prototypeString(result.json, "definitionSha256"))
-        throw std::invalid_argument("prototype config: definition SHA-256 does not match the declared bytes");
-    return result;
-}
-
-void prototypeFiniteClosed(component::Range range, std::string_view path, bool nonnegative) {
-    if (!(std::isfinite(range.lo) && std::isfinite(range.hi) && range.lo <= range.hi &&
-          (!nonnegative || range.lo >= 0)))
-        throw std::invalid_argument("prototype config: " + std::string(path) +
-                                    " must be a finite closed range");
-}
-
-void prototypePositive(double value, std::string_view path) {
-    if (!(std::isfinite(value) && value > 0))
-        throw std::invalid_argument("prototype config: " + std::string(path) +
-                                    " must be finite and positive");
-}
-
-component::SourceRecord prototypeBoundSource(const J& owner) {
-    const auto sourceBytes = prototypeString(owner, "sourceBytes");
-    if (sourceBytes.empty())
-        throw std::invalid_argument("prototype config: sourceBytes must be non-empty");
-    auto source = prototypeSource(owner.at("source"));
-    if (source.sourceHash != common::sha256(sourceBytes))
-        throw std::invalid_argument(
-            "prototype config: source SHA-256 does not match the declared sourceBytes");
-    return source;
-}
-
-prototype::PortTimeCurve prototypeCurve(const J& json) {
-    prototypeKeys(json, {"timeS", "values"});
-    prototype::PortTimeCurve curve;
-    curve.timeS = prototypeNumbers(json.at("timeS"));
-    curve.values = prototypeNumbers(json.at("values"));
-    if (curve.timeS.size() < 2 || curve.timeS.size() != curve.values.size())
-        throw std::invalid_argument("prototype config: time curve dimension mismatch");
-    for (std::size_t i = 1; i < curve.timeS.size(); ++i)
-        if (!(curve.timeS[i] > curve.timeS[i - 1]))
-            throw std::invalid_argument("prototype config: time curve must be strictly increasing");
-    return curve;
-}
-
-void prototypeSocValue(double soc, component::Range domain) {
-    if (!(std::isfinite(soc) && soc >= domain.lo && soc <= domain.hi && soc >= 0 && soc <= 1))
-        throw std::invalid_argument("prototype config: illegal SOC");
-}
-
-void prototypeTemperature(double temperature, component::Range domain, std::string_view path) {
-    if (!(std::isfinite(temperature) && temperature > 0 && temperature >= domain.lo &&
-          temperature <= domain.hi))
-        throw std::invalid_argument("prototype config: illegal temperature at " + std::string(path));
-}
-
-prototype::BatteryDefinition prototypeBattery(const J& json, prototype::ElectricalInventory& initial) {
-    prototypeKeys(json,
-                  {"id", "version", "sourceBytes", "source", "capacityC", "openCircuitVoltageV",
-                   "resistanceSoc", "resistanceTemperatureK", "resistanceOhm", "soc",
-                   "temperatureK", "terminalVoltageV", "dischargeCurrentA", "chargeCurrentA",
-                   "dischargePowerW", "chargeAcceptancePowerW", "socReference",
-                   "openCircuitDependsOnTemperature", "capacityDependsOnTemperature", "initial"});
-    if (json.at("openCircuitDependsOnTemperature").bit() ||
-        json.at("capacityDependsOnTemperature").bit())
-        throw std::invalid_argument(
-            "prototype config: battery open-circuit voltage and capacity are temperature-independent");
-    prototype::BatteryDefinition battery;
-    battery.id = prototypeString(json, "id");
-    battery.version = prototypeString(json, "version");
-    battery.source = prototypeBoundSource(json);
-    battery.capacityC = prototypeNumber(json, "capacityC");
-    prototypePositive(battery.capacityC, "battery.capacityC");
-    const auto& ocv = json.at("openCircuitVoltageV");
-    prototypeKeys(ocv, {"soc", "voltageV"});
-    battery.openCircuitVoltageV = {prototypeNumbers(ocv.at("soc")),
-                                   prototypeNumbers(ocv.at("voltageV"))};
-    if (battery.openCircuitVoltageV.x.size() < 2 ||
-        battery.openCircuitVoltageV.x.size() != battery.openCircuitVoltageV.y.size())
-        throw std::invalid_argument("prototype config: openCircuitVoltageV soc/voltage shape");
-    battery.resistanceSoc = prototypeNumbers(json.at("resistanceSoc"));
-    battery.resistanceTemperatureK = prototypeNumbers(json.at("resistanceTemperatureK"));
-    battery.resistanceOhm = prototypeNumbers(json.at("resistanceOhm"));
-    if (battery.resistanceSoc.size() < 2 || battery.resistanceTemperatureK.size() < 2 ||
-        battery.resistanceOhm.size() !=
-            battery.resistanceSoc.size() * battery.resistanceTemperatureK.size())
-        throw std::invalid_argument(
-            "prototype config: resistanceOhm must be temperature-major over resistanceSoc x resistanceTemperatureK");
-    battery.soc = prototypeRange(json, "soc");
-    prototypeFiniteClosed(battery.soc, "battery.soc", true);
-    if (battery.soc.lo < 0 || battery.soc.hi > 1)
-        throw std::invalid_argument("prototype config: battery.soc must lie in [0,1]");
-    battery.temperatureK = prototypeRange(json, "temperatureK");
-    prototypeFiniteClosed(battery.temperatureK, "battery.temperatureK", true);
-    if (!(battery.temperatureK.lo > 0))
-        throw std::invalid_argument("prototype config: illegal temperature at battery.temperatureK");
-    battery.terminalVoltageV = prototypeRange(json, "terminalVoltageV");
-    prototypeFiniteClosed(battery.terminalVoltageV, "battery.terminalVoltageV", true);
-    if (!(battery.terminalVoltageV.lo > 0))
-        throw std::invalid_argument("prototype config: battery.terminalVoltageV must be positive");
-    battery.dischargeCurrentA = prototypeRange(json, "dischargeCurrentA");
-    battery.chargeCurrentA = prototypeRange(json, "chargeCurrentA");
-    battery.dischargePowerW = prototypeRange(json, "dischargePowerW");
-    battery.chargeAcceptancePowerW = prototypeRange(json, "chargeAcceptancePowerW");
-    for (const auto& [range, path] :
-         std::initializer_list<std::pair<component::Range, const char*>>{
-             {battery.dischargeCurrentA, "battery.dischargeCurrentA"},
-             {battery.chargeCurrentA, "battery.chargeCurrentA"},
-             {battery.dischargePowerW, "battery.dischargePowerW"},
-             {battery.chargeAcceptancePowerW, "battery.chargeAcceptancePowerW"}})
-        prototypeFiniteClosed(range, path, true);
-    battery.socReference = prototypeNumber(json, "socReference");
-    prototypeSocValue(battery.socReference, battery.soc);
-    const auto& initialJson = json.at("initial");
-    prototypeKeys(initialJson, {"timeS", "soc", "chargeOutC", "dcNetJ", "dcDrawJ", "dcReturnJ",
-                                "ohmicLossJ"});
-    initial.timeS = prototypeNumber(initialJson, "timeS");
-    initial.soc = prototypeNumber(initialJson, "soc");
-    initial.chargeOutC = prototypeNumber(initialJson, "chargeOutC");
-    initial.dcNetJ = prototypeNumber(initialJson, "dcNetJ");
-    initial.dcDrawJ = prototypeNumber(initialJson, "dcDrawJ");
-    initial.dcReturnJ = prototypeNumber(initialJson, "dcReturnJ");
-    initial.ohmicLossJ = prototypeNumber(initialJson, "ohmicLossJ");
-    prototypeSocValue(initial.soc, battery.soc);
-    for (const auto& [value, path] : std::initializer_list<std::pair<double, const char*>>{
-             {initial.chargeOutC, "battery.initial.chargeOutC"},
-             {initial.dcNetJ, "battery.initial.dcNetJ"},
-             {initial.dcDrawJ, "battery.initial.dcDrawJ"},
-             {initial.dcReturnJ, "battery.initial.dcReturnJ"},
-             {initial.ohmicLossJ, "battery.initial.ohmicLossJ"}})
-        if (!std::isfinite(value))
-            throw std::invalid_argument("prototype config: " + std::string(path) +
-                                        " must be finite");
-    if (initial.dcDrawJ < 0 || initial.dcReturnJ < 0 || initial.ohmicLossJ < 0)
-        throw std::invalid_argument(
-            "prototype config: initial battery draw, return and ohmic inventories must be nonnegative");
-    return battery;
-}
-
-prototype::ThermalDefinition prototypeThermal(const J& json, prototype::ThermalState& initial) {
-    prototypeKeys(json,
-                  {"id", "version", "sourceBytes", "source", "timeS", "heatCapacityJPerK",
-                   "heatTransferCoefficientWPerK", "boundaryTemperatureK", "continuousTemperatureK",
-                   "temperatureK", "peakPowerW", "initial"});
-    prototype::ThermalDefinition thermal;
-    thermal.id = prototypeString(json, "id");
-    thermal.version = prototypeString(json, "version");
-    thermal.source = prototypeBoundSource(json);
-    thermal.timeS = prototypeRange(json, "timeS");
-    prototypeFiniteClosed(thermal.timeS, "thermal.timeS", true);
-    thermal.heatCapacityJPerK = prototypeNumber(json, "heatCapacityJPerK");
-    thermal.heatTransferCoefficientWPerK = prototypeNumber(json, "heatTransferCoefficientWPerK");
-    thermal.boundaryTemperatureK = prototypeNumber(json, "boundaryTemperatureK");
-    thermal.continuousTemperatureK = prototypeNumber(json, "continuousTemperatureK");
-    thermal.peakPowerW = prototypeNumber(json, "peakPowerW");
-    for (const auto& [value, path] : std::initializer_list<std::pair<double, const char*>>{
-             {thermal.heatCapacityJPerK, "thermal.heatCapacityJPerK"},
-             {thermal.heatTransferCoefficientWPerK, "thermal.heatTransferCoefficientWPerK"},
-             {thermal.boundaryTemperatureK, "thermal.boundaryTemperatureK"},
-             {thermal.peakPowerW, "thermal.peakPowerW"}})
-        prototypePositive(value, path);
-    thermal.temperatureK = prototypeRange(json, "temperatureK");
-    prototypeFiniteClosed(thermal.temperatureK, "thermal.temperatureK", true);
-    prototypeTemperature(thermal.boundaryTemperatureK, thermal.temperatureK,
-                         "thermal.boundaryTemperatureK");
-    prototypeTemperature(thermal.continuousTemperatureK, thermal.temperatureK,
-                         "thermal.continuousTemperatureK");
-    if (thermal.continuousTemperatureK < thermal.boundaryTemperatureK)
-        throw std::invalid_argument(
-            "prototype config: continuousTemperatureK must be at least the boundary temperature");
-    const auto& initialJson = json.at("initial");
-    prototypeKeys(initialJson, {"timeS", "temperatureK", "portHeatJ"});
-    initial.timeS = prototypeNumber(initialJson, "timeS");
-    initial.temperatureK = prototypeNumber(initialJson, "temperatureK");
-    prototypeTemperature(initial.temperatureK, thermal.temperatureK, "thermal.initial.temperatureK");
-    const auto& ports = initialJson.at("portHeatJ");
-    if (ports.kind != J::Kind::Object)
-        throw std::invalid_argument("prototype config: thermal.initial.portHeatJ must be an object");
-    for (const auto& [owner, heat] : ports.object) {
-        if (owner.empty() || !(std::isfinite(heat.real()) && heat.real() >= 0))
-            throw std::invalid_argument(
-                "prototype config: thermal port heat must name an owner and be nonnegative");
-        initial.portHeatJ.emplace(owner, heat.real());
-    }
-    return thermal;
-}
-
-app::PrototypeJointSettings prototypeJointSolver(const J& json) {
-    prototypeKeys(json, {"relativeTolerance", "socAbsoluteTolerance",
-                         "temperatureAbsoluteToleranceK", "chargeAbsoluteToleranceC",
-                         "electricalWorkAbsoluteToleranceJ", "thermalWorkAbsoluteToleranceJ",
-                         "socRateScale", "temperatureRateScaleK"});
-    app::PrototypeJointSettings settings;
-    settings.relativeTolerance = prototypeNumber(json, "relativeTolerance");
-    settings.socAbsoluteTolerance = prototypeNumber(json, "socAbsoluteTolerance");
-    settings.temperatureAbsoluteToleranceK = prototypeNumber(json, "temperatureAbsoluteToleranceK");
-    settings.chargeAbsoluteToleranceC = prototypeNumber(json, "chargeAbsoluteToleranceC");
-    settings.electricalWorkAbsoluteToleranceJ =
-        prototypeNumber(json, "electricalWorkAbsoluteToleranceJ");
-    settings.thermalWorkAbsoluteToleranceJ = prototypeNumber(json, "thermalWorkAbsoluteToleranceJ");
-    settings.socRateScale = prototypeNumber(json, "socRateScale");
-    settings.temperatureRateScaleK = prototypeNumber(json, "temperatureRateScaleK");
-    for (const auto& [value, path] : std::initializer_list<std::pair<double, const char*>>{
-             {settings.relativeTolerance, "jointSolver.relativeTolerance"},
-             {settings.socAbsoluteTolerance, "jointSolver.socAbsoluteTolerance"},
-             {settings.temperatureAbsoluteToleranceK, "jointSolver.temperatureAbsoluteToleranceK"},
-             {settings.chargeAbsoluteToleranceC, "jointSolver.chargeAbsoluteToleranceC"},
-             {settings.electricalWorkAbsoluteToleranceJ, "jointSolver.electricalWorkAbsoluteToleranceJ"},
-             {settings.thermalWorkAbsoluteToleranceJ, "jointSolver.thermalWorkAbsoluteToleranceJ"},
-             {settings.socRateScale, "jointSolver.socRateScale"},
-             {settings.temperatureRateScaleK, "jointSolver.temperatureRateScaleK"}})
-        prototypePositive(value, path);
-    return settings;
-}
-
-void prototypeAttachJoint(const J& config, app::PrototypeSessionDefinition& session) {
-    const bool batteryRequested = config.object.contains("battery");
-    const bool thermalRequested = config.object.contains("thermal");
-    const bool fixedTemperatureRequested = config.object.contains("batteryTemperatureK");
-    const bool jointRequested = config.object.contains("jointSolver");
-    if (fixedTemperatureRequested != (batteryRequested && !thermalRequested))
-        throw std::invalid_argument(
-            "prototype config: batteryTemperatureK is the fixed battery temperature and is required exactly when a battery is present and the thermal module is absent");
-    if (jointRequested != (batteryRequested || thermalRequested))
-        throw std::invalid_argument(
-            "prototype config: jointSolver is required exactly when battery or thermal is configured");
-    if (!batteryRequested && !thermalRequested)
-        return;
-    const double time = *session.initial.timeS.value;
-    if (batteryRequested) {
-        prototype::ElectricalInventory initial;
-        session.battery = prototypeBattery(config.at("battery"), initial);
-        if (initial.timeS != time)
-            throw std::invalid_argument(
-                "prototype config: battery initial time must equal the mechanical initial time");
-        session.electricalInitial = initial;
-    }
-    if (thermalRequested) {
-        prototype::ThermalState initial;
-        session.thermal = prototypeThermal(config.at("thermal"), initial);
-        if (initial.timeS != time)
-            throw std::invalid_argument(
-                "prototype config: thermal initial time must equal the mechanical initial time");
-        if (initial.timeS < session.thermal->timeS.lo || initial.timeS > session.thermal->timeS.hi)
-            throw std::invalid_argument(
-                "prototype config: thermal initial time is outside the declared thermal time domain");
-        session.thermalInitial = std::move(initial);
-    }
-    if (batteryRequested && !thermalRequested) {
-        session.batteryTemperatureK = prototypeNumber(config, "batteryTemperatureK");
-        prototypeTemperature(session.batteryTemperatureK, session.battery->temperatureK,
-                             "batteryTemperatureK");
-    } else if (batteryRequested) {
-        prototypeTemperature(session.thermalInitial.temperatureK, session.battery->temperatureK,
-                             "thermal.initial.temperatureK");
-    }
-    session.jointSolver = prototypeJointSolver(config.at("jointSolver"));
-}
-
-app::PrototypeSessionDefinition prototypeSession(const J& config, std::string_view definitionBytes) {
-    prototypeRootKeys(config);
-    if (common::sha256(definitionBytes) != prototypeString(config, "definitionSha256"))
-        throw std::invalid_argument("prototype config: definition SHA-256 does not match the frozen bytes");
-
-    const auto baseSourceRecord = prototypeSource(config.at("source"));
-    const auto configurationId = prototypeString(config, "configurationId");
-    const auto domainVersion = baseSourceRecord.domainReference;
-    const double stepS = prototypeNumber(config, "stepS");
-    const double endTimeS = prototypeNumber(config, "endTimeS");
-
-    auto declarationSource = prototype_io::importDefinition(definitionBytes);
-    auto definitionInput = declarationSource.input();
-    const auto& wheelJson = config.at("wheel");
-    prototypeKeys(wheelJson,
-                  {"spinInertiaKgM2", "springRateNpm", "damperNspm", "radialRateNpm",
-                   "radialDamperNspm", "installationLengthM", "rotorMassKg",
-                   "rotorTransverseInertiaKgM2", "temperatureK", "pressurePa"});
-    const double spinInertiaKgM2 = prototypeNumber(wheelJson, "spinInertiaKgM2");
-    const double rotorMassKg = prototypeNumber(wheelJson, "rotorMassKg");
-    const double rotorInertiaKgM2 = prototypeNumber(wheelJson, "rotorTransverseInertiaKgM2");
-    for (auto& wheel : definitionInput.assembly.wheels) {
-        wheel.spinInertiaKgM2 =
-            prototypeParameter(spinInertiaKgM2,
-                               prototypeSource(baseSourceRecord, "kg*m^2", "body", "O_body",
-                                               domainVersion));
-        wheel.rotor = prototype::RotorPartition{
-            prototypeParameter(rotorMassKg,
-                               prototypeSource(baseSourceRecord, "kg", "body", "O_body",
-                                               domainVersion)),
-            prototypeParameter(rotorInertiaKgM2,
-                               prototypeSource(baseSourceRecord, "kg*m^2", "body", "O_body",
-                                               domainVersion))};
-    }
-    prototype::PrototypeDefinition declaration(std::move(definitionInput));
-    const auto assembly = declaration.assembly();
-
-    component_suspension::FullDefinition mechanical;
-    mechanical.schema = prototype::dynamicsSchema;
-    mechanical.configurationId = configurationId + "-mechanical";
-    mechanical.kinematicsContract = prototype::dynamicsKinematics;
-    mechanical.massContract = prototype::dynamicsMass;
-    mechanical.suspensionContract = component_suspension::suspensionContract;
-    mechanical.rotorContract = component_suspension::rotorContract;
-    mechanical.otherMechanicalLosses = "explicitly-disabled-1";
-    mechanical.kinematicsSource = prototypeSource(baseSourceRecord, "1", "B", "quantity_definition",
-                                                  domainVersion);
-    mechanical.massSource = mechanical.kinematicsSource;
-    mechanical.suspensionSource = mechanical.kinematicsSource;
-    mechanical.rotorSource = mechanical.kinematicsSource;
-    mechanical.gravityMps2 =
-        prototypeParameter(prototypeNumber(config, "gravityMps2"),
-                           prototypeSource(baseSourceRecord, "m/s^2", "W", "quantity_definition",
-                                           domainVersion));
-    mechanical.crossPreloadN =
-        prototypeParameter(prototypeNumber(config, "crossPreloadN"),
-                           prototypeSource(baseSourceRecord, "N", "B", "quantity_definition",
-                                           domainVersion));
-    mechanical.ownership = {"state_radial", "wheel_center_carrier_spin_projection",
-                            "eliminated_audit_only", "absent", "disabled"};
-
-    const auto& contactJson = config.at("contact");
-    prototypeKeys(contactJson, {"vEpsilonMps"});
-    wheel_contact::ContactDefinition contact;
-    contact.schema = wheel_contact::configSchema;
-    contact.configurationId = configurationId + "-contact";
-    contact.assembly = assembly;
-    contact.lowSpeedContract = wheel_contact::lowSpeedContract;
-    contact.kinematicsContract = wheel_contact::kinematicsContract;
-    contact.radiusWrenchContract = wheel_contact::radiusWrenchContract;
-    contact.vEpsilonMps =
-        prototypeParameter(prototypeNumber(contactJson, "vEpsilonMps"),
-                           prototypeSource(baseSourceRecord, "m/s", "C",
-                                           "contact_reference_line", "contact-contract/1"));
-    contact.kinematicsSource =
-        prototypeSource(baseSourceRecord, "1", "B", "quantity_definition", "contact-contract/1");
-    contact.radiusClosureSource = contact.kinematicsSource;
-
-    const auto& tireJson = config.at("tire");
-    prototypeKeys(tireJson, {"coefficients", "domain"});
-    const auto& coefficientJson = tireJson.at("coefficients");
-    if (coefficientJson.kind != J::Kind::Object)
-        throw std::invalid_argument("prototype config: tire coefficients must be an object");
-    const auto& tireDomainJson = tireJson.at("domain");
-    prototypeKeys(tireDomainJson,
-                  {"normalLoadN", "vxMps", "vyMps", "omegaRadS", "kappa", "alphaPublicRad",
-                   "gammaRad", "temperatureK", "pressurePa", "currentLoadedRadiusM",
-                   "effectiveRadiusM"});
-    const auto tireDomainId = configurationId + "-tire";
-    wheel_contact::ContactDomain tireDomain{
-        tireDomainId,
-        "1",
-        baseSourceRecord.applicableIdentity,
-        "inline:original-task19-cli-fixture",
-        "assumed",
-        prototypeRange(tireDomainJson, "normalLoadN"),
-        prototypeRange(tireDomainJson, "vxMps"),
-        prototypeRange(tireDomainJson, "vyMps"),
-        prototypeRange(tireDomainJson, "omegaRadS"),
-        prototypeRange(tireDomainJson, "kappa"),
-        prototypeRange(tireDomainJson, "alphaPublicRad"),
-        prototypeRange(tireDomainJson, "gammaRad"),
-        prototypeRange(tireDomainJson, "temperatureK"),
-        prototypeRange(tireDomainJson, "pressurePa"),
-        prototypeRange(tireDomainJson, "currentLoadedRadiusM"),
-        prototypeRange(tireDomainJson, "effectiveRadiusM")};
-    for (std::size_t i = 0; i < 4; ++i) {
-        wheel_contact::TireDefinition tire;
-        tire.wheelId = static_cast<component::WheelId>(i);
-        tire.identity = baseSourceRecord.applicableIdentity;
-        tire.model = vehicle::tire::TireModel{};
-        tire.model->provenance = "assumed";
-        tire.model->sourceFrame = wheel_contact::canonicalSide;
-        tire.model->sourceSchema = wheel_contact::coefficientConvention;
-        tire.coefficientConvention = wheel_contact::coefficientConvention;
-        tire.canonicalSide = wheel_contact::canonicalSide;
-        tire.installationWheelIds = {component::WheelId::FL, component::WheelId::FR,
-                                     component::WheelId::RL, component::WheelId::RR};
-        for (const auto& [name, value] : coefficientJson.object)
-            wheel_contact::bindCoefficient(tire, name, value.real());
-        tire.source =
-            prototypeSource(baseSourceRecord, std::string(wheel_contact::coefficientConvention),
-                            "C", "P", tireDomainId + "/1", 100);
-        tire.domain = tireDomain;
-        contact.wheels[i] = std::move(tire);
-
-        auto& wheel = mechanical.wheels[i];
-        wheel.wheelId = static_cast<component::WheelId>(i);
-        wheel.springRateNpm =
-            prototypeParameter(prototypeNumber(wheelJson, "springRateNpm"),
-                               prototypeSource(baseSourceRecord, "N/m", "B", "quantity_definition",
-                                               domainVersion));
-        wheel.damperNspm =
-            prototypeParameter(prototypeNumber(wheelJson, "damperNspm"),
-                               prototypeSource(baseSourceRecord, "N*s/m", "B", "quantity_definition",
-                                               domainVersion));
-        wheel.radialRateNpm =
-            prototypeParameter(prototypeNumber(wheelJson, "radialRateNpm"),
-                               prototypeSource(baseSourceRecord, "N/m", "B", "quantity_definition",
-                                               domainVersion));
-        wheel.radialDamperNspm =
-            prototypeParameter(prototypeNumber(wheelJson, "radialDamperNspm"),
-                               prototypeSource(baseSourceRecord, "N*s/m", "B",
-                                               "quantity_definition", domainVersion));
-        wheel.installationLengthM =
-            prototypeParameter(prototypeNumber(wheelJson, "installationLengthM"),
-                               prototypeSource(baseSourceRecord, "m", "B", "quantity_definition",
-                                               domainVersion));
-        wheel.rotorMassKg =
-            prototypeParameter(rotorMassKg,
-                               prototypeSource(baseSourceRecord, "kg", "B", "quantity_definition",
-                                               domainVersion));
-        wheel.rotorTransverseInertiaKgM2 =
-            prototypeParameter(rotorInertiaKgM2,
-                               prototypeSource(baseSourceRecord, "kg*m^2", "B",
-                                               "quantity_definition", domainVersion));
-        wheel.temperatureK =
-            prototypeParameter(prototypeNumber(wheelJson, "temperatureK"),
-                               prototypeSource(baseSourceRecord, "K", "B", "quantity_definition",
-                                               domainVersion));
-        wheel.pressurePa =
-            prototypeParameter(prototypeNumber(wheelJson, "pressurePa"),
-                               prototypeSource(baseSourceRecord, "Pa", "B", "quantity_definition",
-                                               domainVersion));
-    }
-    mechanical.contact = std::move(contact);
-
-    const auto& domainJson = config.at("domain");
-    prototypeKeys(domainJson,
-                  {"timeS", "q", "v", "wheel", "steerRad", "steerRateRadS",
-                   "steerAccelerationRadS2", "roadHeightM", "roadRateMps",
-                   "roadTangentVelocityMps", "driveTorqueNm", "brakeMagnitudeNm",
-                   "aeroForceComponentN", "aeroMomentComponentNm"});
-    const auto& wheelDomainJson = domainJson.at("wheel");
-    prototypeKeys(wheelDomainJson,
-                  {"lM", "ldotMps", "springCompressionM", "radialCompressionM",
-                   "currentRadiusM", "normalLoadN", "spinRelativeRadS"});
-    component_suspension::FullDomain domain;
-    domain.version = domainVersion;
-    domain.source =
-        prototypeSource(baseSourceRecord, "1", "B/W", "quantity_definition", domainVersion);
-    domain.timeS = prototypeRange(domainJson, "timeS");
-    const auto qRange = prototypeRange(domainJson, "q");
-    const auto vRange = prototypeRange(domainJson, "v");
-    for (std::size_t i = 0; i < 14; ++i) {
-        domain.q[i] = qRange;
-        domain.v[i] = vRange;
-    }
-    for (auto i : {0, 1}) {
-        domain.q[i] = {-1000, 1000};
-        domain.v[i] = {-60, 60};
-    }
-    for (auto i : {3, 6, 7, 8, 9})
-        domain.q[i] = {0, 2};
-    for (auto i : {4, 5}) {
-        domain.q[i] = {-.08, .08};
-        domain.v[i] = {-1, 1};
-    }
-    domain.v[2] = {-1.5, 1.5};
-    for (auto i : {3, 6, 7, 8, 9})
-        domain.v[i] = {-2, 2};
-    for (std::size_t i = 0; i < 4; ++i) {
-        domain.lM[i] = prototypeRange(wheelDomainJson, "lM");
-        domain.ldotMps[i] = prototypeRange(wheelDomainJson, "ldotMps");
-        domain.springCompressionM[i] = prototypeRange(wheelDomainJson, "springCompressionM");
-        domain.radialCompressionM[i] = prototypeRange(wheelDomainJson, "radialCompressionM");
-        domain.currentRadiusM[i] = prototypeRange(wheelDomainJson, "currentRadiusM");
-        domain.normalLoadN[i] = prototypeRange(wheelDomainJson, "normalLoadN");
-        domain.spinRelativeRadS[i] = prototypeRange(wheelDomainJson, "spinRelativeRadS");
-    }
-    domain.steerRad = prototypeRange(domainJson, "steerRad");
-    domain.steerRateRadS = prototypeRange(domainJson, "steerRateRadS");
-    domain.steerAccelerationRadS2 = prototypeRange(domainJson, "steerAccelerationRadS2");
-    domain.roadHeightM = prototypeRange(domainJson, "roadHeightM");
-    domain.roadRateMps = prototypeRange(domainJson, "roadRateMps");
-    domain.roadTangentVelocityMps = prototypeRange(domainJson, "roadTangentVelocityMps");
-    domain.driveTorqueNm = prototypeRange(domainJson, "driveTorqueNm");
-    domain.brakeMagnitudeNm = prototypeRange(domainJson, "brakeMagnitudeNm");
-    domain.aeroForceComponentN = prototypeRange(domainJson, "aeroForceComponentN");
-    domain.aeroMomentComponentNm = prototypeRange(domainJson, "aeroMomentComponentNm");
-    mechanical.domain = std::move(domain);
-
-    const auto& solverJson = config.at("solver");
-    prototypeKeys(solverJson,
-                  {"relativeTolerance", "positionAbsoluteToleranceM", "angleAbsoluteToleranceRad",
-                   "linearVelocityAbsoluteToleranceMps", "angularVelocityAbsoluteToleranceRadS",
-                   "workAbsoluteToleranceJ", "initialInternalStepS", "maxInternalStepS",
-                   "safetyFactor", "minimumFactor", "maximumFactor", "maxTrials",
-                   "maxConsecutiveRejected", "resolutionDivisor", "rateTimeScaleS",
-                   "rateCoordinateScaleM", "rateCoordinateScaleRad",
-                   "rateLinearVelocityScaleMps", "rateAngularVelocityScaleRadS",
-                   "eventSpinToleranceRadS", "eventTimeToleranceS", "eventMaxIterations",
-                   "scratchLimitBytes", "trialLimitBytes"});
-    component_suspension::FullDP54Settings solver;
-    solver.integratorContract = component_suspension::integratorContract;
-    solver.source =
-        prototypeSource(baseSourceRecord, "1", "B/W", "quantity_definition", domainVersion);
-    solver.relativeTolerance = prototypeNumber(solverJson, "relativeTolerance");
-    solver.positionAbsoluteToleranceM = prototypeNumber(solverJson, "positionAbsoluteToleranceM");
-    solver.angleAbsoluteToleranceRad = prototypeNumber(solverJson, "angleAbsoluteToleranceRad");
-    solver.linearVelocityAbsoluteToleranceMps =
-        prototypeNumber(solverJson, "linearVelocityAbsoluteToleranceMps");
-    solver.angularVelocityAbsoluteToleranceRadS =
-        prototypeNumber(solverJson, "angularVelocityAbsoluteToleranceRadS");
-    solver.workAbsoluteToleranceJ = prototypeNumber(solverJson, "workAbsoluteToleranceJ");
-    solver.initialInternalStepS = prototypeNumber(solverJson, "initialInternalStepS");
-    solver.maxInternalStepS = prototypeNumber(solverJson, "maxInternalStepS");
-    solver.safetyFactor = prototypeNumber(solverJson, "safetyFactor");
-    solver.minimumFactor = prototypeNumber(solverJson, "minimumFactor");
-    solver.maximumFactor = prototypeNumber(solverJson, "maximumFactor");
-    solver.maxTrials = prototypeUnsigned(solverJson, "maxTrials");
-    solver.maxConsecutiveRejected = prototypeUnsigned(solverJson, "maxConsecutiveRejected");
-    solver.resolutionDivisor = prototypeUnsigned(solverJson, "resolutionDivisor");
-    solver.rateTimeScaleS = prototypeNumber(solverJson, "rateTimeScaleS");
-    solver.rateCoordinateScaleM = prototypeNumber(solverJson, "rateCoordinateScaleM");
-    solver.rateCoordinateScaleRad = prototypeNumber(solverJson, "rateCoordinateScaleRad");
-    solver.rateLinearVelocityScaleMps = prototypeNumber(solverJson, "rateLinearVelocityScaleMps");
-    solver.rateAngularVelocityScaleRadS =
-        prototypeNumber(solverJson, "rateAngularVelocityScaleRadS");
-    solver.eventSpinToleranceRadS = prototypeNumber(solverJson, "eventSpinToleranceRadS");
-    solver.eventTimeToleranceS = prototypeNumber(solverJson, "eventTimeToleranceS");
-    solver.eventMaxIterations = prototypeUnsigned(solverJson, "eventMaxIterations");
-    solver.scratchLimitBytes = prototypeSize(solverJson, "scratchLimitBytes");
-    solver.trialLimitBytes = prototypeSize(solverJson, "trialLimitBytes");
-    mechanical.solver = std::move(solver);
-
-    const auto& programJson = config.at("program");
-    prototypeKeys(programJson, {"timeS", "wheel"});
-    const auto programTime = prototypeRange(programJson, "timeS");
-    const auto& programWheelJson = programJson.at("wheel");
-    prototypeKeys(programWheelJson,
-                  {"steerRad", "driveTorqueNm", "brakeMagnitudeNm", "roadHeightM",
-                   "roadTangentVelocityWorldMps"});
-    const double programSteer = prototypeNumber(programWheelJson, "steerRad");
-    const double programDrive = prototypeNumber(programWheelJson, "driveTorqueNm");
-    const double programBrake = prototypeNumber(programWheelJson, "brakeMagnitudeNm");
-    const double programRoadHeight = prototypeNumber(programWheelJson, "roadHeightM");
-    const auto programRoadVelocity =
-        prototypeNumbers(programWheelJson.at("roadTangentVelocityWorldMps"), 2);
-    component_suspension::FullProgram program;
-    program.version = component_suspension::programContract;
-    program.source =
-        prototypeSource(baseSourceRecord, "1", "B/W", "quantity_definition", domainVersion);
-    program.timeS = programTime;
-    program.aero.mode = component_suspension::AeroMode::Disabled;
-    program.quantitySources["timeS.lo"] =
-        prototypeSource(baseSourceRecord, "s", "W", "quantity_definition", domainVersion);
-    program.quantitySources["timeS.hi"] = program.quantitySources.at("timeS.lo");
-    const auto addSource = [&](const std::string& path, const std::string& unit,
-                               const std::string& frame) {
-        program.quantitySources[path] =
-            prototypeSource(baseSourceRecord, unit, frame, "quantity_definition", domainVersion);
-    };
-    for (std::size_t i = 0; i < 4; ++i) {
-        auto& wheel = program.wheels[i];
-        wheel.steerRad = prototypeConstant(programSteer);
-        wheel.driveTorqueNm = prototypeConstant(programDrive);
-        wheel.brakeMagnitudeNm = prototypeConstant(programBrake);
-        wheel.roadHeightM = prototypeConstant(programRoadHeight);
-        wheel.roadTangentVelocityWorldMps = {prototypeConstant(programRoadVelocity[0]),
-                                             prototypeConstant(programRoadVelocity[1])};
-        const auto prefix = "wheels[" + std::to_string(i) + "].";
-        addSource(prefix + "steerRad.constant", "rad", "B");
-        addSource(prefix + "driveTorqueNm.constant", "N*m", "B");
-        addSource(prefix + "brakeMagnitudeNm.constant", "N*m", "B");
-        addSource(prefix + "roadHeightM.constant", "m", "W");
-        addSource(prefix + "roadTangentVelocityWorldMps[0].constant", "m/s", "W");
-        addSource(prefix + "roadTangentVelocityWorldMps[1].constant", "m/s", "W");
-    }
-    mechanical.program = std::move(program);
-
-    const auto& initialJson = config.at("initial");
-    prototypeKeys(initialJson,
-                  {"timeS", "excitationScaleJ", "longitudinalSpeedMps", "pitchRateRadS",
-                   "wheelSpinRelativeRadS"});
-    const auto wheelSpin = prototypeNumbers(initialJson.at("wheelSpinRelativeRadS"), 4);
-    component_suspension::FullInitial initial;
-    initial.mode = component_suspension::InitialMode::CheckedDynamic;
-    initial.timeS =
-        prototypeParameter(prototypeNumber(initialJson, "timeS"),
-                           prototypeSource(baseSourceRecord, "s", "W", "initial_state",
-                                           domainVersion));
-    initial.excitationScaleJ =
-        prototypeParameter(prototypeNumber(initialJson, "excitationScaleJ"),
-                           prototypeSource(baseSourceRecord, "J", "W", "initial_state",
-                                           domainVersion));
-    for (std::size_t i = 0; i < 14; ++i) {
-        const bool length = i < 2 || i == 3 || (i >= 6 && i < 10);
-        double q = 0, v = 0;
-        if (i < 2)
-            q = assembly.total().cgM[i];
-        if (i == 3)
-            q = assembly.groups()[0].cgM[2];
-        if (i >= 6 && i < 10)
-            q = assembly.groups()[i - 5].cgM[2];
-        if (i == 0)
-            v = prototypeNumber(initialJson, "longitudinalSpeedMps");
-        if (i == 5)
-            v = prototypeNumber(initialJson, "pitchRateRadS");
-        if (i >= 10)
-            v = wheelSpin[i - 10];
-        initial.q[i] =
-            prototypeParameter(q, prototypeSource(baseSourceRecord, length ? "m" : "rad",
-                                                  "W", "initial_state", domainVersion));
-        initial.v[i] =
-            prototypeParameter(v, prototypeSource(baseSourceRecord, length ? "m/s" : "rad/s",
-                                                  "W", "initial_state", domainVersion));
-    }
-
-    const auto& powertrainJson = config.at("powertrain");
-    prototypeKeys(powertrainJson,
-                  {"id", "version", "sourceBytes", "map", "port", "transmission",
-                   "requestedTorqueNm", "speedGainNmPerRadS", "referenceSpeedRadS",
-                   "sourceLossMultiplier", "mode", "allowDcReturn"},
-                  {"kind", "fixedVoltageV", "dcBoundaryPowerW", "voltageV"});
-    const bool batteryRequested = config.object.contains("battery");
-    const bool eduKindPresent = powertrainJson.object.contains("kind");
-    std::string powertrainKind = "ice-fuel-rate";
-    if (eduKindPresent)
-        powertrainKind = prototypeString(powertrainJson, "kind");
-    if (powertrainKind != "ice-fuel-rate" && powertrainKind != "edu-dc-power")
-        throw std::invalid_argument("prototype config: unknown powertrain kind");
-    if (batteryRequested && powertrainKind != "edu-dc-power")
-        throw std::invalid_argument(
-            "prototype config: battery requires an explicit edu-dc-power map so the same-stage DC current/power port exists");
-    const bool edu = powertrainKind == "edu-dc-power";
-    if (!edu)
-        for (const char* key : {"fixedVoltageV", "dcBoundaryPowerW", "voltageV"})
-            if (powertrainJson.object.contains(key))
-                throw std::invalid_argument(std::string("prototype config: ") + key +
-                                            " applies only to an edu-dc-power port");
-    const auto& mapJson = powertrainJson.at("map");
-    prototypeKeys(mapJson,
-                  {"speedAxisRadS", "torqueAxisNm", "values", "validCells", "positiveLimit",
-                   "includedLossIds", "efficiencyNormalization"});
-    const auto& portJson = powertrainJson.at("port");
-    prototypeKeys(portJson,
-                  {"stationId", "housingId", "positiveAxisDefinition", "torqueMeaning"});
-    prototype::PowerMapDefinition map;
-    map.id = prototypeString(powertrainJson, "id") + "-map";
-    map.version = prototypeString(powertrainJson, "version");
-    map.kind = edu ? prototype::PowerMapKind::EduDcPower : prototype::PowerMapKind::IceFuelRate;
-    map.sourceBytes = prototypeString(powertrainJson, "sourceBytes");
-    map.source =
-        prototypeSource(baseSourceRecord, edu ? "rad/s;N*m;W" : "rad/s;N*m;kg/s", "shaft-relative",
-                        prototypeString(portJson, "stationId"), baseSourceRecord.domainReference, 3);
-    map.source.sourceHash = common::sha256(map.sourceBytes);
-    map.port = {prototypeString(portJson, "stationId"),
-                prototypeString(portJson, "housingId"),
-                prototypeString(portJson, "positiveAxisDefinition"),
-                "relative_to_named_housing",
-                prototypeString(portJson, "torqueMeaning")};
-    map.speedAxisRadS = prototypeNumbers(mapJson.at("speedAxisRadS"));
-    map.torqueAxisNm = prototypeNumbers(mapJson.at("torqueAxisNm"));
-    if (mapJson.at("values").kind != J::Kind::Array)
-        throw std::invalid_argument("prototype config: powertrain values must be an array");
-    for (const auto& value : mapJson.at("values").array) {
-        if (value.kind == J::Kind::Null)
-            map.values.emplace_back();
-        else
-            map.values.emplace_back(value.real());
-    }
-    map.validCells = prototypeBooleans(mapJson.at("validCells"));
-    const auto& limitJson = mapJson.at("positiveLimit");
-    prototypeKeys(limitJson, {"speedRadS", "torqueNm"});
-    map.positiveLimit = {prototypeNumbers(limitJson.at("speedRadS")),
-                         prototypeNumbers(limitJson.at("torqueNm"))};
-    if (mapJson.at("includedLossIds").kind != J::Kind::Array)
-        throw std::invalid_argument("prototype config: includedLossIds must be an array");
-    for (const auto& loss : mapJson.at("includedLossIds").array)
-        map.includedLossIds.push_back(loss.str());
-    map.efficiencyNormalization = prototypeNumber(mapJson, "efficiencyNormalization");
-    std::optional<double> fixedVoltage;
-    if (edu) {
-        fixedVoltage = prototypeNumber(powertrainJson, "fixedVoltageV");
-        prototypePositive(*fixedVoltage, "powertrain.fixedVoltageV");
-        map.fixedVoltageV = fixedVoltage;
-        if (map.includedLossIds.empty())
-            throw std::invalid_argument(
-                "prototype config: edu-dc-power requires declared current-path loss ids");
-    }
-
-    prototype::PowertrainDefinition powertrain;
-    powertrain.id = prototypeString(powertrainJson, "id");
-    powertrain.version = prototypeString(powertrainJson, "version");
-    powertrain.source =
-        prototypeSource(baseSourceRecord, "1", "B", "quantity_definition", domainVersion);
-    powertrain.map = std::make_shared<const prototype::PowerMap>(std::move(map));
-    const auto& transmissionJson = powertrainJson.at("transmission");
-    prototypeKeys(transmissionJson,
-                  {"ratio", "forwardEfficiency", "wheelShares", "lossId"});
-    const auto shares = prototypeNumbers(transmissionJson.at("wheelShares"), 4);
-    powertrain.transmission = {"equivalent-massless-fixed-share-1",
-                               prototypeNumber(transmissionJson, "ratio"),
-                               prototypeNumber(transmissionJson, "forwardEfficiency"),
-                               {shares[0], shares[1], shares[2], shares[3]},
-                               prototypeString(transmissionJson, "lossId")};
-    const auto& torqueJson = powertrainJson.at("requestedTorqueNm");
-    prototypeKeys(torqueJson, {"timeS", "values"});
-    powertrain.requestedTorqueNm = {prototypeNumbers(torqueJson.at("timeS")),
-                                    prototypeNumbers(torqueJson.at("values"))};
-    powertrain.speedGainNmPerRadS = prototypeNumber(powertrainJson, "speedGainNmPerRadS");
-    powertrain.referenceSpeedRadS = prototypeNumber(powertrainJson, "referenceSpeedRadS");
-    powertrain.sourceLossMultiplier = prototypeNumber(powertrainJson, "sourceLossMultiplier");
-    if (prototypeString(powertrainJson, "mode") != "lookup")
-        throw std::invalid_argument("prototype config: only explicit lookup mode is supported");
-    powertrain.mode = prototype::SourceMode::Lookup;
-    powertrain.allowDcReturn = powertrainJson.at("allowDcReturn").bit();
-    if (edu) {
-        auto boundary = prototypeRange(powertrainJson, "dcBoundaryPowerW");
-        prototypeFiniteClosed(boundary, "powertrain.dcBoundaryPowerW", false);
-        powertrain.dcBoundaryPowerW = boundary;
-        auto voltageCurve = prototypeCurve(powertrainJson.at("voltageV"));
-        if (powertrain.requestedTorqueNm.timeS.empty())
-            throw std::invalid_argument("prototype config: requestedTorqueNm.timeS must be non-empty");
-        if (voltageCurve.timeS.front() != powertrain.requestedTorqueNm.timeS.front() ||
-            voltageCurve.timeS.back() != powertrain.requestedTorqueNm.timeS.back())
-            throw std::invalid_argument(
-                "prototype config: voltageV must share the requested torque time interval");
-        for (double sample : voltageCurve.values)
-            if (sample != *fixedVoltage)
-                throw std::invalid_argument(
-                    "prototype config: fixed-voltage map requires voltageV to stay equal to fixedVoltageV");
-        powertrain.voltageV = std::move(voltageCurve);
-        if (batteryRequested && powertrain.allowDcReturn)
-            throw std::invalid_argument(
-                "prototype config: the DC port does not admit battery regeneration; allowDcReturn must be false");
-    }
-    mechanical.stagePorts =
-        std::make_shared<const prototype::StagePortSet>(
-            std::vector<std::shared_ptr<const prototype::StagePortProvider>>{
-                std::make_shared<const prototype::PowertrainStagePort>(std::move(powertrain))});
-
-    app::PrototypeSessionDefinition session{std::move(declaration), std::move(mechanical),
-                                            std::move(initial), stepS, endTimeS};
-    prototypeAttachJoint(config, session);
-    return session;
-}
 
 std::size_t prototypeRecordingCapacity(const app::PrototypeSessionDefinition& definition) {
     const auto count = std::ceil(definition.endTimeS / definition.stepS);
@@ -959,12 +75,12 @@ std::string prototypeRunManifest(std::string_view sessionManifest,
                                  std::string_view configBytes,
                                  std::string_view definitionBytes) {
     auto manifest = dynamic_io::parse(sessionManifest);
-    manifest.object["manifest_schema"] = J::string(std::string(prototypeRunManifestSchema));
-    manifest.object["prototype_config"] = J::string(std::string(configBytes));
-    manifest.object["prototype_definition"] = J::string(std::string(definitionBytes));
-    manifest.object["prototype_config_sha256"] = J::string(common::sha256(configBytes));
+    manifest.object["manifest_schema"] = Json::string(std::string(prototypeRunManifestSchema));
+    manifest.object["prototype_config"] = Json::string(std::string(configBytes));
+    manifest.object["prototype_definition"] = Json::string(std::string(definitionBytes));
+    manifest.object["prototype_config_sha256"] = Json::string(common::sha256(configBytes));
     manifest.object["prototype_definition_sha256"] =
-        J::string(common::sha256(definitionBytes));
+        Json::string(common::sha256(definitionBytes));
     return dynamic_io::compact(manifest) + "\n";
 }
 
@@ -1012,32 +128,32 @@ PrototypeReplayResult replayPrototype(const fs::path& manifestPath) {
     try {
         const auto manifest = dynamic_io::parse(
             common::readFileBounded(manifestPath, common::metadataByteLimit));
-        prototypeKeys(manifest,
-                      {"manifest_schema", "csv_schema", "backend", "integrator",
-                       "configuration_sha256", "configuration_canonical_hex", "capability_sha256",
-                       "source_sha256", "mechanical_configuration_sha256",
-                       "electrical_configuration_sha256", "thermal_configuration_sha256",
-                       "initial_snapshot_sha256", "parameter_provenance", "seed",
-                       "execution_status", "recording_status", "recording_policy",
-                       "scientific_validation", "scientific_acceptance", "solver_threads",
-                       "step_s", "end_time_s", "csv_file", "csv_bytes", "csv_rows",
-                       "csv_sha256", "accepted_steps", "prototype_config",
-                       "prototype_definition", "prototype_config_sha256",
-                       "prototype_definition_sha256"});
-        if (prototypeString(manifest, "manifest_schema") != prototypeRunManifestSchema)
+        dynamic_io::keys(manifest,
+                         {"manifest_schema", "csv_schema", "backend", "integrator",
+                          "configuration_sha256", "configuration_canonical_hex", "capability_sha256",
+                          "source_sha256", "mechanical_configuration_sha256",
+                          "electrical_configuration_sha256", "thermal_configuration_sha256",
+                          "initial_snapshot_sha256", "parameter_provenance", "seed",
+                          "execution_status", "recording_status", "recording_policy",
+                          "scientific_validation", "scientific_acceptance", "solver_threads",
+                          "step_s", "end_time_s", "csv_file", "csv_bytes", "csv_rows",
+                          "csv_sha256", "accepted_steps", "prototype_config",
+                          "prototype_definition", "prototype_config_sha256",
+                          "prototype_definition_sha256"});
+        if (manifest.at("manifest_schema").str() != prototypeRunManifestSchema)
             throw std::runtime_error("unsupported prototype manifest schema");
-        const auto configBytes = prototypeString(manifest, "prototype_config");
-        const auto definitionBytes = prototypeString(manifest, "prototype_definition");
-        if (common::sha256(configBytes) != prototypeString(manifest, "prototype_config_sha256") ||
+        const auto configBytes = manifest.at("prototype_config").str();
+        const auto definitionBytes = manifest.at("prototype_definition").str();
+        if (common::sha256(configBytes) != manifest.at("prototype_config_sha256").str() ||
             common::sha256(definitionBytes) !=
-                prototypeString(manifest, "prototype_definition_sha256"))
+                manifest.at("prototype_definition_sha256").str())
             throw std::runtime_error("prototype manifest embedded input hash mismatch");
         const auto config = dynamic_io::parse(configBytes);
-        auto definition = prototypeSession(config, definitionBytes);
+        auto definition = prototype_io::parseSessionConfig(config, definitionBytes);
         const auto expectedRows = manifest.at("csv_rows").uint64();
         if (expectedRows == 0 || expectedRows > common::replayRowLimit + 1)
             throw std::runtime_error("prototype manifest row count outside the replay limit");
-        const auto csvName = common::utf8Path(prototypeString(manifest, "csv_file"));
+        const auto csvName = common::utf8Path(manifest.at("csv_file").str());
         if (csvName.empty() || csvName.has_parent_path())
             throw std::runtime_error("prototype manifest CSV must be a bare filename");
         const auto csvPath = manifestPath.parent_path() / csvName;
@@ -1052,37 +168,37 @@ PrototypeReplayResult replayPrototype(const fs::path& manifestPath) {
         PrototypeReplayResult result;
         result.rows = journal.samples().size();
         result.hashMatches =
-            common::sha256(csvBytes) == prototypeString(manifest, "csv_sha256");
+            common::sha256(csvBytes) == manifest.at("csv_sha256").str();
         result.structureMatches =
             manifest.at("csv_bytes").uint64() == csvBytes.size() &&
             expectedRows == result.rows &&
-            prototypeString(manifest, "configuration_sha256") ==
+            manifest.at("configuration_sha256").str() ==
                 session.identity().canonicalSha256 &&
-            prototypeString(manifest, "capability_sha256") ==
+            manifest.at("capability_sha256").str() ==
                 session.identity().capabilitySha256 &&
-            prototypeString(manifest, "source_sha256") ==
+            manifest.at("source_sha256").str() ==
                 session.identity().sourceSha256 &&
-            prototypeString(manifest, "mechanical_configuration_sha256") ==
+            manifest.at("mechanical_configuration_sha256").str() ==
                 session.identity().mechanicalSha256 &&
-            prototypeString(manifest, "electrical_configuration_sha256") ==
+            manifest.at("electrical_configuration_sha256").str() ==
                 session.identity().electricalSha256 &&
-            prototypeString(manifest, "thermal_configuration_sha256") ==
+            manifest.at("thermal_configuration_sha256").str() ==
                 session.identity().thermalSha256 &&
-            prototypeString(manifest, "initial_snapshot_sha256") ==
+            manifest.at("initial_snapshot_sha256").str() ==
                 session.identity().initialSnapshotSha256 &&
             manifest.at("step_s").real() == session.identity().stepS &&
             manifest.at("end_time_s").real() == session.identity().endTimeS &&
             recomputed == csvBytes;
         const auto& accepted = manifest.at("accepted_steps");
-        if (accepted.kind != J::Kind::Array || accepted.array.size() + 1 != result.rows)
+        if (accepted.kind != Json::Kind::Array || accepted.array.size() + 1 != result.rows)
             result.structureMatches = false;
         else
             for (std::size_t i = 0; i < accepted.array.size(); ++i) {
                 const auto& step = accepted.array[i];
-                prototypeKeys(step, {"accepted_step", "time_s", "snapshot_sha256"});
+                dynamic_io::keys(step, {"accepted_step", "time_s", "snapshot_sha256"});
                 if (step.at("accepted_step").uint64() != i + 1 ||
                     step.at("time_s").real() != journal.samples()[i + 1]->timeS() ||
-                    prototypeString(step, "snapshot_sha256") !=
+                    step.at("snapshot_sha256").str() !=
                         journal.samples()[i + 1]->sha256())
                     result.structureMatches = false;
             }
@@ -1100,7 +216,7 @@ bool isPrototypeRunManifest(const fs::path& path) {
         const auto manifest = dynamic_io::parse(
             common::readFileBounded(path, common::metadataByteLimit));
         auto found = manifest.object.find("manifest_schema");
-        if (found != manifest.object.end() && found->second.kind == J::Kind::String)
+        if (found != manifest.object.end() && found->second.kind == Json::Kind::String)
             schema = found->second.str();
     } catch (...) {
         return false;
@@ -1118,8 +234,8 @@ void runPrototypeCli(const fs::path& configPath, const fs::path& output) {
     if (prototypePathPresent(finalCsv) || prototypePathPresent(finalManifest))
         throw std::runtime_error("refusing to replace an existing prototype artifact");
 
-    const auto configuration = readPrototypeConfiguration(configPath);
-    auto definition = prototypeSession(configuration.json, configuration.definitionBytes);
+    const auto configuration = prototype_io::loadSessionConfig(configPath);
+    auto definition = prototype_io::parseSessionConfig(configuration.json, configuration.definitionBytes);
     const auto capacity = prototypeRecordingCapacity(definition);
     app::PrototypeInteractiveSession session(app::preparePrototype(std::move(definition)),
                                              capacity);
@@ -1135,15 +251,15 @@ void runPrototypeCli(const fs::path& configPath, const fs::path& output) {
               << " (+ .manifest.json)\n";
 }
 
-void applyJsonPatch(J& target, const J& patch) {
-    if (patch.kind != J::Kind::Object) {
+void applyJsonPatch(Json& target, const Json& patch) {
+    if (patch.kind != Json::Kind::Object) {
         target = patch;
         return;
     }
     for (const auto& [key, value] : patch.object) {
         const auto existing = target.object.find(key);
-        if (existing != target.object.end() && existing->second.kind == J::Kind::Object &&
-            value.kind == J::Kind::Object)
+        if (existing != target.object.end() && existing->second.kind == Json::Kind::Object &&
+            value.kind == Json::Kind::Object)
             applyJsonPatch(existing->second, value);
         else
             target.object[key] = value;
@@ -1157,7 +273,7 @@ std::string zeroPadded(std::size_t value) {
     return text;
 }
 
-void writePrototypeStudyCaseConfig(const fs::path& path, const J& config) {
+void writePrototypeStudyCaseConfig(const fs::path& path, const Json& config) {
     std::ofstream output;
     output.exceptions(std::ios::failbit | std::ios::badbit);
     output.open(path, std::ios::binary | std::ios::trunc);
@@ -1183,38 +299,34 @@ void runStudyCli(const fs::path& studyPath, const fs::path& outputDir) {
     const auto studyJson = dynamic_io::parse(studyBytes);
     dynamic_io::keys(studyJson,
                      {"schema", "prototypeConfig", "matrix", "charge", "limits", "seed"});
-    if (prototypeString(studyJson, "schema") != prototypeStudyCliSchema)
+    if (studyJson.at("schema").str() != prototypeStudyCliSchema)
         throw std::invalid_argument("prototype study: unsupported schema");
 
     auto prototypeConfigPath =
-        common::utf8Path(prototypeString(studyJson, "prototypeConfig"));
+        common::utf8Path(studyJson.at("prototypeConfig").str());
     if (prototypeConfigPath.is_relative())
         prototypeConfigPath = studyPath.parent_path() / prototypeConfigPath;
     prototypeConfigPath = prototypeConfigPath.lexically_normal();
-    const auto configuration = readPrototypeConfiguration(prototypeConfigPath);
-    auto definitionPath =
-        common::utf8Path(prototypeString(configuration.json, "definitionPath"));
-    if (definitionPath.is_relative())
-        definitionPath = prototypeConfigPath.parent_path() / definitionPath;
-    definitionPath = fs::absolute(definitionPath).lexically_normal();
+    const auto configuration = prototype_io::loadSessionConfig(prototypeConfigPath);
+    const auto definitionPath = fs::absolute(configuration.definitionPath).lexically_normal();
 
     struct StudyEntry {
         std::string id;
-        J patch;
+        Json patch;
     };
     auto studyEntries = [&](const std::string& key) {
         const auto& entries = studyJson.at("matrix").at(key);
-        if (entries.kind != J::Kind::Array || entries.array.empty())
+        if (entries.kind != Json::Kind::Array || entries.array.empty())
             throw std::invalid_argument(
                 "prototype study: matrix." + key + " must be a nonempty array");
         std::vector<StudyEntry> result;
         result.reserve(entries.array.size());
         for (std::size_t i = 0; i < entries.array.size(); ++i) {
-            prototypeKeys(entries.array[i], {"id"}, {"patch"});
-            result.push_back({prototypeString(entries.array[i], "id"),
+            dynamic_io::keys(entries.array[i], {"id"}, {"patch"});
+            result.push_back({entries.array[i].at("id").str(),
                               entries.array[i].object.contains("patch")
                                   ? entries.array[i].object.at("patch")
-                                  : J{}});
+                                  : Json{}});
         }
         return result;
     };
@@ -1232,7 +344,7 @@ void runStudyCli(const fs::path& studyPath, const fs::path& outputDir) {
 
     prototype::StudyCharge charge;
     const auto& chargeJson = studyJson.at("charge");
-    prototypeKeys(chargeJson, {"evaluations", "modelCalls", "diskBytes", "wallTimeMilliseconds"});
+    dynamic_io::keys(chargeJson, {"evaluations", "modelCalls", "diskBytes", "wallTimeMilliseconds"});
     charge.evaluations = chargeJson.at("evaluations").uint64();
     charge.modelCalls = chargeJson.at("modelCalls").uint64();
     charge.diskBytes = chargeJson.at("diskBytes").uint64();
@@ -1240,9 +352,9 @@ void runStudyCli(const fs::path& studyPath, const fs::path& outputDir) {
 
     prototype::StudyLimits limits;
     const auto& limitsJson = studyJson.at("limits");
-    prototypeKeys(limitsJson,
-                  {"evaluations", "modelCalls", "retries", "refinements", "diskBytes",
-                   "wallTimeMilliseconds"});
+    dynamic_io::keys(limitsJson,
+                     {"evaluations", "modelCalls", "retries", "refinements", "diskBytes",
+                      "wallTimeMilliseconds"});
     limits.evaluations = limitsJson.at("evaluations").uint64();
     limits.modelCalls = limitsJson.at("modelCalls").uint64();
     limits.retries = limitsJson.at("retries").uint64();
@@ -1261,14 +373,14 @@ void runStudyCli(const fs::path& studyPath, const fs::path& outputDir) {
         const auto caseConfigPath =
             outputDir / ("case-" + suffix + ".prototype.json");
         const auto caseCsvPath = outputDir / ("case-" + suffix + ".csv");
-        J caseConfig = configuration.json;
+        Json caseConfig = configuration.json;
         applyJsonPatch(caseConfig, candidates[studyCase.candidateIndex].patch);
         applyJsonPatch(caseConfig, scenarios[studyCase.scenarioIndex].patch);
         applyJsonPatch(caseConfig, samples[studyCase.sampleIndex].patch);
         caseConfig.object["configurationId"] =
-            J::string(prototypeString(configuration.json, "configurationId") +
-                      "-case-" + suffix);
-        caseConfig.object["definitionPath"] = J::string(common::pathUtf8(definitionPath));
+            Json::string(configuration.json.at("configurationId").str() +
+                         "-case-" + suffix);
+        caseConfig.object["definitionPath"] = Json::string(common::pathUtf8(definitionPath));
         writePrototypeStudyCaseConfig(caseConfigPath, caseConfig);
         caseConfigs.emplace(studyCase.id, std::pair{i, caseConfigPath});
         caseCsvPaths.emplace(studyCase.id, caseCsvPath);

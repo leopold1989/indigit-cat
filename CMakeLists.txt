@@ -106,6 +106,14 @@ add_library(vehicle_recording src/manifest.cpp src/dynamic_application.cpp src/d
 target_sources(vehicle_recording PRIVATE src/prototype_application.cpp src/prototype_recording.cpp
     src/prototype_joint_stage.cpp src/prototype_joint_integrator.cpp)
 target_link_libraries(vehicle_recording PUBLIC vehicle_common vehicle_aero_import vehicle_dynamic_config)
+# Session JSON is an input adapter. Recording and the solver consume typed definitions only.
+add_library(vehicle_prototype_session_config
+    adapters/prototype/prototype_session_config.cpp
+    adapters/prototype/prototype_session_mechanical.cpp
+    adapters/prototype/prototype_session_energy.cpp)
+target_include_directories(vehicle_prototype_session_config PUBLIC adapters/prototype)
+target_link_libraries(vehicle_prototype_session_config PUBLIC vehicle_recording vehicle_json
+    PRIVATE vehicle_prototype_import)
 # Compatibility entry point for existing CLI/Qt/application users.
 add_library(vehicle_application src/experiment_report.cpp src/paired_experiment.cpp src/workbench_session.cpp
     src/prototype_report.cpp)
@@ -115,7 +123,7 @@ add_library(vehicle_teaching
     src/prototype_teaching_config.cpp
     src/prototype_teaching_lesson.cpp)
 target_link_libraries(vehicle_teaching PUBLIC vehicle_application vehicle_prototype_import PRIVATE vehicle_json)
-foreach(target vehicle_common vehicle_studio_assembly vehicle_studio_geometry vehicle_studio_display vehicle_json vehicle_mean_flow_import vehicle_dynamic_config vehicle_prototype_import vehicle_recording vehicle_application vehicle_teaching)
+foreach(target vehicle_common vehicle_studio_assembly vehicle_studio_geometry vehicle_studio_display vehicle_json vehicle_mean_flow_import vehicle_dynamic_config vehicle_prototype_import vehicle_prototype_session_config vehicle_recording vehicle_application vehicle_teaching)
     if(MSVC)
         target_compile_options(${target} PRIVATE /W4 /utf-8)
     else()
@@ -131,7 +139,7 @@ add_library(vehicle_baseline_params adapters/params/baseline_params.cpp)
 target_include_directories(vehicle_baseline_params PUBLIC adapters/params)
 target_link_libraries(vehicle_baseline_params PUBLIC vehicle_common)
 add_executable(vehicle_cli src/headless.cpp)
-target_link_libraries(vehicle_cli PRIVATE vehicle_application vehicle_prototype_import vehicle_cycle_import)
+target_link_libraries(vehicle_cli PRIVATE vehicle_application vehicle_prototype_session_config vehicle_cycle_import)
 add_executable(vehicle_workbench_worker src/workbench_worker.cpp)
 target_link_libraries(vehicle_workbench_worker PRIVATE vehicle_application vehicle_json)
 if(MSVC)
@@ -398,6 +406,13 @@ if(BUILD_TESTING)
     target_link_libraries(vehicle_prototype_thermal_tests PRIVATE vehicle_core)
     foreach(name continuous_limit rollback)
         add_test(NAME prototype_thermal.${name} COMMAND vehicle_prototype_thermal_tests ${name})
+    endforeach()
+    add_executable(vehicle_prototype_session_config_tests tests/prototype_session_config_tests.cpp)
+    target_link_libraries(vehicle_prototype_session_config_tests PRIVATE vehicle_prototype_session_config)
+    target_compile_definitions(vehicle_prototype_session_config_tests PRIVATE
+        VEHICLE_PROTOTYPE_DATA="${CMAKE_CURRENT_SOURCE_DIR}/tests/data/prototype")
+    foreach(name loaded_mechanical embedded_joint reject_frozen)
+        add_test(NAME prototype_session_config.${name} COMMAND vehicle_prototype_session_config_tests ${name})
     endforeach()
     add_executable(vehicle_prototype_session_tests tests/prototype_session_tests.cpp tests/prototype_joint_tests.cpp)
     target_link_libraries(vehicle_prototype_session_tests PRIVATE vehicle_recording vehicle_prototype_import)
@@ -1160,7 +1175,8 @@ file(GLOB_RECURSE VEHICLE_QUALITY_SOURCES CONFIGURE_DEPENDS
     "${CMAKE_SOURCE_DIR}/adapters/params/*.cpp" "${CMAKE_SOURCE_DIR}/adapters/params/*.hpp"
     "${CMAKE_SOURCE_DIR}/adapters/cycle/*.cpp" "${CMAKE_SOURCE_DIR}/adapters/cycle/*.hpp"
     "${CMAKE_SOURCE_DIR}/adapters/flow/*.cpp" "${CMAKE_SOURCE_DIR}/adapters/flow/*.hpp"
-    "${CMAKE_SOURCE_DIR}/adapters/dynamic/*.cpp" "${CMAKE_SOURCE_DIR}/adapters/dynamic/*.hpp")
+    "${CMAKE_SOURCE_DIR}/adapters/dynamic/*.cpp" "${CMAKE_SOURCE_DIR}/adapters/dynamic/*.hpp"
+    "${CMAKE_SOURCE_DIR}/adapters/prototype/*.cpp" "${CMAKE_SOURCE_DIR}/adapters/prototype/*.hpp")
 if(CLANG_FORMAT_EXE)
     add_custom_target(format-check
         COMMAND "${CLANG_FORMAT_EXE}" --dry-run --Werror ${VEHICLE_QUALITY_SOURCES}
