@@ -5,6 +5,12 @@
 #include <iostream>
 #include <sstream>
 #include <stdexcept>
+#ifdef _WIN32
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#endif
 
 namespace {
 namespace fs = std::filesystem;
@@ -64,6 +70,45 @@ void test(const std::string& name) {
         rejects([&] { (void)readFileBounded(tmp.path() / "missing", 100); });
         const auto unicode = utf8Path("\xe4\xb8\xad\xe6\x96\x87.csv");
         require(utf8Path(pathUtf8(unicode)) == unicode, "UTF8 path roundtrip");
+#ifdef _WIN32
+        const auto extended = [](const fs::path& p) {
+            return fs::path(L"\\\\?\\" + fs::absolute(p).native());
+        };
+        const auto extendedFile = extended(file);
+        const std::string binary("a\0b\r\n\x1a\xff", 7);
+        write(file, binary);
+        require(readFileBounded(extendedFile, binary.size(), 4) == binary,
+                "extended path preserves binary bytes at inclusive limits");
+        rejects([&] { (void)readFileBounded(extendedFile, binary.size() - 1); });
+        rejects([&] { (void)readFileBounded(extendedFile, binary.size(), 3); });
+        write(file, "");
+        require(readFileBounded(extendedFile, 0).empty(), "empty extended file at zero limit");
+        write(file, std::string(8193, 'x'));
+        require(readFileBounded(extendedFile, 8193, 8193).size() == 8193,
+                "extended path crosses read buffer boundary");
+        rejects([&] { (void)readFileBounded(extendedFile, 8192); });
+        rejects([&] { (void)readFileBounded(extendedFile, 8193, 8192); });
+        rejects([&] { (void)readFileBounded(extended(tmp.path()), 100); });
+        rejects([&] { (void)readFileBounded(extended(tmp.path() / "missing"), 100); });
+        const auto unicodeFile = tmp.file("\xe4\xb8\xad\xe6\x96\x87 bytes.bin");
+        write(unicodeFile, binary);
+        require(readFileBounded(unicodeFile, binary.size()) == binary, "ordinary Unicode file");
+        require(readFileBounded(extended(unicodeFile), binary.size()) == binary, "extended Unicode file");
+        const auto link = tmp.file("link.bin");
+        if (CreateSymbolicLinkW(link.c_str(), file.c_str(), SYMBOLIC_LINK_FLAG_ALLOW_UNPRIVILEGED_CREATE))
+            rejects([&] { (void)readFileBounded(extended(link), 10000); });
+        else {
+            const std::error_code error(static_cast<int>(GetLastError()), std::system_category());
+            if (error.value() == ERROR_PRIVILEGE_NOT_HELD)
+                std::cout << "reparse-file fixture NOT-RUN: Windows error " << error.value() << '\n';
+            else
+                throw fs::filesystem_error("create reparse-file fixture", file, link, error);
+        }
+        for (const auto* invalid : {L"\\\\?\\NUL", L"\\\\?\\GLOBALROOT\\Device\\Null",
+                                    L"\\\\?\\pipe\\vehicle-common-tests", L"\\\\?\\C:",
+                                    L"\\\\?\\UNC\\", L"\\\\?\\UNC\\server", L"\\\\.\\NUL"})
+            rejects([&] { (void)readFileBounded(fs::path(invalid), 100); });
+#endif
     } else if (name == "scratch") {
         fs::path directory;
         try {
