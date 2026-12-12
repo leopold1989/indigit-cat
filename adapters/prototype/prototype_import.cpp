@@ -52,7 +52,8 @@ class Fields {
     std::vector<std::string> seen_;
 
   public:
-    explicit Fields(const J* input) : input_(input) {
+    explicit Fields(const J* input)
+        : input_(input) {
         require(!input || input->kind == J::Kind::Object, "expected object");
     }
     template <class T>
