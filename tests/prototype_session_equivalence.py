@@ -106,6 +106,44 @@ def run_suite(cli: Path, work: Path) -> int:
         "dynamic.csv",
     )
     check(0, "--replay", "dynamic.csv.manifest.json")
+    check(0, "--help")
+    check(0, "--road-load", "100,0,0", "--cycle-energy", DATA / "sample-cycle.txt", "--mass", "1000")
+    check(
+        0,
+        "--compare-dir",
+        "paired",
+        "--model",
+        "legacy",
+        "--cda-a-m2",
+        "0.4",
+        "--cda-b-m2",
+        "0.9",
+        "--duration",
+        "0.0135",
+    )
+    check(
+        0,
+        "--report-a",
+        "legacy-electric.csv.manifest.json",
+        "--report-b",
+        "legacy-combustion.csv.manifest.json",
+        "--report-html",
+        "实验 report.html",
+    )
+    check(3, "--report-a", "missing.json", "--report-html", "missing.html")
+    check(2, "--选项", "1")
+    check(2, "--duration", "１")
+    for model in ("dynamic", "prototype"):
+        check(2, "--model", model, f"--{model}-config", "", "--output", "bad.csv")
+    check(
+        0,
+        "--output",
+        "--前导 dash.csv",
+        "--prototype-config",
+        inputs / "relative.json",
+        "--model",
+        "prototype",
+    )
 
     run = ("--model", "prototype", "--prototype-config")
     output = "相对路径 test.csv"
@@ -139,7 +177,7 @@ def compare(reference: Path, candidate: Path, root: Path) -> None:
     root.mkdir()
     make_inputs(root / "原型 inputs")
     inputs = [PROTOTYPE / f"{name}.json" for name in (*CASES, *STUDIES, "definition-ice", "definition-ev")]
-    inputs.append(DATA / "dynamic-d1.json")
+    inputs.extend((DATA / "dynamic-d1.json", DATA / "sample-cycle.txt"))
     inputs += sorted((root / "原型 inputs").glob("*.json"))
     with (root / "inputs.sha256").open("w", encoding="utf-8") as stream:
         for path in [reference, candidate, *inputs]:

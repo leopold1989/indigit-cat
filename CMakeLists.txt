@@ -696,6 +696,9 @@ if(BUILD_TESTING)
                  traction_budget powertrain_models failure_atomicity)
         add_test(NAME physics.${name} COMMAND vehicle_tests ${name})
     endforeach()
+    add_test(NAME cli.native_arguments COMMAND "${CMAKE_COMMAND}"
+        "-DCLI=$<TARGET_FILE:vehicle_cli>" "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/cli-native-arguments"
+        -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/cli_native_arguments.cmake")
     add_test(NAME cli.export COMMAND vehicle_cli --duration 0.1 --output "${CMAKE_CURRENT_BINARY_DIR}/test-results.csv")
     add_test(NAME cli.reject-invalid COMMAND vehicle_cli --duration nan)
     add_test(NAME cli.unicode-export COMMAND vehicle_cli --duration 0.01 --output "${CMAKE_CURRENT_BINARY_DIR}/中文记录.csv")
