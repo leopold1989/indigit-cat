@@ -896,6 +896,8 @@ app::PrototypeSessionDefinition prototypeSession(const J& config, std::string_vi
         prototypeFiniteClosed(boundary, "powertrain.dcBoundaryPowerW", false);
         powertrain.dcBoundaryPowerW = boundary;
         auto voltageCurve = prototypeCurve(powertrainJson.at("voltageV"));
+        if (powertrain.requestedTorqueNm.timeS.empty())
+            throw std::invalid_argument("prototype config: requestedTorqueNm.timeS must be non-empty");
         if (voltageCurve.timeS.front() != powertrain.requestedTorqueNm.timeS.front() ||
             voltageCurve.timeS.back() != powertrain.requestedTorqueNm.timeS.back())
             throw std::invalid_argument(

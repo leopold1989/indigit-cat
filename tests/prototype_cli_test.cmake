@@ -186,6 +186,8 @@ def main():
         base["batteryTemperatureK"] = 0
     elif label == "nonpositive_tolerance":
         base["jointSolver"]["relativeTolerance"] = 0
+    elif label == "empty_torque_time":
+        base["powertrain"]["requestedTorqueNm"]["timeS"] = []
     elif label == "missing_dc_port":
         base = json.loads((root / "ev-assumed.json").read_text())
         electrical = json.loads((root / "mechanical-electrical.json").read_text())
@@ -276,6 +278,8 @@ elseif(SELECTOR STREQUAL "joint_illegal_temperature")
     expect_reject(illegal_temperature "illegal temperature")
 elseif(SELECTOR STREQUAL "joint_nonpositive_tolerance")
     expect_reject(nonpositive_tolerance "must be finite and positive")
+elseif(SELECTOR STREQUAL "joint_empty_torque_time")
+    expect_reject(empty_torque_time "requestedTorqueNm.timeS must be non-empty")
 elseif(SELECTOR STREQUAL "joint_missing_dc_port")
     expect_reject(missing_dc_port "edu-dc-power")
 else()
