@@ -2,17 +2,21 @@
 
 <a id="top"></a>
 
-核对基线：`57de3ecedf66a86b331868b6159a65a25f015322`；本功能变更、文件哈希与运行结果见 [实施验证](../specs/001-simplify-code-index/validation.md)。
+按问题定位代码。原型配置从 ADAPTER06 进入，APP07 分派命令，APP06 推进会话，CORE10 至 CORE12 处理模型和研究。原生 Workbench 见 APP09，Studio 的 Qt、原生展示层和 Three.js 分别见 UI04、UI07、UI08。两版程序对比见 TEST04。
 
-这是唯一代码导航入口；领域归属不改变依赖。C++20、内部 SI、右手 Z 向上，车体 X 向前 Y 向左。“已实现”仅表示源码已有行为；模型未完成实车标定/独立留出验证。注册存在不等于测试通过，CTest 不等于科学验收。
+每条的“核对版本”指核对实现时的源码提交。首版基线为 `57de3ecedf66a86b331868b6159a65a25f015322`，详见 [首版核对记录](../specs/001-simplify-code-index/index-symbols.md) 和 [首版实施验证](../specs/001-simplify-code-index/validation.md)。本轮只更新所涉及的条目，见 [重构与回归记录](../specs/001-simplify-code-index/refactor-20261212.md)。
 
-[架构](ARCHITECTURE.md)、[环境](ENVIRONMENT.md)、[科学状态](PHYSICS_AERO_STATUS.md)、[验收](ACCEPTANCE_CONDITIONS.md) 保留各自权威范围。Chrono 独立工程与 SDK-free 契约分开；完整 VTK 主视图和实时 CFD 平台仍属计划项，拟议路径不作实现链接。
+本页维护唯一一份导航数据。领域归属不改变依赖。C++20，内部 SI，右手 Z 向上，车体 X 向前、Y 向左。“已实现”表示源码已有对应行为。测试注册、实际执行、实车标定和独立留出验证分别记录。
 
-格式为六个固定 H2、稳定前缀数字 ID 的 H3、十个固定单行字段。只支持内联链接（空格目标用尖括号）、UTF-8 百分号路径及显式 ASCII 锚点。不支持引用式链接、图片、表格、嵌套目标和 fenced code。缺失写“缺失：具体原因”；外链只报告不访问。
+[架构](ARCHITECTURE.md)、[环境](ENVIRONMENT.md)、[科学状态](PHYSICS_AERO_STATUS.md)、[验收](ACCEPTANCE_CONDITIONS.md) 各自维护对应结论。Chrono 独立工程与 SDK-free 契约分开。完整 VTK 主视图和实时 CFD 平台仍属计划项。
 
-检查：`python -B tools/check_code_index.py --index docs/CODE_INDEX.md`。Python 3.12.6 stdlib-only；脚本定位根，--index 相对调用 cwd，链接相对本文。退出 0 结构/本地引用通过，1 内容错误，2 参数/读取/编码错误。检查器严格只读，不执行文中命令、不解析源码语义。
+格式为六个固定 H2、稳定前缀数字 ID 的 H3、十个固定单行字段。只支持内联链接（空格目标用尖括号）、UTF-8 百分号路径及显式 ASCII 锚点。不支持引用式链接、图片、表格、嵌套目标和 fenced code。缺失写“缺失：具体原因”。外链只报告不访问。
 
-执行字段供维护者手动使用；从根目录运行。CTest 先依环境文档配置 build，Qt/Chrono/可选 Python 条件注册不保证存在于 headless 枚举。逐项定义/注册记录见 [入口核对](../specs/001-simplify-code-index/index-symbols.md)；本页不是执行结果。
+从仓库根目录执行 `python -B tools/check_code_index.py --index docs/CODE_INDEX.md`。加 `--json` 即可在标准输出读取同一份解析结果。Python 3.12.6 标准库即可运行。索引路径相对调用目录，链接相对本文。工具只读，不执行文中的命令，不验证源码语义。
+
+版本字段 `schemaVersion` 为整数 1。`entries` 按文档顺序列出 `id`、`title`、`domain`、`fields` 和 `paths`。十个中文原字段的缺项为 `null`。`paths.files`、`paths.entryPoints` 和 `paths.tests` 分别保存文件、入口和测试的仓内正斜杠路径及锚点。`counts` 汇总条目、各领域覆盖、错误及外链数。`errors` 与 `externalTargets` 保留诊断和外链。
+
+退出 0 表示结构和本地引用通过。内容错误退出 1，JSON 模式仍有可解析的诊断。参数、读取或编码错误退出 2，诊断写入标准错误。按环境文档配置 `build` 后再运行各条目中的命令。Qt、Chrono 及可选 Python 测试有额外注册条件。
 
 ## 仿真核心
 
@@ -124,19 +128,55 @@
 - 依据：[cycle.cpp](../src/cycle.cpp) 定义；[CMakeLists.txt](../CMakeLists.txt) 注册/发现入口。未运行部分不据此判通过。
 - 核对版本：57de3ecedf66a86b331868b6159a65a25f015322
 
+### CORE10 原型定义与装配
+- 领域：仿真核心
+- 状态：已实现
+- 职责：`vehicle_core` 构造带来源与模型身份的原型定义，按装配层级核对部件、坐标变换和转子归属。
+- 文件：[prototype_definition.hpp](../include/vehicle/prototype_definition.hpp)、[prototype_assembly.hpp](../include/vehicle/prototype_assembly.hpp)、[prototype_definition.cpp](../src/prototype_definition.cpp)、[prototype_assembly.cpp](../src/prototype_assembly.cpp)
+- 入口：[prototype_definition.cpp](../src/prototype_definition.cpp) 中的 `PrototypeDefinition::PrototypeDefinition`。[prototype_assembly.cpp](../src/prototype_assembly.cpp) 中的 `PrototypeAssembly::PrototypeAssembly`、`PrototypeAssembly::validateRotorPartitions`。
+- 测试：[prototype_assembly_tests.cpp](../tests/prototype_assembly_tests.cpp)，对应 `prototype_assembly.worked_values`、`prototype_assembly.rotor_partition`、`prototype_assembly.mount_transform_nested`。
+- 执行：`ctest --test-dir build -R "^(prototype_assembly\.worked_values|prototype_assembly\.rotor_partition|prototype_assembly\.mount_transform_nested)$" --output-on-failure`。
+- 前提：C++20，启用 `BUILD_TESTING=ON` 并构建测试目标。无需 Qt。
+- 依据：目标依赖和测试注册见 [CMakeLists.txt](../CMakeLists.txt)。
+- 核对版本：9f7b5d5a91cea345ffcd9d54ceb40b7995831f8d
+
+### CORE11 原型机械、动力、电池与热端口
+- 领域：仿真核心
+- 状态：已实现
+- 职责：`vehicle_core` 复用悬架机械状态，计算动力贡献、电池可行电流、热变化率和气动力准入。联合阶段由 APP06 编排。
+- 文件：[prototype_dynamics.hpp](../include/vehicle/prototype_dynamics.hpp)、[prototype_dynamics.cpp](../src/prototype_dynamics.cpp)、[prototype_stage_ports.cpp](../src/prototype_stage_ports.cpp)、[prototype_powertrain.cpp](../src/prototype_powertrain.cpp)、[prototype_electrical.cpp](../src/prototype_electrical.cpp)、[prototype_thermal.cpp](../src/prototype_thermal.cpp)、[prototype_aero.cpp](../src/prototype_aero.cpp)
+- 入口：[prototype_dynamics.cpp](../src/prototype_dynamics.cpp) 中的 `PrototypeDynamics::PrototypeDynamics`。[prototype_powertrain.cpp](../src/prototype_powertrain.cpp) 中的 `PowertrainStagePort::evaluate`。[prototype_electrical.cpp](../src/prototype_electrical.cpp) 中的 `BatteryModel::solveCurrent`。[prototype_thermal.cpp](../src/prototype_thermal.cpp) 中的 `ThermalModel::evaluateRate`。[prototype_aero.cpp](../src/prototype_aero.cpp) 中的 `admitPrototypeAero`。
+- 测试：[prototype_drive_tests.cpp](../tests/prototype_drive_tests.cpp)、[prototype_powertrain_tests.cpp](../tests/prototype_powertrain_tests.cpp)、[prototype_electrical_tests.cpp](../tests/prototype_electrical_tests.cpp)、[prototype_thermal_tests.cpp](../tests/prototype_thermal_tests.cpp)、[prototype_aero_tests.cpp](../tests/prototype_aero_tests.cpp)，对应 `prototype_drive.general_static`、`prototype_powertrain.shaft_balance`、`prototype_electrical.energy_cycle`、`prototype_thermal.continuous_limit`、`prototype_aero.wrench_transform`。
+- 执行：`ctest --test-dir build -R "^(prototype_drive\.general_static|prototype_powertrain\.shaft_balance|prototype_electrical\.energy_cycle|prototype_thermal\.continuous_limit|prototype_aero\.wrench_transform)$" --output-on-failure`。
+- 前提：C++20，启用 `BUILD_TESTING=ON` 并构建测试目标。无需 Qt。
+- 依据：目标依赖和测试注册见 [CMakeLists.txt](../CMakeLists.txt)。
+- 核对版本：9f7b5d5a91cea345ffcd9d54ceb40b7995831f8d
+
+### CORE12 原型设计空间与研究预算
+- 领域：仿真核心
+- 状态：已实现
+- 职责：`vehicle_core` 展开设计变量，按执行预算、取消信号和检查点运行研究，分析不确定性并生成测量优先级。CLI 读写见 APP07。
+- 文件：[prototype_design_space.cpp](../src/prototype_design_space.cpp)、[prototype_constraints.cpp](../src/prototype_constraints.cpp)、[prototype_study.cpp](../src/prototype_study.cpp)、[prototype_uncertainty.cpp](../src/prototype_uncertainty.cpp)、[prototype_measurement_plan.cpp](../src/prototype_measurement_plan.cpp)
+- 入口：[prototype_design_space.cpp](../src/prototype_design_space.cpp) 中的 `PrototypeDesignSpace::expand`。[prototype_study.cpp](../src/prototype_study.cpp) 中的 `PrototypeStudy::run`。[prototype_uncertainty.cpp](../src/prototype_uncertainty.cpp) 中的 `analyzeUncertainty`。[prototype_measurement_plan.cpp](../src/prototype_measurement_plan.cpp) 中的 `planMeasurements`。
+- 测试：[prototype_study_tests.cpp](../tests/prototype_study_tests.cpp)、[prototype_uncertainty_tests.cpp](../tests/prototype_uncertainty_tests.cpp)、[prototype_measurement_tests.cpp](../tests/prototype_measurement_tests.cpp)，对应 `prototype_study.budget_cancel_resume`、`prototype_uncertainty.correlated_sources`、`prototype_measurement.traceable_priority`。
+- 执行：`ctest --test-dir build -R "^(prototype_study\.budget_cancel_resume|prototype_uncertainty\.correlated_sources|prototype_measurement\.traceable_priority)$" --output-on-failure`。
+- 前提：C++20，启用 `BUILD_TESTING=ON` 并构建测试目标。无需 Qt。
+- 依据：目标依赖和测试注册见 [CMakeLists.txt](../CMakeLists.txt)。
+- 核对版本：9f7b5d5a91cea345ffcd9d54ceb40b7995831f8d
+
 ## 应用层
 
-### APP01 命令行组装
+### APP01 原生命令行解析与调度
 - 领域：应用层
 - 状态：已实现
-- 职责：解析 CLI 并分派 legacy/extended/dynamic、回放、报告；缺输入显式失败。
-- 文件：[headless.cpp](../src/headless.cpp)；[manifest.hpp](../include/vehicle/manifest.hpp)
-- 入口：`main` 位于 [headless.cpp](../src/headless.cpp)，用于上述职责。
-- 测试：[manifest_tests.cpp](../tests/manifest_tests.cpp)；`cli.manifest_roundtrip`。
-- 执行：`ctest --test-dir build -R "^cli\.manifest_roundtrip$" --output-on-failure`。
-- 前提：C++20；BUILD_TESTING=ON；无需 Qt。
-- 依据：[headless.cpp](../src/headless.cpp) 定义；[CMakeLists.txt](../CMakeLists.txt) 注册/发现入口。未运行部分不据此判通过。
-- 核对版本：57de3ecedf66a86b331868b6159a65a25f015322
+- 职责：`vehicle_cli` 保留原生路径和参数分派顺序。配置类命令共享三项参数读取，研究与原型报告共享双路径读取。常规运行、循环、配对、回放各自处理输入和诊断。
+- 文件：[headless.cpp](../src/headless.cpp)、[prototype_commands.hpp](../src/cli/prototype_commands.hpp)、[manifest.hpp](../include/vehicle/manifest.hpp)
+- 入口：[headless.cpp](../src/headless.cpp) 中的 `wmain`、`main`、`run`、`runConfigured`、`runPrototypeFiles`、`runGeneral`、`replayRecording`。
+- 测试：[cli_native_arguments.cmake](../tests/cli_native_arguments.cmake)、[manifest_tests.cpp](../tests/manifest_tests.cpp)，对应 `cli.native_arguments`、`cli.manifest_roundtrip`。
+- 执行：`ctest --test-dir build -R "^(cli\.native_arguments|cli\.manifest_roundtrip)$" --output-on-failure`。
+- 前提：构建 `vehicle_cli` 并启用 `BUILD_TESTING=ON`。Windows 使用 `wmain`，其他平台使用 `main`。
+- 依据：目标依赖和测试注册见 [CMakeLists.txt](../CMakeLists.txt)。
+- 核对版本：9f7b5d5a91cea345ffcd9d54ceb40b7995831f8d
 
 ### APP02 记录与回放
 - 领域：应用层
@@ -185,6 +225,54 @@
 - 前提：C++20；BUILD_TESTING=ON；无需 Qt。
 - 依据：[paired_experiment.hpp](../include/vehicle/paired_experiment.hpp) 定义；[CMakeLists.txt](../CMakeLists.txt) 注册/发现入口。未运行部分不据此判通过。
 - 核对版本：57de3ecedf66a86b331868b6159a65a25f015322
+
+### APP06 原型会话、联合阶段与记录
+- 领域：应用层
+- 状态：已实现
+- 职责：`vehicle_recording` 从有类型的定义准备会话，计算机械、电气和热状态的联合阶段。只发布已完成会话的记录，拒步或取消保留上次接受状态。
+- 文件：[prototype_application.hpp](../include/vehicle/prototype_application.hpp)、[prototype_application.cpp](../src/prototype_application.cpp)、[prototype_joint_internal.hpp](../src/prototype_joint_internal.hpp)、[prototype_joint_stage.cpp](../src/prototype_joint_stage.cpp)、[prototype_joint_integrator.cpp](../src/prototype_joint_integrator.cpp)、[prototype_recording.cpp](../src/prototype_recording.cpp)
+- 入口：[prototype_application.cpp](../src/prototype_application.cpp) 中的 `preparePrototype`、`PrototypeInteractiveSession::step`。[prototype_joint_stage.cpp](../src/prototype_joint_stage.cpp) 中的 `evaluate`。[prototype_joint_integrator.cpp](../src/prototype_joint_integrator.cpp) 中的 `advance`。[prototype_recording.cpp](../src/prototype_recording.cpp) 中的 `exportPrototypeCompleted`。
+- 测试：[prototype_session_tests.cpp](../tests/prototype_session_tests.cpp)、[prototype_joint_tests.cpp](../tests/prototype_joint_tests.cpp)，对应 `prototype_session.run_replay`、`prototype_session.joint_quadrature`、`prototype_session.joint_late_mechanical_rollback`、`prototype_recording.write_failure`。
+- 执行：`ctest --test-dir build -R "^(prototype_session\.run_replay|prototype_session\.joint_quadrature|prototype_session\.joint_late_mechanical_rollback|prototype_recording\.write_failure)$" --output-on-failure`。
+- 前提：C++20，启用 `BUILD_TESTING=ON` 并构建测试目标。无需 Qt。
+- 依据：目标依赖和测试注册见 [CMakeLists.txt](../CMakeLists.txt)。
+- 核对版本：9f7b5d5a91cea345ffcd9d54ceb40b7995831f8d
+
+### APP07 原型运行、重算、研究与报告
+- 领域：应用层
+- 状态：已实现
+- 职责：`vehicle_cli` 复用 ADAPTER06 配置语义和 APP06 会话。重算从记录内嵌定义恢复输入。研究逐案例记录结果，`vehicle_application` 负责报告及报告包。
+- 文件：[prototype_commands.hpp](../src/cli/prototype_commands.hpp)、[prototype_run.cpp](../src/cli/prototype_run.cpp)、[prototype_study.cpp](../src/cli/prototype_study.cpp)、[prototype_report.cpp](../src/prototype_report.cpp)
+- 入口：[prototype_run.cpp](../src/cli/prototype_run.cpp) 中的 `runPrototype`、`tryReplayPrototype`。[prototype_study.cpp](../src/cli/prototype_study.cpp) 中的 `runPrototypeStudy`。[prototype_report.cpp](../src/prototype_report.cpp) 中的 `writePrototypeReport`、`writePrototypeReportBundle`。
+- 测试：[prototype_cli_test.cmake](../tests/prototype_cli_test.cmake)、[prototype_joint_cli_test.cmake](../tests/prototype_joint_cli_test.cmake)、[prototype_study_cli_test.cmake](../tests/prototype_study_cli_test.cmake)、[prototype_report_cli_test.cmake](../tests/prototype_report_cli_test.cmake)，对应 `prototype_cli.happy`、`prototype_cli.replay_dispatch`、`prototype_joint_cli.identity_oracle`、`prototype_study.matches_single_runs`、`prototype_report.cli_replay`。
+- 执行：`ctest --test-dir build -R "^(prototype_cli\.happy|prototype_cli\.replay_dispatch|prototype_joint_cli\.identity_oracle|prototype_study\.matches_single_runs|prototype_report\.cli_replay)$" --output-on-failure`。
+- 前提：构建 `vehicle_cli` 并启用 `BUILD_TESTING=ON`。脚本使用 `python3` 及仓库测试输入。
+- 依据：目标依赖和测试注册见 [CMakeLists.txt](../CMakeLists.txt)。
+- 核对版本：9f7b5d5a91cea345ffcd9d54ceb40b7995831f8d
+
+### APP08 原型教学实验
+- 领域：应用层
+- 状态：已实现
+- 职责：`vehicle_teaching` 读取课程、检查锁定字段并准备变体与会话配置。教学比较沿用原型应用的运行和回放。
+- 文件：[prototype_teaching.hpp](../include/vehicle/prototype_teaching.hpp)、[prototype_teaching.cpp](../src/prototype_teaching.cpp)、[prototype_teaching_lesson.cpp](../src/prototype_teaching_lesson.cpp)、[prototype_teaching_config.cpp](../src/prototype_teaching_config.cpp)
+- 入口：[prototype_teaching.cpp](../src/prototype_teaching.cpp) 中的 `readTeachingLesson`、`prepareTeachingVariant`。[prototype_teaching_lesson.cpp](../src/prototype_teaching_lesson.cpp) 中的 `readLesson`。[prototype_teaching_config.cpp](../src/prototype_teaching_config.cpp) 中的 `prepareVariant`。
+- 测试：[prototype_teaching_tests.cpp](../tests/prototype_teaching_tests.cpp)，对应 `prototype_teaching.mass_position`、`prototype_teaching.drive_ratio`、`prototype_teaching.tire_grip`、`prototype_teaching.cooling_limited`。
+- 执行：`ctest --test-dir build -R "^(prototype_teaching\.mass_position|prototype_teaching\.drive_ratio|prototype_teaching\.tire_grip|prototype_teaching\.cooling_limited)$" --output-on-failure`。
+- 前提：C++20，启用 `BUILD_TESTING=ON` 并构建测试目标。无需 Qt。
+- 依据：目标依赖和测试注册见 [CMakeLists.txt](../CMakeLists.txt)。
+- 核对版本：9f7b5d5a91cea345ffcd9d54ceb40b7995831f8d
+
+### APP09 Workbench 原生会话与 Worker
+- 领域：应用层
+- 状态：已实现
+- 职责：`vehicle_application` 管理准备、命令顺序、样本与日志。`vehicle_workbench_worker` 在进程边界处理标准输入输出和可信配置。服务端检查见 DATA07。
+- 文件：[workbench_session.hpp](../include/vehicle/workbench_session.hpp)、[workbench_session.cpp](../src/workbench_session.cpp)、[workbench_worker.cpp](../src/workbench_worker.cpp)
+- 入口：[workbench_session.cpp](../src/workbench_session.cpp) 中的 `WorkbenchSession::prepare`、`WorkbenchSession::command`。[workbench_worker.cpp](../src/workbench_worker.cpp) 中的 `main`。
+- 测试：[workbench_session_tests.cpp](../tests/workbench_session_tests.cpp)、[workbench_worker_test.py](../tests/workbench_worker_test.py)，对应 `workbench.session`、`workbench.worker`。
+- 执行：`ctest --test-dir build -R "^(workbench\.session|workbench\.worker)$" --output-on-failure`。
+- 前提：默认注册 `workbench.session`。另在 `BUILD_TESTING=ON` 时配置 `VEHICLE_ENABLE_WORKBENCH_WORKER_TESTS=ON` 和 Python 3.12.6，构建 Worker 与 CLI 后才可执行 `workbench.worker`。
+- 依据：目标依赖和测试注册见 [CMakeLists.txt](../CMakeLists.txt)。
+- 核对版本：9f7b5d5a91cea345ffcd9d54ceb40b7995831f8d
 
 ## 适配器
 
@@ -247,6 +335,30 @@
 - 前提：Qt 6.8.3、MinGW 13.1.0、VEHICLE_DESKTOP=ON；纯几何测试可 headless。
 - 依据：[cfd_job_client.hpp](../src/cfd_job_client.hpp) 定义；[CMakeLists.txt](../CMakeLists.txt) 注册/发现入口。未运行部分不据此判通过。
 - 核对版本：57de3ecedf66a86b331868b6159a65a25f015322
+
+### ADAPTER06 原型定义与会话 JSON
+- 领域：适配器
+- 状态：已实现
+- 职责：`vehicle_prototype_import` 导入定义。`vehicle_prototype_session_config` 负责文件限额、相对路径、哈希和字段检查，将机械、动力、电气、热配置转换为 APP06 所用类型。嵌入式重算只解析给定字节。
+- 文件：[prototype_import.cpp](../adapters/prototype/prototype_import.cpp)、[prototype_session_config.hpp](../adapters/prototype/prototype_session_config.hpp)、[prototype_session_config.cpp](../adapters/prototype/prototype_session_config.cpp)、[prototype_session_detail.hpp](../adapters/prototype/prototype_session_detail.hpp)、[prototype_session_mechanical.cpp](../adapters/prototype/prototype_session_mechanical.cpp)、[prototype_session_energy.cpp](../adapters/prototype/prototype_session_energy.cpp)
+- 入口：[prototype_import.cpp](../adapters/prototype/prototype_import.cpp) 中的 `importDefinition`。[prototype_session_config.cpp](../adapters/prototype/prototype_session_config.cpp) 中的 `loadSessionConfig`、`parseSessionConfig`。[prototype_session_mechanical.cpp](../adapters/prototype/prototype_session_mechanical.cpp) 中的 `mechanicalSession`。[prototype_session_energy.cpp](../adapters/prototype/prototype_session_energy.cpp) 中的 `powertrainPorts`、`attachJoint`。
+- 测试：[prototype_import_tests.cpp](../tests/prototype_import_tests.cpp)、[prototype_session_config_tests.cpp](../tests/prototype_session_config_tests.cpp)，对应 `prototype_import.roundtrip`、`prototype_session_config.loaded_mechanical`、`prototype_session_config.embedded_joint`、`prototype_session_config.reject_frozen`。
+- 执行：`ctest --test-dir build -R "^(prototype_import\.roundtrip|prototype_session_config\.loaded_mechanical|prototype_session_config\.embedded_joint|prototype_session_config\.reject_frozen)$" --output-on-failure`。
+- 前提：C++20，启用 `BUILD_TESTING=ON` 并构建测试目标。无需 Qt。
+- 依据：目标依赖和测试注册见 [CMakeLists.txt](../CMakeLists.txt)。
+- 核对版本：9f7b5d5a91cea345ffcd9d54ceb40b7995831f8d
+
+### ADAPTER07 边界共用的有界输入
+- 领域：适配器
+- 状态：已实现
+- 职责：`vehicle_common` 预检常规文件和字节上限，再按实际读取字节检查总量及行长。Windows 扩展路径检查最终对象并拒绝设备、目录及重解析点。
+- 文件：[io.hpp](../include/vehicle/common/io.hpp)、[io.cpp](../src/common/io.cpp)
+- 入口：[io.cpp](../src/common/io.cpp) 中的 `readFileBounded`、`readBounded`。
+- 测试：[common_tests.cpp](../tests/common_tests.cpp)、[workbench_worker_test.py](../tests/workbench_worker_test.py)，对应 `common.files`、`common.bounds`、`workbench.worker`。
+- 执行：`ctest --test-dir build -R "^(common\.files|common\.bounds|workbench\.worker)$" --output-on-failure`。
+- 前提：默认检查 `common.files`、`common.bounds`。完整 Windows 长路径身份测试还需 APP09 所列可选构建和 Python。
+- 依据：目标依赖和测试注册见 [CMakeLists.txt](../CMakeLists.txt)。
+- 核对版本：9f7b5d5a91cea345ffcd9d54ceb40b7995831f8d
 
 ## 界面
 
@@ -322,6 +434,30 @@
 - 依据：[smoke_geometry.hpp](../include/vehicle/smoke_geometry.hpp) 定义；[CMakeLists.txt](../CMakeLists.txt) 注册/发现入口。未运行部分不据此判通过。
 - 核对版本：57de3ecedf66a86b331868b6159a65a25f015322
 
+### UI07 原生 Studio 装配、几何、显示与导出
+- 领域：界面
+- 状态：已实现
+- 职责：`vehicle_studio_assembly` 组织展示姿态，`vehicle_studio_geometry` 构造并检查几何，`vehicle_studio_display` 生成显示包，`vehicle_studio_display_export` 导出结果。显示数据不回写动力学。
+- 文件：[studio_assembly.cpp](../src/studio_assembly.cpp)、[studio_geometry.cpp](../src/studio_geometry.cpp)、[studio_display.cpp](../src/studio_display.cpp)、[studio_display_export.cpp](../src/studio_display_export.cpp)
+- 入口：[studio_assembly.cpp](../src/studio_assembly.cpp) 中的 `makeStudioAssembly`。[studio_geometry.cpp](../src/studio_geometry.cpp) 中的 `makeStudioGeometry`、`auditStudioGeometry`。[studio_display.cpp](../src/studio_display.cpp) 中的 `makeStudioDisplay`。[studio_display_export.cpp](../src/studio_display_export.cpp) 中的 `main`。
+- 测试：[studio_assembly_tests.cpp](../tests/studio_assembly_tests.cpp)、[studio_geometry_tests.cpp](../tests/studio_geometry_tests.cpp)、[studio_display_tests.cpp](../tests/studio_display_tests.cpp)，对应 `studio.assembly`、`studio.geometry`、`studio.display`。
+- 执行：`ctest --test-dir build -R "^(studio\.assembly|studio\.geometry|studio\.display)$" --output-on-failure`。
+- 前提：启用 `BUILD_TESTING=ON`。这些 CTest 覆盖原生生成层，导出程序需单独构建。Qt 工作室见 UI04。
+- 依据：目标依赖和测试注册见 [CMakeLists.txt](../CMakeLists.txt)。
+- 核对版本：9f7b5d5a91cea345ffcd9d54ceb40b7995831f8d
+
+### UI08 Three.js Studio 交互
+- 领域：界面
+- 状态：已实现
+- 职责：本地 Studio 服务请求展示制品，前端按动作更新会话，再由视图绘制。此处列出的测试只覆盖状态和姿态计算。
+- 文件：[studio-server.mjs](../workbench/studio-server.mjs)、[studio-service.mjs](../workbench/studio-service.mjs)、[studio-main.ts](../workbench/src/studio-main.ts)、[studio-session.ts](../workbench/src/studio-session.ts)、[studio-view.ts](../workbench/src/studio-view.ts)
+- 入口：[studio-server.mjs](../workbench/studio-server.mjs) 中的 `startStudioServer`。[studio-service.mjs](../workbench/studio-service.mjs) 中的 `createStudioService`。[studio-main.ts](../workbench/src/studio-main.ts) 中的 `act`。[studio-session.ts](../workbench/src/studio-session.ts) 中的 `reduceSession`。[studio-view.ts](../workbench/src/studio-view.ts) 中的 `StudioView`。
+- 测试：[studio-session.test.ts](../workbench/tests/studio-session.test.ts)。
+- 执行：`node --test workbench/tests/studio-session.test.ts`。
+- 前提：[package.json](../workbench/package.json) 固定 Node 24.20.0 和 npm 10.9.2。单测无需浏览器，完整应用还需前端依赖、构建和原生制品。
+- 依据：[run-tests.mjs](../workbench/tests/run-tests.mjs) 发现 TypeScript 单测，浏览器验收另行组织。
+- 核对版本：9f7b5d5a91cea345ffcd9d54ceb40b7995831f8d
+
 ## 数据处理
 
 ### DATA01 设计研究 CLI
@@ -396,19 +532,43 @@
 - 依据：[package.py](../tools/body_geometry/package.py) 定义及 [test_package.py](../tools/body_geometry/test_package.py) 独立几何 oracle；[CMakeLists.txt](../CMakeLists.txt) 导出/测试注册。
 - 核对版本：57de3ecedf66a86b331868b6159a65a25f015322
 
+### DATA07 Workbench 配置与原生记录核查
+- 领域：数据处理
+- 状态：已实现
+- 职责：Python 服务编排可信配置、原生 Worker 和记录验证。独立解析样本并报告残差，保留证据缺失和不支持的情形。
+- 文件：[__main__.py](../tools/workbench_service/__main__.py)、[application.py](../tools/workbench_service/application.py)、[configurations.py](../tools/workbench_service/configurations.py)、[verification.py](../tools/workbench_service/verification.py)
+- 入口：[__main__.py](../tools/workbench_service/__main__.py) 中的 `main`。[application.py](../tools/workbench_service/application.py) 中的 `Application`。[configurations.py](../tools/workbench_service/configurations.py) 中的 `Configurations`。[verification.py](../tools/workbench_service/verification.py) 中的 `verify`。
+- 测试：[test_verification.py](../tests/workbench_service/test_verification.py)。
+- 执行：`python -B -m unittest tests.workbench_service.test_verification`。
+- 前提：Python 3.12.6。所列单测使用分析夹具，不要求启动服务或构建原生 Worker。
+- 依据：[验证用例](../tests/workbench_service/test_verification.py) 中的合成输入只用于软件测试。
+- 核对版本：9f7b5d5a91cea345ffcd9d54ceb40b7995831f8d
+
+### DATA08 代理准入与实测留出核查
+- 领域：数据处理
+- 状态：已实现
+- 职责：`vehicle_prototype_surrogate_admission` 检查代理准入依据，`vehicle_prototype_validation_gate` 区分实测留出不足、证据不合格与偏差超限。用例不能替代外部实测。
+- 文件：[prototype_surrogate_admission.hpp](../include/vehicle/prototype_surrogate_admission.hpp)、[prototype_surrogate_admission.cpp](../src/prototype_surrogate_admission.cpp)、[prototype_validation_gate.hpp](../include/vehicle/prototype_validation_gate.hpp)、[prototype_validation_gate.cpp](../src/prototype_validation_gate.cpp)
+- 入口：[prototype_surrogate_admission.cpp](../src/prototype_surrogate_admission.cpp) 中的 `surrogateAdmission`。[prototype_validation_gate.cpp](../src/prototype_validation_gate.cpp) 中的 `evaluateMeasuredHoldout`。
+- 测试：[prototype_surrogate_admission_tests.cpp](../tests/prototype_surrogate_admission_tests.cpp)、[prototype_validation_gate_tests.cpp](../tests/prototype_validation_gate_tests.cpp)，对应 `prototype_surrogate.reject_unadmitted`、`prototype_validation.reject_fake_holdout`、`prototype_validation.retain_over_threshold`、`prototype_validation.missing_holdout_blocked`。
+- 执行：`ctest --test-dir build -R "^(prototype_surrogate\.reject_unadmitted|prototype_validation\.reject_fake_holdout|prototype_validation\.retain_over_threshold|prototype_validation\.missing_holdout_blocked)$" --output-on-failure`。
+- 前提：C++20，启用 `BUILD_TESTING=ON` 并构建测试目标。无需 Qt。
+- 依据：目标依赖和测试注册见 [CMakeLists.txt](../CMakeLists.txt)。
+- 核对版本：9f7b5d5a91cea345ffcd9d54ceb40b7995831f8d
+
 ## 测试
 
-### TEST01 核心注册与 CTest
+### TEST01 核心注册与 CTest 分组
 - 领域：测试
 - 状态：已实现
-- 职责：foreach 展开注册核心、记录/错误护栏；枚举不代表通过。默认 headless CTest 与可选 design_study.python 分开，后者要求 VEHICLE_ENABLE_DESIGN_STUDY_TESTS=ON、BUILD_TESTING=ON 和精确 Python 3.12.6，并显式传原生安装工具环境变量。
-- 文件：[simulation_tests.cpp](../tests/simulation_tests.cpp)；[CMakeLists.txt](../CMakeLists.txt)
-- 入口：`main` 位于 [simulation_tests.cpp](../tests/simulation_tests.cpp)，用于上述职责。
-- 测试：[engineering_hardening_tests.cpp](../tests/engineering_hardening_tests.cpp)；`hardening.integers`。
-- 执行：`ctest --test-dir build -R "^hardening\.integers$" --output-on-failure`。
-- 前提：C++20；BUILD_TESTING=ON；无需 Qt。
-- 依据：[simulation_tests.cpp](../tests/simulation_tests.cpp) 定义；[CMakeLists.txt](../CMakeLists.txt) 注册/发现入口。未运行部分不据此判通过。
-- 核对版本：57de3ecedf66a86b331868b6159a65a25f015322
+- 职责：`BUILD_TESTING` 控制原生测试。CTest 按 `fast` 和 `long` 分组，长测串行运行。`design_study.python` 和 `workbench.worker` 分别按开关注册。
+- 文件：[simulation_tests.cpp](../tests/simulation_tests.cpp)、[CMakeLists.txt](../CMakeLists.txt)
+- 入口：[simulation_tests.cpp](../tests/simulation_tests.cpp) 中的 `main`。
+- 测试：[engineering_hardening_tests.cpp](../tests/engineering_hardening_tests.cpp)，对应 `hardening.integers`。
+- 执行：`ctest --test-dir build -N` 枚举，`ctest --test-dir build -L fast --output-on-failure` 与 `ctest --test-dir build -L long -j 1 --output-on-failure` 分开执行。
+- 前提：启用 `BUILD_TESTING=ON`。可选组分别要求 `VEHICLE_ENABLE_DESIGN_STUDY_TESTS=ON` 或 `VEHICLE_ENABLE_WORKBENCH_WORKER_TESTS=ON`，均要求 Python 3.12.6。
+- 依据：目标依赖和测试注册见 [CMakeLists.txt](../CMakeLists.txt)。
+- 核对版本：9f7b5d5a91cea345ffcd9d54ceb40b7995831f8d
 
 ### TEST02 安装打包与共享几何链
 - 领域：测试
@@ -422,14 +582,26 @@
 - 依据：[geometry_export.cpp](../src/geometry_export.cpp) 定义；[CMakeLists.txt](../CMakeLists.txt) 注册/发现入口。未运行部分不据此判通过。
 - 核对版本：57de3ecedf66a86b331868b6159a65a25f015322
 
-### TEST03 索引契约反例
+### TEST03 代码索引与机器读取契约
 - 领域：测试
 - 状态：已实现
-- 职责：只读结构/本地链接检查与临时夹具反例；符号语义、真人导航和科学验收独立。
-- 文件：[check_code_index.py](../tools/check_code_index.py)；[test_code_index.py](../tests/test_code_index.py)
-- 入口：`main` 位于 [check_code_index.py](../tools/check_code_index.py)，用于上述职责。
-- 测试：[test_code_index.py](../tests/test_code_index.py)；`unittest discover: tests/test_code_index.py`。
+- 职责：同一个只读解析器校验结构和本地链接，通过 `--json` 输出带版本号的条目及诊断。符号定义、实际导航和科学结论另行核对。
+- 文件：[check_code_index.py](../tools/check_code_index.py)、[test_code_index.py](../tests/test_code_index.py)
+- 入口：[check_code_index.py](../tools/check_code_index.py) 中的 `parse_index`、`check`、`main`。
+- 测试：[test_code_index.py](../tests/test_code_index.py)。
 - 执行：`python -B -m unittest discover -s tests -p test_code_index.py -v`。
-- 前提：Python 3.12.6 stdlib-only；仅测试写临时目录，checker 自身严格只读。
-- 依据：[check_code_index.py](../tools/check_code_index.py) 定义；[test_code_index.py](../tests/test_code_index.py) 注册/发现入口。未运行部分不据此判通过。
-- 核对版本：57de3ecedf66a86b331868b6159a65a25f015322；本次新文件哈希见 [实施验证](../specs/001-simplify-code-index/validation.md)。
+- 前提：Python 3.12.6 标准库。测试在临时目录建立夹具，符号链接反例需要操作系统提供相应权限。
+- 依据：[测试](../tests/test_code_index.py) 固定默认文本、JSON 字段和退出语义。
+- 核对版本：9f7b5d5a91cea345ffcd9d54ceb40b7995831f8d
+
+### TEST04 CLI 诊断和两版行为对比
+- 领域：测试
+- 状态：已实现
+- 职责：`cli.native_arguments` 核对错误分支和优先级。共用输入生成器构造异常配置。两版对比检查退出码、标准流、文件清单、原始字节和跨版本重算。
+- 文件：[cli_native_arguments.cmake](../tests/cli_native_arguments.cmake)、[prototype_session_cases.py](../tests/prototype_session_cases.py)、[prototype_session_equivalence.py](../tests/prototype_session_equivalence.py)
+- 入口：[cli_native_arguments.cmake](../tests/cli_native_arguments.cmake) 中的 `reject`。[prototype_session_cases.py](../tests/prototype_session_cases.py) 中的 `write_case`。[prototype_session_equivalence.py](../tests/prototype_session_equivalence.py) 中的 `compare`。
+- 测试：[cli_native_arguments.cmake](../tests/cli_native_arguments.cmake)、[prototype_cli_test.cmake](../tests/prototype_cli_test.cmake)、[prototype_session_equivalence.py](../tests/prototype_session_equivalence.py)，对应 `cli.native_arguments`、`prototype_cli.joint_empty_torque_time`。
+- 执行：`ctest --test-dir build -R "^(cli\.native_arguments|prototype_cli\.joint_empty_torque_time)$" --output-on-failure`。另用 `python -B tests/prototype_session_equivalence.py BASELINE_CLI CANDIDATE_CLI NEW_DIRECTORY` 比对。
+- 前提：使用相同环境的两个 `vehicle_cli` 可执行文件和不存在的证据目录，替换下方三个参数。空扭矩时间数组单独测试，避免重放旧程序的越界访问。
+- 依据：[CMakeLists.txt](../CMakeLists.txt) 注册单版检查，[两版对比](../tests/prototype_session_equivalence.py) 为显式命令。
+- 核对版本：9f7b5d5a91cea345ffcd9d54ceb40b7995831f8d
