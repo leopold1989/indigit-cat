@@ -3,6 +3,8 @@
 No source-language parser, command execution, network access or generated index.
 """
 import argparse
+from dataclasses import dataclass, field
+import json
 from pathlib import Path
 import re
 import sys
@@ -13,6 +15,16 @@ DOMAINS = dict(zip(('仿真核心', '应用层', '适配器', '界面', '数据�
 FIELDS = ('领域', '状态', '职责', '文件', '入口', '测试', '执行', '前提', '依据', '核对版本')
 LINK = re.compile(r'\[([^\[\]\n]+)\]\((<[^<>\n]+>|[^()\s]+)\)')
 ANCHOR = re.compile(r'<a id="([A-Za-z][A-Za-z0-9_-]*)"></a>')
+
+
+@dataclass
+class Entry:
+    identity: str
+    domain: str | None
+    title: str
+    line: int
+    fields: dict = field(default_factory=dict)
+    field_lines: dict = field(default_factory=dict)
 
 
 def exact_path(root: Path, candidate: Path) -> Path:
@@ -38,7 +50,8 @@ def anchors(text: str) -> set[str]:
     return set(found)
 
 
-def check(root: Path, index: Path) -> int:
+def parse_index(root: Path, index: Path) -> dict:
+    """Parse and validate once for both human and machine-readable output."""
     source = index.read_text(encoding='utf-8-sig')
     errors = []
     entries = []
@@ -54,7 +67,7 @@ def check(root: Path, index: Path) -> int:
         errors.append(f'INDEX {index}: {error}')
 
     def problem(line, reason):
-        errors.append(f'{entry[0] if entry else "INDEX"} {index}:{line}: {reason}')
+        errors.append(f'{entry.identity if entry else "INDEX"} {index}:{line}: {reason}')
 
     for number, line in enumerate(source.splitlines(), 1):
         if not line.strip():
@@ -66,22 +79,23 @@ def check(root: Path, index: Path) -> int:
             if area not in DOMAINS:
                 problem(number, f'unknown domain: {area}')
         elif line.startswith('### '):
-            match = re.fullmatch(r'### ((?:CORE|APP|ADAPTER|UI|DATA|TEST)[0-9]+) .+', line)
+            match = re.fullmatch(r'### ((?:CORE|APP|ADAPTER|UI|DATA|TEST)[0-9]+) (.+)', line)
             if not match:
                 problem(number, 'invalid H3 stable ID/title')
                 entry = None
             else:
-                entry = (match[1], area, {}, number)
+                entry = Entry(match[1], area, match[2], number)
                 entries.append(entry)
         elif line.startswith('- '):
             match = re.fullmatch(r'- ([^：]+)：(.+)', line)
             if not entry or not match or match[1] not in FIELDS:
                 problem(number, 'unknown field or field outside entry')
-            elif match[1] in entry[2]:
+            elif match[1] in entry.fields:
                 problem(number, f'duplicate field: {match[1]}')
             else:
-                entry[2][match[1]] = match[2].strip()
-                field_lines[(entry[0], match[1])] = number
+                entry.fields[match[1]] = match[2].strip()
+                entry.field_lines[match[1]] = number
+                field_lines[(entry.identity, match[1])] = number
         elif line.startswith('# ') and not areas:
             pass
         elif ANCHOR.fullmatch(line):
@@ -117,7 +131,10 @@ def check(root: Path, index: Path) -> int:
                     if fragment not in anchors(resolved.read_text(encoding='utf-8-sig')):
                         raise ValueError(f'missing explicit anchor: {fragment}')
                 if resolved.is_file() and entry:
-                    local_files.setdefault((entry[0], number), []).append(resolved)
+                    local_files.setdefault((entry.identity, number), []).append({
+                        'path': resolved.resolve().relative_to(root).as_posix(),
+                        'fragment': fragment,
+                    })
             except (OSError, ValueError, UnicodeError) as error:
                 problem(number, f'{target}: {error}')
 
@@ -125,7 +142,8 @@ def check(root: Path, index: Path) -> int:
         errors.append(f'INDEX {index}: expected each of six domains exactly once')
     ids = set()
     coverage = {domain: 0 for domain in DOMAINS}
-    for identity, domain, fields, number in entries:
+    for entry in entries:
+        identity, domain, fields, number = entry.identity, entry.domain, entry.fields, entry.line
         def fail(reason):
             errors.append(f'{identity} {index}:{number}: {reason}')
         if identity in ids:
@@ -155,24 +173,49 @@ def check(root: Path, index: Path) -> int:
             fail('核对版本 requires full source SHA')
     if not entries or not all(coverage.values()):
         errors.append(f'INDEX {index}: empty index/domain cannot pass')
-    for error in errors:
+    return {
+        'schemaVersion': 1,
+        'entries': [{
+            'id': entry.identity,
+            'title': entry.title,
+            'domain': entry.domain,
+            'fields': {name: entry.fields.get(name) for name in FIELDS},
+            'paths': {key: local_files.get((entry.identity, entry.field_lines.get(name)), [])
+                      for key, name in (('files', '文件'), ('entryPoints', '入口'), ('tests', '测试'))},
+        } for entry in entries],
+        'counts': {'entries': len(entries), 'domains': coverage,
+                   'errors': len(errors), 'externalTargets': len(external)},
+        'errors': errors,
+        'externalTargets': sorted(external),
+    }
+
+
+def check(root: Path, index: Path, json_output: bool = False) -> int:
+    report = parse_index(root, index)
+    if json_output:
+        # ASCII escaping also makes Unicode documents portable to non-UTF-8 consoles.
+        print(json.dumps(report, indent=2, ensure_ascii=True))
+        return 1 if report['errors'] else 0
+    for error in report['errors']:
         print(error)
-    for target in sorted(external):
+    for target in report['externalTargets']:
         print(f'external (not visited): {target}')
-    print(f'entries={len(entries)}; coverage=' + ', '.join(f'{d}:{n}' for d, n in coverage.items()))
-    print(f'errors={len(errors)}; external={len(external)}')
-    return 1 if errors else 0
+    counts = report['counts']
+    print(f'entries={counts["entries"]}; coverage=' + ', '.join(f'{d}:{n}' for d, n in counts['domains'].items()))
+    print(f'errors={counts["errors"]}; external={counts["externalTargets"]}')
+    return 1 if report['errors'] else 0
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--index', required=True, type=Path)
+    parser.add_argument('--json', action='store_true', help='emit schemaVersion 1 JSON on stdout')
     args = parser.parse_args()
     root = Path(__file__).resolve().parents[1]
     index = args.index.absolute()
     try:
         index = exact_path(root, index)
-        return check(root, index)
+        return check(root, index, args.json)
     except (OSError, ValueError, UnicodeError) as error:
         print(f'INDEX {index}: read/call error: {error}', file=sys.stderr)
         return 2
