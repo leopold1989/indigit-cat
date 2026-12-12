@@ -138,7 +138,7 @@
 - 执行：`ctest --test-dir build -R "^(prototype_assembly\.worked_values|prototype_assembly\.rotor_partition|prototype_assembly\.mount_transform_nested)$" --output-on-failure`。
 - 前提：C++20，启用 `BUILD_TESTING=ON` 并构建测试目标。无需 Qt。
 - 依据：目标依赖和测试注册见 [CMakeLists.txt](../CMakeLists.txt)。
-- 核对版本：9f7b5d5a91cea345ffcd9d54ceb40b7995831f8d
+- 核对版本：7614c68e06b5aec4e8a8137c9def634a7fca5d8d
 
 ### CORE11 原型机械、动力、电池与热端口
 - 领域：仿真核心
@@ -150,7 +150,7 @@
 - 执行：`ctest --test-dir build -R "^(prototype_drive\.general_static|prototype_powertrain\.shaft_balance|prototype_electrical\.energy_cycle|prototype_thermal\.continuous_limit|prototype_aero\.wrench_transform)$" --output-on-failure`。
 - 前提：C++20，启用 `BUILD_TESTING=ON` 并构建测试目标。无需 Qt。
 - 依据：目标依赖和测试注册见 [CMakeLists.txt](../CMakeLists.txt)。
-- 核对版本：9f7b5d5a91cea345ffcd9d54ceb40b7995831f8d
+- 核对版本：7614c68e06b5aec4e8a8137c9def634a7fca5d8d
 
 ### CORE12 原型设计空间与研究预算
 - 领域：仿真核心
@@ -162,7 +162,7 @@
 - 执行：`ctest --test-dir build -R "^(prototype_study\.budget_cancel_resume|prototype_uncertainty\.correlated_sources|prototype_measurement\.traceable_priority)$" --output-on-failure`。
 - 前提：C++20，启用 `BUILD_TESTING=ON` 并构建测试目标。无需 Qt。
 - 依据：目标依赖和测试注册见 [CMakeLists.txt](../CMakeLists.txt)。
-- 核对版本：9f7b5d5a91cea345ffcd9d54ceb40b7995831f8d
+- 核对版本：7614c68e06b5aec4e8a8137c9def634a7fca5d8d
 
 ## 应用层
 
@@ -176,7 +176,7 @@
 - 执行：`ctest --test-dir build -R "^(cli\.native_arguments|cli\.manifest_roundtrip)$" --output-on-failure`。
 - 前提：构建 `vehicle_cli` 并启用 `BUILD_TESTING=ON`。Windows 使用 `wmain`，其他平台使用 `main`。
 - 依据：目标依赖和测试注册见 [CMakeLists.txt](../CMakeLists.txt)。
-- 核对版本：9f7b5d5a91cea345ffcd9d54ceb40b7995831f8d
+- 核对版本：7614c68e06b5aec4e8a8137c9def634a7fca5d8d
 
 ### APP02 记录与回放
 - 领域：应用层
@@ -236,7 +236,7 @@
 - 执行：`ctest --test-dir build -R "^(prototype_session\.run_replay|prototype_session\.joint_quadrature|prototype_session\.joint_late_mechanical_rollback|prototype_recording\.write_failure)$" --output-on-failure`。
 - 前提：C++20，启用 `BUILD_TESTING=ON` 并构建测试目标。无需 Qt。
 - 依据：目标依赖和测试注册见 [CMakeLists.txt](../CMakeLists.txt)。
-- 核对版本：9f7b5d5a91cea345ffcd9d54ceb40b7995831f8d
+- 核对版本：7614c68e06b5aec4e8a8137c9def634a7fca5d8d
 
 ### APP07 原型运行、重算、研究与报告
 - 领域：应用层
@@ -248,7 +248,7 @@
 - 执行：`ctest --test-dir build -R "^(prototype_cli\.happy|prototype_cli\.replay_dispatch|prototype_joint_cli\.identity_oracle|prototype_study\.matches_single_runs|prototype_report\.cli_replay)$" --output-on-failure`。
 - 前提：构建 `vehicle_cli` 并启用 `BUILD_TESTING=ON`。脚本使用 `python3` 及仓库测试输入。
 - 依据：目标依赖和测试注册见 [CMakeLists.txt](../CMakeLists.txt)。
-- 核对版本：9f7b5d5a91cea345ffcd9d54ceb40b7995831f8d
+- 核对版本：7614c68e06b5aec4e8a8137c9def634a7fca5d8d
 
 ### APP08 原型教学实验
 - 领域：应用层
@@ -260,7 +260,7 @@
 - 执行：`ctest --test-dir build -R "^(prototype_teaching\.mass_position|prototype_teaching\.drive_ratio|prototype_teaching\.tire_grip|prototype_teaching\.cooling_limited)$" --output-on-failure`。
 - 前提：C++20，启用 `BUILD_TESTING=ON` 并构建测试目标。无需 Qt。
 - 依据：目标依赖和测试注册见 [CMakeLists.txt](../CMakeLists.txt)。
-- 核对版本：9f7b5d5a91cea345ffcd9d54ceb40b7995831f8d
+- 核对版本：7614c68e06b5aec4e8a8137c9def634a7fca5d8d
 
 ### APP09 Workbench 原生会话与 Worker
 - 领域：应用层
@@ -272,7 +272,7 @@
 - 执行：`ctest --test-dir build -R "^(workbench\.session|workbench\.worker)$" --output-on-failure`。
 - 前提：默认注册 `workbench.session`。另在 `BUILD_TESTING=ON` 时配置 `VEHICLE_ENABLE_WORKBENCH_WORKER_TESTS=ON` 和 Python 3.12.6，构建 Worker 与 CLI 后才可执行 `workbench.worker`。
 - 依据：目标依赖和测试注册见 [CMakeLists.txt](../CMakeLists.txt)。
-- 核对版本：9f7b5d5a91cea345ffcd9d54ceb40b7995831f8d
+- 核对版本：7614c68e06b5aec4e8a8137c9def634a7fca5d8d
 
 ## 适配器
 
@@ -346,7 +346,7 @@
 - 执行：`ctest --test-dir build -R "^(prototype_import\.roundtrip|prototype_session_config\.loaded_mechanical|prototype_session_config\.embedded_joint|prototype_session_config\.reject_frozen)$" --output-on-failure`。
 - 前提：C++20，启用 `BUILD_TESTING=ON` 并构建测试目标。无需 Qt。
 - 依据：目标依赖和测试注册见 [CMakeLists.txt](../CMakeLists.txt)。
-- 核对版本：9f7b5d5a91cea345ffcd9d54ceb40b7995831f8d
+- 核对版本：7614c68e06b5aec4e8a8137c9def634a7fca5d8d
 
 ### ADAPTER07 边界共用的有界输入
 - 领域：适配器
@@ -358,7 +358,7 @@
 - 执行：`ctest --test-dir build -R "^(common\.files|common\.bounds|workbench\.worker)$" --output-on-failure`。
 - 前提：默认检查 `common.files`、`common.bounds`。完整 Windows 长路径身份测试还需 APP09 所列可选构建和 Python。
 - 依据：目标依赖和测试注册见 [CMakeLists.txt](../CMakeLists.txt)。
-- 核对版本：9f7b5d5a91cea345ffcd9d54ceb40b7995831f8d
+- 核对版本：7614c68e06b5aec4e8a8137c9def634a7fca5d8d
 
 ## 界面
 
@@ -444,7 +444,7 @@
 - 执行：`ctest --test-dir build -R "^(studio\.assembly|studio\.geometry|studio\.display)$" --output-on-failure`。
 - 前提：启用 `BUILD_TESTING=ON`。这些 CTest 覆盖原生生成层，导出程序需单独构建。Qt 工作室见 UI04。
 - 依据：目标依赖和测试注册见 [CMakeLists.txt](../CMakeLists.txt)。
-- 核对版本：9f7b5d5a91cea345ffcd9d54ceb40b7995831f8d
+- 核对版本：7614c68e06b5aec4e8a8137c9def634a7fca5d8d
 
 ### UI08 Three.js Studio 交互
 - 领域：界面
@@ -456,7 +456,7 @@
 - 执行：`node --test workbench/tests/studio-session.test.ts`。
 - 前提：[package.json](../workbench/package.json) 固定 Node 24.20.0 和 npm 10.9.2。单测无需浏览器，完整应用还需前端依赖、构建和原生制品。
 - 依据：[run-tests.mjs](../workbench/tests/run-tests.mjs) 发现 TypeScript 单测，浏览器验收另行组织。
-- 核对版本：9f7b5d5a91cea345ffcd9d54ceb40b7995831f8d
+- 核对版本：7614c68e06b5aec4e8a8137c9def634a7fca5d8d
 
 ## 数据处理
 
@@ -542,7 +542,7 @@
 - 执行：`python -B -m unittest tests.workbench_service.test_verification`。
 - 前提：Python 3.12.6。所列单测使用分析夹具，不要求启动服务或构建原生 Worker。
 - 依据：[验证用例](../tests/workbench_service/test_verification.py) 中的合成输入只用于软件测试。
-- 核对版本：9f7b5d5a91cea345ffcd9d54ceb40b7995831f8d
+- 核对版本：7614c68e06b5aec4e8a8137c9def634a7fca5d8d
 
 ### DATA08 代理准入与实测留出核查
 - 领域：数据处理
@@ -554,7 +554,7 @@
 - 执行：`ctest --test-dir build -R "^(prototype_surrogate\.reject_unadmitted|prototype_validation\.reject_fake_holdout|prototype_validation\.retain_over_threshold|prototype_validation\.missing_holdout_blocked)$" --output-on-failure`。
 - 前提：C++20，启用 `BUILD_TESTING=ON` 并构建测试目标。无需 Qt。
 - 依据：目标依赖和测试注册见 [CMakeLists.txt](../CMakeLists.txt)。
-- 核对版本：9f7b5d5a91cea345ffcd9d54ceb40b7995831f8d
+- 核对版本：7614c68e06b5aec4e8a8137c9def634a7fca5d8d
 
 ## 测试
 
@@ -568,7 +568,7 @@
 - 执行：`ctest --test-dir build -N` 枚举，`ctest --test-dir build -L fast --output-on-failure` 与 `ctest --test-dir build -L long -j 1 --output-on-failure` 分开执行。
 - 前提：启用 `BUILD_TESTING=ON`。可选组分别要求 `VEHICLE_ENABLE_DESIGN_STUDY_TESTS=ON` 或 `VEHICLE_ENABLE_WORKBENCH_WORKER_TESTS=ON`，均要求 Python 3.12.6。
 - 依据：目标依赖和测试注册见 [CMakeLists.txt](../CMakeLists.txt)。
-- 核对版本：9f7b5d5a91cea345ffcd9d54ceb40b7995831f8d
+- 核对版本：7614c68e06b5aec4e8a8137c9def634a7fca5d8d
 
 ### TEST02 安装打包与共享几何链
 - 领域：测试
@@ -592,7 +592,7 @@
 - 执行：`python -B -m unittest discover -s tests -p test_code_index.py -v`。
 - 前提：Python 3.12.6 标准库。测试在临时目录建立夹具，符号链接反例需要操作系统提供相应权限。
 - 依据：[测试](../tests/test_code_index.py) 固定默认文本、JSON 字段和退出语义。
-- 核对版本：9f7b5d5a91cea345ffcd9d54ceb40b7995831f8d
+- 核对版本：7614c68e06b5aec4e8a8137c9def634a7fca5d8d
 
 ### TEST04 CLI 诊断和两版行为对比
 - 领域：测试
@@ -604,4 +604,4 @@
 - 执行：`ctest --test-dir build -R "^(cli\.native_arguments|prototype_cli\.joint_empty_torque_time)$" --output-on-failure`。另用 `python -B tests/prototype_session_equivalence.py BASELINE_CLI CANDIDATE_CLI NEW_DIRECTORY` 比对。
 - 前提：使用相同环境的两个 `vehicle_cli` 可执行文件和不存在的证据目录，替换下方三个参数。空扭矩时间数组单独测试，避免重放旧程序的越界访问。
 - 依据：[CMakeLists.txt](../CMakeLists.txt) 注册单版检查，[两版对比](../tests/prototype_session_equivalence.py) 为显式命令。
-- 核对版本：9f7b5d5a91cea345ffcd9d54ceb40b7995831f8d
+- 核对版本：7614c68e06b5aec4e8a8137c9def634a7fca5d8d
