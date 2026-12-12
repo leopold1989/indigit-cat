@@ -169,12 +169,12 @@
 ### APP01 原生命令行解析与调度
 - 领域：应用层
 - 状态：已实现
-- 职责：`vehicle_cli` 保留原生路径和参数分派顺序。配置类命令共享三项参数读取，研究与原型报告共享双路径读取。常规运行、循环、配对、回放各自处理输入和诊断。
+- 职责：`vehicle_cli` 按原有顺序分派本机参数。配置类命令共享三项参数读取，研究与原型报告共享双路径读取。常规运行、循环、配对、回放各自处理输入和诊断。
 - 文件：[headless.cpp](../src/headless.cpp)、[prototype_commands.hpp](../src/cli/prototype_commands.hpp)、[manifest.hpp](../include/vehicle/manifest.hpp)
 - 入口：[headless.cpp](../src/headless.cpp) 中的 `wmain`、`main`、`run`、`runConfigured`、`runPrototypeFiles`、`runGeneral`、`replayRecording`。
 - 测试：[cli_native_arguments.cmake](../tests/cli_native_arguments.cmake)、[manifest_tests.cpp](../tests/manifest_tests.cpp)，对应 `cli.native_arguments`、`cli.manifest_roundtrip`。
 - 执行：`ctest --test-dir build -R "^(cli\.native_arguments|cli\.manifest_roundtrip)$" --no-tests=error --output-on-failure`。
-- 前提：构建 `vehicle_cli` 并启用 `BUILD_TESTING=ON`。Windows 使用 `wmain`，其他平台使用 `main`。
+- 前提：构建 `vehicle_cli` 并启用 `BUILD_TESTING=ON`。Windows 使用 `wmain`，其他平台使用 `main`。MinGW 13.1.0 可能在分派前展开 `\\?\` 路径前缀。CLI 优先传普通路径，限制见 [回归记录](../specs/001-simplify-code-index/refactor-20261212.md)。
 - 依据：目标依赖和测试注册见 [CMakeLists.txt](../CMakeLists.txt)。
 - 核对版本：d73eac4fa9575c68fc9a6713f82e839eb9ea284c
 
@@ -356,7 +356,7 @@
 - 入口：[io.cpp](../src/common/io.cpp) 中的 `readFileBounded`、`readBounded`。
 - 测试：[common_tests.cpp](../tests/common_tests.cpp)、[workbench_worker_test.py](../tests/workbench_worker_test.py)，对应 `common.files`、`common.bounds`、`workbench.worker`。
 - 执行：`ctest --test-dir build -R "^(common\.files|common\.bounds)$" --no-tests=error --output-on-failure`。另用 `ctest --test-dir build-optional -R "^workbench\.worker$" --no-tests=error --output-on-failure` 检查可选 Worker。
-- 前提：默认检查 `common.files`、`common.bounds`。完整 Windows 长路径身份测试还需 APP09 所列可选构建和 Python。
+- 前提：默认检查 `common.files`、`common.bounds`。完整 Windows 长路径身份测试还需 APP09 所列可选构建和 Python。这里检查读取函数收到的实际路径。CLI 启动参数的限制见 APP01。
 - 依据：目标依赖和测试注册见 [CMakeLists.txt](../CMakeLists.txt)。
 - 核对版本：d73eac4fa9575c68fc9a6713f82e839eb9ea284c
 
