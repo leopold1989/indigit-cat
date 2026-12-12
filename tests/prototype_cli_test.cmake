@@ -163,46 +163,7 @@ if __name__ == "__main__":
 endfunction()
 
 function(expect_reject label pattern)
-    set(script "${WORK}/mutate_prototype_cli.py")
-    file(WRITE "${script}" [=[import json
-import sys
-from pathlib import Path
-
-
-def main():
-    label, data, destination = sys.argv[1:]
-    root = Path(data)
-    base = json.loads((root / "mechanical-electrical.json").read_text())
-    base["definitionPath"] = str(root / "definition-ev.json")
-    if label == "missing_field":
-        del base["battery"]["capacityC"]
-    elif label == "wrong_type":
-        base["battery"]["initial"]["soc"] = "half"
-    elif label == "unknown_field":
-        base["battery"]["notAField"] = 1
-    elif label == "illegal_soc":
-        base["battery"]["initial"]["soc"] = 1.2
-    elif label == "illegal_temperature":
-        base["batteryTemperatureK"] = 0
-    elif label == "nonpositive_tolerance":
-        base["jointSolver"]["relativeTolerance"] = 0
-    elif label == "empty_torque_time":
-        base["powertrain"]["requestedTorqueNm"]["timeS"] = []
-    elif label == "missing_dc_port":
-        base = json.loads((root / "ev-assumed.json").read_text())
-        electrical = json.loads((root / "mechanical-electrical.json").read_text())
-        base["definitionPath"] = str(root / "definition-ev.json")
-        base["battery"] = electrical["battery"]
-        base["batteryTemperatureK"] = 300
-        base["jointSolver"] = electrical["jointSolver"]
-    else:
-        raise SystemExit(f"unknown mutation {label}")
-    Path(destination).write_text(json.dumps(base) + "\n")
-
-
-if __name__ == "__main__":
-    main()
-]=])
+    set(script "${CMAKE_CURRENT_LIST_DIR}/prototype_session_cases.py")
     execute_process(COMMAND python3 "${script}" "${label}" "${DATA}/prototype" "${WORK}/${label}.json"
         RESULT_VARIABLE py_result
         ERROR_VARIABLE py_error)
@@ -280,6 +241,12 @@ elseif(SELECTOR STREQUAL "joint_nonpositive_tolerance")
     expect_reject(nonpositive_tolerance "must be finite and positive")
 elseif(SELECTOR STREQUAL "joint_empty_torque_time")
     expect_reject(empty_torque_time "requestedTorqueNm.timeS must be non-empty")
+elseif(SELECTOR STREQUAL "definition_hash")
+    expect_reject(definition_hash "definition SHA-256 does not match the declared bytes")
+elseif(SELECTOR STREQUAL "source_hash")
+    expect_reject(source_hash "source SHA-256 does not match the declared sourceBytes")
+elseif(SELECTOR STREQUAL "wrong_units")
+    expect_reject(wrong_units "InvalidUnits:.*massKg.unit:expected SI unit")
 elseif(SELECTOR STREQUAL "joint_missing_dc_port")
     expect_reject(missing_dc_port "edu-dc-power")
 else()
