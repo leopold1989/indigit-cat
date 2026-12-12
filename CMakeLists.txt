@@ -138,7 +138,7 @@ target_link_libraries(vehicle_cycle_import PUBLIC vehicle_core vehicle_common)
 add_library(vehicle_baseline_params adapters/params/baseline_params.cpp)
 target_include_directories(vehicle_baseline_params PUBLIC adapters/params)
 target_link_libraries(vehicle_baseline_params PUBLIC vehicle_common)
-add_executable(vehicle_cli src/headless.cpp)
+add_executable(vehicle_cli src/headless.cpp src/cli/prototype_run.cpp src/cli/prototype_study.cpp)
 target_link_libraries(vehicle_cli PRIVATE vehicle_application vehicle_prototype_session_config vehicle_cycle_import)
 add_executable(vehicle_workbench_worker src/workbench_worker.cpp)
 target_link_libraries(vehicle_workbench_worker PRIVATE vehicle_application vehicle_json)
@@ -643,7 +643,7 @@ if(BUILD_TESTING)
             "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/dynamic-cli-${name}" "-DSELECTOR=${name}"
             -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/dynamic_cli_test.cmake")
     endforeach()
-    foreach(name happy unknown_field existing_output old_manifest ev_assumed
+    foreach(name happy unknown_field existing_output old_manifest replay_dispatch ev_assumed
                  mechanical_only mechanical_electrical mechanical_thermal mechanical_electrical_thermal
                  joint_missing_field joint_wrong_type joint_unknown_field joint_illegal_soc
                  joint_illegal_temperature joint_nonpositive_tolerance joint_missing_dc_port

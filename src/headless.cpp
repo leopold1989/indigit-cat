@@ -1,15 +1,10 @@
+#include "cli/prototype_commands.hpp"
 #include "cycle_import.hpp"
-#include "prototype_session_config.hpp"
-#include "strict_json.hpp"
-#include "vehicle/common/io.hpp"
-#include "vehicle/common/sha256.hpp"
 #include "vehicle/manifest.hpp"
 #include "vehicle/dynamic_recording.hpp"
 #include "vehicle/experiment_report.hpp"
 #include "vehicle/paired_experiment.hpp"
-#include "vehicle/prototype_recording.hpp"
 #include "vehicle/prototype_report.hpp"
-#include "vehicle/prototype_study.hpp"
 #include <charconv>
 #include <chrono>
 #include <cmath>
@@ -17,442 +12,14 @@
 #include <fstream>
 #include <iomanip>
 #include <iostream>
-#include <map>
 #include <optional>
 #include <set>
 #include <stdexcept>
 #include <string>
 #include <string_view>
 #include <utility>
-#include <vector>
 
 namespace {
-namespace app = vehicle::app;
-namespace common = vehicle::common;
-namespace dynamic_io = vehicle::dynamic_io;
-namespace fs = std::filesystem;
-namespace prototype = vehicle::prototype;
-namespace prototype_io = vehicle::prototype_io;
-using dynamic_io::Json;
-
-inline constexpr std::string_view prototypeRunManifestSchema = "prototype-run-1";
-inline constexpr std::string_view prototypeStudyCliSchema = "prototype-study-1";
-
-std::size_t prototypeRecordingCapacity(const app::PrototypeSessionDefinition& definition) {
-    const auto count = std::ceil(definition.endTimeS / definition.stepS);
-    if (!std::isfinite(count) || count < 1 ||
-        count > static_cast<double>(common::replayRowLimit - 1))
-        throw std::invalid_argument("prototype config: accepted-step count exceeds the recording limit");
-    return static_cast<std::size_t>(count) + 1;
-}
-
-void prototypeFinish(app::PrototypeInteractiveSession& session) {
-    session.start();
-    while (session.state().phase != app::PrototypeSessionPhase::Completed)
-        session.step();
-    session.complete();
-}
-
-bool prototypePathPresent(const fs::path& path) {
-    std::error_code error;
-    const auto status = fs::symlink_status(path, error);
-    if (error && error != std::errc::no_such_file_or_directory &&
-        error != std::errc::not_a_directory)
-        throw fs::filesystem_error("Cannot inspect prototype artifact", path, error);
-    return status.type() != fs::file_type::not_found && status.type() != fs::file_type::none;
-}
-
-void prototypeWriteFile(const fs::path& path, std::string_view bytes) {
-    std::ofstream stream;
-    stream.exceptions(std::ios::failbit | std::ios::badbit);
-    stream.open(path, std::ios::binary | std::ios::trunc);
-    stream.write(bytes.data(), static_cast<std::streamsize>(bytes.size()));
-    stream.flush();
-    stream.close();
-}
-
-std::string prototypeRunManifest(std::string_view sessionManifest,
-                                 std::string_view configBytes,
-                                 std::string_view definitionBytes) {
-    auto manifest = dynamic_io::parse(sessionManifest);
-    manifest.object["manifest_schema"] = Json::string(std::string(prototypeRunManifestSchema));
-    manifest.object["prototype_config"] = Json::string(std::string(configBytes));
-    manifest.object["prototype_definition"] = Json::string(std::string(definitionBytes));
-    manifest.object["prototype_config_sha256"] = Json::string(common::sha256(configBytes));
-    manifest.object["prototype_definition_sha256"] =
-        Json::string(common::sha256(definitionBytes));
-    return dynamic_io::compact(manifest) + "\n";
-}
-
-void prototypePublish(app::PrototypeInteractiveSession& session, const fs::path& output,
-                      std::string_view configBytes, std::string_view definitionBytes) {
-    const auto finalCsv = fs::absolute(output).lexically_normal();
-    if (!finalCsv.has_filename())
-        throw std::invalid_argument("prototype output requires a filename");
-    const auto finalManifest = app::prototypeManifestPathFor(finalCsv);
-    if (prototypePathPresent(finalCsv) || prototypePathPresent(finalManifest))
-        throw std::runtime_error("refusing to replace an existing prototype artifact");
-
-    common::ScratchDirectory staging(finalCsv.parent_path());
-    const auto filename = common::pathUtf8(finalCsv.filename());
-    const auto stagedCsv = staging.file(filename);
-    const auto stagedManifest = staging.file(filename + ".manifest.json");
-    (void)app::exportPrototypeCompleted(session, stagedCsv);
-    prototypeWriteFile(stagedManifest,
-                       prototypeRunManifest(
-                           common::readFileBounded(stagedManifest, common::metadataByteLimit),
-                           configBytes, definitionBytes));
-
-    bool publishedCsv = false;
-    try {
-        fs::create_hard_link(stagedCsv, finalCsv);
-        publishedCsv = true;
-        fs::create_hard_link(stagedManifest, finalManifest);
-    } catch (...) {
-        if (publishedCsv) {
-            std::error_code ignored;
-            fs::remove(finalCsv, ignored);
-        }
-        throw;
-    }
-}
-
-struct PrototypeReplayResult {
-    bool passed{};
-    std::uint64_t rows{};
-    double maxNormalizedDifference{};
-    bool hashMatches{}, structureMatches{};
-};
-
-PrototypeReplayResult replayPrototype(const fs::path& manifestPath) {
-    try {
-        const auto manifest = dynamic_io::parse(
-            common::readFileBounded(manifestPath, common::metadataByteLimit));
-        dynamic_io::keys(manifest,
-                         {"manifest_schema", "csv_schema", "backend", "integrator",
-                          "configuration_sha256", "configuration_canonical_hex", "capability_sha256",
-                          "source_sha256", "mechanical_configuration_sha256",
-                          "electrical_configuration_sha256", "thermal_configuration_sha256",
-                          "initial_snapshot_sha256", "parameter_provenance", "seed",
-                          "execution_status", "recording_status", "recording_policy",
-                          "scientific_validation", "scientific_acceptance", "solver_threads",
-                          "step_s", "end_time_s", "csv_file", "csv_bytes", "csv_rows",
-                          "csv_sha256", "accepted_steps", "prototype_config",
-                          "prototype_definition", "prototype_config_sha256",
-                          "prototype_definition_sha256"});
-        if (manifest.at("manifest_schema").str() != prototypeRunManifestSchema)
-            throw std::runtime_error("unsupported prototype manifest schema");
-        const auto configBytes = manifest.at("prototype_config").str();
-        const auto definitionBytes = manifest.at("prototype_definition").str();
-        if (common::sha256(configBytes) != manifest.at("prototype_config_sha256").str() ||
-            common::sha256(definitionBytes) !=
-                manifest.at("prototype_definition_sha256").str())
-            throw std::runtime_error("prototype manifest embedded input hash mismatch");
-        const auto config = dynamic_io::parse(configBytes);
-        auto definition = prototype_io::parseSessionConfig(config, definitionBytes);
-        const auto expectedRows = manifest.at("csv_rows").uint64();
-        if (expectedRows == 0 || expectedRows > common::replayRowLimit + 1)
-            throw std::runtime_error("prototype manifest row count outside the replay limit");
-        const auto csvName = common::utf8Path(manifest.at("csv_file").str());
-        if (csvName.empty() || csvName.has_parent_path())
-            throw std::runtime_error("prototype manifest CSV must be a bare filename");
-        const auto csvPath = manifestPath.parent_path() / csvName;
-        const auto csvBytes = common::readFileBounded(csvPath, common::tableByteLimit);
-
-        app::PrototypeInteractiveSession session(
-            app::preparePrototype(std::move(definition)),
-            static_cast<std::size_t>(expectedRows));
-        prototypeFinish(session);
-        const auto& journal = session.journal();
-        const auto recomputed = journal.bytes();
-        PrototypeReplayResult result;
-        result.rows = journal.samples().size();
-        result.hashMatches =
-            common::sha256(csvBytes) == manifest.at("csv_sha256").str();
-        result.structureMatches =
-            manifest.at("csv_bytes").uint64() == csvBytes.size() &&
-            expectedRows == result.rows &&
-            manifest.at("configuration_sha256").str() ==
-                session.identity().canonicalSha256 &&
-            manifest.at("capability_sha256").str() ==
-                session.identity().capabilitySha256 &&
-            manifest.at("source_sha256").str() ==
-                session.identity().sourceSha256 &&
-            manifest.at("mechanical_configuration_sha256").str() ==
-                session.identity().mechanicalSha256 &&
-            manifest.at("electrical_configuration_sha256").str() ==
-                session.identity().electricalSha256 &&
-            manifest.at("thermal_configuration_sha256").str() ==
-                session.identity().thermalSha256 &&
-            manifest.at("initial_snapshot_sha256").str() ==
-                session.identity().initialSnapshotSha256 &&
-            manifest.at("step_s").real() == session.identity().stepS &&
-            manifest.at("end_time_s").real() == session.identity().endTimeS &&
-            recomputed == csvBytes;
-        const auto& accepted = manifest.at("accepted_steps");
-        if (accepted.kind != Json::Kind::Array || accepted.array.size() + 1 != result.rows)
-            result.structureMatches = false;
-        else
-            for (std::size_t i = 0; i < accepted.array.size(); ++i) {
-                const auto& step = accepted.array[i];
-                dynamic_io::keys(step, {"accepted_step", "time_s", "snapshot_sha256"});
-                if (step.at("accepted_step").uint64() != i + 1 ||
-                    step.at("time_s").real() != journal.samples()[i + 1]->timeS() ||
-                    step.at("snapshot_sha256").str() !=
-                        journal.samples()[i + 1]->sha256())
-                    result.structureMatches = false;
-            }
-        result.passed = result.hashMatches && result.structureMatches;
-        result.maxNormalizedDifference = result.passed ? 0 : 1;
-        return result;
-    } catch (const std::exception& error) {
-        throw std::runtime_error("prototype replay manifest: " + std::string(error.what()));
-    }
-}
-
-bool isPrototypeRunManifest(const fs::path& path) {
-    std::string schema;
-    try {
-        const auto manifest = dynamic_io::parse(
-            common::readFileBounded(path, common::metadataByteLimit));
-        auto found = manifest.object.find("manifest_schema");
-        if (found != manifest.object.end() && found->second.kind == Json::Kind::String)
-            schema = found->second.str();
-    } catch (...) {
-        return false;
-    }
-    if (schema == prototypeRunManifestSchema)
-        return true;
-    if (schema.starts_with("prototype-"))
-        throw std::runtime_error("unsupported prototype manifest schema: " + schema);
-    return false;
-}
-
-void runPrototypeCli(const fs::path& configPath, const fs::path& output) {
-    const auto finalCsv = fs::absolute(output).lexically_normal();
-    const auto finalManifest = app::prototypeManifestPathFor(finalCsv);
-    if (prototypePathPresent(finalCsv) || prototypePathPresent(finalManifest))
-        throw std::runtime_error("refusing to replace an existing prototype artifact");
-
-    const auto configuration = prototype_io::loadSessionConfig(configPath);
-    auto definition = prototype_io::parseSessionConfig(configuration.json, configuration.definitionBytes);
-    const auto capacity = prototypeRecordingCapacity(definition);
-    app::PrototypeInteractiveSession session(app::preparePrototype(std::move(definition)),
-                                             capacity);
-    prototypeFinish(session);
-    prototypePublish(session, finalCsv, configuration.configBytes,
-                     configuration.definitionBytes);
-
-    const auto acceptedSteps = session.state().snapshot->acceptedSteps();
-    const auto utf8 = finalCsv.u8string();
-    std::cout << "Completed prototype model (scientific validation: UNVALIDATED; "
-                 "scientific_acceptance=EXCLUDED); accepted_steps="
-              << acceptedSteps << "; output=" << std::string(utf8.begin(), utf8.end())
-              << " (+ .manifest.json)\n";
-}
-
-void applyJsonPatch(Json& target, const Json& patch) {
-    if (patch.kind != Json::Kind::Object) {
-        target = patch;
-        return;
-    }
-    for (const auto& [key, value] : patch.object) {
-        const auto existing = target.object.find(key);
-        if (existing != target.object.end() && existing->second.kind == Json::Kind::Object &&
-            value.kind == Json::Kind::Object)
-            applyJsonPatch(existing->second, value);
-        else
-            target.object[key] = value;
-    }
-}
-
-std::string zeroPadded(std::size_t value) {
-    auto text = std::to_string(value);
-    while (text.size() < 4)
-        text.insert(text.begin(), '0');
-    return text;
-}
-
-void writePrototypeStudyCaseConfig(const fs::path& path, const Json& config) {
-    std::ofstream output;
-    output.exceptions(std::ios::failbit | std::ios::badbit);
-    output.open(path, std::ios::binary | std::ios::trunc);
-    output << dynamic_io::compact(config) << '\n';
-}
-
-void writePrototypeStudyIndex(
-    const fs::path& path,
-    const std::map<std::string, std::string, std::less<>>& index) {
-    std::ofstream output;
-    output.exceptions(std::ios::failbit | std::ios::badbit);
-    output.open(path, std::ios::binary | std::ios::trunc);
-    output << "case_index,case_id,prototype_config,prototype_csv,prototype_manifest\n";
-    for (const auto& row : index)
-        output << row.second << '\n';
-}
-
-void runStudyCli(const fs::path& studyPath, const fs::path& outputDir) {
-    if (fs::exists(outputDir))
-        throw std::runtime_error("refusing to replace an existing study output directory");
-
-    const auto studyBytes = common::readFileBounded(studyPath, common::metadataByteLimit);
-    const auto studyJson = dynamic_io::parse(studyBytes);
-    dynamic_io::keys(studyJson,
-                     {"schema", "prototypeConfig", "matrix", "charge", "limits", "seed"});
-    if (studyJson.at("schema").str() != prototypeStudyCliSchema)
-        throw std::invalid_argument("prototype study: unsupported schema");
-
-    auto prototypeConfigPath =
-        common::utf8Path(studyJson.at("prototypeConfig").str());
-    if (prototypeConfigPath.is_relative())
-        prototypeConfigPath = studyPath.parent_path() / prototypeConfigPath;
-    prototypeConfigPath = prototypeConfigPath.lexically_normal();
-    const auto configuration = prototype_io::loadSessionConfig(prototypeConfigPath);
-    const auto definitionPath = fs::absolute(configuration.definitionPath).lexically_normal();
-
-    struct StudyEntry {
-        std::string id;
-        Json patch;
-    };
-    auto studyEntries = [&](const std::string& key) {
-        const auto& entries = studyJson.at("matrix").at(key);
-        if (entries.kind != Json::Kind::Array || entries.array.empty())
-            throw std::invalid_argument(
-                "prototype study: matrix." + key + " must be a nonempty array");
-        std::vector<StudyEntry> result;
-        result.reserve(entries.array.size());
-        for (std::size_t i = 0; i < entries.array.size(); ++i) {
-            dynamic_io::keys(entries.array[i], {"id"}, {"patch"});
-            result.push_back({entries.array[i].at("id").str(),
-                              entries.array[i].object.contains("patch")
-                                  ? entries.array[i].object.at("patch")
-                                  : Json{}});
-        }
-        return result;
-    };
-    const auto candidates = studyEntries("candidates");
-    const auto scenarios = studyEntries("scenarios");
-    const auto samples = studyEntries("samples");
-
-    prototype::StudyMatrix matrix;
-    for (const auto& value : candidates)
-        matrix.candidates.push_back({value.id});
-    for (const auto& value : scenarios)
-        matrix.scenarios.push_back({value.id});
-    for (const auto& value : samples)
-        matrix.samples.push_back({value.id});
-
-    prototype::StudyCharge charge;
-    const auto& chargeJson = studyJson.at("charge");
-    dynamic_io::keys(chargeJson, {"evaluations", "modelCalls", "diskBytes", "wallTimeMilliseconds"});
-    charge.evaluations = chargeJson.at("evaluations").uint64();
-    charge.modelCalls = chargeJson.at("modelCalls").uint64();
-    charge.diskBytes = chargeJson.at("diskBytes").uint64();
-    charge.wallTimeMilliseconds = chargeJson.at("wallTimeMilliseconds").uint64();
-
-    prototype::StudyLimits limits;
-    const auto& limitsJson = studyJson.at("limits");
-    dynamic_io::keys(limitsJson,
-                     {"evaluations", "modelCalls", "retries", "refinements", "diskBytes",
-                      "wallTimeMilliseconds"});
-    limits.evaluations = limitsJson.at("evaluations").uint64();
-    limits.modelCalls = limitsJson.at("modelCalls").uint64();
-    limits.retries = limitsJson.at("retries").uint64();
-    limits.refinements = limitsJson.at("refinements").uint64();
-    limits.diskBytes = limitsJson.at("diskBytes").uint64();
-    limits.wallTimeMilliseconds = limitsJson.at("wallTimeMilliseconds").uint64();
-
-    const auto seed = studyJson.at("seed").uint64();
-    const prototype::PrototypeStudy study(matrix, charge, limits, seed);
-    fs::create_directories(outputDir);
-    std::map<std::string, std::pair<std::size_t, fs::path>, std::less<>> caseConfigs;
-    std::map<std::string, fs::path, std::less<>> caseCsvPaths;
-    for (std::size_t i = 0; i < study.cases().size(); ++i) {
-        const auto& studyCase = study.cases()[i];
-        const auto suffix = zeroPadded(i);
-        const auto caseConfigPath =
-            outputDir / ("case-" + suffix + ".prototype.json");
-        const auto caseCsvPath = outputDir / ("case-" + suffix + ".csv");
-        Json caseConfig = configuration.json;
-        applyJsonPatch(caseConfig, candidates[studyCase.candidateIndex].patch);
-        applyJsonPatch(caseConfig, scenarios[studyCase.scenarioIndex].patch);
-        applyJsonPatch(caseConfig, samples[studyCase.sampleIndex].patch);
-        caseConfig.object["configurationId"] =
-            Json::string(configuration.json.at("configurationId").str() +
-                         "-case-" + suffix);
-        caseConfig.object["definitionPath"] = Json::string(common::pathUtf8(definitionPath));
-        writePrototypeStudyCaseConfig(caseConfigPath, caseConfig);
-        caseConfigs.emplace(studyCase.id, std::pair{i, caseConfigPath});
-        caseCsvPaths.emplace(studyCase.id, caseCsvPath);
-    }
-
-    const prototype::StudyExecutor executor =
-        [&](const prototype::StudyCase& studyCase, const prototype::StudyLaunch&,
-            prototype::StudyCancellation&) {
-            runPrototypeCli(caseConfigs.at(studyCase.id).second,
-                            caseCsvPaths.at(studyCase.id));
-            prototype::StudyAttemptResult result;
-            result.constraints = {
-                {"finite_run", prototype::ConstraintState::Pass, prototype::ConstraintExecution::Complete, prototype::ConstraintIssue::None, "", true, false, {}, {}}};
-            return result;
-        };
-    prototype::StudyCancellation cancellation;
-    const auto result = study.run(executor, cancellation);
-    if (result.status != prototype::StudyRunStatus::Complete)
-        throw std::runtime_error("prototype study did not complete all cases");
-
-    std::map<std::string, std::string, std::less<>> index;
-    const auto packagePath = [&](const fs::path& path) {
-        const auto relative = fs::relative(path, outputDir).generic_u8string();
-        return std::string(reinterpret_cast<const char*>(relative.data()),
-                           relative.size());
-    };
-    for (const auto& record : result.checkpoint.cases) {
-        const auto& paths = caseConfigs.at(record.studyCase.id);
-        index.emplace(record.studyCase.id,
-                      zeroPadded(paths.first) + "," + record.studyCase.id + "," +
-                          packagePath(paths.second) + "," +
-                          packagePath(caseCsvPaths.at(record.studyCase.id)) + "," +
-                          packagePath(app::prototypeManifestPathFor(
-                              caseCsvPaths.at(record.studyCase.id))));
-    }
-    writePrototypeStudyIndex(outputDir / "study-index.csv", index);
-
-    prototype::PrototypeReportManifestInput package;
-    package.studyId = study.id();
-    package.seed = seed;
-    package.artifacts.push_back({"study-index", "study_index",
-                                 outputDir / "study-index.csv",
-                                 prototype::PrototypeArtifactLicense::ProjectGenerated});
-    for (const auto& record : result.checkpoint.cases) {
-        const auto& paths = caseConfigs.at(record.studyCase.id);
-        const auto suffix = zeroPadded(paths.first);
-        const auto configId = "case-" + suffix + "-config";
-        const auto csvId = "case-" + suffix + "-csv";
-        const auto manifestId = "case-" + suffix + "-manifest";
-        package.artifacts.push_back(
-            {configId, "prototype_config", paths.second,
-             prototype::PrototypeArtifactLicense::ProjectGenerated});
-        package.artifacts.push_back(
-            {csvId, "prototype_csv", caseCsvPaths.at(record.studyCase.id),
-             prototype::PrototypeArtifactLicense::ProjectGenerated});
-        package.artifacts.push_back(
-            {manifestId, "prototype_run_manifest",
-             app::prototypeManifestPathFor(caseCsvPaths.at(record.studyCase.id)),
-             prototype::PrototypeArtifactLicense::ProjectGenerated});
-        package.cases.push_back(
-            {record.studyCase.id, record.studyCase.candidateId, record.studyCase.scenarioId, record.studyCase.sampleId, {configId, csvId, manifestId}});
-    }
-    prototype::writePrototypeReportManifest(outputDir / "study.manifest.json",
-                                            package);
-    std::cout << "Completed prototype study; scientific_acceptance=EXCLUDED; cases="
-              << result.checkpoint.cases.size() << "; output_dir="
-              << common::pathUtf8(outputDir)
-              << "; manifest=" << common::pathUtf8(outputDir / "study.manifest.json")
-              << '\n';
-}
-} // namespace
-
 double cycleNumber(std::string_view text, std::string_view option) {
     if (!text.empty() && text.front() == '+') {
         text.remove_prefix(1);
@@ -553,11 +120,11 @@ int run(int argc, Character** argv) {
                     "Prototype package requires " + manifestOption +
                     " path and " + outputOption + " path");
             if (prototypeReportIntent) {
-                prototype::writePrototypeReport({manifest, output});
+                vehicle::prototype::writePrototypeReport({manifest, output});
                 std::cout << "Prototype report published after manifest and artifact "
                              "integrity checks; scientific_acceptance=EXCLUDED.\n";
             } else {
-                prototype::writePrototypeReportBundle({manifest, output});
+                vehicle::prototype::writePrototypeReportBundle({manifest, output});
                 std::cout << "Prototype report bundle published; "
                              "scientific_acceptance=EXCLUDED; replayable=integrity-bound.\n";
             }
@@ -587,7 +154,7 @@ int run(int argc, Character** argv) {
             if (!haveStudy || !haveOutput)
                 throw std::invalid_argument(
                     "Prototype study requires --prototype-study path --output-dir NEW_DIR");
-            runStudyCli(config, output);
+            vehicle::cli::runPrototypeStudy(config, output);
             return 0;
         }
         if (prototypeIntent) {
@@ -618,7 +185,7 @@ int run(int argc, Character** argv) {
             if (!model || !haveConfig || !haveOutput)
                 throw std::invalid_argument(
                     "Prototype run requires --model prototype --prototype-config path --output new.csv");
-            runPrototypeCli(config, output);
+            vehicle::cli::runPrototype(config, output);
             return 0;
         }
         if (pairedIntent) {
@@ -827,19 +394,8 @@ int run(int argc, Character** argv) {
         if (!replayManifest.empty()) {
             if (!output.empty() || !perfReport.empty() || !options.empty())
                 throw std::invalid_argument("--replay takes no other options; the manifest is the frozen input");
-            if (isPrototypeRunManifest(replayManifest)) {
-                const auto result = replayPrototype(replayManifest);
-                std::cout << "Prototype replay: hash_matches=" << result.hashMatches
-                          << " structure_matches=" << result.structureMatches
-                          << " rows=" << result.rows
-                          << " max_normalized_difference="
-                          << result.maxNormalizedDifference
-                          << " tolerance=" << vehicle::app::replayTolerance
-                          << (result.passed ? " -> REPRODUCED" : " -> MISMATCH")
-                          << " (reproducibility only; scientific validation: UNVALIDATED; "
-                             "scientific_acceptance=EXCLUDED)\n";
-                return result.passed ? 0 : 1;
-            }
+            if (const auto exitCode = vehicle::cli::tryReplayPrototype(replayManifest))
+                return *exitCode;
             const auto result = vehicle::app::replay(replayManifest);
             std::cout << "Replay: hash_matches=" << result.hashMatches
                       << " structure_matches=" << result.structureMatches << " rows=" << result.rows
@@ -895,6 +451,8 @@ int run(int argc, Character** argv) {
         return 3;
     }
 }
+
+} // namespace
 
 #ifdef _WIN32
 int wmain(int argc, wchar_t** argv) {
