@@ -14,27 +14,6 @@ namespace {
 namespace fs = std::filesystem;
 using J = dynamic_io::Json;
 
-void require(bool condition, TeachingErrorCode code, std::string detail) {
-    if (!condition)
-        throw TeachingError(code, std::move(detail));
-}
-
-const J& field(const J& object, std::string_view name) {
-    require(object.kind == J::Kind::Object, TeachingErrorCode::InvalidLesson,
-            "teaching object expected");
-    const auto found = object.object.find(std::string(name));
-    require(found != object.object.end(), TeachingErrorCode::InvalidLesson,
-            "teaching field missing: " + std::string(name));
-    return found->second;
-}
-
-std::string text(const J& object, std::string_view name) {
-    const auto& value = field(object, name);
-    require(value.kind == J::Kind::String, TeachingErrorCode::InvalidLesson,
-            "teaching string expected: " + std::string(name));
-    return value.str();
-}
-
 std::string writeJson(const J& value) {
     return dynamic_io::compact(value) + '\n';
 }
