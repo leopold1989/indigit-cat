@@ -30,8 +30,11 @@ REJECTIONS: Final = tuple(case for case in Rejection if case is not Rejection.EM
 
 
 def sha256(path: Path) -> str:
+    digest = hashlib.sha256()
     with path.open("rb") as stream:
-        return hashlib.file_digest(stream, "sha256").hexdigest()
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
 
 
 def make_inputs(root: Path) -> None:
@@ -41,7 +44,7 @@ def make_inputs(root: Path) -> None:
     source = (PROTOTYPE / "mechanical-electrical.json").read_text(encoding="utf-8")
     (root / "relative.json").write_text(source, encoding="utf-8")
     for case in REJECTIONS:
-        write_case(case, PROTOTYPE, root / f"{case}.json")
+        write_case(case, PROTOTYPE, root / f"{case.value}.json")
     config = json.loads(source)
     config["definitionPath"] = "oversized.json"
     (root / "large-definition.json").write_text(json.dumps(config), encoding="utf-8")
@@ -156,7 +159,7 @@ def run_suite(cli: Path, work: Path) -> int:
     (work / output).write_bytes(saved + b"\n")
     check(1, "--replay", output + ".manifest.json")
     (work / output).write_bytes(saved)
-    for label in (*REJECTIONS, "large-config", "large-definition"):
+    for label in (*(case.value for case in REJECTIONS), "large-config", "large-definition"):
         check(
             3 if label.startswith("large-") else 2,
             *run,

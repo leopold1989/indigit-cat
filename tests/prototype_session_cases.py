@@ -3,12 +3,12 @@
 import hashlib
 import json
 import sys
-from enum import StrEnum
+from enum import Enum
 from pathlib import Path
-from typing import assert_never
+from typing import NoReturn
 
 
-class Rejection(StrEnum):
+class Rejection(Enum):
     MISSING = "missing_field"
     TYPE = "wrong_type"
     UNKNOWN = "unknown_field"
@@ -20,6 +20,10 @@ class Rejection(StrEnum):
     DEFINITION_HASH = "definition_hash"
     SOURCE_HASH = "source_hash"
     UNITS = "wrong_units"
+
+
+def unhandled_case(case: NoReturn) -> NoReturn:
+    raise AssertionError(f"unhandled rejection case: {case!r}")
 
 
 def write_case(case: Rejection, data: Path, destination: Path) -> None:
@@ -59,7 +63,7 @@ def write_case(case: Rejection, data: Path, destination: Path) -> None:
             definition.write_bytes(json.dumps(body).encode("utf-8"))
             base["definitionSha256"] = hashlib.sha256(definition.read_bytes()).hexdigest()
         case unreachable:
-            assert_never(unreachable)
+            unhandled_case(unreachable)
     base["definitionPath"] = str(definition)
     destination.write_text(json.dumps(base) + "\n", encoding="utf-8")
 
