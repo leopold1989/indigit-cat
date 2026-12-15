@@ -52,12 +52,13 @@ set(studio_display_sources src/studio_display.cpp src/studio_display_audit.cpp s
 add_library(vehicle_studio_display ${studio_display_sources})
 target_include_directories(vehicle_studio_display PUBLIC include)
 target_link_libraries(vehicle_studio_display PUBLIC vehicle_studio_geometry vehicle_studio_assembly)
+set(vehicle_scene_sources src/vehicle_scene.cpp src/scene_fields.cpp src/scene_measured_slice.cpp)
 set(display_input_hashes "")
 foreach(display_input include/vehicle/studio_display.hpp ${studio_display_sources}
         src/studio_display_internal.hpp src/studio_display_export.cpp
         include/vehicle/display_parts.hpp include/vehicle/studio_model.hpp include/vehicle/studio_geometry.hpp src/studio_geometry.cpp
         include/vehicle/studio_assembly.hpp src/studio_assembly.cpp include/vehicle/neutral_body.hpp
-        src/model_studio.cpp src/vehicle_scene.cpp src/model_studio.hpp src/vehicle_scene.hpp
+        src/model_studio.cpp ${vehicle_scene_sources} src/scene_measured_slice.hpp src/model_studio.hpp src/vehicle_scene.hpp
         include/vehicle/tunnel_presentation.hpp CMakeLists.txt)
     set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/${display_input}")
     file(SHA256 "${CMAKE_CURRENT_SOURCE_DIR}/${display_input}" display_input_hash)
@@ -214,7 +215,7 @@ if(VEHICLE_DESKTOP)
         VEHICLE_PROTOTYPE_DATA="${CMAKE_CURRENT_SOURCE_DIR}/tests/data/prototype")
     target_link_libraries(vehicle_prototype_desktop PUBLIC Qt6::Widgets
         PRIVATE vehicle_teaching vehicle_prototype_import)
-    add_executable(vehicle_desktop WIN32 src/desktop.cpp src/desktop_prototype_qa.cpp src/model_studio.cpp src/card_panel_host.cpp src/paired_window.cpp src/vehicle_scene.cpp src/pressure_surface_import.cpp)
+    add_executable(vehicle_desktop WIN32 src/desktop.cpp src/desktop_prototype_qa.cpp src/model_studio.cpp src/card_panel_host.cpp src/paired_window.cpp ${vehicle_scene_sources} src/pressure_surface_import.cpp)
     target_link_libraries(vehicle_desktop PRIVATE vehicle_application vehicle_mean_flow_import vehicle_baseline_params vehicle_cfd_job_client vehicle_card_panel_bridge vehicle_prototype_desktop vehicle_ui_font_resources Qt6::Widgets Qt6::OpenGLWidgets Qt6::Qml Qt6::Quick Qt6::QuickWidgets OpenGL::GL)
     qt_add_resources(vehicle_desktop vehicle_card_panel
         PREFIX "/"
@@ -229,7 +230,7 @@ if(VEHICLE_DESKTOP)
     target_compile_definitions(vehicle_desktop PRIVATE
         VEHICLE_INTERNAL_ORIGINAL_BODY=$<BOOL:${VEHICLE_INTERNAL_ORIGINAL_BODY}>
         VEHICLE_BASELINE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/data/baseline")
-    add_executable(vehicle_body_preview EXCLUDE_FROM_ALL tools/body_geometry/qt_preview.cpp src/vehicle_scene.cpp src/model_studio.cpp src/pressure_surface_import.cpp)
+    add_executable(vehicle_body_preview EXCLUDE_FROM_ALL tools/body_geometry/qt_preview.cpp ${vehicle_scene_sources} src/model_studio.cpp src/pressure_surface_import.cpp)
     target_include_directories(vehicle_body_preview PRIVATE src)
     target_link_libraries(vehicle_body_preview PRIVATE vehicle_application vehicle_mean_flow_import Qt6::Widgets Qt6::OpenGLWidgets OpenGL::GL)
     target_compile_definitions(vehicle_body_preview PRIVATE VEHICLE_INTERNAL_ORIGINAL_BODY=$<BOOL:${VEHICLE_INTERNAL_ORIGINAL_BODY}>)
@@ -238,7 +239,7 @@ if(VEHICLE_DESKTOP)
         # Optimize only presentation: keep -g and assertions, retain strict
         # floating-point rules, and leave all solver compilation flags intact.
         # This source property also applies to the native rendering tests.
-        set_property(SOURCE src/vehicle_scene.cpp APPEND PROPERTY
+        set_property(SOURCE ${vehicle_scene_sources} APPEND PROPERTY
             COMPILE_OPTIONS "$<$<CONFIG:Debug>:-O2>")
     endif()
     if(MSVC)
@@ -803,6 +804,10 @@ if(BUILD_TESTING)
     add_executable(vehicle_mean_flow_tests tests/mean_flow_tests.cpp)
     target_link_libraries(vehicle_mean_flow_tests PRIVATE vehicle_mean_flow_import vehicle_json)
     add_test(NAME flow.mean_field COMMAND vehicle_mean_flow_tests)
+    add_executable(vehicle_scene_measured_slice_tests tests/scene_measured_slice_tests.cpp src/scene_measured_slice.cpp)
+    target_include_directories(vehicle_scene_measured_slice_tests PRIVATE src)
+    target_link_libraries(vehicle_scene_measured_slice_tests PRIVATE vehicle_mean_flow_import)
+    add_test(NAME scene.measured_slice COMMAND vehicle_scene_measured_slice_tests)
     add_executable(vehicle_body_geometry_tests tests/body_geometry_tests.cpp)
     target_include_directories(vehicle_body_geometry_tests PRIVATE include)
     target_link_libraries(vehicle_body_geometry_tests PRIVATE vehicle_studio_geometry vehicle_studio_assembly)
@@ -941,7 +946,7 @@ if(BUILD_TESTING)
             "-DDESKTOP=$<TARGET_FILE:vehicle_desktop>" "-DBINARY_ROOT=${CMAKE_CURRENT_BINARY_DIR}"
             -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/desktop_explode_test.cmake")
         set(card_native_tests desktop.card_ui desktop.card_ui_fallback desktop.card_ui_dpi125 desktop.card_ui_dpi150 desktop.explode_parts)
-        add_executable(vehicle_display_part_scene_tests tests/display_part_scene_tests.cpp src/vehicle_scene.cpp src/pressure_surface_import.cpp src/model_studio.cpp)
+        add_executable(vehicle_display_part_scene_tests tests/display_part_scene_tests.cpp ${vehicle_scene_sources} src/pressure_surface_import.cpp src/model_studio.cpp)
         target_include_directories(vehicle_display_part_scene_tests PRIVATE src)
         target_link_libraries(vehicle_display_part_scene_tests PRIVATE vehicle_application vehicle_mean_flow_import Qt6::Widgets Qt6::OpenGLWidgets Qt6::Test OpenGL::GL)
         target_compile_definitions(vehicle_display_part_scene_tests PRIVATE VEHICLE_INTERNAL_ORIGINAL_BODY=$<BOOL:${VEHICLE_INTERNAL_ORIGINAL_BODY}>)
@@ -1008,7 +1013,7 @@ if(BUILD_TESTING)
         else()
             set_tests_properties(paired.qt_native PROPERTIES DISABLED TRUE)
         endif()
-        add_executable(vehicle_pressure_import_tests tests/pressure_import_tests.cpp tests/camera_input_tests.cpp src/pressure_surface_import.cpp src/vehicle_scene.cpp src/model_studio.cpp)
+        add_executable(vehicle_pressure_import_tests tests/pressure_import_tests.cpp tests/camera_input_tests.cpp src/pressure_surface_import.cpp ${vehicle_scene_sources} src/model_studio.cpp)
         target_include_directories(vehicle_pressure_import_tests PRIVATE src)
         target_link_libraries(vehicle_pressure_import_tests PRIVATE vehicle_application vehicle_mean_flow_import Qt6::Widgets Qt6::OpenGLWidgets OpenGL::GL)
         target_compile_definitions(vehicle_pressure_import_tests PRIVATE VEHICLE_INTERNAL_ORIGINAL_BODY=$<BOOL:${VEHICLE_INTERNAL_ORIGINAL_BODY}>)

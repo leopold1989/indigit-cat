@@ -4,7 +4,7 @@
 #include "vehicle/display_parts.hpp"
 #include "vehicle/scientific_colormap.hpp"
 #include "pressure_surface_import.hpp"
-#include "mean_flow_import.hpp"
+#include "scene_measured_slice.hpp"
 #include "vehicle/tunnel_presentation.hpp"
 
 #include <QOpenGLWidget>
@@ -168,21 +168,14 @@ class VehicleScene : public QOpenGLWidget {
     double measuredFanPhaseRad_ = 0;
     QTimer* sliceTimer_ = nullptr;
     std::chrono::steady_clock::time_point sliceLast_{};
-    struct MeasuredSlice {
-        std::shared_ptr<const vehicle::flow_io::MeanFlow> field;
-        std::vector<vehicle::flow_io::TraceResult> traces;
-        std::vector<std::array<double, 3>> glyphs;
-        std::vector<std::array<double, 2>> maskedGlyphs;
-        double displayScale = 1;
-        double durationS = 0;
-    };
-    std::vector<MeasuredSlice> measuredSlices_;
+    std::vector<vehicle::desktop::MeasuredSlice> measuredSlices_;
     int selectedMeanFlow_ = -1;
     QString meanFlowDiagnostic_;
     QThread* meanFlowWorker_ = nullptr; // GUI owner; joined before scene destruction.
     std::shared_ptr<std::atomic_bool> meanFlowCancel_;
     QStringList pendingMeanFlowPaths_;
     std::uint64_t meanFlowGeneration_ = 0;
+    void invalidateMeanFlowImport();
     void startMeanFlowImport();
     void drawMeasuredSlice(QPainter& painter) const;
     void drawMeasuredPlane() const;

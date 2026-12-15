@@ -1323,12 +1323,12 @@
     },
     {
       "file": "src/vehicle_scene.hpp",
-      "sha256": "ac94dcdffcc21dc59ec0ec846dbf4be04185a33331f8c17e19ce1ba7ddfaa0de",
+      "sha256": "eeb8fbcc59d229993c9d789748fb7fb023d42358e1860ee303c7e71eea78dfc8",
       "baselineSha256": "95c85de708891575bc78b8190dd63448a3123acad8170c0dfe49ec6d7a35ac90"
     },
     {
       "file": "src/vehicle_scene.cpp",
-      "sha256": "4166013fc598edffbc92396f42aaa9969fbd5594948f9c05870c0c7cd1f62c61",
+      "sha256": "6cb43de10cb8fd1c3c45151da8f861f609aa649d4cfb7927e0030538e0c69982",
       "baselineSha256": "8146a591607b33baef9bb19edfc6bb7d7954e43f5114a3de42958fa0dd87fd68"
     },
     {
@@ -1546,6 +1546,18 @@
     {
       "file": "src/desktop_simulation_session.cpp",
       "sha256": "199dba9424eb1b1b79964193690c84332fa13bb6c4a0b5946ace302aa8e359f3"
+    },
+    {
+      "file": "src/scene_fields.cpp",
+      "sha256": "f105a2b47769e3f6c245e55cc976ada005e367a165a78fb4cacb40400213c781"
+    },
+    {
+      "file": "src/scene_measured_slice.cpp",
+      "sha256": "576ec3801038b5224185b8779ae70a87d8c0bb31bab97cf224c559c18f121889"
+    },
+    {
+      "file": "src/scene_measured_slice.hpp",
+      "sha256": "f4f877ece93b68829b3bb519c58dcd5be8f4c81d88cd8cf2a86341c728ffaf3a"
     }
   ],
   "rows": [
@@ -24494,11 +24506,11 @@
       ],
       "source": {
         "file": "src/vehicle_scene.cpp",
-        "line": 6607,
+        "line": 6295,
         "anchor": "if (partsActive_ && key == Qt::Key_Escape && vectorDragging_) {"
       },
       "covers": [
-        "src/vehicle_scene.cpp:6607:key:Escape"
+        "src/vehicle_scene.cpp:6295:key:Escape"
       ],
       "native": {
         "command": "UI-only: VehicleScene::keyPressEvent Qt::Key_Escape; source handler at vehicle_scene.cpp:6622",
@@ -24554,11 +24566,11 @@
       ],
       "source": {
         "file": "src/vehicle_scene.cpp",
-        "line": 6613,
+        "line": 6301,
         "anchor": "if (partsActive_ && (key == Qt::Key_X || key == Qt::Key_Y || key == Qt::Key_Z)) {"
       },
       "covers": [
-        "src/vehicle_scene.cpp:6613:key:X"
+        "src/vehicle_scene.cpp:6301:key:X"
       ],
       "native": {
         "command": "UI-only: VehicleScene::keyPressEvent Qt::Key_X; source handler at vehicle_scene.cpp:6622",
@@ -24614,11 +24626,11 @@
       ],
       "source": {
         "file": "src/vehicle_scene.cpp",
-        "line": 6613,
+        "line": 6301,
         "anchor": "if (partsActive_ && (key == Qt::Key_X || key == Qt::Key_Y || key == Qt::Key_Z)) {"
       },
       "covers": [
-        "src/vehicle_scene.cpp:6613:key:Y"
+        "src/vehicle_scene.cpp:6301:key:Y"
       ],
       "native": {
         "command": "UI-only: VehicleScene::keyPressEvent Qt::Key_Y; source handler at vehicle_scene.cpp:6622",
@@ -24674,11 +24686,11 @@
       ],
       "source": {
         "file": "src/vehicle_scene.cpp",
-        "line": 6613,
+        "line": 6301,
         "anchor": "if (partsActive_ && (key == Qt::Key_X || key == Qt::Key_Y || key == Qt::Key_Z)) {"
       },
       "covers": [
-        "src/vehicle_scene.cpp:6613:key:Z"
+        "src/vehicle_scene.cpp:6301:key:Z"
       ],
       "native": {
         "command": "UI-only: VehicleScene::keyPressEvent Qt::Key_Z; source handler at vehicle_scene.cpp:6622",
@@ -24734,11 +24746,11 @@
       ],
       "source": {
         "file": "src/vehicle_scene.cpp",
-        "line": 6614,
+        "line": 6302,
         "anchor": "dragAxis_ = key == Qt::Key_X ? 0 : key == Qt::Key_Y ? 1"
       },
       "covers": [
-        "src/vehicle_scene.cpp:6614:key:X"
+        "src/vehicle_scene.cpp:6302:key:X"
       ],
       "native": {
         "command": "UI-only: VehicleScene::keyPressEvent Qt::Key_X; source handler at vehicle_scene.cpp:6622",
@@ -24794,11 +24806,11 @@
       ],
       "source": {
         "file": "src/vehicle_scene.cpp",
-        "line": 6614,
+        "line": 6302,
         "anchor": "dragAxis_ = key == Qt::Key_X ? 0 : key == Qt::Key_Y ? 1"
       },
       "covers": [
-        "src/vehicle_scene.cpp:6614:key:Y"
+        "src/vehicle_scene.cpp:6302:key:Y"
       ],
       "native": {
         "command": "UI-only: VehicleScene::keyPressEvent Qt::Key_Y; source handler at vehicle_scene.cpp:6622",
@@ -24854,11 +24866,11 @@
       ],
       "source": {
         "file": "src/vehicle_scene.cpp",
-        "line": 6619,
+        "line": 6307,
         "anchor": "if (key == Qt::Key_F1) {"
       },
       "covers": [
-        "src/vehicle_scene.cpp:6619:key:F1"
+        "src/vehicle_scene.cpp:6307:key:F1"
       ],
       "native": {
         "command": "UI-only: VehicleScene::keyPressEvent Qt::Key_F1; source handler at vehicle_scene.cpp:6622",
@@ -24914,11 +24926,11 @@
       ],
       "source": {
         "file": "src/vehicle_scene.cpp",
-        "line": 6627,
+        "line": 6315,
         "anchor": "case Qt::Key_E:"
       },
       "covers": [
-        "src/vehicle_scene.cpp:6627:key:E"
+        "src/vehicle_scene.cpp:6315:key:E"
       ],
       "native": {
         "command": "UI-only: VehicleScene::keyPressEvent Qt::Key_E; source handler at vehicle_scene.cpp:6622",
@@ -24974,11 +24986,11 @@
       ],
       "source": {
         "file": "src/vehicle_scene.cpp",
-        "line": 6644,
+        "line": 6332,
         "anchor": "case Qt::Key_C:"
       },
       "covers": [
-        "src/vehicle_scene.cpp:6644:key:C"
+        "src/vehicle_scene.cpp:6332:key:C"
       ],
       "native": {
         "command": "UI-only: VehicleScene::keyPressEvent Qt::Key_C; source handler at vehicle_scene.cpp:6622",
@@ -25034,11 +25046,11 @@
       ],
       "source": {
         "file": "src/vehicle_scene.cpp",
-        "line": 6659,
+        "line": 6347,
         "anchor": "case Qt::Key_H:"
       },
       "covers": [
-        "src/vehicle_scene.cpp:6659:key:H"
+        "src/vehicle_scene.cpp:6347:key:H"
       ],
       "native": {
         "command": "UI-only: VehicleScene::keyPressEvent Qt::Key_H; source handler at vehicle_scene.cpp:6622",
@@ -25094,11 +25106,11 @@
       ],
       "source": {
         "file": "src/vehicle_scene.cpp",
-        "line": 6666,
+        "line": 6354,
         "anchor": "case Qt::Key_M:"
       },
       "covers": [
-        "src/vehicle_scene.cpp:6666:key:M"
+        "src/vehicle_scene.cpp:6354:key:M"
       ],
       "native": {
         "command": "UI-only: VehicleScene::keyPressEvent Qt::Key_M; source handler at vehicle_scene.cpp:6622",
@@ -25154,11 +25166,11 @@
       ],
       "source": {
         "file": "src/vehicle_scene.cpp",
-        "line": 6684,
+        "line": 6372,
         "anchor": "case Qt::Key_P:"
       },
       "covers": [
-        "src/vehicle_scene.cpp:6684:key:P"
+        "src/vehicle_scene.cpp:6372:key:P"
       ],
       "native": {
         "command": "UI-only: VehicleScene::keyPressEvent Qt::Key_P; source handler at vehicle_scene.cpp:6622",
@@ -25214,11 +25226,11 @@
       ],
       "source": {
         "file": "src/vehicle_scene.cpp",
-        "line": 6691,
+        "line": 6379,
         "anchor": "case Qt::Key_T:"
       },
       "covers": [
-        "src/vehicle_scene.cpp:6691:key:T"
+        "src/vehicle_scene.cpp:6379:key:T"
       ],
       "native": {
         "command": "UI-only: VehicleScene::keyPressEvent Qt::Key_T; source handler at vehicle_scene.cpp:6622",
@@ -25274,11 +25286,11 @@
       ],
       "source": {
         "file": "src/vehicle_scene.cpp",
-        "line": 6695,
+        "line": 6383,
         "anchor": "case Qt::Key_F2:"
       },
       "covers": [
-        "src/vehicle_scene.cpp:6695:key:F2"
+        "src/vehicle_scene.cpp:6383:key:F2"
       ],
       "native": {
         "command": "UI-only: VehicleScene::keyPressEvent Qt::Key_F2; source handler at vehicle_scene.cpp:6622",
@@ -25334,11 +25346,11 @@
       ],
       "source": {
         "file": "src/vehicle_scene.cpp",
-        "line": 6706,
+        "line": 6394,
         "anchor": "if (key == Qt::Key_R || key == Qt::Key_Home || (key >= Qt::Key_1 && key <= Qt::Key_6)) {"
       },
       "covers": [
-        "src/vehicle_scene.cpp:6706:key:R"
+        "src/vehicle_scene.cpp:6394:key:R"
       ],
       "native": {
         "command": "UI-only: VehicleScene::keyPressEvent Qt::Key_R; source handler at vehicle_scene.cpp:6622",
@@ -25394,11 +25406,11 @@
       ],
       "source": {
         "file": "src/vehicle_scene.cpp",
-        "line": 6706,
+        "line": 6394,
         "anchor": "if (key == Qt::Key_R || key == Qt::Key_Home || (key >= Qt::Key_1 && key <= Qt::Key_6)) {"
       },
       "covers": [
-        "src/vehicle_scene.cpp:6706:key:Home"
+        "src/vehicle_scene.cpp:6394:key:Home"
       ],
       "native": {
         "command": "UI-only: VehicleScene::keyPressEvent Qt::Key_Home; source handler at vehicle_scene.cpp:6622",
@@ -25454,11 +25466,11 @@
       ],
       "source": {
         "file": "src/vehicle_scene.cpp",
-        "line": 6706,
+        "line": 6394,
         "anchor": "if (key == Qt::Key_R || key == Qt::Key_Home || (key >= Qt::Key_1 && key <= Qt::Key_6)) {"
       },
       "covers": [
-        "src/vehicle_scene.cpp:6706:key:1"
+        "src/vehicle_scene.cpp:6394:key:1"
       ],
       "native": {
         "command": "UI-only: VehicleScene::keyPressEvent Qt::Key_1; source handler at vehicle_scene.cpp:6622",
@@ -25514,11 +25526,11 @@
       ],
       "source": {
         "file": "src/vehicle_scene.cpp",
-        "line": 6706,
+        "line": 6394,
         "anchor": "if (key == Qt::Key_R || key == Qt::Key_Home || (key >= Qt::Key_1 && key <= Qt::Key_6)) {"
       },
       "covers": [
-        "src/vehicle_scene.cpp:6706:key:6"
+        "src/vehicle_scene.cpp:6394:key:6"
       ],
       "native": {
         "command": "UI-only: VehicleScene::keyPressEvent Qt::Key_6; source handler at vehicle_scene.cpp:6622",
@@ -25574,11 +25586,11 @@
       ],
       "source": {
         "file": "src/vehicle_scene.cpp",
-        "line": 6707,
+        "line": 6395,
         "anchor": "setInspectionView(key == Qt::Key_R || key == Qt::Key_Home ? 0 : key - Qt::Key_1);"
       },
       "covers": [
-        "src/vehicle_scene.cpp:6707:key:R"
+        "src/vehicle_scene.cpp:6395:key:R"
       ],
       "native": {
         "command": "UI-only: VehicleScene::keyPressEvent Qt::Key_R; source handler at vehicle_scene.cpp:6622",
@@ -25634,11 +25646,11 @@
       ],
       "source": {
         "file": "src/vehicle_scene.cpp",
-        "line": 6707,
+        "line": 6395,
         "anchor": "setInspectionView(key == Qt::Key_R || key == Qt::Key_Home ? 0 : key - Qt::Key_1);"
       },
       "covers": [
-        "src/vehicle_scene.cpp:6707:key:Home"
+        "src/vehicle_scene.cpp:6395:key:Home"
       ],
       "native": {
         "command": "UI-only: VehicleScene::keyPressEvent Qt::Key_Home; source handler at vehicle_scene.cpp:6622",
@@ -25694,11 +25706,11 @@
       ],
       "source": {
         "file": "src/vehicle_scene.cpp",
-        "line": 6707,
+        "line": 6395,
         "anchor": "setInspectionView(key == Qt::Key_R || key == Qt::Key_Home ? 0 : key - Qt::Key_1);"
       },
       "covers": [
-        "src/vehicle_scene.cpp:6707:key:1"
+        "src/vehicle_scene.cpp:6395:key:1"
       ],
       "native": {
         "command": "UI-only: VehicleScene::keyPressEvent Qt::Key_1; source handler at vehicle_scene.cpp:6622",
@@ -25754,11 +25766,11 @@
       ],
       "source": {
         "file": "src/vehicle_scene.cpp",
-        "line": 6713,
+        "line": 6401,
         "anchor": "case Qt::Key_Left:"
       },
       "covers": [
-        "src/vehicle_scene.cpp:6713:key:Left"
+        "src/vehicle_scene.cpp:6401:key:Left"
       ],
       "native": {
         "command": "UI-only: VehicleScene::keyPressEvent Qt::Key_Left; source handler at vehicle_scene.cpp:6622",
@@ -25814,11 +25826,11 @@
       ],
       "source": {
         "file": "src/vehicle_scene.cpp",
-        "line": 6714,
+        "line": 6402,
         "anchor": "case Qt::Key_Right:"
       },
       "covers": [
-        "src/vehicle_scene.cpp:6714:key:Right"
+        "src/vehicle_scene.cpp:6402:key:Right"
       ],
       "native": {
         "command": "UI-only: VehicleScene::keyPressEvent Qt::Key_Right; source handler at vehicle_scene.cpp:6622",
@@ -25874,11 +25886,11 @@
       ],
       "source": {
         "file": "src/vehicle_scene.cpp",
-        "line": 6715,
+        "line": 6403,
         "anchor": "camera.azimuthDeg = enteringCamera_ ? camera.azimuthDeg + (key == Qt::Key_Left ? -5. : 5.) : std::clamp(camera.azimuthDeg + (key == Qt::Key_Left ? -5. : 5.), -175., 175.);"
       },
       "covers": [
-        "src/vehicle_scene.cpp:6715:key:Left"
+        "src/vehicle_scene.cpp:6403:key:Left"
       ],
       "native": {
         "command": "UI-only: VehicleScene::keyPressEvent Qt::Key_Left; source handler at vehicle_scene.cpp:6622",
@@ -25934,11 +25946,11 @@
       ],
       "source": {
         "file": "src/vehicle_scene.cpp",
-        "line": 6717,
+        "line": 6405,
         "anchor": "case Qt::Key_Up:"
       },
       "covers": [
-        "src/vehicle_scene.cpp:6717:key:Up"
+        "src/vehicle_scene.cpp:6405:key:Up"
       ],
       "native": {
         "command": "UI-only: VehicleScene::keyPressEvent Qt::Key_Up; source handler at vehicle_scene.cpp:6622",
@@ -25994,11 +26006,11 @@
       ],
       "source": {
         "file": "src/vehicle_scene.cpp",
-        "line": 6718,
+        "line": 6406,
         "anchor": "case Qt::Key_Down:"
       },
       "covers": [
-        "src/vehicle_scene.cpp:6718:key:Down"
+        "src/vehicle_scene.cpp:6406:key:Down"
       ],
       "native": {
         "command": "UI-only: VehicleScene::keyPressEvent Qt::Key_Down; source handler at vehicle_scene.cpp:6622",
@@ -26054,11 +26066,11 @@
       ],
       "source": {
         "file": "src/vehicle_scene.cpp",
-        "line": 6719,
+        "line": 6407,
         "anchor": "camera.elevationDeg = enteringCamera_ ? camera.elevationDeg + (key == Qt::Key_Up ? 5. : -5.) : std::clamp(camera.elevationDeg + (key == Qt::Key_Up ? 5. : -5.), 9., 68.);"
       },
       "covers": [
-        "src/vehicle_scene.cpp:6719:key:Up"
+        "src/vehicle_scene.cpp:6407:key:Up"
       ],
       "native": {
         "command": "UI-only: VehicleScene::keyPressEvent Qt::Key_Up; source handler at vehicle_scene.cpp:6622",
@@ -26114,11 +26126,11 @@
       ],
       "source": {
         "file": "src/vehicle_scene.cpp",
-        "line": 6721,
+        "line": 6409,
         "anchor": "case Qt::Key_Plus:"
       },
       "covers": [
-        "src/vehicle_scene.cpp:6721:key:Plus"
+        "src/vehicle_scene.cpp:6409:key:Plus"
       ],
       "native": {
         "command": "UI-only: VehicleScene::keyPressEvent Qt::Key_Plus; source handler at vehicle_scene.cpp:6622",
@@ -26174,11 +26186,11 @@
       ],
       "source": {
         "file": "src/vehicle_scene.cpp",
-        "line": 6722,
+        "line": 6410,
         "anchor": "case Qt::Key_Equal:"
       },
       "covers": [
-        "src/vehicle_scene.cpp:6722:key:Equal"
+        "src/vehicle_scene.cpp:6410:key:Equal"
       ],
       "native": {
         "command": "UI-only: VehicleScene::keyPressEvent Qt::Key_Equal; source handler at vehicle_scene.cpp:6622",
@@ -26234,11 +26246,11 @@
       ],
       "source": {
         "file": "src/vehicle_scene.cpp",
-        "line": 6723,
+        "line": 6411,
         "anchor": "case Qt::Key_PageUp:"
       },
       "covers": [
-        "src/vehicle_scene.cpp:6723:key:PageUp"
+        "src/vehicle_scene.cpp:6411:key:PageUp"
       ],
       "native": {
         "command": "UI-only: VehicleScene::keyPressEvent Qt::Key_PageUp; source handler at vehicle_scene.cpp:6622",
@@ -26294,11 +26306,11 @@
       ],
       "source": {
         "file": "src/vehicle_scene.cpp",
-        "line": 6726,
+        "line": 6414,
         "anchor": "case Qt::Key_Minus:"
       },
       "covers": [
-        "src/vehicle_scene.cpp:6726:key:Minus"
+        "src/vehicle_scene.cpp:6414:key:Minus"
       ],
       "native": {
         "command": "UI-only: VehicleScene::keyPressEvent Qt::Key_Minus; source handler at vehicle_scene.cpp:6622",
@@ -26354,11 +26366,11 @@
       ],
       "source": {
         "file": "src/vehicle_scene.cpp",
-        "line": 6727,
+        "line": 6415,
         "anchor": "case Qt::Key_PageDown:"
       },
       "covers": [
-        "src/vehicle_scene.cpp:6727:key:PageDown"
+        "src/vehicle_scene.cpp:6415:key:PageDown"
       ],
       "native": {
         "command": "UI-only: VehicleScene::keyPressEvent Qt::Key_PageDown; source handler at vehicle_scene.cpp:6622",
@@ -26414,11 +26426,11 @@
       ],
       "source": {
         "file": "src/vehicle_scene.cpp",
-        "line": 6737,
+        "line": 6425,
         "anchor": "void VehicleScene::mousePressEvent(QMouseEvent* event) {"
       },
       "covers": [
-        "src/vehicle_scene.cpp:6737:pointer-action:mousePressEvent"
+        "src/vehicle_scene.cpp:6425:pointer-action:mousePressEvent"
       ],
       "native": {
         "command": "UI-only/read-only: VehicleScene::mousePressEvent",
@@ -26474,11 +26486,11 @@
       ],
       "source": {
         "file": "src/vehicle_scene.cpp",
-        "line": 6819,
+        "line": 6507,
         "anchor": "void VehicleScene::mouseMoveEvent(QMouseEvent* event) {"
       },
       "covers": [
-        "src/vehicle_scene.cpp:6819:pointer-action:mouseMoveEvent"
+        "src/vehicle_scene.cpp:6507:pointer-action:mouseMoveEvent"
       ],
       "native": {
         "command": "UI-only/read-only: VehicleScene::mouseMoveEvent",
@@ -26534,11 +26546,11 @@
       ],
       "source": {
         "file": "src/vehicle_scene.cpp",
-        "line": 6853,
+        "line": 6541,
         "anchor": "void VehicleScene::mouseReleaseEvent(QMouseEvent* event) {"
       },
       "covers": [
-        "src/vehicle_scene.cpp:6853:pointer-action:mouseReleaseEvent"
+        "src/vehicle_scene.cpp:6541:pointer-action:mouseReleaseEvent"
       ],
       "native": {
         "command": "UI-only/read-only: VehicleScene::mouseReleaseEvent",
@@ -26594,11 +26606,11 @@
       ],
       "source": {
         "file": "src/vehicle_scene.cpp",
-        "line": 6861,
+        "line": 6549,
         "anchor": "void VehicleScene::wheelEvent(QWheelEvent* event) {"
       },
       "covers": [
-        "src/vehicle_scene.cpp:6861:pointer-action:wheelEvent"
+        "src/vehicle_scene.cpp:6549:pointer-action:wheelEvent"
       ],
       "native": {
         "command": "UI-only/read-only: VehicleScene::wheelEvent",
