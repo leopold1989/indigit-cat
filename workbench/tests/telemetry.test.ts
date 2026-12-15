@@ -149,9 +149,13 @@ test('Qt row mapping covers all 157 actual explanation rows exactly once',async(
   // Given the repository parity contract, not a producer evidence dependency.
   const parity=JSON.parse(await readFile(new URL('../contracts/qt-parity-v1.json',import.meta.url),'utf8'));
   // When the module mapping is compared to its full explanation inventory.
-  const expected=parity.rows.filter((r:{domain:string})=>r.domain==='explanation').map((r:{id:string})=>r.id).sort();
-  // Then no row is missing or duplicated; configuration rows remain explicitly blocked.
+  const explanations=parity.rows.filter((r:{domain:string})=>r.domain==='explanation');
+  const expected=explanations.map((r:{id:string})=>r.id).sort();
+  // Then no row is missing or duplicated, and displayed source locations match the live contract.
   assert.equal(expected.length,157);assert.deepEqual(QT_ROWS.map(r=>r.id).sort(),expected);assert.equal(new Set(QT_ROWS.map(r=>r.id)).size,157);
+  for(const {id,source} of explanations){
+    assert.equal(QT_ROWS.find(row=>row.id===id)?.qtSource,`${source.file}:${source.line}`,id);
+  }
   for(const row of QT_ROWS.filter(r=>r.kind==='frozen'))assert.equal(observeQtRow(row,fixtureRun(),'A').available,false);
 });
 test('extended equivalents keep their native torque-over-radius identity',()=>{
