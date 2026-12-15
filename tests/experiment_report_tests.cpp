@@ -13,6 +13,13 @@
 #include <utility>
 #include <vector>
 
+#ifdef _WIN32
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#endif
+
 // REQ-022 / REQ-054: real manifest/CSV records and path preservation.
 namespace {
 namespace fs = std::filesystem;
@@ -35,6 +42,35 @@ void replace(std::string& text, const std::string& old, const std::string& value
     const auto at = text.find(old);
     require(at != std::string::npos, "test mutation target exists");
     text.replace(at, old.size(), value);
+}
+bool fileLink(const fs::path& target, const fs::path& link) {
+    std::error_code error;
+#ifdef _WIN32
+    // MinGW 13 create_symlink is unimplemented; exercise the actual OS API.
+    if (!CreateSymbolicLinkW(link.c_str(), target.c_str(), SYMBOLIC_LINK_FLAG_ALLOW_UNPRIVILEGED_CREATE))
+        error = std::error_code(static_cast<int>(GetLastError()), std::system_category());
+#else
+    fs::create_symlink(target, link, error);
+#endif
+    std::cout << "file_symlink=" << (error ? "NOT_RUN" : "CREATED") << " error=" << error.value() << ':' << error.message() << '\n';
+    if (error) {
+#ifdef _WIN32
+        require(error.value() == ERROR_PRIVILEGE_NOT_HELD, "unexpected native link creation failure");
+#else
+        require(error == std::errc::operation_not_permitted || error == std::errc::operation_not_supported,
+                "unexpected link creation failure");
+#endif
+    }
+    if (!error) {
+#ifdef _WIN32
+        const auto attributes = GetFileAttributesW(link.c_str());
+        require(attributes != INVALID_FILE_ATTRIBUTES && (attributes & FILE_ATTRIBUTE_REPARSE_POINT),
+                "native fixture is a real reparse point");
+#else
+        require(fs::is_symlink(fs::symlink_status(link)), "fixture is a real symlink");
+#endif
+    }
+    return !error;
 }
 std::string_view attribute(std::string_view tag, std::string_view name) {
     const auto key = " " + std::string(name) + "=\"";
@@ -398,16 +434,52 @@ void paths() {
         writeManifest(f.record, f.manifest);
         f.reject("CSV must be a local filename");
     }
-    Fixture f("symlink");
-    Fixture outside("outside");
-    std::error_code error;
-    fs::create_symlink(outside.csv, f.directory / "alias.csv", error);
-    std::cout << "input_symlink_supported=" << !error << " error=" << error.value() << ":" << error.message() << '\n';
-    if (!error) {
-        f.record.csvFile = "alias.csv";
+    for (const auto* kind : {"absolute", "relative", "chain"}) {
+        Fixture f(std::string("local-link-") + kind);
+        const auto original = read(f.csv);
+        const auto alias = f.directory / "alias.csv";
+        if (!fileLink(std::string_view(kind) == "absolute" ? f.csv : fs::path("A.csv"), alias))
+            continue;
+        if (std::string_view(kind) == "chain" && !fileLink("alias.csv", f.directory / "chain.csv"))
+            continue;
+        f.record.csvFile = std::string_view(kind) == "chain" ? "chain.csv" : "alias.csv";
         writeManifest(f.record, f.manifest);
-        f.reject("resolved CSV escapes manifest directory");
-    } // Symlinks may require Windows developer mode; lexical paths always tested.
+        const auto manifest = read(f.manifest);
+        f.report();
+        require(fs::is_regular_file(f.html) && read(f.csv) == original && read(f.manifest) == manifest,
+                "same-directory links preserve valid records and source bytes");
+    }
+    {
+        Fixture hardlink("local-hardlink");
+        fs::create_hard_link(hardlink.csv, hardlink.directory / "alias.csv");
+        hardlink.record.csvFile = "alias.csv";
+        writeManifest(hardlink.record, hardlink.manifest);
+        const auto csv = read(hardlink.csv), manifest = read(hardlink.manifest);
+        hardlink.report();
+        require(read(hardlink.csv) == csv && read(hardlink.manifest) == manifest,
+                "same-directory hardlink preserves original input bytes");
+    }
+    for (const auto* kind : {"absolute", "relative", "chain"}) {
+        Fixture f(std::string("outside-link-") + kind);
+        Fixture outside("outside");
+        const auto target = std::string_view(kind) == "absolute" ? outside.csv : fs::relative(outside.csv, f.directory);
+        if (!fileLink(target, f.directory / "alias.csv"))
+            continue;
+        if (std::string_view(kind) == "chain" && !fileLink("alias.csv", f.directory / "chain.csv"))
+            continue;
+        f.record.csvFile = std::string_view(kind) == "chain" ? "chain.csv" : "alias.csv";
+        writeManifest(f.record, f.manifest);
+        const auto csv = read(outside.csv), manifest = read(f.manifest);
+        f.reject("resolved CSV escapes manifest directory", "resolved CSV escapes manifest directory");
+        require(read(outside.csv) == csv && read(f.manifest) == manifest, "rejected link leaves originals unchanged");
+    }
+    for (const auto* kind : {"missing", "directory"}) {
+        Fixture invalid(std::string("invalid-csv-") + kind);
+        fs::remove(invalid.csv);
+        if (std::string_view(kind) == "directory")
+            fs::create_directory(invalid.csv);
+        invalid.reject("missing or non-file CSV cannot produce a report");
+    }
 }
 void limits() {
     {
@@ -485,10 +557,17 @@ void output() {
     for (const auto& entry : fs::directory_iterator(f.directory))
         require(!entry.is_directory(), "staging cleaned after output failure");
     const auto dangling = f.directory / "dangling.html";
-    std::error_code error;
-    fs::create_symlink(f.directory / "absent.html", dangling, error);
-    std::cout << "output_symlink_supported=" << !error << " error=" << error.value() << ":" << error.message() << '\n';
-    if (!error) {
+    const auto linkedOutput = f.directory / "linked-input.html";
+    if (fileLink(f.csv, linkedOutput)) {
+        failed = false;
+        try {
+            writeExperimentReport({f.manifest, {}, linkedOutput});
+        } catch (const std::exception&) {
+            failed = true;
+        }
+        require(failed && read(f.csv) == original, "output symlink cannot overwrite the original CSV");
+    }
+    if (fileLink(f.directory / "absent.html", dangling)) {
         failed = false;
         try {
             writeExperimentReport({f.manifest, {}, dangling});
