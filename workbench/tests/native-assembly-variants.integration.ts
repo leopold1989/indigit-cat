@@ -6,6 +6,7 @@ import {mkdir,readFile,writeFile} from 'node:fs/promises';
 import {dirname,join,resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {readMechanismAssembly} from '../src/geometry-loader.ts';
+import {displaySourceFingerprint} from './studio-source.ts';
 
 const root=resolve(dirname(fileURLToPath(import.meta.url)),'..','..');
 const sha=(value:Uint8Array|string)=>createHash('sha256').update(value).digest('hex');
@@ -18,14 +19,9 @@ async function pinned(directory:string,name:string,pin:string):Promise<Record<st
 }
 async function sourceHash(name:string):Promise<string> {return sha(await readFile(join(root,...name.split('/'))));}
 async function fingerprints():Promise<{display:string;mechanism:string}> {
-  const displayFiles=['include/vehicle/studio_display.hpp','src/studio_display.cpp','src/studio_display_export.cpp',
-    'include/vehicle/display_parts.hpp','include/vehicle/studio_model.hpp','include/vehicle/studio_geometry.hpp','src/studio_geometry.cpp',
-    'include/vehicle/studio_assembly.hpp','src/studio_assembly.cpp','include/vehicle/neutral_body.hpp',
-    'src/model_studio.cpp','src/vehicle_scene.cpp','src/model_studio.hpp','src/vehicle_scene.hpp','CMakeLists.txt'];
   const mechanismFiles=['include/vehicle/studio_assembly.hpp','src/studio_assembly.cpp','include/vehicle/studio_model.hpp'];
-  const displayHashes=await Promise.all(displayFiles.map(sourceHash)),mechanismHashes=await Promise.all(mechanismFiles.map(sourceHash));
-  return {display:sha(displayFiles.map((name,index)=>name+':'+displayHashes[index]+';').join('')),
-    mechanism:sha(mechanismHashes.join(':'))};
+  const mechanismHashes=await Promise.all(mechanismFiles.map(sourceHash));
+  return {display:await displaySourceFingerprint(root),mechanism:sha(mechanismHashes.join(':'))};
 }
 
 test('real producer variants preserve their identities and limited audit states',async()=>{

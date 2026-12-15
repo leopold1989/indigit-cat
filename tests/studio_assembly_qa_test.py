@@ -123,11 +123,7 @@ class AssemblyTests(unittest.TestCase):
         self.assertEqual(len(bounds),68)
         self.assertEqual({int(row['mode']) for row in bounds},{0,1,2,3})
         self.assertTrue(all(math.isfinite(float(row['continuousLowerBoundM'])) and float(row['continuousLowerBoundM'])>=.001 for row in bounds))
-        files = ['include/vehicle/studio_display.hpp','src/studio_display.cpp','src/studio_display_export.cpp',
-                 'include/vehicle/display_parts.hpp','include/vehicle/studio_model.hpp','include/vehicle/studio_geometry.hpp','src/studio_geometry.cpp',
-                 'include/vehicle/studio_assembly.hpp','src/studio_assembly.cpp','include/vehicle/neutral_body.hpp',
-                 'src/model_studio.cpp','src/vehicle_scene.cpp','src/model_studio.hpp','src/vehicle_scene.hpp',
-                 'include/vehicle/tunnel_presentation.hpp','CMakeLists.txt']
+        files = (self.root / 'tests/data/studio-display-inputs.txt').read_text(encoding='utf-8').splitlines()
         fingerprint = hashlib.sha256(''.join(name+':'+qa.identity(self.root/name)['sha256']+';' for name in files).encode()).hexdigest()
         mechanism_files = ['include/vehicle/studio_assembly.hpp','src/studio_assembly.cpp','include/vehicle/studio_model.hpp']
         mechanism_source = hashlib.sha256(':'.join(qa.identity(self.root/name)['sha256'] for name in mechanism_files).encode()).hexdigest()

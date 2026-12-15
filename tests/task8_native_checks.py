@@ -143,11 +143,8 @@ def main():
     env["GCC_EXEC_PREFIX"] = local.as_posix() + "/lib/gcc/"
     assembly = ["include/vehicle/studio_assembly.hpp", "src/studio_assembly.cpp", "include/vehicle/studio_model.hpp"]
     geometry = ["include/vehicle/studio_geometry.hpp", "src/studio_geometry.cpp", "include/vehicle/studio_model.hpp"]
-    display = ["include/vehicle/studio_display.hpp", "src/studio_display.cpp", "src/studio_display_export.cpp",
-               "include/vehicle/display_parts.hpp", "include/vehicle/studio_model.hpp", "include/vehicle/studio_geometry.hpp",
-               "src/studio_geometry.cpp", "include/vehicle/studio_assembly.hpp", "src/studio_assembly.cpp",
-               "include/vehicle/neutral_body.hpp", "src/model_studio.cpp", "src/vehicle_scene.cpp",
-               "src/model_studio.hpp", "src/vehicle_scene.hpp", "include/vehicle/tunnel_presentation.hpp", "CMakeLists.txt"]
+    inventory = "tests/data/studio-display-inputs.txt"
+    display = Path(inventory).read_text(encoding="utf-8").splitlines()
     sha = lambda paths: hashlib.sha256(":".join(digest(Path(p)) for p in paths).encode()).hexdigest()
     definitions = [f'-DVEHICLE_STUDIO_ASSEMBLY_SHA256="{sha(assembly)}"',
                    f'-DVEHICLE_STUDIO_SOURCE_SHA256="{sha(geometry)}"',
@@ -157,8 +154,9 @@ def main():
              "display": "tests/studio_display_tests.cpp", "model": "tests/studio_model_tests.cpp",
              "controls": "tests/studio_assembly_tests.cpp", "assembly": "tests/studio_assembly_tests.cpp"}
     sources = ["src/common/sha256.cpp", "src/common/io.cpp", "src/studio_assembly.cpp",
-               "src/studio_geometry.cpp", "src/studio_display.cpp", tests[args.test]]
-    (build / "source-hashes.json").write_text(json.dumps({p: digest(Path(p)) for p in set(display + assembly + geometry + sources + [__file__, "tools/three_qa.py"])}, indent=2))
+               "src/studio_geometry.cpp", "src/studio_display.cpp", "src/studio_display_audit.cpp",
+               "src/studio_display_payload.cpp", tests[args.test]]
+    (build / "source-hashes.json").write_text(json.dumps({p: digest(Path(p)) for p in set(display + assembly + geometry + sources + [inventory, __file__, "tools/three_qa.py"])}, indent=2))
     binary = build / f"studio_{args.test}_tests.exe"
     command = [str(local / "bin/g++.exe"), "-std=c++20", "-O3", "-DNDEBUG", "-Wall", "-Wextra", "-Wpedantic",
                "-Iinclude", "-B" + local.as_posix() + "/bin/", *definitions, *sources, "-o", str(binary)]

@@ -48,11 +48,13 @@ file(SHA256 "${CMAKE_CURRENT_SOURCE_DIR}/src/studio_geometry.cpp" studio_source_
 file(SHA256 "${CMAKE_CURRENT_SOURCE_DIR}/include/vehicle/studio_model.hpp" studio_parameters_sha)
 string(SHA256 studio_input_sha "${studio_header_sha}:${studio_source_sha}:${studio_parameters_sha}")
 target_compile_definitions(vehicle_studio_geometry PRIVATE VEHICLE_STUDIO_SOURCE_SHA256="${studio_input_sha}")
-add_library(vehicle_studio_display src/studio_display.cpp)
+set(studio_display_sources src/studio_display.cpp src/studio_display_audit.cpp src/studio_display_payload.cpp)
+add_library(vehicle_studio_display ${studio_display_sources})
 target_include_directories(vehicle_studio_display PUBLIC include)
 target_link_libraries(vehicle_studio_display PUBLIC vehicle_studio_geometry vehicle_studio_assembly)
 set(display_input_hashes "")
-foreach(display_input include/vehicle/studio_display.hpp src/studio_display.cpp src/studio_display_export.cpp
+foreach(display_input include/vehicle/studio_display.hpp ${studio_display_sources}
+        src/studio_display_internal.hpp src/studio_display_export.cpp
         include/vehicle/display_parts.hpp include/vehicle/studio_model.hpp include/vehicle/studio_geometry.hpp src/studio_geometry.cpp
         include/vehicle/studio_assembly.hpp src/studio_assembly.cpp include/vehicle/neutral_body.hpp
         src/model_studio.cpp src/vehicle_scene.cpp src/model_studio.hpp src/vehicle_scene.hpp
@@ -354,7 +356,7 @@ endif()
 if(BUILD_TESTING)
     add_executable(vehicle_studio_display_tests tests/studio_display_tests.cpp)
     target_link_libraries(vehicle_studio_display_tests PRIVATE vehicle_studio_display)
-    add_test(NAME studio.display COMMAND vehicle_studio_display_tests "studio-display-qa")
+    add_test(NAME studio.display COMMAND vehicle_studio_display_tests "studio-display-qa" "${CMAKE_CURRENT_SOURCE_DIR}")
     add_executable(vehicle_studio_geometry_tests tests/studio_geometry_tests.cpp)
     target_link_libraries(vehicle_studio_geometry_tests PRIVATE vehicle_studio_geometry)
     add_test(NAME studio.geometry COMMAND vehicle_studio_geometry_tests "studio-geometry-qa")

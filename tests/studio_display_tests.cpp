@@ -54,9 +54,67 @@ void sameGeometry(const DisplayPacket& a, const DisplayPacket& b) {
         require(p.materialPart == q.materialPart && p.materialSolid == q.materialSolid && p.assemblyRole == q.assemblyRole, "paint changed material/contact identity");
     }
 }
+template <class F>
+void rejectsWith(const char* diagnostic, F action) {
+    try {
+        action();
+    } catch (const std::invalid_argument& e) {
+        require(e.what() == std::string(diagnostic), "display rejection order or diagnostic changed");
+        return;
+    }
+    require(false, std::string("missing display rejection: ") + diagnostic);
+}
+void verifyDisplaySources(const std::filesystem::path& root) {
+    std::ifstream files(root / "tests/data/studio-display-inputs.txt");
+    require(files.is_open(), "missing Studio display source inventory");
+    std::set<std::string> seen;
+    std::string inputs;
+    for (std::string name; files >> name;) {
+        require(seen.insert(name).second, "duplicate Studio display source: " + name);
+        inputs += name + ":" + vehicle::common::sha256File(root / name) + ";";
+    }
+    require(files.eof() && !files.bad() && !seen.empty(), "invalid Studio display source inventory");
+    require(vehicle::common::sha256(inputs) == studioDisplaySourceFingerprint(), "Studio display source fingerprint changed");
+}
+void indexAndValidationContracts() {
+    // These schedules are consumed by both rendering and payload serialization.
+    const auto indices = [](DisplayPrimitive primitive, std::size_t vertices) {
+        DisplayBatch batch;
+        batch.primitive = primitive;
+        batch.vertices.resize(vertices);
+        return studioDisplayIndices(batch);
+    };
+    require(indices(DisplayPrimitive::Triangles, 6) == std::vector<std::uint32_t>{0, 1, 2, 3, 4, 5}, "triangle index order changed");
+    require(indices(DisplayPrimitive::Quads, 8) == std::vector<std::uint32_t>{0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7}, "quad index order changed");
+    require(indices(DisplayPrimitive::QuadStrip, 6) == std::vector<std::uint32_t>{0, 1, 3, 0, 3, 2, 2, 3, 5, 2, 5, 4}, "quad-strip index order changed");
+    require(indices(DisplayPrimitive::TriangleFan, 5) == std::vector<std::uint32_t>{0, 1, 2, 0, 2, 3, 0, 3, 4}, "triangle-fan index order changed");
+    require(indices(DisplayPrimitive::Lines, 4) == std::vector<std::uint32_t>{0, 1, 2, 3}, "line index order changed");
+    require(indices(DisplayPrimitive::LineStrip, 4) == std::vector<std::uint32_t>{0, 1, 1, 2, 2, 3}, "line-strip index order changed");
+    require(indices(DisplayPrimitive::Points, 3) == std::vector<std::uint32_t>{0, 1, 2}, "point index order changed");
+    rejectsWith("incomplete triangle", [&] { (void)indices(DisplayPrimitive::Triangles, 2); });
+    rejectsWith("incomplete quad", [&] { (void)indices(DisplayPrimitive::Quads, 3); });
+    rejectsWith("incomplete quad strip", [&] { (void)indices(DisplayPrimitive::QuadStrip, 5); });
+    rejectsWith("incomplete triangle fan", [&] { (void)indices(DisplayPrimitive::TriangleFan, 2); });
+    rejectsWith("incomplete line pairs", [&] { (void)indices(DisplayPrimitive::Lines, 3); });
+    rejectsWith("incomplete line strip", [&] { (void)indices(DisplayPrimitive::LineStrip, 1); });
+    StudioDisplayRequest invalid;
+    invalid.surface = static_cast<DisplaySurface>(99);
+    invalid.object = static_cast<DisplayObject>(99);
+    // Request validation precedes component validation and empty-packet validation.
+    rejectsWith("unknown display surface", [&] { (void)makeStudioDisplayComponent(static_cast<DisplayComponent>(99), invalid); });
+    rejectsWith("unknown display surface", [&] { (void)makeStudioDisplay(invalid); });
+    rejectsWith("unknown display surface", [&] { (void)studioDisplayBoundaries(invalid); });
+    rejectsWith("unknown display surface", [&] { (void)studioDisplayPayload({}, invalid); });
+    invalid.surface = DisplaySurface::ModelStudio;
+    rejectsWith("unknown display object", [&] { (void)makeStudioDisplay(invalid); });
+    rejectsWith("unknown display object", [&] { (void)studioDisplayPayload({}, invalid); });
+}
 } // namespace
 int main(int argc, char** argv) {
     try {
+        indexAndValidationContracts();
+        if (argc >= 3)
+            verifyDisplaySources(argv[2]);
         const auto root = std::filesystem::path(argc > 1 ? argv[1] : "studio-display-qa");
         std::filesystem::create_directories(root);
         // Given: the actual default sculpted Scene with all available structural groups shown.

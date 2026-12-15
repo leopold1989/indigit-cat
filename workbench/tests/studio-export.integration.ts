@@ -9,6 +9,7 @@ import {createStudioService, validateStudioPose} from '../studio-service.mjs';
 import {readNativeDisplay} from '../src/display-loader.ts';
 import {assembleStudio, disposeAssembly, packetInventory} from '../src/studio-assemble.ts';
 import {hoodMatrix, matricesMatch} from '../src/studio-motion.ts';
+import {displaySourceFingerprint} from './studio-source.ts';
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const exporter = process.env.WORKBENCH_STUDIO_EXPORT || path.join(repo, 'build-linux', 'vehicle_studio_display_export');
@@ -43,6 +44,8 @@ test('model-studio packets expose the existing body, cabin, bay and I4 motions',
     const again = await service.exportPose(body);
     const engine = await service.exportPose({object: 'engine', mode: 2, phaseDeg: 90, hoodDeg: 0, electric: false, effects: true});
     const electric = await service.exportPose({...body, hoodDeg: 32, electric: true});
+    const source = await displaySourceFingerprint(repo);
+    for (const entry of [closed, open, again, engine, electric]) assert.equal(entry.trust.sourceInputSha256, source);
     assert.equal(again.cache, 'hit');
     assert.equal(again.trust.displayAssetHash, closed.trust.displayAssetHash);
     const read = async (entry: typeof closed) => readNativeDisplay(async name => new Uint8Array(name === 'display.json' ? entry.manifest : entry.binary), entry.trust);
