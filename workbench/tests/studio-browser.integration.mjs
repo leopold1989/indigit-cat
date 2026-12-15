@@ -80,6 +80,25 @@ test('headless Chrome loads the studio, changes pose, and survives reload', asyn
     assert.equal(openSnap.snap.displayed.hoodDeg, 65);
     assert.equal(openSnap.snap.view.hoodDeg, 65);
     assert.ok(openSnap.ms < 1000, 'hood pose update regressed to ' + openSnap.ms + ' ms');
+    // Keep the original hood-latency assertion above independent of the native part request.
+    await client.send('Runtime.evaluate', {expression: `document.querySelector('#studio-phase').value='180'; document.querySelector('#studio-phase').dispatchEvent(new Event('input',{bubbles:true})); 'ok'`, returnByValue: true}, sessionId);
+    const changed = await client.send('Runtime.evaluate', {expression: `new Promise(resolve => {
+      const start = Date.now();
+      const timer = setInterval(() => {
+        const snap = studioQa.snapshot();
+        if (snap.error || snap.status.includes('已显示 整车 · 模式 装配 · 机盖 65° · 相位 180.0°') || Date.now() - start > 20000) {
+          clearInterval(timer);
+          resolve(JSON.stringify(snap));
+        }
+      }, 100);
+    })`, awaitPromise: true, returnByValue: true}, sessionId);
+    const updated = JSON.parse(changed.result.result.value);
+    assert.equal(updated.error, null);
+    assert.equal(updated.packet.hoodDegrees, 0);
+    assert.equal(updated.packet.crankRadians, first.packet.crankRadians);
+    assert.equal(updated.displayed.hoodDeg, 65);
+    assert.ok(Math.abs(updated.displayed.phaseDeg - 180) < 1e-9);
+    assert.match(updated.status, /已显示 整车 · 模式 装配 · 机盖 65° · 相位 180\.0°/);
     await client.send('Runtime.evaluate', {expression: `document.querySelector('#studio-object').value='engine'; document.querySelector('#studio-object').dispatchEvent(new Event('change',{bubbles:true})); document.querySelector('#studio-mode').value='2'; document.querySelector('#studio-mode').dispatchEvent(new Event('change',{bubbles:true})); 'ok'`, returnByValue: true}, sessionId);
     const cutaway = await client.send('Runtime.evaluate', {expression: `new Promise(resolve => { const start = Date.now(); const timer = setInterval(() => { const snap = studioQa.snapshot(); if (snap.packet && snap.packet.object === 'engine' && snap.packet.mode === 2 || String(snap.status).includes('失败') || Date.now() - start > 20000) { clearInterval(timer); resolve(JSON.stringify(snap)); } }, 200); })`, awaitPromise: true, returnByValue: true}, sessionId);
     const cutSnap = JSON.parse(cutaway.result.result.value);

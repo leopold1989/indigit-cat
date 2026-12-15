@@ -17,6 +17,7 @@ export class StudioView {
   private readonly clock = new THREE.Clock();
   private readonly samples: number[] = [];
   private assembly: StudioAssembly | null = null;
+  private installed: Pick<NativeDisplayPacket, 'object' | 'mode' | 'crankRadians'> | null = null;
   private selected: THREE.Object3D | null = null;
   private hiddenOwners = new Set<string>();
   private hiddenWheels = new Set<string>();
@@ -74,11 +75,20 @@ export class StudioView {
     this.renderer.setSize(width, height, false);
   }
 
+  /** Read the installed pose, independent of pending controls and the original base packet. */
+  get displayed() {
+    if (!this.installed || this.disposed) return null;
+    const {object, mode, crankRadians} = this.installed;
+    return {object, mode, hoodDeg: this.hoodDeg, phaseDeg: crankRadians * 180 / Math.PI};
+  }
+
   show(packet: NativeDisplayPacket): void {
     if (this.disposed) return;
+    const next = assembleStudio(packet);
     this.clearSelection();
     disposeAssembly(this.assembly);
-    this.assembly = assembleStudio(packet);
+    this.assembly = next;
+    this.installed = {object: packet.object, mode: packet.mode, crankRadians: packet.crankRadians};
     this.manageBay = packet.object === 'body';
     this.scene.add(this.assembly.root);
     this.applyVisibility();
@@ -98,6 +108,7 @@ export class StudioView {
   /** Swap one producer component. Used for hood struts and the teaching engine, not a full car rebuild. */
   replaceComponents(packet: NativeDisplayPacket, names: readonly string[], supportDeg: number | null = null): void {
     if (!this.assembly || this.disposed) { this.show(packet); return; }
+    const incoming = assembleStudio(packet);
     const drop = new Set(names);
     const removedGeom = new Set<THREE.BufferGeometry>();
     const removedMat = new Set<THREE.Material>();
@@ -110,7 +121,6 @@ export class StudioView {
     }
     for (const geometry of removedGeom) geometry.dispose();
     for (const material of removedMat) material.dispose();
-    const incoming = assembleStudio(packet);
     for (const owner of [...incoming.root.children]) {
       let target = this.assembly.root.getObjectByName(owner.name);
       if (!target) { target = new THREE.Group(); target.name = owner.name; this.assembly.root.add(target); }
@@ -126,6 +136,8 @@ export class StudioView {
       geometries: [...this.assembly.geometries.filter(geometry => !removedGeom.has(geometry)), ...incoming.geometries],
       materials: [...this.assembly.materials.filter(material => !removedMat.has(material)), ...incoming.materials],
     };
+    if (this.installed && drop.has('engine-moving'))
+      this.installed = {...this.installed, crankRadians: packet.crankRadians};
     this.applyVisibility();
     this.applyWireframe();
     this.applyHood();

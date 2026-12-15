@@ -84,7 +84,14 @@ toolbar.append(
   button('studio-play', '播放', () => act({type: 'play'})),
   button('studio-pause', '暂停', () => act({type: 'pause'})),
   button('studio-reset', '重置会话', () => { hiddenOwners = []; hiddenWheels = []; act({type: 'reset'}, true); }),
-  button('studio-cancel', '取消加载', () => { abort.abort(); abort = new AbortController(); dirty = false; session = reduceSession(session, {type: 'fail', message: '已取消加载。上一幅有效画面仍保留。'}); paint(); }),
+  button('studio-cancel', '取消加载', () => {
+    abort.abort();
+    abort = new AbortController();
+    dirty = false;
+    notice = '未完成的请求可重试。';
+    session = reduceSession(session, {type: 'fail', message: '已取消加载。'});
+    paint();
+  }),
   button('studio-retry', '重试', () => { session = reduceSession(session, {type: 'clear-error'}); void pump(); }),
   button('studio-reset-view', '重置视图', () => view.resetCamera(packet)),
 );
@@ -141,7 +148,8 @@ function paint(): void {
   if (play instanceof HTMLButtonElement) play.disabled = session.playing;
   const pause = document.querySelector('#studio-pause');
   if (pause instanceof HTMLButtonElement) pause.disabled = !session.playing;
-  const shown = packet ? `已显示 ${packet.object === 'body' ? '整车' : '独立 I4'} · 模式 ${ENGINE_MODES[packet.mode] ?? packet.mode} · 机盖 ${packet.hoodDegrees}° · 相位 ${(packet.crankRadians * 180 / Math.PI).toFixed(1)}°` : '尚未显示';
+  const displayed = view.displayed;
+  const shown = displayed ? `已显示 ${displayed.object === 'body' ? '整车' : '独立 I4'} · 模式 ${ENGINE_MODES[displayed.mode] ?? displayed.mode} · 机盖 ${Number(displayed.hoodDeg.toFixed(1))}° · 相位 ${displayed.phaseDeg.toFixed(1)}°` : '尚未显示';
   const requested = `控制 · 机盖 ${pose.hoodDeg.toFixed(1)}° · 相位 ${pose.phaseDeg.toFixed(1)}°`;
   if (!loading) status.textContent = [session.error, notice, session.playing ? '播放中' : '已暂停', requested, shown].filter(Boolean).join(' · ');
   const p50 = view.frameP50();
@@ -223,20 +231,23 @@ function applyLiveHood(): void {
 async function pump(): Promise<void> {
   if (loading) { dirty = true; return; }
   loading = true;
+  const signal = abort.signal;
+  let pending = '显示包';
   paint();
   try {
     do {
       dirty = false;
       const pose = requestPose(session.pose);
-      const signal = abort.signal;
       const structural = structuralKey(pose);
       if (!packet || structural !== loadedStructural) {
+        pending = '显示包';
         notice = '';
         status.textContent = '正在向原生显示导出器请求姿态…';
         const base = pose.object === 'body' ? {...pose, hoodDeg: 0} : pose;
-        packet = await fetchPacket('/api/studio/display', base, signal);
+        const next = await fetchPacket('/api/studio/display', base, signal);
         if (signal.aborted || disposed) return;
-        view.show(packet);
+        view.show(next);
+        packet = next;
         view.setHidden(hiddenOwners, hiddenWheels);
         renderGroups();
         loadedStructural = structural;
@@ -245,30 +256,32 @@ async function pump(): Promise<void> {
       }
       applyLiveHood();
       if (pose.object === 'body' && pose.hoodDeg > 0 && loadedSupport !== pose.hoodDeg) {
-        const supportPose = pose;
-        loadedSupport = pose.hoodDeg;
-        const supports = await fetchPacket('/api/studio/part', {pose: supportPose, component: 'hood-supports'}, signal);
+        pending = '机盖撑杆';
+        const supports = await fetchPacket('/api/studio/part', {pose, component: 'hood-supports'}, signal);
         if (signal.aborted || disposed) return;
-        if (loadedSupport === supportPose.hoodDeg) view.replaceComponents(supports, ['hood-supports'], supportPose.hoodDeg);
+        view.replaceComponents(supports, ['hood-supports'], pose.hoodDeg);
+        loadedSupport = pose.hoodDeg;
       }
       if (loadedPhase !== pose.phaseDeg) {
-        const phase = pose.phaseDeg;
-        loadedPhase = phase;
         const movingPose = pose.object === 'body' ? {...pose, hoodDeg: 0, effects: false} : pose;
+        pending = '发动机运动件';
         const moving = await fetchPacket('/api/studio/part', {pose: movingPose, component: 'engine-moving'}, signal);
         if (signal.aborted || disposed) return;
-        if (loadedPhase === phase) view.replaceComponents(moving, ['engine-moving']);
+        view.replaceComponents(moving, ['engine-moving']);
+        loadedPhase = pose.phaseDeg;
       }
       applyLiveHood();
       notice = pose.object === 'body' ? '机盖按铰链矩阵更新' : '曲轴相位只替换运动件';
     } while (dirty && !disposed);
   } catch (error) {
-    if (disposed || (error instanceof Error && error.name === 'AbortError')) return;
+    if (disposed || signal.aborted || (error instanceof Error && error.name === 'AbortError')) return;
     session = reduceSession(session, {type: 'fail', message: error instanceof Error ? error.message : String(error)});
-    notice = '上一幅有效画面仍保留。';
+    notice = `${pending}未更新，可重试。`;
   } finally {
     loading = false;
     paint();
+    // Cancel clears dirty. Only a new request during abort can set it again.
+    if (signal.aborted && dirty && !disposed) void pump();
   }
 }
 
@@ -314,4 +327,12 @@ void pump();
 declare global {
   var studioQa: {snapshot: () => unknown} | undefined;
 }
-globalThis.studioQa = {snapshot: () => ({playing: session.playing, error: session.error, pose: session.pose, displayed: {object: session.pose.object, mode: session.pose.mode, hoodDeg: session.pose.hoodDeg, phaseDeg: session.pose.phaseDeg}, status: status.textContent, selection: selection.textContent, view: view.snapshot(), packet: packet ? {object: packet.object, mode: packet.mode, hoodDegrees: packet.hoodDegrees, crankRadians: packet.crankRadians, engineeringBodyId: packet.engineeringBodyId, solverReady: packet.solverReady, mapEligible: packet.mapEligible, scientificStatus: packet.scientificStatus} : null})};
+globalThis.studioQa = {snapshot: () => ({
+  playing: session.playing, error: session.error, pose: session.pose, displayed: view.displayed,
+  status: status.textContent, selection: selection.textContent, view: view.snapshot(),
+  packet: packet ? {
+    object: packet.object, mode: packet.mode, hoodDegrees: packet.hoodDegrees, crankRadians: packet.crankRadians,
+    engineeringBodyId: packet.engineeringBodyId, solverReady: packet.solverReady, mapEligible: packet.mapEligible,
+    scientificStatus: packet.scientificStatus,
+  } : null,
+})};
