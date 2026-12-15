@@ -386,6 +386,70 @@ void capacity(Command command, const char* diagnostic) {
     rejects([&] { (void)session.recording(); }, "failed solver");
 }
 
+enum class RunningAction { Pause,
+                           FailAppend,
+                           Shutdown };
+
+void runningStep(const fs::path& fixture, RunningAction action) {
+    // Hold the first automatic journal append, without depending on how long a
+    // 150-step fixture happens to stay Running on this particular scheduler.
+    std::promise<void> entered, release;
+    auto started = entered.get_future();
+    auto gate = release.get_future();
+    Session active(app::prepareDynamic(fixture), 60002, [&](std::uint64_t g) {
+        if (g == 1) {
+            entered.set_value();
+            check(gate.wait_for(15s) == std::future_status::ready, "automatic append was not released");
+            if (action == RunningAction::FailAppend)
+                throw std::runtime_error("injected automatic append failure");
+        }
+    });
+    active.setLatencyRecording(true);
+    active.command(Command::Start);
+    check(started.wait_for(15s) == std::future_status::ready, "dynamic did not run");
+    const auto view = active.tryPresentation();
+    if (!view) {
+        release.set_value();
+        throw std::runtime_error("automatic append blocked the published presentation");
+    }
+    check(!view->stable && !active.stable() && view->frame.dynamic && view->frame.motion.status == RunStatus::Running &&
+              view->frame.motion.timeS == 0 && view->frame.dynamic->recordedSamples == 1 &&
+              generation(view->frame.dynamic->lastAccepted) == 0,
+          "automatic append leaked an uncommitted step");
+    same(active.snapshot(), view->frame.motion);
+    rejects([&] { active.command(Command::Step); }, "Single step requires a stable non-running boundary");
+    rejects([&] { active.command(Command::Reset); }, "Reset rejected:");
+    rejects([&] { (void)active.recording(); }, "stable paused/terminal boundary");
+    rejects([&] { active.exportDynamic({}); }, "Dynamic export rejected: running/queued/in-flight commands");
+    if (action != RunningAction::Shutdown)
+        active.command(Command::Pause);
+    release.set_value();
+    if (action == RunningAction::Shutdown)
+        return;
+
+    const auto frame = settled(active);
+    check(frame.dynamic && frame.dynamic->lastRecorded && generation(frame.dynamic->lastAccepted) == 1,
+          "queued pause missed the first safe boundary");
+    if (action == RunningAction::FailAppend) {
+        check(frame.motion.status == RunStatus::Failed && frame.dynamic->recordingFailed &&
+                  frame.dynamic->recordedSamples == 1 && generation(*frame.dynamic->lastRecorded) == 0 &&
+                  active.error().find("injected automatic append failure") != std::string::npos,
+              "queued Pause overwrote a journal failure");
+        latencies(active, 1);
+        const auto input = active.dynamicIdentity();
+        submit(active, Command::Reset);
+        ready(active, input);
+    } else {
+        check(frame.motion.status == RunStatus::Paused && frame.dynamic->recordedSamples == 2 &&
+                  generation(*frame.dynamic->lastRecorded) == 1 && active.error().empty(),
+              "queued Pause dropped a recorded sample");
+        latencies(active, 2);
+        app::DynamicInteractiveSession reference(app::prepareDynamic(fixture), 60002);
+        reference.step();
+        same(frame.motion, reference.state().snapshot.motion);
+    }
+}
+
 void shutdown(const fs::path& fixture) {
     for (int i = 0; i < 100; ++i) {
         Session immediate(vehicle::Config{});
@@ -395,11 +459,9 @@ void shutdown(const fs::path& fixture) {
         started.command(Command::Start);
         await([&] { return started.snapshot().status == RunStatus::Running; }, "legacy did not run");
     }
-    Session active(app::prepareDynamic(fixture));
-    active.command(Command::Start);
-    await([&] { return active.snapshot().status == RunStatus::Running; }, "dynamic did not run");
-    rejects([&] { active.command(Command::Step); }, "Single step requires a stable non-running boundary");
-    rejects([&] { active.command(Command::Reset); }, "Reset rejected:");
+    runningStep(fixture, RunningAction::Pause);
+    runningStep(fixture, RunningAction::FailAppend);
+    runningStep(fixture, RunningAction::Shutdown);
 }
 
 void invalidReset() {

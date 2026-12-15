@@ -164,6 +164,10 @@ void SimulationSession::publishDynamic() {
 
 void SimulationSession::runDynamic(std::stop_token stop) {
     std::unique_lock lock(mutex_);
+    const auto discardCommandsOnFailure = [this] {
+        if (latest_.motion.status == RunStatus::Failed)
+            std::erase_if(commands_, [](const auto& queued) { return queued.first != Command::Reset; });
+    };
     while (!stop.stop_requested()) {
         if (latest_.motion.status != RunStatus::Running && commands_.empty())
             wake_.wait(lock, [&] { return stop.stop_requested() || !commands_.empty(); });
@@ -213,16 +217,23 @@ void SimulationSession::runDynamic(std::stop_token stop) {
             if (!commandFailed)
                 publishDynamic();
             --commandsInFlight_;
-            if (latest_.motion.status == RunStatus::Failed)
-                std::erase_if(commands_, [](const auto& queued) { return queued.first != Command::Reset; });
+            discardCommandsOnFailure();
             recordLatencyLocked(issued);
         }
         if (latest_.motion.status == RunStatus::Running) {
             const auto deadline = std::chrono::steady_clock::now() + 10ms;
             for (int i = 0; i < 10 && latest_.motion.status == RunStatus::Running; ++i) {
+                // Only this worker advances the live journal. The published Running
+                // frame keeps reset and export disabled while readers can still
+                // copy the previous complete frame or enqueue a pause.
+                lock.unlock();
                 dynamic_->step();
+                lock.lock();
                 publishDynamic();
+                if (stop.stop_requested() || !commands_.empty())
+                    break;
             }
+            discardCommandsOnFailure();
             wake_.wait_until(lock, deadline, [&] { return stop.stop_requested() || !commands_.empty(); });
         }
     }
