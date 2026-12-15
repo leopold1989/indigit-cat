@@ -2,7 +2,7 @@
 
 <a id="top"></a>
 
-按问题定位代码。原型配置从 ADAPTER06 进入，APP07 分派命令，APP06 推进会话，CORE10 至 CORE12 处理模型和研究。原生 Workbench 见 APP09，Studio 的 Qt、原生展示层和 Three.js 分别见 UI04、UI07、UI08。双车工作台与 Qt 对照见 UI09。风洞示意烟迹和切片展示见 UI06，二维流场的导入与示踪见 ADAPTER08。两版程序对比见 TEST04。
+按问题定位代码。原型配置从 ADAPTER06 进入，APP07 分派命令，APP06 推进会话，CORE10 至 CORE12 处理模型和研究。原生 Workbench 见 APP09，Studio 的 Qt、原生展示层和 Three.js 分别见 UI04、UI07、UI08。双车工作台与 Qt 对照见 UI09。风洞示意烟迹和切片展示见 UI06，二维流场的导入与示踪见 ADAPTER08。两版程序对比见 TEST04，已有长测的复用见 TEST05。
 
 每条的“核对版本”指核对实现时的源码提交。首版基线为 `57de3ecedf66a86b331868b6159a65a25f015322`，详见 [首版核对记录](../specs/001-simplify-code-index/index-symbols.md) 和 [首版实施验证](../specs/001-simplify-code-index/validation.md)。本轮逐项复查了全部入口和测试。条件注册和实际执行的范围见 [第一阶段](../specs/001-simplify-code-index/refactor-20261212.md) 和 [第二阶段](../specs/001-simplify-code-index/refactor-20261215.md) 的重构记录。
 
@@ -30,7 +30,7 @@
 - 执行：`ctest --test-dir build -R "^physics\.constant_acceleration$" --no-tests=error --output-on-failure`。
 - 前提：C++20；BUILD_TESTING=ON；无需 Qt。
 - 依据：[simulation.hpp](../include/vehicle/simulation.hpp) 定义；[CMakeLists.txt](../CMakeLists.txt) 注册/发现入口。未运行部分不据此判通过。
-- 核对版本：e59c16366039d6551f5573702da4591e0161bb93
+- 核对版本：fa5a12804850efae03233d6624cc5d642a2c9d92
 
 ### CORE02 扩展动力与热状态
 - 领域：仿真核心
@@ -42,7 +42,7 @@
 - 执行：`ctest --test-dir build -R "^extended\.energy$" --no-tests=error --output-on-failure`。
 - 前提：C++20；BUILD_TESTING=ON；无需 Qt。
 - 依据：[extended.hpp](../include/vehicle/extended.hpp) 定义；[CMakeLists.txt](../CMakeLists.txt) 注册/发现入口。未运行部分不据此判通过。
-- 核对版本：e59c16366039d6551f5573702da4591e0161bb93
+- 核对版本：fa5a12804850efae03233d6624cc5d642a2c9d92
 
 ### CORE03 平面侧向
 - 领域：仿真核心
@@ -54,7 +54,7 @@
 - 执行：`ctest --test-dir build -R "^lateral\.steady_gain_understeer$" --no-tests=error --output-on-failure`。
 - 前提：C++20；BUILD_TESTING=ON；无需 Qt。
 - 依据：[lateral.cpp](../src/lateral.cpp) 定义；[CMakeLists.txt](../CMakeLists.txt) 注册/发现入口。未运行部分不据此判通过。
-- 核对版本：e59c16366039d6551f5573702da4591e0161bb93
+- 核对版本：fa5a12804850efae03233d6624cc5d642a2c9d92
 
 ### CORE04 轮胎和轮地接触
 - 领域：仿真核心
@@ -66,7 +66,7 @@
 - 执行：`ctest --test-dir build -R "^(tire\.analytic|wheel_contact\.combined_slip|wheel_contact\.out_of_domain)$" --no-tests=error --output-on-failure`。
 - 前提：C++20；BUILD_TESTING=ON；无需 Qt。
 - 依据：[tire.cpp](../src/tire.cpp) 定义；[CMakeLists.txt](../CMakeLists.txt) 注册/发现入口。未运行部分不据此判通过。
-- 核对版本：e59c16366039d6551f5573702da4591e0161bb93
+- 核对版本：fa5a12804850efae03233d6624cc5d642a2c9d92
 
 ### CORE05 部件车辆与平面动力学
 - 领域：仿真核心
@@ -78,7 +78,7 @@
 - 执行：`ctest --test-dir build -R "^component_dynamics\.straight_oracle$" --no-tests=error --output-on-failure`。
 - 前提：C++20；BUILD_TESTING=ON；无需 Qt。
 - 依据：[component_dynamics.hpp](../include/vehicle/component_dynamics.hpp) 定义；[CMakeLists.txt](../CMakeLists.txt) 注册/发现入口。未运行部分不据此判通过。
-- 核对版本：e59c16366039d6551f5573702da4591e0161bb93
+- 核对版本：fa5a12804850efae03233d6624cc5d642a2c9d92
 
 ### CORE06 七垂向悬架
 - 领域：仿真核心
@@ -90,7 +90,7 @@
 - 执行：`ctest --test-dir build -R "^suspension\.static_load_oracle$" --no-tests=error --output-on-failure`。
 - 前提：C++20；BUILD_TESTING=ON；无需 Qt。
 - 依据：[component_suspension.hpp](../include/vehicle/component_suspension.hpp) 定义；[CMakeLists.txt](../CMakeLists.txt) 注册/发现入口。未运行部分不据此判通过。
-- 核对版本：e59c16366039d6551f5573702da4591e0161bb93
+- 核对版本：fa5a12804850efae03233d6624cc5d642a2c9d92
 
 ### CORE07 燃油与固定后驱
 - 领域：仿真核心
@@ -102,7 +102,7 @@
 - 执行：`ctest --test-dir build -R "^fuel\.hand_oracle$" --no-tests=error --output-on-failure`。
 - 前提：C++20；BUILD_TESTING=ON；无需 Qt。
 - 依据：[fuel.hpp](../include/vehicle/fuel.hpp) 定义；[CMakeLists.txt](../CMakeLists.txt) 注册/发现入口。未运行部分不据此判通过。
-- 核对版本：e59c16366039d6551f5573702da4591e0161bb93
+- 核对版本：fa5a12804850efae03233d6624cc5d642a2c9d92
 
 ### CORE08 动态燃油状态
 - 领域：仿真核心
@@ -114,7 +114,7 @@
 - 执行：`ctest --test-dir build -R "^dynamic_fuel\.initial_oracle$" --no-tests=error --output-on-failure`。
 - 前提：C++20；BUILD_TESTING=ON；无需 Qt。
 - 依据：[dynamic_fuel.cpp](../src/dynamic_fuel.cpp) 定义；[CMakeLists.txt](../CMakeLists.txt) 注册/发现入口。未运行部分不据此判通过。
-- 核对版本：e59c16366039d6551f5573702da4591e0161bb93
+- 核对版本：fa5a12804850efae03233d6624cc5d642a2c9d92
 
 ### CORE09 气动映射与行驶循环
 - 领域：仿真核心
@@ -126,7 +126,7 @@
 - 执行：`ctest --test-dir build -R "^(cycle\.constant_speed_analytic|aero\.out_of_domain|aero\.unsupported_attitude)$" --no-tests=error --output-on-failure`。
 - 前提：C++20；BUILD_TESTING=ON；无需 Qt。
 - 依据：[cycle.cpp](../src/cycle.cpp) 定义；[CMakeLists.txt](../CMakeLists.txt) 注册/发现入口。未运行部分不据此判通过。
-- 核对版本：e59c16366039d6551f5573702da4591e0161bb93
+- 核对版本：fa5a12804850efae03233d6624cc5d642a2c9d92
 
 ### CORE10 原型定义与装配
 - 领域：仿真核心
@@ -138,7 +138,7 @@
 - 执行：`ctest --test-dir build -R "^(prototype_assembly\.worked_values|prototype_assembly\.rotor_partition|prototype_assembly\.mount_transform_nested)$" --no-tests=error --output-on-failure`。
 - 前提：C++20，启用 `BUILD_TESTING=ON` 并构建测试目标。无需 Qt。
 - 依据：目标依赖和测试注册见 [CMakeLists.txt](../CMakeLists.txt)。
-- 核对版本：e59c16366039d6551f5573702da4591e0161bb93
+- 核对版本：fa5a12804850efae03233d6624cc5d642a2c9d92
 
 ### CORE11 原型机械、动力、电池与热端口
 - 领域：仿真核心
@@ -150,7 +150,7 @@
 - 执行：`ctest --test-dir build -R "^(prototype_drive\.general_static|prototype_powertrain\.shaft_balance|prototype_electrical\.energy_cycle|prototype_thermal\.continuous_limit|prototype_aero\.wrench_transform)$" --no-tests=error --output-on-failure`。
 - 前提：C++20，启用 `BUILD_TESTING=ON` 并构建测试目标。无需 Qt。
 - 依据：目标依赖和测试注册见 [CMakeLists.txt](../CMakeLists.txt)。
-- 核对版本：e59c16366039d6551f5573702da4591e0161bb93
+- 核对版本：fa5a12804850efae03233d6624cc5d642a2c9d92
 
 ### CORE12 原型设计空间与研究预算
 - 领域：仿真核心
@@ -162,7 +162,7 @@
 - 执行：`ctest --test-dir build -R "^(prototype_study\.budget_cancel_resume|prototype_uncertainty\.correlated_sources|prototype_measurement\.traceable_priority)$" --no-tests=error --output-on-failure`。
 - 前提：C++20，启用 `BUILD_TESTING=ON` 并构建测试目标。无需 Qt。
 - 依据：目标依赖和测试注册见 [CMakeLists.txt](../CMakeLists.txt)。
-- 核对版本：e59c16366039d6551f5573702da4591e0161bb93
+- 核对版本：fa5a12804850efae03233d6624cc5d642a2c9d92
 
 ## 应用层
 
@@ -176,7 +176,7 @@
 - 执行：`ctest --test-dir build -R "^(cli\.native_arguments|cli\.manifest_roundtrip)$" --no-tests=error --output-on-failure`。
 - 前提：构建 `vehicle_cli` 并启用 `BUILD_TESTING=ON`。Windows 使用 `wmain`，其他平台使用 `main`。MinGW 13.1.0 可能在分派前展开 `\\?\` 路径前缀。CLI 优先传普通路径，限制见 [回归记录](../specs/001-simplify-code-index/refactor-20261212.md)。
 - 依据：目标依赖和测试注册见 [CMakeLists.txt](../CMakeLists.txt)。
-- 核对版本：e59c16366039d6551f5573702da4591e0161bb93
+- 核对版本：fa5a12804850efae03233d6624cc5d642a2c9d92
 
 ### APP02 记录与回放
 - 领域：应用层
@@ -188,7 +188,7 @@
 - 执行：`ctest --test-dir build -R "^cli\.replay_determinism$" --no-tests=error --output-on-failure`。
 - 前提：C++20；BUILD_TESTING=ON；无需 Qt。
 - 依据：[manifest.cpp](../src/manifest.cpp) 定义；[CMakeLists.txt](../CMakeLists.txt) 注册/发现入口。未运行部分不据此判通过。
-- 核对版本：e59c16366039d6551f5573702da4591e0161bb93
+- 核对版本：fa5a12804850efae03233d6624cc5d642a2c9d92
 
 ### APP03 动态运行与交互日志
 - 领域：应用层
@@ -200,7 +200,7 @@
 - 执行：`ctest --test-dir build -R "^dynamic_session\.lifecycle$" --no-tests=error --output-on-failure`。
 - 前提：C++20；BUILD_TESTING=ON；无需 Qt。
 - 依据：[dynamic_recording.cpp](../src/dynamic_recording.cpp) 定义；[CMakeLists.txt](../CMakeLists.txt) 注册/发现入口。未运行部分不据此判通过。
-- 核对版本：e59c16366039d6551f5573702da4591e0161bb93
+- 核对版本：fa5a12804850efae03233d6624cc5d642a2c9d92
 
 ### APP04 实验报告与共享路径
 - 领域：应用层
@@ -212,7 +212,7 @@
 - 执行：`ctest --test-dir build -R "^report\." --no-tests=error --output-on-failure`。加 `-V` 核对符号链接夹具是否真正创建。
 - 前提：`BUILD_TESTING=ON`。Windows 创建链接需要系统授权。仅凭用例退出码不能确认权限受限的分支已执行。
 - 依据：[原失败记录](../specs/001-simplify-code-index/blocked-c01.md)、[修复和真实链接复验](../specs/001-simplify-code-index/refactor-20261215.md)、[CMakeLists.txt](../CMakeLists.txt)。
-- 核对版本：e59c16366039d6551f5573702da4591e0161bb93
+- 核对版本：fa5a12804850efae03233d6624cc5d642a2c9d92
 
 ### APP05 配对实验
 - 领域：应用层
@@ -224,7 +224,7 @@
 - 执行：`ctest --test-dir build -R "^paired\.equality$" --no-tests=error --output-on-failure`。
 - 前提：C++20；BUILD_TESTING=ON；无需 Qt。
 - 依据：[paired_experiment.hpp](../include/vehicle/paired_experiment.hpp) 定义；[CMakeLists.txt](../CMakeLists.txt) 注册/发现入口。未运行部分不据此判通过。
-- 核对版本：e59c16366039d6551f5573702da4591e0161bb93
+- 核对版本：fa5a12804850efae03233d6624cc5d642a2c9d92
 
 ### APP06 原型会话、联合阶段与记录
 - 领域：应用层
@@ -236,7 +236,7 @@
 - 执行：`ctest --test-dir build -R "^(prototype_session\.run_replay|prototype_session\.joint_quadrature|prototype_session\.joint_late_mechanical_rollback|prototype_recording\.write_failure)$" --no-tests=error --output-on-failure`。
 - 前提：C++20，启用 `BUILD_TESTING=ON` 并构建测试目标。无需 Qt。
 - 依据：目标依赖和测试注册见 [CMakeLists.txt](../CMakeLists.txt)。
-- 核对版本：e59c16366039d6551f5573702da4591e0161bb93
+- 核对版本：fa5a12804850efae03233d6624cc5d642a2c9d92
 
 ### APP07 原型运行、重算、研究与报告
 - 领域：应用层
@@ -248,7 +248,7 @@
 - 执行：`ctest --test-dir build -R "^(prototype_cli\.happy|prototype_cli\.replay_dispatch|prototype_joint_cli\.identity_oracle|prototype_study\.matches_single_runs|prototype_report\.cli_replay)$" --no-tests=error --output-on-failure`。
 - 前提：构建 `vehicle_cli` 并启用 `BUILD_TESTING=ON`。脚本直接调用 `python3`。在 Windows 用 `Get-Command python3` 核对解释器，避免选用 QGIS 附带的版本。
 - 依据：目标依赖和测试注册见 [CMakeLists.txt](../CMakeLists.txt)。
-- 核对版本：e59c16366039d6551f5573702da4591e0161bb93
+- 核对版本：fa5a12804850efae03233d6624cc5d642a2c9d92
 
 ### APP08 原型教学实验
 - 领域：应用层
@@ -260,7 +260,7 @@
 - 执行：`ctest --test-dir build -R "^(prototype_teaching\.mass_position|prototype_teaching\.drive_ratio|prototype_teaching\.tire_grip|prototype_teaching\.cooling_limited)$" --no-tests=error --output-on-failure`。
 - 前提：C++20，启用 `BUILD_TESTING=ON` 并构建测试目标。无需 Qt。
 - 依据：目标依赖和测试注册见 [CMakeLists.txt](../CMakeLists.txt)。
-- 核对版本：e59c16366039d6551f5573702da4591e0161bb93
+- 核对版本：fa5a12804850efae03233d6624cc5d642a2c9d92
 
 ### APP09 Workbench 原生会话与 Worker
 - 领域：应用层
@@ -272,7 +272,7 @@
 - 执行：`ctest --test-dir build -R "^(workbench\.session)$" --no-tests=error --output-on-failure`。另用 `ctest --test-dir build-optional -R "^workbench\.worker$" --no-tests=error --output-on-failure` 检查可选 Worker。
 - 前提：默认注册 `workbench.session`。另在独立的 `build-optional` 目录中启用 `BUILD_TESTING=ON`、`VEHICLE_ENABLE_WORKBENCH_WORKER_TESTS=ON` 和 Python 3.12.6，构建 Worker 与 CLI 后才可执行 `workbench.worker`。
 - 依据：目标依赖和测试注册见 [CMakeLists.txt](../CMakeLists.txt)。
-- 核对版本：e59c16366039d6551f5573702da4591e0161bb93
+- 核对版本：fa5a12804850efae03233d6624cc5d642a2c9d92
 
 ## 适配器
 
@@ -286,7 +286,7 @@
 - 执行：`ctest --test-dir build -R "^dynamic_config\.strict_json$" --no-tests=error --output-on-failure`。
 - 前提：C++20；BUILD_TESTING=ON；无需 Qt。
 - 依据：[dynamic_config.cpp](../adapters/dynamic/dynamic_config.cpp) 定义；[CMakeLists.txt](../CMakeLists.txt) 注册/发现入口。未运行部分不据此判通过。
-- 核对版本：e59c16366039d6551f5573702da4591e0161bb93
+- 核对版本：fa5a12804850efae03233d6624cc5d642a2c9d92
 
 ### ADAPTER02 气动和循环导入
 - 领域：适配器
@@ -298,7 +298,7 @@
 - 执行：`ctest --test-dir build -R "^(aero\.frame_conversion_equivalence|cycle\.import_rejects)$" --no-tests=error --output-on-failure`。
 - 前提：C++20；BUILD_TESTING=ON；无需 Qt。
 - 依据：[aero_import.cpp](../adapters/aero/aero_import.cpp) 定义；[CMakeLists.txt](../CMakeLists.txt) 注册/发现入口。未运行部分不据此判通过。
-- 核对版本：e59c16366039d6551f5573702da4591e0161bb93
+- 核对版本：fa5a12804850efae03233d6624cc5d642a2c9d92
 
 ### ADAPTER03 基线参数
 - 领域：适配器
@@ -310,7 +310,7 @@
 - 执行：`ctest --test-dir build -R "^params\.baseline_files_valid$" --no-tests=error --output-on-failure`。
 - 前提：C++20；BUILD_TESTING=ON；无需 Qt。
 - 依据：[baseline_params.cpp](../adapters/params/baseline_params.cpp) 定义；[CMakeLists.txt](../CMakeLists.txt) 注册/发现入口。未运行部分不据此判通过。
-- 核对版本：e59c16366039d6551f5573702da4591e0161bb93
+- 核对版本：fa5a12804850efae03233d6624cc5d642a2c9d92
 
 ### ADAPTER04 Chrono 独立工程
 - 领域：适配器
@@ -322,7 +322,7 @@
 - 执行：`cmake -S adapters/chrono -B build-chrono-contract -G Ninja -DCMAKE_BUILD_TYPE=Release -DCHRONO_ADAPTER_CONTRACT_ONLY=ON -DBUILD_TESTING=ON`，再执行 `cmake --build build-chrono-contract` 和 `ctest --test-dir build-chrono-contract -L sdk_free_fixture --no-tests=error --output-on-failure`。
 - 前提：独立目录，C++20 和 CMake 3.25 以上。此命令只运行合成契约。真实 Chrono 10.0.0 另需隔离的 MSVC 环境，见 [README.md](../adapters/chrono/README.md)。
 - 依据：[vehicle_backend.hpp](../adapters/chrono/vehicle_backend.hpp) 定义；[CMakeLists.txt](../adapters/chrono/CMakeLists.txt) 注册/发现入口。未运行部分不据此判通过。
-- 核对版本：e59c16366039d6551f5573702da4591e0161bb93
+- 核对版本：fa5a12804850efae03233d6624cc5d642a2c9d92
 
 ### ADAPTER05 Qt CFD 作业客户端
 - 领域：适配器
@@ -334,7 +334,7 @@
 - 执行：`ctest --test-dir build -R "^cfd\.qt_client$" --no-tests=error --output-on-failure`。
 - 前提：启用 `BUILD_TESTING=ON`、`VEHICLE_DESKTOP=ON` 并设置 `VEHICLE_CFD_TEST_PYTHON` 为已存在的 Python 解释器绝对路径才会注册。使用 Qt 6.8.3。检查范围为作业客户端和真实 CLI。
 - 依据：[cfd_job_client.hpp](../src/cfd_job_client.hpp) 定义；[CMakeLists.txt](../CMakeLists.txt) 注册/发现入口。未运行部分不据此判通过。
-- 核对版本：e59c16366039d6551f5573702da4591e0161bb93
+- 核对版本：fa5a12804850efae03233d6624cc5d642a2c9d92
 
 ### ADAPTER06 原型定义与会话 JSON
 - 领域：适配器
@@ -346,7 +346,7 @@
 - 执行：`ctest --test-dir build -R "^(prototype_import\.roundtrip|prototype_session_config\.loaded_mechanical|prototype_session_config\.embedded_joint|prototype_session_config\.reject_frozen)$" --no-tests=error --output-on-failure`。
 - 前提：C++20，启用 `BUILD_TESTING=ON` 并构建测试目标。无需 Qt。
 - 依据：目标依赖和测试注册见 [CMakeLists.txt](../CMakeLists.txt)。
-- 核对版本：e59c16366039d6551f5573702da4591e0161bb93
+- 核对版本：fa5a12804850efae03233d6624cc5d642a2c9d92
 
 ### ADAPTER07 边界共用的有界输入
 - 领域：适配器
@@ -358,7 +358,7 @@
 - 执行：`ctest --test-dir build -R "^(common\.files|common\.bounds)$" --no-tests=error --output-on-failure`。另用 `ctest --test-dir build-optional -R "^workbench\.worker$" --no-tests=error --output-on-failure` 检查可选 Worker。
 - 前提：默认检查 `common.files`、`common.bounds`。完整 Windows 长路径身份测试还需 APP09 所列可选构建和 Python。这里检查读取函数收到的实际路径。CLI 启动参数的限制见 APP01。
 - 依据：目标依赖和测试注册见 [CMakeLists.txt](../CMakeLists.txt)。
-- 核对版本：e59c16366039d6551f5573702da4591e0161bb93
+- 核对版本：fa5a12804850efae03233d6624cc5d642a2c9d92
 
 ### ADAPTER08 二维平均流场与示踪
 - 领域：适配器
@@ -370,21 +370,21 @@
 - 执行：`ctest --test-dir build -R "^(flow\.mean_field)$" --no-tests=error --output-on-failure`。
 - 前提：`BUILD_TESTING=ON` 即可运行合成输入测试。实测原件另需核对来源与哈希。桌面展示见 UI06。
 - 依据：[mean_flow_import.cpp](../adapters/flow/mean_flow_import.cpp) 的输入准入、掩码和有效域检查。测试注册见 [CMakeLists.txt](../CMakeLists.txt)。
-- 核对版本：e59c16366039d6551f5573702da4591e0161bb93
+- 核对版本：fa5a12804850efae03233d6624cc5d642a2c9d92
 
 ## 界面
 
 ### UI01 桌面编排与求解线程
 - 领域：界面
 - 状态：已实现
-- 职责：窗口投递命令并读取快照。私有 C++ 会话在工作线程内推进实验，维护记录、审计和命令队列，退出时停止并等待工作线程。
+- 职责：窗口投递命令并读取快照。私有 C++ 会话在工作线程内推进实验，维护记录、审计和命令队列。动态会话自动推进时可读上一份已发布的帧，可排队暂停。退出时停止并等待工作线程。
 - 文件：[desktop.cpp](../src/desktop.cpp)、[desktop_workbench.hpp](../src/desktop_workbench.hpp)、[desktop_simulation_session.hpp](../src/desktop_simulation_session.hpp)、[desktop_simulation_session.cpp](../src/desktop_simulation_session.cpp)
 - 入口：[desktop.cpp](../src/desktop.cpp) 中的 `MainWindow` 装配窗口。[desktop_simulation_session.hpp](../src/desktop_simulation_session.hpp) 中的 `SimulationSession` 定义会话。[desktop_simulation_session.cpp](../src/desktop_simulation_session.cpp) 中的 `SimulationSession::command`、`SimulationSession::run`、`SimulationSession::tryPresentation` 负责命令投递、推进和非阻塞读取。
 - 测试：[desktop_simulation_session_tests.cpp](../tests/desktop_simulation_session_tests.cpp) 覆盖 `desktop_session.legacy`、`desktop_session.extended`、`desktop_session.dynamic`、`desktop_session.faults`、`desktop_session.queue`、`desktop_session.in_flight`、`desktop_session.capacity`、`desktop_session.shutdown`、`desktop_session.invalid_reset`。[desktop_workbench_tests.cpp](../tests/desktop_workbench_tests.cpp) 检查 `desktop.workbench` 控件。`desktop.workbench_native` 另测原生窗口。
 - 执行：`ctest --test-dir build -R "^desktop_session\." --no-tests=error --output-on-failure`。在单独的 Qt 构建中用 `ctest --test-dir build-qt -R "^desktop\.workbench$" --no-tests=error --output-on-failure` 检查控件。
 - 前提：真实会话线程测试只需 `BUILD_TESTING=ON`。控件和原生窗口测试另需 Qt 6.8.3 和 `VEHICLE_DESKTOP=ON`，原生窗口用例在非 Windows 平台禁用。
 - 依据：[CMakeLists.txt](../CMakeLists.txt) 区分纯 C++ 会话和窗口目标。[本轮记录](../specs/001-simplify-code-index/refactor-20261215.md) 说明停机复现和对照范围。
-- 核对版本：e59c16366039d6551f5573702da4591e0161bb93
+- 核对版本：fa5a12804850efae03233d6624cc5d642a2c9d92
 
 ### UI02 车辆场景与压力表面
 - 领域：界面
@@ -396,7 +396,7 @@
 - 执行：`ctest --test-dir build -R "^pressure\.qt_import_transaction$" --no-tests=error --output-on-failure`。
 - 前提：Qt 6.8.3，`BUILD_TESTING=ON` 和 `VEHICLE_DESKTOP=ON`。此项检查压力数据导入事务。
 - 依据：[vehicle_scene.hpp](../src/vehicle_scene.hpp) 定义；[CMakeLists.txt](../CMakeLists.txt) 注册/发现入口。未运行部分不据此判通过。
-- 核对版本：e59c16366039d6551f5573702da4591e0161bb93
+- 核对版本：fa5a12804850efae03233d6624cc5d642a2c9d92
 
 ### UI03 共享中性车身与离线导出
 - 领域：界面
@@ -408,7 +408,7 @@
 - 执行：`ctest --test-dir build -R "^scene\.body_master_patches$" --no-tests=error --output-on-failure`。
 - 前提：共享头/geometry_export/body_geometry 可 headless；Qt 路径需桌面，安装链见 TEST02。
 - 依据：[neutral_body.hpp](../include/vehicle/neutral_body.hpp) 定义；[CMakeLists.txt](../CMakeLists.txt) 注册/发现入口。未运行部分不据此判通过。
-- 核对版本：e59c16366039d6551f5573702da4591e0161bb93
+- 核对版本：fa5a12804850efae03233d6624cc5d642a2c9d92
 
 ### UI04 模型工作室与显示部件
 - 领域：界面
@@ -420,7 +420,7 @@
 - 执行：`ctest --test-dir build -R "^scene\.studio_model$" --no-tests=error --output-on-failure`。
 - 前提：几何测试只需 `BUILD_TESTING=ON`。原生工作室测试另需 Windows、Qt 6.8.3 和 `VEHICLE_DESKTOP=ON`。
 - 依据：[model_studio.cpp](../src/model_studio.cpp) 定义；[CMakeLists.txt](../CMakeLists.txt) 注册/发现入口。未运行部分不据此判通过。
-- 核对版本：e59c16366039d6551f5573702da4591e0161bb93
+- 核对版本：fa5a12804850efae03233d6624cc5d642a2c9d92
 
 ### UI05 Quick 卡片桥
 - 领域：界面
@@ -432,7 +432,7 @@
 - 执行：`ctest --test-dir build -R "^desktop\.card_bridge$" --no-tests=error --output-on-failure`。
 - 前提：Qt 6.8.3 的 Widgets、Quick 和 Test，启用 `BUILD_TESTING=ON` 与 `VEHICLE_DESKTOP=ON`。
 - 依据：[card_panel_bridge.hpp](../src/card_panel_bridge.hpp) 定义；[CMakeLists.txt](../CMakeLists.txt) 注册/发现入口。未运行部分不据此判通过。
-- 核对版本：e59c16366039d6551f5573702da4591e0161bb93
+- 核对版本：fa5a12804850efae03233d6624cc5d642a2c9d92
 
 ### UI06 气流烟迹
 - 领域：界面
@@ -444,7 +444,7 @@
 - 执行：`ctest --test-dir build -R "^scene\.(smoke_phase|smoke_bounds|smoke_geometry|smoke_cache|tunnel_presentation|measured_slice)$" --no-tests=error --output-on-failure`。
 - 前提：所列生成、缓存和呈现逻辑测试均可关闭桌面运行。实际绘制另需 Qt 6.8.3 和 `VEHICLE_DESKTOP=ON`。
 - 依据：[smoke_geometry.hpp](../include/vehicle/smoke_geometry.hpp) 定义；[CMakeLists.txt](../CMakeLists.txt) 注册/发现入口。未运行部分不据此判通过。
-- 核对版本：e59c16366039d6551f5573702da4591e0161bb93
+- 核对版本：fa5a12804850efae03233d6624cc5d642a2c9d92
 
 ### UI07 原生 Studio 装配、几何、显示与导出
 - 领域：界面
@@ -456,19 +456,19 @@
 - 执行：`ctest --test-dir build -R "^(studio\.assembly|studio\.geometry|studio\.display)$" --no-tests=error --output-on-failure`。
 - 前提：启用 `BUILD_TESTING=ON`。这些 CTest 覆盖原生生成层，导出程序需单独构建。Qt 工作室见 UI04。
 - 依据：[CMakeLists.txt](../CMakeLists.txt) 定义编译单元和来源指纹。[交接记录](../specs/001-simplify-code-index/refactor-20261215.md) 说明派生摘要及对照边界。
-- 核对版本：e59c16366039d6551f5573702da4591e0161bb93
+- 核对版本：fa5a12804850efae03233d6624cc5d642a2c9d92
 
 ### UI08 Three.js Studio 交互
 - 领域：界面
 - 状态：已实现
-- 职责：原生导出服务提供显示包。前端校验后建立 Three.js 装配，管理动作、姿态更新和对象释放。双车会话与遥测见 UI09。
+- 职责：原生导出服务提供显示包。前端校验后建立 Three.js 装配，管理动作、局部姿态和对象释放。已显示的角度取自装入视图的铰链和运动件。双车会话与遥测见 UI09。
 - 文件：[studio-server.mjs](../workbench/studio-server.mjs)、[studio-service.mjs](../workbench/studio-service.mjs)、[studio-main.ts](../workbench/src/studio-main.ts)、[studio-session.ts](../workbench/src/studio-session.ts)、[studio-assemble.ts](../workbench/src/studio-assemble.ts)、[studio-view.ts](../workbench/src/studio-view.ts)
-- 入口：[studio-server.mjs](../workbench/studio-server.mjs) 中的 `startStudioServer`。[studio-service.mjs](../workbench/studio-service.mjs) 中的 `createStudioService`。[studio-main.ts](../workbench/src/studio-main.ts) 中的 `act`。[studio-session.ts](../workbench/src/studio-session.ts) 中的 `reduceSession`。[studio-assemble.ts](../workbench/src/studio-assemble.ts) 中的 `assembleStudio`、`disposeAssembly`。[studio-view.ts](../workbench/src/studio-view.ts) 中的 `StudioView`。
-- 测试：[studio-session.test.ts](../workbench/tests/studio-session.test.ts) 检查会话。[studio-export.integration.ts](../workbench/tests/studio-export.integration.ts) 检查真实导出、来源、装配运动、取消和 HTTP 服务。
+- 入口：[studio-server.mjs](../workbench/studio-server.mjs) 中的 `startStudioServer`。[studio-service.mjs](../workbench/studio-service.mjs) 中的 `createStudioService`。[studio-main.ts](../workbench/src/studio-main.ts) 中的 `act`、`pump`。[studio-session.ts](../workbench/src/studio-session.ts) 中的 `reduceSession`。[studio-assemble.ts](../workbench/src/studio-assemble.ts) 中的 `assembleStudio`、`disposeAssembly`。[studio-view.ts](../workbench/src/studio-view.ts) 中的 `StudioView`。
+- 测试：[studio-session.test.ts](../workbench/tests/studio-session.test.ts) 检查会话。[studio-export.integration.ts](../workbench/tests/studio-export.integration.ts) 检查真实导出、来源、装配运动、取消和 HTTP 服务。[studio-browser.integration.mjs](../workbench/tests/studio-browser.integration.mjs) 含原生包与局部角度的浏览器断言。
 - 执行：`node --test workbench/tests/studio-session.test.ts`。从仓库根目录另行执行 `node --test workbench/tests/studio-export.integration.ts`。
 - 前提：[package.json](../workbench/package.json) 固定 Node 24.20.0 和 npm 10.9.2。集成套件需工作台依赖和已构建的前端，将 `WORKBENCH_STUDIO_EXPORT` 设为同一检出的原生导出器绝对路径。取消测试期间单独运行导出器。
-- 依据：[studio-source.ts](../workbench/tests/studio-source.ts) 从独立清单重算实际检出字节的来源摘要。[run-tests.mjs](../workbench/tests/run-tests.mjs) 的通用套件不含该集成测试。浏览器画面另验。
-- 核对版本：e59c16366039d6551f5573702da4591e0161bb93
+- 依据：[studio-source.ts](../workbench/tests/studio-source.ts) 从独立清单重算实际检出字节的来源摘要。[run-tests.mjs](../workbench/tests/run-tests.mjs) 的通用套件不含这两份集成测试。浏览器脚本绑定 Linux Chrome，本轮用 Vessel 单独核对交互，未跑该脚本。
+- 核对版本：fa5a12804850efae03233d6624cc5d642a2c9d92
 
 ### UI09 Three.js 双车工作台与 Qt 对照
 - 领域：界面
@@ -480,7 +480,7 @@
 - 执行：`node --test workbench/tests/parity-contract.test.ts workbench/tests/telemetry.test.ts`。在工作台目录执行 `npm run check` 可另查构建、通用测试和 Python 复算。
 - 前提：版本见 UI08。来源检查需要同一仓库中的 Qt、QML、适配器和工作台源码，不启动 Qt。Python 复算按环境文档配置 `WORKBENCH_PYTHON`。原生 Worker 见 APP09。
 - 依据：[package.json](../workbench/package.json)、[运行清单](../workbench/tests/run-tests.mjs)、[Python 对照入口](../workbench/tests/check-reference.mjs)。浏览器和原生授权用例的运行前提另计。
-- 核对版本：e59c16366039d6551f5573702da4591e0161bb93
+- 核对版本：fa5a12804850efae03233d6624cc5d642a2c9d92
 
 ## 数据处理
 
@@ -494,7 +494,7 @@
 - 执行：`python -B -m unittest tests.design_study.test_cli_output -v`；完整集成 `python -B -m unittest discover -s tests/design_study -v`。
 - 前提：Python 3.12.6；可选安装集成另需固定 CMake/编译器和对应环境变量。
 - 依据：[cli.py](../tools/design_study/cli.py) 定义；[test_definition.py](../tests/design_study/test_definition.py) 注册/发现入口。未运行部分不据此判通过。
-- 核对版本：e59c16366039d6551f5573702da4591e0161bb93
+- 核对版本：fa5a12804850efae03233d6624cc5d642a2c9d92
 
 ### DATA02 研究执行与报告归档
 - 领域：数据处理
@@ -506,7 +506,7 @@
 - 执行：`python -B -m unittest discover -s tests/design_study -p test_execution.py -v`。
 - 前提：Python 3.12.6；可选安装集成另需固定 CMake/编译器和对应环境变量。
 - 依据：[execution.py](../tools/design_study/execution.py) 定义；[test_execution.py](../tests/design_study/test_execution.py) 注册/发现入口。未运行部分不据此判通过。
-- 核对版本：e59c16366039d6551f5573702da4591e0161bb93
+- 核对版本：fa5a12804850efae03233d6624cc5d642a2c9d92
 
 ### DATA03 CFD 作业与质量门
 - 领域：数据处理
@@ -518,7 +518,7 @@
 - 执行：`python -B -m unittest discover -s tools/cfd/tests -p test_job.py -v`。
 - 前提：项目 Python 3.12.6，`CFD_TEST_EVIDENCE` 可指定独立的夹具目录。软件测试只运行本地夹具。
 - 依据：[job.py](../tools/cfd/job.py) 定义；[test_job.py](../tools/cfd/tests/test_job.py) 注册/发现入口。未运行部分不据此判通过。
-- 核对版本：e59c16366039d6551f5573702da4591e0161bb93
+- 核对版本：fa5a12804850efae03233d6624cc5d642a2c9d92
 
 ### DATA04 CFD 气动映射构建
 - 领域：数据处理
@@ -530,7 +530,7 @@
 - 执行：`python -B -m unittest discover -s tools/cfd/tests -p test_build_aeromap.py -v`。
 - 前提：项目 Python 3.12.6，`CFD_TEST_EVIDENCE` 可指定独立的夹具目录。软件测试只运行本地夹具。
 - 依据：[build_aeromap.py](../tools/cfd/build_aeromap.py) 定义；[test_build_aeromap.py](../tools/cfd/tests/test_build_aeromap.py) 注册/发现入口。未运行部分不据此判通过。
-- 核对版本：e59c16366039d6551f5573702da4591e0161bb93
+- 核对版本：fa5a12804850efae03233d6624cc5d642a2c9d92
 
 ### DATA05 可选 MCP 实验工具
 - 领域：数据处理
@@ -542,7 +542,7 @@
 - 执行：`python -B -m unittest discover -s tests/mcp_lab -p test_host_list_user_level.py -v`。
 - 前提：按 [README.md](../tools/mcp_lab/README.md) 在独立 Windows x64 Python 3.12.6 环境安装 [requirements-win-cp312.lock](../tools/mcp_lab/requirements-win-cp312.lock)。使用该环境的解释器。此离线夹具依赖 pywin32，未启动服务或调用模型。
 - 依据：[service.py](../tools/mcp_lab/service.py) 定义；[test_host_list_user_level.py](../tests/mcp_lab/test_host_list_user_level.py) 注册/发现入口。未运行部分不据此判通过。
-- 核对版本：e59c16366039d6551f5573702da4591e0161bb93
+- 核对版本：fa5a12804850efae03233d6624cc5d642a2c9d92
 
 ### DATA06 车体几何包与绑定
 - 领域：数据处理
@@ -554,7 +554,7 @@
 - 执行：`python -B -m unittest discover -s tools/body_geometry -p test_package.py -v`；`ctest --test-dir build -R "^scene\.body_master_patches$" --no-tests=error --output-on-failure`。
 - 前提：包测试用 Python 3.12.6 和合成输入。车身曲面测试需 `BUILD_TESTING=ON`。真实几何导出需另构建 `vehicle_geometry_export`。
 - 依据：[package.py](../tools/body_geometry/package.py) 定义及 [test_package.py](../tools/body_geometry/test_package.py) 独立几何 oracle；[CMakeLists.txt](../CMakeLists.txt) 导出/测试注册。
-- 核对版本：e59c16366039d6551f5573702da4591e0161bb93
+- 核对版本：fa5a12804850efae03233d6624cc5d642a2c9d92
 
 ### DATA07 Workbench 配置与原生记录核查
 - 领域：数据处理
@@ -566,7 +566,7 @@
 - 执行：`python -B -m unittest tests.workbench_service.test_verification`。
 - 前提：Python 3.12.6。所列单测使用分析夹具，不要求启动服务或构建原生 Worker。
 - 依据：[验证用例](../tests/workbench_service/test_verification.py) 中的合成输入只用于软件测试。
-- 核对版本：e59c16366039d6551f5573702da4591e0161bb93
+- 核对版本：fa5a12804850efae03233d6624cc5d642a2c9d92
 
 ### DATA08 代理准入与实测留出核查
 - 领域：数据处理
@@ -578,7 +578,7 @@
 - 执行：`ctest --test-dir build -R "^(prototype_surrogate\.reject_unadmitted|prototype_validation\.reject_fake_holdout|prototype_validation\.retain_over_threshold|prototype_validation\.missing_holdout_blocked)$" --no-tests=error --output-on-failure`。
 - 前提：C++20，启用 `BUILD_TESTING=ON` 并构建测试目标。无需 Qt。
 - 依据：目标依赖和测试注册见 [CMakeLists.txt](../CMakeLists.txt)。
-- 核对版本：e59c16366039d6551f5573702da4591e0161bb93
+- 核对版本：fa5a12804850efae03233d6624cc5d642a2c9d92
 
 ## 测试
 
@@ -592,7 +592,7 @@
 - 执行：`ctest --test-dir build -N` 枚举，`ctest --test-dir build -L fast --no-tests=error --output-on-failure` 与 `ctest --test-dir build -L long -j 1 --no-tests=error --output-on-failure` 分开执行。
 - 前提：启用 `BUILD_TESTING=ON`。可选组分别要求 `VEHICLE_ENABLE_DESIGN_STUDY_TESTS=ON` 或 `VEHICLE_ENABLE_WORKBENCH_WORKER_TESTS=ON`，均要求 Python 3.12.6。
 - 依据：目标依赖和测试注册见 [CMakeLists.txt](../CMakeLists.txt)。
-- 核对版本：e59c16366039d6551f5573702da4591e0161bb93
+- 核对版本：fa5a12804850efae03233d6624cc5d642a2c9d92
 
 ### TEST02 安装打包与共享几何链
 - 领域：测试
@@ -604,7 +604,7 @@
 - 执行：`ctest --test-dir build -R "^package\.install_layout$" --no-tests=error --output-on-failure`。
 - 前提：C++20；BUILD_TESTING=ON；无需 Qt。
 - 依据：[geometry_export.cpp](../src/geometry_export.cpp) 定义；[CMakeLists.txt](../CMakeLists.txt) 注册/发现入口。未运行部分不据此判通过。
-- 核对版本：e59c16366039d6551f5573702da4591e0161bb93
+- 核对版本：fa5a12804850efae03233d6624cc5d642a2c9d92
 
 ### TEST03 代码索引与机器读取契约
 - 领域：测试
@@ -616,7 +616,7 @@
 - 执行：`python -B -m unittest discover -s tests -p test_code_index.py -v`。
 - 前提：Python 3.12.6 标准库。测试在临时目录建立夹具，符号链接反例需要操作系统提供相应权限。
 - 依据：[测试](../tests/test_code_index.py) 固定默认文本、JSON 字段和退出语义。
-- 核对版本：e59c16366039d6551f5573702da4591e0161bb93
+- 核对版本：fa5a12804850efae03233d6624cc5d642a2c9d92
 
 ### TEST04 CLI 诊断和两版行为对比
 - 领域：测试
@@ -628,4 +628,16 @@
 - 执行：`ctest --test-dir build -R "^(cli\.native_arguments|prototype_cli\.joint_empty_torque_time)$" --no-tests=error --output-on-failure`。另用 `python -B tests/prototype_session_equivalence.py BASELINE_CLI CANDIDATE_CLI NEW_DIRECTORY` 比对。
 - 前提：使用相同环境的两个 `vehicle_cli` 可执行文件和不存在的证据目录，替换下方三个参数。空扭矩时间数组单独测试，避免重放旧程序的越界访问。
 - 依据：[CMakeLists.txt](../CMakeLists.txt) 注册单版检查，[两版对比](../tests/prototype_session_equivalence.py) 为显式命令。
-- 核对版本：e59c16366039d6551f5573702da4591e0161bb93
+- 核对版本：fa5a12804850efae03233d6624cc5d642a2c9d92
+
+### TEST05 历史长测输入核对
+- 领域：测试
+- 状态：已实现
+- 职责：按平台读取 Git 标签绑定的长测记录。核对七个内嵌工况的代码输入，可选核对 12 份原始 CSV。不会启动求解器。
+- 文件：[check_long_evidence.py](../tools/qa/check_long_evidence.py)
+- 入口：[check_long_evidence.py](../tools/qa/check_long_evidence.py) 中的 `tagged_run` 核对标签和覆盖范围，`differences` 比较文件，`main` 处理参数与退出码。
+- 测试：[test_long_evidence.py](../tests/test_long_evidence.py) 的 `unittest discover: test_long_evidence.py` 检查缺失证据、来源变更、换行和轨迹文件集合。
+- 执行：`python -B -m unittest discover -s tests -p test_long_evidence.py -v`。查阅历史结果时执行 `python -B tools/qa/check_long_evidence.py --platform windows` 或选择 linux。
+- 前提：Git 和 Python 3.12。历史查询需本地已有带说明的标签 `qa-refactor-20261215`。当前运行环境和科学状态需要单独判断。
+- 依据：[复用边界和命令](../specs/001-simplify-code-index/refactor-20261215.md) 区分输入匹配、已有轨迹的原件核对和新执行。
+- 核对版本：fa5a12804850efae03233d6624cc5d642a2c9d92
