@@ -3,6 +3,7 @@
 #include "vehicle/manifest.hpp"
 #include "vehicle/road.hpp"
 #include "strict_json.hpp"
+#include "common/report_path.hpp"
 
 #include <algorithm>
 #include <array>
@@ -208,7 +209,8 @@ Record load(const fs::path& path) {
         fromUtf8(filename).has_parent_path() || fromUtf8(filename).is_absolute())
         fail("csv_file must be a bare filename in the manifest directory");
     record.csv = fs::canonical(record.manifest.parent_path() / fromUtf8(filename));
-    if (record.csv.parent_path() != record.manifest.parent_path())
+    if (record.csv.parent_path() != record.manifest.parent_path() ||
+        !report_path::sameDirectory(record.manifest, record.csv))
         fail("resolved CSV escapes manifest directory");
     const auto csv = boundedRead(record.csv, csvLimit, true);
     record.csvBytes = csv.size();
