@@ -11,7 +11,7 @@ import {assembleStudio, disposeAssembly, packetInventory} from '../src/studio-as
 import {hoodMatrix, matricesMatch} from '../src/studio-motion.ts';
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
-const exporter = path.join(repo, 'build-linux', 'vehicle_studio_display_export');
+const exporter = process.env.WORKBENCH_STUDIO_EXPORT || path.join(repo, 'build-linux', 'vehicle_studio_display_export');
 const body = {object: 'body', mode: 0, phaseDeg: 30, hoodDeg: 0, electric: false, effects: false};
 
 async function withService<T>(run: (service: Awaited<ReturnType<typeof createStudioService>>) => Promise<T>): Promise<T> {
@@ -104,8 +104,12 @@ test('cancel does not leave the exporter running, and a later pose still loads',
     setTimeout(() => controller.abort(), 30);
     await assert.rejects(pending, /取消/);
     await new Promise(resolve => setTimeout(resolve, 200));
-    const live = spawnSync('ps', ['-eo', 'args='], {encoding: 'utf8'});
-    assert.equal(live.stdout.includes('vehicle_studio_display_export'), false);
+    const image = path.basename(exporter);
+    const live = process.platform === 'win32'
+      ? spawnSync('tasklist.exe', ['/FI', `IMAGENAME eq ${image}`, '/FO', 'CSV', '/NH'], {encoding: 'utf8', windowsHide: true})
+      : spawnSync('ps', ['-eo', 'args='], {encoding: 'utf8'});
+    assert.equal(live.status, 0, live.error?.message ?? live.stderr);
+    assert.equal(live.stdout.toLowerCase().includes(image.toLowerCase()), false);
     const loaded = await service.exportPose({...body, hoodDeg: 5});
     assert.equal(loaded.solverReady, false);
     assert.equal(loaded.pose.hoodDeg, 5);
