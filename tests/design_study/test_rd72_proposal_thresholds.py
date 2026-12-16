@@ -1,0 +1,426 @@
+"""Recompute RD72 proposal tie points from the frozen pilot literals.
+
+The oracle is the decimal text of pilot.json plus g = 9.80665 m/s^2.
+Savings are exact rationals. This module does not import proposal-screen
+or interval-math code.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import math
+import re
+import subprocess
+import sys
+import unittest
+from decimal import Decimal, localcontext
+from fractions import Fraction
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+PILOT = ROOT / "tools" / "qa" / "rd72" / "pilot.json"
+DOC = ROOT / "tools" / "qa" / "rd72" / "PROPOSAL_THRESHOLDS.md"
+_DECIMAL = re.compile(r"^[+]?(?:\d+(?:\.\d*)?|\.\d+)$")
+_EXACT_LINE = re.compile(r"^exact (\S+) (\S+) (\d+/\d+)$")
+_INPUT_LINE = re.compile(r"^([a-z0-9_]+)=(\S+)$")
+
+
+def _cells(line: str) -> list[str]:
+    return [part.strip() for part in line.strip().strip("|").split("|")]
+
+
+def _table(text: str, header_name: str) -> list[dict[str, str]]:
+    lines = text.splitlines()
+    for index, line in enumerate(lines):
+        if not line.startswith("|"):
+            continue
+        header = _cells(line)
+        if header_name not in header:
+            continue
+        rows: list[dict[str, str]] = []
+        for nxt in lines[index + 1 :]:
+            if not nxt.startswith("|"):
+                break
+            row = _cells(nxt)
+            if row and all(item and set(item) <= set("-: ") for item in row):
+                continue
+            if len(row) != len(header):
+                raise AssertionError(f"{header_name} row width {len(row)} != {len(header)}")
+            rows.append(dict(zip(header, row)))
+        return rows
+    raise AssertionError(f"missing table column {header_name}")
+
+
+def _fence(text: str, lang: str) -> str:
+    marker = f"```{lang}"
+    start = text.index(marker)
+    body = text[start + len(marker) :]
+    end = body.index("```")
+    return body[:end].strip("\n")
+
+
+def _decimal_token(index: int, places: int) -> str:
+    if places == 0:
+        return str(index)
+    scale = 10**places
+    whole, frac = divmod(index, scale)
+    return f"{whole}.{frac:0{places}d}"
+
+
+def _places(token: str) -> int:
+    return 0 if "." not in token else len(token.split(".", 1)[1])
+
+
+def _json_decimal(value: float) -> Decimal:
+    dumped = json.dumps(value, allow_nan=False)
+    reread = json.loads(dumped)
+    if type(reread) is not float or not math.isfinite(reread):
+        raise ValueError("non-finite json decimal")
+    return Decimal(json.dumps(reread, allow_nan=False))
+
+
+def _lossless(token: str) -> bool:
+    if not _DECIMAL.fullmatch(token) or len(token) > 64:
+        return False
+    dec = Decimal(token)
+    if not dec.is_finite():
+        return False
+    value = float(dec)
+    if not math.isfinite(value):
+        return False
+    try:
+        return _json_decimal(value) == dec
+    except (ValueError, ArithmeticError):
+        return False
+
+
+def _round_half_up(value: Fraction, places: int) -> str:
+    scale = 10**places
+    quotient, remainder = divmod(value.numerator * scale, value.denominator)
+    if 2 * remainder >= value.denominator:
+        quotient += 1
+    return _decimal_token(quotient, places)
+
+
+def _finite_decimal(value: Fraction) -> bool:
+    denominator = value.denominator
+    while denominator % 2 == 0:
+        denominator //= 2
+    while denominator % 5 == 0:
+        denominator //= 5
+    return denominator == 1
+
+
+class ProposalThresholdTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.pilot_bytes = PILOT.read_bytes()
+        cls.doc = DOC.read_text(encoding="utf-8")
+        cls.pilot = json.loads(cls.pilot_bytes.decode("utf-8"), parse_float=str, parse_int=str)
+        cls.inputs = {}
+        for line in _fence(cls.doc, "inputs").splitlines():
+            if not line.strip():
+                continue
+            key, value = _INPUT_LINE.fullmatch(line).groups()
+            cls.inputs[key] = value
+        cls.exact = {}
+        for line in _fence(cls.doc, "exact").splitlines():
+            if not line.strip():
+                continue
+            scenario, parameter, value = _EXACT_LINE.fullmatch(line).groups()
+            cls.exact[(scenario, parameter)] = Fraction(value)
+        cls.rules = _table(cls.doc, "edited_parameter")
+        cls.scenarios = _table(cls.doc, "speed_m_s")
+        cls.crossings = _table(cls.doc, "accepted_vs_tie")
+        cls.worked = _table(cls.doc, "role")
+        cls.signatures = _table(cls.doc, "stdout_sha256")
+        cls.base = cls.pilot["baseline"]
+        candidates = {item["id"]: item for item in cls.pilot["candidates"]}
+        cls.m0 = Fraction(cls.base["mass-kg"]["value"])
+        cls.a0 = Fraction(cls.base["drag-area-m2"]["value"])
+        cls.m_acc = Fraction(candidates["lighter"]["overrides"]["mass-kg"]["value"])
+        cls.a_acc = Fraction(candidates["lower_drag"]["overrides"]["drag-area-m2"]["value"])
+        cls.rho = Fraction(cls.base["air-density-kg-m3"]["value"])
+        cls.g = Fraction(cls.inputs["g_m_s2"])
+        cls.by_scenario = {}
+        for scenario in cls.pilot["scenarios"]:
+            overrides = scenario["overrides"]
+            cls.by_scenario[scenario["id"]] = {
+                "speed": Fraction(overrides["initial-speed"]["value"]),
+                "crr": Fraction(overrides["rolling-coefficient"]["value"]),
+                "speed_text": overrides["initial-speed"]["value"],
+                "crr_text": overrides["rolling-coefficient"]["value"],
+            }
+        tokens = set()
+        for row in cls.crossings:
+            tokens.add((row["parameter"], row["low_token"]))
+            tokens.add((row["parameter"], row["high_token"]))
+            tokens.add((row["parameter"], row["round_token"]))
+        for row in cls.worked:
+            tokens.add((row["parameter"], row["token"]))
+        cls.cli = {key: cls._propose(key[0], key[1]) for key in sorted(tokens)}
+
+    @classmethod
+    def _propose(cls, parameter: str, token: str) -> subprocess.CompletedProcess[bytes]:
+        flag = "--mass-kg" if parameter == "mass-kg" else "--drag-area-m2"
+        return subprocess.run(
+            [sys.executable, "-B", "-m", "tools.qa.rd72_proposal", "--input", str(PILOT), flag, token],
+            cwd=ROOT,
+            capture_output=True,
+            check=False,
+            timeout=30,
+        )
+
+    def tearDown(self) -> None:
+        self.assertEqual(PILOT.read_bytes(), self.pilot_bytes)
+
+    def _savings(self, mass: Fraction, drag: Fraction, crr: Fraction, speed: Fraction) -> tuple[Fraction, Fraction]:
+        mass_saving = (self.m0 - mass) * self.g * crr * speed
+        drag_saving = self.rho * (self.a0 - drag) * speed**3 / 2
+        return mass_saving, drag_saving
+
+    def _winner(self, mass: Fraction, drag: Fraction, crr: Fraction, speed: Fraction) -> str:
+        mass_saving, drag_saving = self._savings(mass, drag, crr, speed)
+        if mass_saving > drag_saving:
+            return "lighter"
+        if drag_saving > mass_saving:
+            return "lower_drag"
+        return "tie"
+
+    def _tie(self, parameter: str, crr: Fraction, speed: Fraction) -> Fraction:
+        if parameter == "mass-kg":
+            delta = (self.rho * (self.a0 - self.a_acc) * speed**2) / (2 * self.g * crr)
+            return self.m0 - delta
+        delta = (2 * (self.m0 - self.m_acc) * self.g * crr) / (self.rho * speed**2)
+        return self.a0 - delta
+
+    def _accepted(self, parameter: str) -> Fraction:
+        return self.m_acc if parameter == "mass-kg" else self.a_acc
+
+    def _baseline(self, parameter: str) -> Fraction:
+        return self.m0 if parameter == "mass-kg" else self.a0
+
+    def _held(self, parameter: str, token: Fraction) -> tuple[Fraction, Fraction]:
+        if parameter == "mass-kg":
+            return token, self.a_acc
+        return self.m_acc, token
+
+    def _accepts(self, parameter: str, token: str) -> bool:
+        if not _lossless(token):
+            return False
+        value = Decimal(token)
+        if parameter == "mass-kg":
+            return Decimal("1000") <= value <= Decimal("2000") and value < Decimal("1600") and value != Decimal("1550")
+        return Decimal("0") <= value <= Decimal("1") and value < Decimal("0.65") and value != Decimal("0.62")
+
+    def _minimal_bracket(self, exact: Fraction, parameter: str) -> tuple[str, str]:
+        for places in range(40):
+            scale = 10**places
+            scaled = exact.numerator * scale
+            if scaled % exact.denominator == 0:
+                self.fail(f"{parameter} tie is the finite decimal {_decimal_token(scaled // exact.denominator, places)}")
+            low = _decimal_token(scaled // exact.denominator, places)
+            high = _decimal_token(scaled // exact.denominator + 1, places)
+            if self._accepts(parameter, low) and self._accepts(parameter, high):
+                return low, high
+        self.fail("no accepted decimal bracket")
+
+    def _naive(self, parameter: str, token: str, boundary: str) -> str:
+        left = Fraction(token) < Fraction(boundary)
+        if Fraction(token) == Fraction(boundary):
+            return "tie"
+        if parameter == "mass-kg":
+            return "lighter" if left else "lower_drag"
+        return "lower_drag" if left else "lighter"
+
+    def test_source_does_not_import_screen_or_interval_math(self) -> None:
+        for line in Path(__file__).read_text(encoding="utf-8").splitlines():
+            stripped = line.strip()
+            if stripped.startswith(("import ", "from ")):
+                self.assertNotIn("rd72_proposal_screen", stripped)
+                self.assertNotIn("rd72_interval_math", stripped)
+                self.assertNotIn("rd72_proposal", stripped)
+
+    def test_document_states_the_rational_rule_and_its_limits(self) -> None:
+        self.assertIn("Equality uses the exact rational.", self.doc)
+        self.assertIn("Issue 228 code was not used.", self.doc)
+        self.assertIn("unvalidated", self.doc)
+        self.assertIn("one absolute target", self.doc)
+        self.assertNotIn("cross-model scientific review", self.doc)
+
+    def test_held_inputs_match_pilot_literals(self) -> None:
+        self.assertEqual(hashlib.sha256(self.pilot_bytes).hexdigest(), self.inputs["pilot_sha256"])
+        self.assertEqual(self.inputs["study_identity"], "d4807a7a9e7bf18cb1f9bddc67a11a324099308785ea8a80e9d1bb4723f0c933")
+        self.assertEqual(self.inputs["g_m_s2"], "9.80665")
+        self.assertEqual(Fraction(self.inputs["mass_baseline_kg"]), self.m0)
+        self.assertEqual(Fraction(self.inputs["mass_accepted_kg"]), self.m_acc)
+        self.assertEqual(Fraction(self.inputs["drag_baseline_m2"]), self.a0)
+        self.assertEqual(Fraction(self.inputs["drag_accepted_m2"]), self.a_acc)
+        self.assertEqual(Fraction(self.inputs["rho_kg_m3"]), self.rho)
+        self.assertEqual(self.base["mass-kg"]["value"], "1600")
+        self.assertEqual(self.base["drag-area-m2"]["value"], "0.65")
+        self.assertEqual(self.pilot["model"], "legacy")
+        for name in ("road-grade", "wind", "throttle", "brake"):
+            self.assertEqual(self.base[name]["value"], "0")
+        held = {"road-grade", "wind", "throttle", "brake", "mass-kg", "drag-area-m2", "air-density-kg-m3"}
+        for scenario in self.pilot["scenarios"]:
+            self.assertTrue(held.isdisjoint(scenario["overrides"]))
+        self.assertEqual(
+            [row["scenario_id"] for row in self.scenarios],
+            sorted(self.by_scenario),
+        )
+        for row in self.scenarios:
+            scenario = self.by_scenario[row["scenario_id"]]
+            self.assertEqual(row["speed_m_s"], scenario["speed_text"])
+            self.assertEqual(row["crr"], scenario["crr_text"])
+            self.assertGreater(scenario["speed"], 0)
+            self.assertGreater(scenario["crr"], 0)
+            mass, drag = self.m_acc, self.a_acc
+            self.assertEqual(row["accepted_prefers"], self._winner(mass, drag, scenario["crr"], scenario["speed"]))
+
+    def test_direction_rule_matches_exact_savings(self) -> None:
+        rule = {(row["edited_parameter"], row["compared_with_tie"]): row["preferred"] for row in self.rules}
+        self.assertEqual(set(rule), {
+            ("mass-kg", "below"),
+            ("mass-kg", "above"),
+            ("drag-area-m2", "below"),
+            ("drag-area-m2", "above"),
+        })
+        for row in self.crossings:
+            scenario = self.by_scenario[row["scenario_id"]]
+            exact = self._tie(row["parameter"], scenario["crr"], scenario["speed"])
+            mass_saving, drag_saving = self._savings(
+                *self._held(row["parameter"], exact), scenario["crr"], scenario["speed"]
+            )
+            self.assertEqual(mass_saving, drag_saving)
+            self.assertNotEqual(mass_saving, 0)
+            for token, side in ((row["low_token"], "below"), (row["high_token"], "above")):
+                mass, drag = self._held(row["parameter"], Fraction(token))
+                self.assertEqual(self._winner(mass, drag, scenario["crr"], scenario["speed"]), rule[(row["parameter"], side)])
+                self.assertEqual(row[f"{'low' if side == 'below' else 'high'}_prefers"], rule[(row["parameter"], side)])
+
+    def test_crossing_table_brackets_and_rounding(self) -> None:
+        self.assertEqual(
+            [row["scenario_id"] for row in self.crossings if row["parameter"] == "mass-kg"],
+            sorted(self.by_scenario),
+        )
+        seen = []
+        for row in self.crossings:
+            scenario = self.by_scenario[row["scenario_id"]]
+            exact = self._tie(row["parameter"], scenario["crr"], scenario["speed"])
+            self.assertEqual(self.exact[(row["scenario_id"], row["parameter"])], exact)
+            self.assertFalse(_finite_decimal(exact))
+            self.assertEqual(row["lossless_exact"], "no")
+            self.assertEqual(row["domain"], "inside")
+            self.assertLess(Fraction(1000 if row["parameter"] == "mass-kg" else 0), exact)
+            self.assertLess(exact, self._baseline(row["parameter"]))
+            self.assertNotEqual(exact, self._accepted(row["parameter"]))
+            low, high = self._minimal_bracket(exact, row["parameter"])
+            self.assertEqual((row["low_token"], row["high_token"]), (low, high))
+            self.assertLess(Fraction(low), exact)
+            self.assertLess(exact, Fraction(high))
+            accepted = self._accepted(row["parameter"])
+            self.assertEqual(row["accepted_vs_tie"], "below" if accepted < exact else "above")
+            places = _places(low)
+            self.assertEqual(_places(high), places)
+            self.assertEqual(row["round_boundary"], _round_half_up(exact, places))
+            boundary = Fraction(row["round_boundary"])
+            sample = Fraction(row["round_token"])
+            self.assertTrue((exact < sample < boundary) or (boundary < sample < exact))
+            self.assertTrue(self._accepts(row["parameter"], row["round_token"]))
+            self.assertEqual(row["round_would_prefer"], self._naive(row["parameter"], row["round_token"], row["round_boundary"]))
+            mass, drag = self._held(row["parameter"], sample)
+            self.assertNotEqual(
+                self._winner(mass, drag, scenario["crr"], scenario["speed"]),
+                row["round_would_prefer"],
+            )
+            seen.append((row["scenario_id"], row["parameter"]))
+        self.assertEqual(len(seen), 8)
+        self.assertEqual(len(set(seen)), 8)
+
+    def test_worked_targets_and_preference_changes(self) -> None:
+        expected_roles = {
+            "1540": "stronger_than_accepted",
+            "0.61": "stronger_than_accepted",
+            "1599": "weaker_than_previous",
+            "0.6499999999999999": "near_baseline",
+        }
+        grouped: dict[str, list[dict[str, str]]] = {}
+        for row in self.worked:
+            grouped.setdefault(row["token"], []).append(row)
+        self.assertEqual(set(grouped), set(expected_roles))
+        for token, role in expected_roles.items():
+            rows = grouped[token]
+            self.assertEqual([row["scenario_id"] for row in rows], sorted(self.by_scenario))
+            self.assertEqual({row["role"] for row in rows}, {role})
+            parameter = rows[0]["parameter"]
+            value = Fraction(token)
+            accepted = self._accepted(parameter)
+            baseline = self._baseline(parameter)
+            if role == "stronger_than_accepted":
+                self.assertLess(value, accepted)
+            elif role == "weaker_than_previous":
+                self.assertLess(accepted, value)
+                self.assertLess(value, baseline)
+            else:
+                self.assertLess(accepted, value)
+                self.assertLess(baseline - value, Fraction(1, 10**15))
+            for row in rows:
+                self.assertEqual(row["parameter"], parameter)
+                self.assertEqual(row["exit"], "0")
+                scenario = self.by_scenario[row["scenario_id"]]
+                mass, drag = self._held(parameter, value)
+                prefers = self._winner(mass, drag, scenario["crr"], scenario["speed"])
+                accepted_prefers = self._winner(self.m_acc, self.a_acc, scenario["crr"], scenario["speed"])
+                self.assertEqual(row["prefers"], prefers)
+                self.assertEqual(row["accepted_prefers"], accepted_prefers)
+                self.assertEqual(row["changed"], "yes" if prefers != accepted_prefers else "no")
+                self.assertEqual(Fraction(row["exact_reduction"]), baseline - value)
+                self.assertNotEqual(prefers, "tie")
+
+    def test_original_propose_accepts_documented_tokens(self) -> None:
+        signatures = {(row["parameter"], row["token"]): row for row in self.signatures}
+        self.assertEqual(set(signatures), {
+            ("mass-kg", "1540"),
+            ("mass-kg", "1599"),
+            ("drag-area-m2", "0.61"),
+            ("drag-area-m2", "0.6499999999999999"),
+        })
+        for (parameter, token), proc in self.cli.items():
+            self.assertEqual(proc.returncode, 0, msg=f"{parameter} {token} exit {proc.returncode}")
+            self.assertEqual(proc.stderr, b"")
+            payload = json.loads(proc.stdout.decode("ascii"))
+            self.assertEqual(payload["schema"], "rd72-design-proposal-1")
+            self.assertEqual(payload["scientific_validation"], "unvalidated")
+            self.assertEqual(payload["results"], "unknown")
+            self.assertEqual(payload["invocations_started"], 0)
+            self.assertEqual(payload["affected_case_count"], 4)
+            self.assertEqual(payload["original"]["study_identity"], self.inputs["study_identity"])
+            self.assertEqual(payload["parameter"]["name"], parameter)
+            recorded_target = json.dumps(payload["parameter"]["absolute_target"], allow_nan=False)
+            self.assertEqual(Decimal(recorded_target), Decimal(token))
+            if (parameter, token) not in signatures:
+                continue
+            row = signatures[(parameter, token)]
+            digest = hashlib.sha256(proc.stdout).hexdigest()
+            self.assertEqual(row["exit"], "0")
+            self.assertEqual(row["stdout_sha256"], digest)
+            self.assertEqual(row["recorded_absolute_target"], recorded_target)
+            recorded_reduction = json.dumps(payload["parameter"]["absolute_reduction"], allow_nan=False)
+            self.assertEqual(row["recorded_absolute_reduction"], recorded_reduction)
+            exact = self._baseline(parameter) - Fraction(token)
+            self.assertEqual(Fraction(row["exact_reduction"]), exact)
+            with localcontext() as ctx:
+                ctx.prec = 80
+                exact_dec = Decimal(exact.numerator) / Decimal(exact.denominator)
+            equal = Decimal(recorded_reduction) == exact_dec
+            self.assertEqual(row["reduction_equal"], "yes" if equal else "no")
+            self.assertEqual(row["affected_case_count"], "4")
+            self.assertEqual(row["proposal_study_identity"], payload["study_identity"])
+            self.assertIs(payload["further_runs_authorized"], False)
+            self.assertIs(payload["pilot_write_approved"], False)
+
+
+if __name__ == "__main__":
+    unittest.main()
