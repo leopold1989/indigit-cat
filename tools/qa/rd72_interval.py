@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import re
 import json
 import sys
 from fractions import Fraction
@@ -82,7 +83,6 @@ def analyze(
         for token in (str(Path(input_path).resolve()), str(input_path)):
             if token and token in reason:
                 reason = reason.replace(token, alias)
-        import re
         reason = re.sub(r"(?i)(?:[A-Za-z]:)?(?:[/\\][^\s\"']+)+", alias, reason)
         return _fail("$input", reason, code=code)
     except OSError as error:
