@@ -151,6 +151,20 @@ class RoadLoadTests(unittest.TestCase):
                 with self.assertRaisesRegex(StudyError, "missing, duplicate or incorrect inspected case ID"):
                     road_load_summary(study)
 
+    def test_reordered_candidates_scenarios_and_groups_preserve_each_comparison(self):
+        original = road_load_summary(create_study(self.workspace()))
+        definition = fixture_definition()
+        definition["candidates"].reverse()
+        definition["scenarios"].reverse()
+        definition["comparison_groups"][0]["candidate_ids"].reverse()
+        definition["comparison_groups"][0]["scenario_ids"].reverse()
+        reordered = road_load_summary(create_study(self.workspace(), definition))
+        def by_id(row):
+            return row["scenario_id"], row.get("candidate_id")
+
+        for key in ("cases", "savings", "comparisons"):
+            self.assertEqual(sorted(original[key], key=by_id), sorted(reordered[key], key=by_id))
+
     def test_rejects_changed_identity_between_read_and_summary(self):
         study = create_study(self.workspace())
         index = inspect_study(study)
@@ -193,6 +207,8 @@ class RoadLoadTests(unittest.TestCase):
                     refresh_manifest(csv, manifest)
                 summary = road_load_summary(study)
                 self.assertIsNone(summary["cases"][0]["power_W"])
+                if defect in ("hash", "missing"):
+                    self.assertEqual(summary["cases"][0]["record_status"], "invalid" if defect == "hash" else "missing")
                 self.assertIn(reason, summary["cases"][0]["reason"])
                 self.assertEqual(summary["comparisons"][0]["preferred"], "unknown")
 

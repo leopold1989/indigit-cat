@@ -22,7 +22,7 @@ VARIANTS = {"lighter": "mass-kg", "lower_drag": "drag-area-m2"}
 def _initial_power(root: Path, plan: StudyPlan, case: StudyCase, record: CaseRecord) -> dict:
     result = {
         "case_id": case.case_id, "candidate_id": case.candidate_id, "scenario_id": case.scenario_id,
-        "status": MetricState.UNKNOWN, "reason": record.reason,
+        "record_status": record.status, "status": MetricState.UNKNOWN, "reason": record.reason,
         "speed_mps": None, "rolling_x_N": None, "aero_x_N": None, "power_W": None, "row_index": None,
         "csv_sha256": record.csv.sha256 if record.csv and record.hash_matches else None,
         "manifest_sha256": record.manifest.sha256 if record.manifest and record.semantic_matches else None,
@@ -106,7 +106,7 @@ def road_load_summary(root: Path) -> dict:
     planned = {(case.candidate_id, case.scenario_id): case for case in plan.cases}
     declared = {
         (candidate, scenario)
-        for group in definition.comparison_groups if group.candidate_ids[0] == "baseline"
+        for group in definition.comparison_groups if "baseline" in group.candidate_ids
         for candidate, parameter in VARIANTS.items()
         if candidate in group.candidate_ids and parameter in group.varied_parameters
         for scenario in group.scenario_ids
