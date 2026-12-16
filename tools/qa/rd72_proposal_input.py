@@ -5,6 +5,8 @@ from __future__ import annotations
 import hashlib
 import json
 import math
+import ntpath
+import os
 import re
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
@@ -54,6 +56,18 @@ def _decimal_float(token: str) -> tuple[Decimal, float] | None:
     return dec, value
 
 
+def _json_decimal(value: float) -> Decimal:
+    """Shortest decimal after a JSON number write and the existing native re-read."""
+    try:
+        token = json.dumps(value, allow_nan=False)
+        reread = json.loads(token, parse_float=float, parse_int=float, parse_constant=float)
+    except (TypeError, ValueError, OverflowError) as error:
+        raise StudyError(ErrorCode.INPUT, "$target", "change swallowed by precision/quantization") from error
+    if type(reread) is not float or not math.isfinite(reread):
+        raise StudyError(ErrorCode.DOMAIN, "$target", "non-finite target")
+    return Decimal(json.dumps(reread, allow_nan=False))
+
+
 def parse_target(token: str, flag: str) -> tuple[Decimal, float]:
     if not isinstance(token, str) or token.strip() != token or not token or len(token) > 64:
         raise StudyError(ErrorCode.INPUT, flag, "absolute decimal number required; unit strings are rejected")
@@ -70,34 +84,48 @@ def parse_target(token: str, flag: str) -> tuple[Decimal, float]:
     parsed = _decimal_float(token)
     if parsed is None:
         raise StudyError(ErrorCode.DOMAIN, flag, "non-finite target")
-    dec, value = parsed
-    if json.loads(json.dumps(value, allow_nan=False)) != value:
-        raise StudyError(ErrorCode.INPUT, flag, "change swallowed by precision/quantization")
-    return dec, value
+    return parsed
 
 
 def exact_quantity(dec: Decimal, value: float) -> bool:
-    return dec == Decimal(json.dumps(value, allow_nan=False))
+    try:
+        return _json_decimal(value) == dec
+    except (StudyError, InvalidOperation, ValueError, OverflowError):
+        return False
 
 
 def accept_target(
     dec: Decimal, value: float, previous: float, baseline: float, lower: float, upper: float, flag: str,
 ) -> None:
-    if value == previous:
-        if exact_quantity(dec, previous):
-            raise StudyError(ErrorCode.INPUT, flag, "no-op: target equals the current override")
-        raise StudyError(ErrorCode.INPUT, flag, "change swallowed by precision/quantization")
-    if not lower <= value <= upper:
+    try:
+        low, high = _json_decimal(lower), _json_decimal(upper)
+        base, prior = _json_decimal(baseline), _json_decimal(previous)
+    except (StudyError, InvalidOperation, ValueError, OverflowError) as error:
+        raise StudyError(ErrorCode.DOMAIN, flag, "non-finite target") from error
+    if dec == prior:
+        raise StudyError(ErrorCode.INPUT, flag, "no-op: target equals the current override")
+    if not low <= dec <= high:
         span = json.dumps([lower, upper], allow_nan=False)
         raise StudyError(ErrorCode.DOMAIN, flag, "target outside the original declared range " + span)
-    if not (baseline > 0 and value < baseline):
-        if dec < Decimal(json.dumps(baseline, allow_nan=False)):
-            raise StudyError(ErrorCode.INPUT, flag, "change swallowed by precision/quantization")
+    if not (base > 0 and dec < base):
         raise StudyError(ErrorCode.INPUT, flag, "target must be strictly less than the baseline value")
+    if not exact_quantity(dec, value):
+        raise StudyError(ErrorCode.INPUT, flag, "change swallowed by precision/quantization")
+
+
+def _remote_path(path: Path) -> bool:
+    """UNC, double-slash, URI, and ADS forms that are known before stat or open."""
+    text = os.fspath(path)
+    drive = ntpath.splitdrive(text)[0]
+    if drive.startswith(("\\\\", "//")) or text.startswith(("\\\\", "//")):
+        return True
+    return "://" in text or ":" in text[2:]
 
 
 def load_pilot(path: Path) -> tuple[bytes, str, StudyDefinition]:
-    """Read the input once. Reject any byte string other than the frozen pilot."""
+    """Read the frozen pilot once. Network paths and URIs never reach the snapshot reader."""
+    if _remote_path(path):
+        raise StudyError(ErrorCode.INPUT, "$input", "local file required")
     data = read_bounded_bytes(path)
     digest = hashlib.sha256(data).hexdigest()
     if digest != EXPECTED_SHA256:
