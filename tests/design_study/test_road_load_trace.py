@@ -185,6 +185,19 @@ class RoadLoadTraceTests(unittest.TestCase):
             self.assertEqual(proc.returncode, 2)
             self.assertNotIn("PRIVATE_ARGUMENT_MARKER", proc.stdout + proc.stderr)
 
+    def test_cli_extra_argument_cannot_masquerade_as_parser_error(self):
+        proc = subprocess.run(
+            [sys.executable, "-B", "-m", "tools.qa.road_load_trace", "--study", str(self.workspace()),
+             "--scenario-id", "s10-10", "--candidate-id", "lighter", "PRIVATE_CLI_TEST_expected one argument"],
+            cwd=Path(__file__).resolve().parents[2], capture_output=True, text=True, encoding="utf-8", check=False,
+        )
+        self.assertEqual((proc.returncode, proc.stdout), (2, ""))
+        self.assertNotIn("PRIVATE_CLI_TEST", proc.stdout + proc.stderr)
+        error = json.loads(proc.stderr)["error"]
+        self.assertEqual((error["code"], error["path"]), ("invalid_input", "$arguments"))
+        for option in ("--study", "--scenario-id", "--candidate-id"):
+            self.assertIn(option, error["reason"])
+
     def workspace(self):
         temporary = TemporaryDirectory(); self.addCleanup(temporary.cleanup)
         return Path(temporary.name)

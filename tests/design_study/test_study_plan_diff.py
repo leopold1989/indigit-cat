@@ -106,6 +106,19 @@ class StudyPlanDiffTests(unittest.TestCase):
             self.assertEqual(proc.returncode, 2)
             self.assertNotIn("PRIVATE_ARGUMENT_MARKER", proc.stdout + proc.stderr)
 
+    def test_cli_extra_argument_cannot_masquerade_as_parser_error(self) -> None:
+        proc = subprocess.run(
+            [sys.executable, "-B", "-m", "tools.qa.study_plan_diff", "--before", str(self.before),
+             "--after", str(self.before), "PRIVATE_CLI_TEST_expected one argument"],
+            cwd=ROOT, capture_output=True, text=True, encoding="utf-8", check=False,
+        )
+        self.assertEqual((proc.returncode, proc.stdout), (2, ""))
+        self.assertNotIn("PRIVATE_CLI_TEST", proc.stdout + proc.stderr)
+        error = json.loads(proc.stderr)["error"]
+        self.assertEqual((error["code"], error["path"]), ("invalid_input", "$arguments"))
+        for option in ("--before", "--after"):
+            self.assertIn(option, error["reason"])
+
     def test_label_and_reference_are_metadata(self) -> None:
         changed = copy.deepcopy(self.raw)
         changed["candidates"][0]["label"] = "Baseline renamed"

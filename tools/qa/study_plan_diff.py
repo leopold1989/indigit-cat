@@ -136,9 +136,8 @@ def _error_payload(error: StudyError, before: Path | None = None, after: Path | 
 
 class _Parser(argparse.ArgumentParser):
     def error(self, message: str) -> None:
-        if not (message.startswith("the following arguments are required:") or message.endswith("expected one argument")):
-            message = "unrecognized or ambiguous arguments; use --help"
-        raise StudyError(ErrorCode.INPUT, "$arguments", message)
+        raise StudyError(ErrorCode.INPUT, "$arguments",
+                         "invalid arguments; required: --before BEFORE --after AFTER; use --help")
 
 
 def build_parser() -> argparse.ArgumentParser:

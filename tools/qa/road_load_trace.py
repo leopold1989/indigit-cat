@@ -189,9 +189,8 @@ def trace_pair(root: Path, scenario_id: str, candidate_id: str) -> dict[str, Any
 
 class _Parser(argparse.ArgumentParser):
     def error(self, message: str) -> None:
-        if not (message.startswith("the following arguments are required:") or message.endswith("expected one argument")):
-            message = "unrecognized or ambiguous arguments; use --help"
-        raise StudyError(ErrorCode.INPUT, "$arguments", message)
+        raise StudyError(ErrorCode.INPUT, "$arguments",
+                         "invalid arguments; required: --study STUDY --scenario-id ID --candidate-id ID; use --help")
 
 
 def build_parser() -> argparse.ArgumentParser:
