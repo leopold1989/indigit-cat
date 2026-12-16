@@ -15,7 +15,11 @@ The answer schema is `rd72-answer-check-1` and requires exactly `schema`,
 values from the brief for the same study. Supply 1–32 assertions with unique
 non-empty string IDs. Inline and `@file` answers allow up to 16,384 raw UTF-8
 bytes. The file reader requests at most 16,385 bytes and rejects oversized files
-before decoding. Duplicate keys, undeclared fields and invalid types are input errors.
+before decoding. Container nesting deeper than 32 levels is rejected as
+`answer structure too deep` before `json.loads` (string contents are skipped so
+literal brackets inside strings do not count). Duplicate keys, undeclared fields
+and invalid types are input errors. A non-object root still fails as
+`answer root must be an object` when nesting stays within the bound.
 
 The result schema is `rd72-answer-check-result-1`.
 

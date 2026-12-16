@@ -394,9 +394,24 @@ class Rd72AnswerCheckTests(unittest.TestCase):
         ):
             with self.subTest(reason=reason, length=len(literal)):
                 self.assert_input_error(study, template.replace('"number-placeholder"', literal), reason)
-        # Within the 16KiB budget, CPython 3.12.3 parses deep arrays; root-type reject applies.
-        # RecursionError→"structure too deep" is still covered below (in-budget nests do not raise).
-        self.assert_input_error(study, "[" * 3000 + "]" * 3000, "answer root must be an object")
+        # Pre-parse nesting bound: same diagnostic on Linux and Windows for deep containers.
+        self.assert_input_error(study, "[" * 3000 + "]" * 3000, "structure too deep")
+        self.assert_input_error(study, "{" * 3000 + "}" * 3000, "structure too deep")
+        nested_obj = "[" + "{" * 40 + "}" * 40 + "]"
+        self.assert_input_error(study, nested_obj, "structure too deep")
+        # Boundary: depth == MAX_STRUCTURE_DEPTH is accepted by the scanner (root type may still fail).
+        from tools.qa.rd72_answer_input import MAX_STRUCTURE_DEPTH
+
+        at_limit = "[" * MAX_STRUCTURE_DEPTH + "]" * MAX_STRUCTURE_DEPTH
+        self.assert_input_error(study, at_limit, "answer root must be an object")
+        over_limit = "[" * (MAX_STRUCTURE_DEPTH + 1) + "]" * (MAX_STRUCTURE_DEPTH + 1)
+        self.assert_input_error(study, over_limit, "structure too deep")
+        # Brackets inside strings must not count toward nesting depth.
+        decoy = '"' + "[" * 3000 + "{" * 3000 + '"'
+        self.assert_input_error(study, decoy, "answer root must be an object")
+        # Escaped quotes inside a string, then real nesting beyond the limit.
+        deep_after_string = '"\\"[\\""' + "[" * (MAX_STRUCTURE_DEPTH + 1) + "]" * (MAX_STRUCTURE_DEPTH + 1)
+        self.assert_input_error(study, deep_after_string, "structure too deep")
         with patch("tools.qa.rd72_answer_input.json.loads", side_effect=RecursionError()):
             with self.assertRaises(AnswerInputError) as deep:
                 parse_answer_text("{}")
