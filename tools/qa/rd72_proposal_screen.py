@@ -17,6 +17,7 @@ from tools.design_study.errors import ErrorCode, StudyError
 from tools.qa.rd72_proposal import propose
 from tools.qa.rd72_proposal_input import EXPECTED_IDENTITY, EXPECTED_SHA256, require_label
 from tools.qa.rd72_proposal_screen_math import evaluate, recorded
+from tools.qa.rd72_proposal_screen_report import render_html
 
 SCHEMA = "rd72-proposal-screen-1"
 _ARG_REASON = "pass exactly one --input and exactly one of --mass-kg or --drag-area-m2"
@@ -375,6 +376,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--input", required=True, type=Path, action=_Once)
     parser.add_argument("--mass-kg", default=None, action=_Once)
     parser.add_argument("--drag-area-m2", default=None, action=_Once)
+    parser.add_argument("--format", choices=("json", "html"), default=None, action=_Once)
     return parser
 
 
@@ -384,8 +386,8 @@ def main(argv: list[str] | None = None) -> int:
     try:
         args = parser.parse_args(argv)
         source = args.input
-        print(_dump(screen(source, mass_kg=args.mass_kg, drag_area_m2=args.drag_area_m2)))
-        return 0
+        result = screen(source, mass_kg=args.mass_kg, drag_area_m2=args.drag_area_m2)
+        output = render_html(result) if args.format == "html" else _dump(result)
     except StudyError as error:
         print(_dump(_fail(error.path, scrub(error.reason, source), code=str(error.code))), file=sys.stderr)
         return 2
@@ -394,6 +396,29 @@ def main(argv: list[str] | None = None) -> int:
     except OSError:
         print(_dump(_fail("$input", "input read failed", code=str(ErrorCode.IO))), file=sys.stderr)
         return 2
+    try:
+        if args.format == "html":
+            # Bypass the host's locale encoding and newline translation for HTML only.
+            encoded = output.encode("utf-8")
+            if sys.stdout.buffer.write(encoded) != len(encoded):
+                raise OSError("incomplete stdout write")
+            sys.stdout.buffer.flush()
+        else:
+            print(output)
+            sys.stdout.flush()
+        return 0
+    except (OSError, UnicodeError):
+        # A failed buffered JSON flush must not recur at interpreter shutdown.
+        try:
+            sys.stdout.close()
+        except (OSError, UnicodeError):
+            pass
+        try:
+            print(_dump(_fail("$stdout", "output write failed", code="output_io")), file=sys.stderr)
+            sys.stderr.flush()
+        except (OSError, UnicodeError):
+            pass  # Both streams are unavailable; the nonzero exit remains observable.
+        return 1
 
 
 if __name__ == "__main__":
