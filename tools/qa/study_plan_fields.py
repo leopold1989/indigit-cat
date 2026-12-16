@@ -123,7 +123,68 @@ def classify_definition(before: StudyDefinition, after: StudyDefinition) -> dict
     return {"provenance_changes": provenance, "metadata_changes": metadata, "analysis_changes": analysis}
 
 
-def classify_cases(before: StudyPlan, after: StudyPlan) -> dict[str, Any]:
+def _unit_lookup(study: StudyDefinition) -> dict[str, str]:
+    """Best-effort parameter name → unit from definition (baseline wins, then overrides)."""
+    units: dict[str, str] = {}
+    for parameter in study.baseline:
+        units[parameter.name] = parameter.unit
+    for candidate in study.candidates:
+        for parameter in candidate.overrides:
+            units.setdefault(parameter.name, parameter.unit)
+    for scenario in study.scenarios:
+        for parameter in scenario.overrides:
+            units.setdefault(parameter.name, parameter.unit)
+    return units
+
+
+def independent_physics_changes(
+    before: StudyDefinition,
+    after: StudyDefinition,
+    before_plan: StudyPlan,
+    after_plan: StudyPlan,
+) -> list[dict[str, Any]]:
+    """One entry per definition parameter whose value changed (propagation ≠ new variables)."""
+    left_params, right_params = _param_map(before), _param_map(after)
+    left_cases, right_cases = case_index(before_plan), case_index(after_plan)
+    changes: list[dict[str, Any]] = []
+    for key in sorted(set(left_params) | set(right_params), key=lambda item: (item[0], item[1] or "", item[2])):
+        left, right = left_params.get(key), right_params.get(key)
+        if left is None or right is None:
+            continue
+        if left.value == right.value:
+            continue
+        name = key[2]
+        affected = []
+        for case_key in sorted(set(left_cases) & set(right_cases)):
+            left_opts = dict(left_cases[case_key].options)
+            right_opts = dict(right_cases[case_key].options)
+            if left_opts.get(name) != right_opts.get(name):
+                affected.append({"candidate_id": case_key[0], "scenario_id": case_key[1]})
+        changes.append({
+            "scope": key[0],
+            "owner_id": key[1],
+            "parameter": name,
+            "unit": left.unit or right.unit or "1",
+            "before": left.value,
+            "after": right.value,
+            "affected_cases": affected,
+            "affected_case_count": len(affected),
+        })
+    return changes
+
+
+def classify_cases(
+    before: StudyPlan,
+    after: StudyPlan,
+    *,
+    before_study: StudyDefinition | None = None,
+    after_study: StudyDefinition | None = None,
+) -> dict[str, Any]:
+    units = {}
+    if before_study is not None:
+        units.update(_unit_lookup(before_study))
+    if after_study is not None:
+        units.update(_unit_lookup(after_study))
     left, right = case_index(before), case_index(after)
     added = sorted(set(right) - set(left))
     removed = sorted(set(left) - set(right))
@@ -160,7 +221,11 @@ def classify_cases(before: StudyPlan, after: StudyPlan) -> dict[str, Any]:
             if options_changed:
                 names = sorted(set(left_opts) | set(right_opts))
                 entry["options"] = {
-                    name: {"before": left_opts.get(name), "after": right_opts.get(name), "unit": "native-option"}
+                    name: {
+                        "before": left_opts.get(name),
+                        "after": right_opts.get(name),
+                        "unit": units.get(name, "1"),
+                    }
                     for name in names if left_opts.get(name) != right_opts.get(name)
                 }
             if contract_changed:

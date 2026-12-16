@@ -14,12 +14,19 @@ Uses main strict `load_definition` + `make_plan`. No solver, native launch, cach
 
 Each of `before` / `after` reports:
 
-- `file_sha256` — raw file bytes
+- `file_sha256` — SHA-256 of the **same** bounded ≤256 KiB byte snapshot used for parse
 - `study_identity` — canonical definition identity
 - `model` / `powertrain` — declared model routing
 - `case_count` — expanded candidate × scenario cases
 
-Host paths and shell command lines are omitted from JSON.
+Inputs are read once under a 262144-byte cap. Oversize inputs fail with
+`resource_budget` and do not invent digests. Host paths are omitted from JSON.
+
+`independent_physics_changes` lists each definition parameter whose **value**
+changed exactly once (with real units such as `kg` / `kg/m^3`, before/after, and
+affected cases). Propagating one baseline change into many planned cases does
+**not** inflate the independent count. Option rows use the same units (not
+`native-option`).
 
 ## Matching and classes
 

@@ -9,6 +9,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[2]
 FIXTURE = ROOT / "tests/design_study/fixtures/four_cases.json"
@@ -183,6 +184,57 @@ class StudyPlanDiffTests(unittest.TestCase):
         self.assertEqual(payload["verdict"], "identical")
         self.assertEqual(payload["before"]["file_sha256"], payload["after"]["file_sha256"])
         self.assertEqual(payload["before"]["case_count"], 4)
+
+    def test_multiple_baseline_physics_are_independent(self) -> None:
+        changed = copy.deepcopy(self.raw)
+        changed["baseline"]["mass-kg"]["value"] = 1601
+        changed["baseline"]["air-density-kg-m3"]["value"] = 1.2
+        self.write(self.after, changed)
+        payload = self.load_ok(self.run_diff())
+        self.assertEqual(payload["independent_physics_change_count"], 2)
+        by_name = {item["parameter"]: item for item in payload["independent_physics_changes"]}
+        self.assertEqual(by_name["mass-kg"]["unit"], "kg")
+        self.assertEqual(by_name["air-density-kg-m3"]["unit"], "kg/m^3")
+        self.assertEqual(by_name["mass-kg"]["before"], 1600)
+        self.assertEqual(by_name["mass-kg"]["after"], 1601)
+        # Propagation to many cases still counts once per parameter.
+        self.assertGreaterEqual(by_name["mass-kg"]["affected_case_count"], 1)
+        sample = next(
+            row for row in payload["option_contract_changes"]
+            if "mass-kg" in row.get("options", {})
+        )
+        self.assertEqual(sample["options"]["mass-kg"]["unit"], "kg")
+        self.assertEqual(sample["options"]["air-density-kg-m3"]["unit"], "kg/m^3")
+
+    def test_snapshot_ignores_post_read_replacement(self) -> None:
+        from tools.qa import study_plan_input as spi
+
+        self.write(self.after, self.raw)
+        original = spi.read_bounded_bytes
+
+        def replace_after_read(path: Path, *, limit: int = spi.INPUT_LIMIT) -> bytes:
+            data = original(path, limit=limit)
+            if path.resolve() == self.before.resolve():
+                # Mutate source after the bounded snapshot was taken.
+                path.write_text(json.dumps(copy.deepcopy(self.raw) | {"title": "replaced"}, ensure_ascii=True), encoding="utf-8")
+            return data
+
+        with mock.patch.object(spi, "read_bounded_bytes", side_effect=replace_after_read):
+            from tools.qa.study_plan_diff import compare_paths
+            payload = compare_paths(self.before, self.after)
+        self.assertEqual(payload["verdict"], "identical")
+        self.assertEqual(payload["before"]["study_identity"], payload["after"]["study_identity"])
+        self.assertFalse(payload["change_buckets"]["physics"])
+
+    def test_oversize_input_fails_without_fake_digest(self) -> None:
+        huge = Path(self.temp.name) / "huge.json"
+        huge.write_bytes(b"{" + (b"0" * 262144) + b"}")  # > 262144 bytes
+        result = self.run_diff(before=huge, after=self.before)
+        self.assertEqual(result.returncode, 2)
+        payload = json.loads(result.stderr)
+        self.assertEqual(payload["verdict"], "incomparable")
+        self.assertEqual(payload["error"]["code"], "resource_budget")
+        self.assertIsNone(payload["before"]["file_sha256"])
 
 
 if __name__ == "__main__":

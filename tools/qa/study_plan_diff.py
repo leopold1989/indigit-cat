@@ -7,23 +7,21 @@ identity or empty physics delta does not authorize reuse of prior runs.
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 import sys
 from pathlib import Path
 from typing import Any
 
-from tools.design_study.definition import load_definition
 from tools.design_study.errors import ErrorCode, StudyError
-from tools.design_study.planning import make_plan
 from tools.design_study.record_io import MAX_METADATA_BYTES
-from tools.design_study.schema import StudyDefinition, StudyPlan
 from tools.qa.study_plan_fields import (
     classify_cases,
     classify_definition,
+    independent_physics_changes,
     side_summary,
     verdict_for,
 )
+from tools.qa.study_plan_input import load_side_snapshot
 
 SCHEMA = "rd72-study-plan-diff-1"
 NOTES = (
@@ -31,18 +29,8 @@ NOTES = (
     "label or reference text is metadata, not a mechanics formula change",
     "identical or serialization_only does not authorize reuse or recompute",
     "native program, build, index, and budget must still be checked separately",
+    "independent_physics_changes counts each definition parameter once when its value changes",
 )
-
-
-def _sha256(path: Path) -> str:
-    return hashlib.sha256(path.read_bytes()).hexdigest()
-
-
-def _load_side(path: Path) -> tuple[str, StudyDefinition, StudyPlan]:
-    sha = _sha256(path)
-    study = load_definition(path)
-    plan = make_plan(study)
-    return sha, study, plan
 
 
 def _dump(payload: dict[str, Any]) -> str:
@@ -56,11 +44,19 @@ def _print_bounded(payload: dict[str, Any]) -> None:
     print(text)
 
 
+def _safe_name(path: Path) -> str:
+    name = path.name
+    return name if name and name not in {".", ".."} else "$input"
+
+
 def compare_paths(before_path: Path, after_path: Path) -> dict[str, Any]:
-    before_sha, before_study, before_plan = _load_side(before_path)
-    after_sha, after_study, after_plan = _load_side(after_path)
+    before_sha, before_study, before_plan = load_side_snapshot(before_path)
+    after_sha, after_study, after_plan = load_side_snapshot(after_path)
     definition = classify_definition(before_study, after_study)
-    cases = classify_cases(before_plan, after_plan)
+    cases = classify_cases(
+        before_plan, after_plan, before_study=before_study, after_study=after_study
+    )
+    independent = independent_physics_changes(before_study, after_study, before_plan, after_plan)
     buckets = {
         "physics": bool(cases["option_contract_changes"]) or bool(cases["added"]) or bool(cases["removed"]),
         "provenance": bool(definition["provenance_changes"]),
@@ -85,6 +81,8 @@ def compare_paths(before_path: Path, after_path: Path) -> dict[str, Any]:
             "common": cases["common"],
         },
         "option_contract_changes": cases["option_contract_changes"],
+        "independent_physics_changes": independent,
+        "independent_physics_change_count": len(independent),
         "provenance_changes": definition["provenance_changes"],
         "metadata_changes": definition["metadata_changes"],
         "analysis_changes": definition["analysis_changes"],
@@ -100,17 +98,15 @@ def _error_payload(error: StudyError, before: Path | None = None, after: Path | 
         "schema": SCHEMA,
         "command_status": "failed",
         "verdict": "incomparable",
-        "error": {"code": error.code, "path": error.path, "reason": error.reason},
+        "error": {"code": error.code, "path": _safe_name(Path(error.path)) if error.path not in {"$", "$input", "$stdout"} else error.path, "reason": error.reason},
         "notes": list(NOTES),
         "unknown": ["comparison_not_completed"],
         "scientific_validation": "unvalidated",
     }
+    # Do not re-read oversized/drifting inputs for digests on the error path.
     for role, path in (("before", before), ("after", after)):
-        if path is not None and path.is_file():
-            try:
-                payload[role] = {"file_sha256": _sha256(path)}
-            except OSError:
-                payload[role] = {"file_sha256": None}
+        if path is not None:
+            payload[role] = {"file_sha256": None, "path": _safe_name(path)}
     return payload
 
 
