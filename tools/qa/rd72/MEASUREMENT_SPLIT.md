@@ -35,7 +35,7 @@ python -B -m tools.qa.rd72_measurement_split --record a.json --record b.json --r
 - **高**：标定与留出同时满足：轮胎身份相同；`inflation_control` 同为已知值（`capped` / `regulated` / `not_applicable`，不含 `unknown` 或缺失）；`thermal_steady_state` 同为 `steady` 或 `not_steady`（不含 `unknown` 或缺失）；`tire_specification` 均有且相同；垂向力与单位、充气压力与单位双方都有且按下列纯倍率相等；温度与路面说明相同；接触、试验类型、来源类别都是**已明确条件**且相同；测量说明相同或两边都没有；观测值在预算内精确相等或属于允许的纯倍率。一致的已知方法、单位和物理定义仍保留这条强告警。
 - **三层不要并成一层**。合法枚举（解析器接受的 `unknown`、`other`、`other_documented`、`test_type=other`）只说明字面值允许出现。已明确条件才是 `drum` / `flat_road` / `flat_belt`、具体试验类型（不含 `other`）、具体来源类别（不含 `other_documented`）。相同物理定义要求单位角色一致，且 `observed_detail` 两边都空或逐字相同。方法或边界无法证明时关系是 `incomplete` 或 `inconclusive`：保留单份人工复核与缺口，不报高度相似，不宣称独立，也不以退出码 0 放行。
 - **不是高度相似**：两边同为 `unknown` 或 `other` 接触、同为 `test_type=other`、同为 `other_documented`、测量说明不同（例如 raw 与 adjusted）、两份都缺垂向力或都缺胎压、同一 `record_id` 但规格冲突、不同充气控制或热状态、不同温度 / 路面说明 / 修正方法、很接近但不相等的数、超出指数预算的数。缺资料仍按条保留人工复核（`indices`、`blocking_gap` 或单份待查），不把单份 pending 当成禁止一切高相似比较。不按自然语言相似度对齐说明，输出不含说明原文。
-- **接触与力的单位**。比较层把 `flat_belt` 当作已明确接触，与 `drum`、`flat_road` 互不合并；两份都是平带且其余已明确条件一致时仍可高度相似。`lbf` 只在同单位下精确比较，不换算成 N，不与 `N/kN` 或无量纲 `1` 当成同一个 FR/FZ 方法，不新增修正公式。#200 单条解析器不接受 `flat_belt` 与 `lbf`，这两类的 CLI 联调记 **NOT_RUN**。
+- **接触与力的单位**。比较层把 `flat_belt` 当作已明确接触，与 `drum`、`flat_road` 互不合并；两份都是平带且其余已明确条件一致时仍可高度相似。`lbf` 只在同单位下精确比较，不换算成 N，不与 `N/kN` 或无量纲 `1` 当成同一个 FR/FZ 方法，不新增修正公式。#200 的单条解析器当时不接受 `flat_belt` 与 `lbf`，那已不是现状。当前分支实测：单条检查接受合成平带和垂向力 `lbf`（退出 3，`condition_gaps_for_review`，`pilot_write_approved=false`，stderr 为空）。两份平带且垂向力同为 `lbf`、其余已明确条件一致时，拆分命令退出 1，给出 `highly_similar_observation_cross_use`，并保留单份待查；科学状态仍是 `unvalidated`。平带与转鼓、平带与 `flat_road` 都不报高度相似。同单位 `lbf` 只按精确值比较；垂向力 `lbf` 对 `N`，以及观测 `lbf` 对 `N/kN` 或无量纲 `1`，都是 `unsupported_unit_comparison`，不换算。`lb` 与 `lbm` 仍被拒绝且不映射。没有新增 `lbf`/`N` 或 `psi`/`kPa` 换算（`psi` 对 `kPa` 仍是未支持的单位对）。
 - **指数预算**。比较前用记录本身的十进制元组。系数位数或十的幂超过既有 `|n| < 1e100` 预算（大于 100）时不构造大分母，标为未确定，不把原值收成 0，也不判相等。预算内仍精确比较，`0.011`、`0.0110`、`1.1e-2` 保持高度相似。
 - **纯倍率**（`Decimal`→`Fraction`，无 float 容差，不依赖 Decimal 默认精度）：`4 kN = 4000 N`；`2.1 bar = 210 kPa`；`72 km/h = 20 m/s`。无量纲 `0.011` 与 `11 N/kN` 只在 `source_category`、`test_type`、`observed_detail` 都相同时按 1000 倍对齐。
 - **不猜测**：`kgf`、`psi`、`mph`、其它观测单位对，以及 A/B/C 不同速度家族，不做换算。跨用途记 `unsupported_unit_comparison`（`possible`）：既不是高度相同，也不证明独立。同一单位（含这些单位）和同一 A/B/C 家族仍按精确有理数比较。
@@ -50,5 +50,13 @@ python -B -m tools.qa.rd72_measurement_split --record a.json --record b.json --r
 | 1 | 发现确定或高置信复用/冲突、单份结构拒绝，或参数/预算错误 |
 | 2 | 输入不可读 |
 | 3 | 仅有缺口/低置信/单份待查，不足以声称独立 |
+
+### 批次材料预检失败时的序号
+
+某一条输入在读取或解析失败时，stdout 仍只输出一条 JSON，stderr 为空。`error` 文本、退出码、`ok=false` 和 `pilot_write_approved=false` 与原来相同。能确定失败条目时增加 `record_index`：从 1 起，与成功结果的 `records[].index` 使用同一输入顺序。
+
+读到第一条此类失败就返回，不打开后面的文件，也不把已经读入的记录做成 `records` / `findings`。序号不是路径、文件名、`record_id`、来源、备注或原文。
+
+不能归到某一条的错误不写 `record_index`。这包括 `--record` 少于 2 条或多于 8 条、缺少参数和无法识别的选项。批次累计字节超限仍只报告 `total_byte_budget_exceeded`。
 
 单记录行为仍以 `rd72_measurement_check` 为准；本工具只读其接口，不修改预检实现。
