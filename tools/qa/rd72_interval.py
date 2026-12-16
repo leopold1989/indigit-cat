@@ -13,7 +13,10 @@ from tools.design_study.cli import ArgumentParser
 from tools.design_study.definition import load_definition
 from tools.design_study.errors import StudyError
 from tools.design_study.planning import make_plan
-from tools.qa.rd72_interval_input import BoundInputError, definition_diagnostic, pair_bounds
+from tools.qa.rd72_interval_input import (
+    BoundInputError, definition_diagnostic, pair_bounds, parse_crr_literal,
+)
+from tools.qa.rd72_candidate_crr import candidate_sensitivity
 from tools.qa.rd72_interval_math import (
     G,
     G_SOURCE,
@@ -247,11 +250,51 @@ def build_parser() -> ArgumentParser:
     parser.add_argument("--input", required=True, type=Path, action=_Once)
     parser.add_argument("--crr-min", default=None, action=_Once)
     parser.add_argument("--crr-max", default=None, action=_Once)
+    parser.add_argument("--candidate-crr-bound", default=None, action=_Once,
+                        help="each candidate may independently move by +/-B (dimensionless)")
     parser.add_argument("--format", choices=("json", "html"), default="json", action=_Once)
     return parser
 
+def _candidate_analysis(input_path: Path, literal: str) -> dict:
+    try:
+        bound = parse_crr_literal(literal, field="--candidate-crr-bound")
+        if bound < 0:
+            raise BoundInputError("--candidate-crr-bound: bound must be non-negative")
+    except BoundInputError as error:
+        return _fail("--candidate-crr-bound", str(error))
+    try:
+        definition = load_definition(input_path)
+        plan = make_plan(definition)
+        return candidate_sensitivity(definition, plan, bound)
+    except StudyError as error:
+        code, path, reason = definition_diagnostic(error)
+        return _fail(path, reason, code=code)
+
+
+def _emit(document: str, *, html: bool = False) -> int:
+    # Serialize before writing. A failed stream may retain a prefix, never a
+    # second success/error document; callers must discard nonzero-exit output.
+    stream = getattr(sys.stdout, "buffer", None) if html else None
+    payload = document.encode("utf-8") if stream is not None else document
+    if stream is None:
+        stream = sys.stdout
+    try:
+        offset = 0
+        while offset < len(payload):
+            count = stream.write(payload[offset:])
+            if not isinstance(count, int) or isinstance(count, bool) or not 0 < count <= len(payload) - offset:
+                raise OSError("output stream did not complete a write")
+            offset += count
+        stream.flush()
+    except (OSError, UnicodeError, ValueError):
+        return 1
+    return EXIT_OK
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
+    output_format = "json"
+    candidate_mode = False
     try:
         args = parser.parse_args(argv)
     except _DuplicateOption as error:
@@ -261,18 +304,59 @@ def main(argv: list[str] | None = None) -> int:
     except SystemExit as error:
         return EXIT_FAIL if error.code else EXIT_OK
     else:
-        result = analyze(args.input, args.crr_min, args.crr_max)
-        if args.format == "html" and result["command_status"] == "ok":
-            from tools.qa.rd72_interval_report import render_html
+        output_format = args.format
+        candidate_mode = args.candidate_crr_bound is not None
+        if args.candidate_crr_bound is not None:
+            if args.crr_min is not None or args.crr_max is not None:
+                result = _fail("$arguments", "--candidate-crr-bound is mutually exclusive with --crr-min/--crr-max")
+            else:
+                result = _candidate_analysis(args.input, args.candidate_crr_bound)
+        else:
+            result = analyze(args.input, args.crr_min, args.crr_max)
+    success = (result.get("command_status") == "ok"
+               or result.get("schema") == "rd72-candidate-crr-sensitivity-1")
+    if output_format == "html" and success:
+        from tools.qa.rd72_interval_report import render_html
 
+        if args.candidate_crr_bound is not None:
+            document = render_html(result, candidate_bound_text=args.candidate_crr_bound.strip())
+        else:
             document = render_html(result)
-            try:
-                sys.stdout.buffer.write(document.encode("utf-8"))
-            except (OSError, UnicodeError):
-                return 1
-            return EXIT_OK
-    print(json.dumps(result, allow_nan=False, sort_keys=True), file=sys.stdout)
-    return EXIT_OK if result.get("command_status") == "ok" else EXIT_FAIL
+        return _emit(document, html=True)
+    document = json.dumps(result, allow_nan=False, sort_keys=True) + "\n"
+    if candidate_mode:
+        if _emit(document):
+            return 1
+    else:
+        # Preserve the original JSON text-stream protocol (including newline
+        # translation and file-like callers whose write return is unspecified).
+        try:
+            print(document, end="", file=sys.stdout)
+            sys.stdout.flush()
+        except (OSError, UnicodeError, ValueError):
+            return 1
+    return EXIT_OK if success else EXIT_FAIL
+
+
+def _discard_process_stdout() -> None:
+    # Only the module entry point owns process stdout. main() never closes,
+    # replaces or detaches a stream lent by an in-process caller. Redirect the
+    # failed descriptor before CPython's shutdown flush can override exit 1 with 120.
+    import os
+
+    try:
+        descriptor = sys.stdout.fileno()
+        sink = os.open(os.devnull, os.O_WRONLY)
+        try:
+            os.dup2(sink, descriptor)
+        finally:
+            os.close(sink)
+    except (OSError, ValueError, AttributeError):
+        pass
+
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    exit_code = main()
+    if exit_code == 1:
+        _discard_process_stdout()
+    raise SystemExit(exit_code)

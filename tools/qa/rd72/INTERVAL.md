@@ -85,3 +85,63 @@ C_{rr}^{\star}(v) = \frac{\tfrac12\, \rho\, \Delta(C_dA)\, v^{2}}{\Delta m\, g}
 ## G15 精度
 
 `--crr-min`/`--crr-max` 按十进制字面值解析为精确有理数后再比较与显示；禁止先转 float 合并端点。越界、逆序、非法字面值返回结构化 JSON 与退出码 2；`input` 仅回显文件名。
+
+## C30：两种载荷各自偏移的另一种假设
+
+```text
+python -B -m tools.qa.rd72_interval --input tools/qa/rd72/pilot.json --candidate-crr-bound 0.00001
+python -B -m tools.qa.rd72_interval --input tools/qa/rd72/pilot.json --candidate-crr-bound 0.00001 --format html
+```
+
+`--candidate-crr-bound B` 表示两方案**各自独立**在名义 Crr 上偏移 ±B，允许反向。
+这是与原 `--crr-min/--crr-max` 的共同 Crr 假设不同的入口；与任一原上下限互斥。
+新选项只允许出现一次，禁止缩写。沿用原边界的纯十进制文字规则与 64 字符上限，
+不接受指数、十六进制、分数字符串、布尔或非有限值；B 无量纲（1）、非负，0 合法。
+每个工况两侧的完整闭区间必须都落在 pilot 声明域 `[0,0.02]` 内，越界失败，不截断。
+冻结 pilot 的最大合法共同 B 为 `0.008`，因为 rr12 的上侧已到 `0.02`。
+
+新入口只调用一次 `load_definition`、一次 `make_plan`，再把两对象与精确 `Fraction(B)`
+传给已交付的 `rd72_candidate_crr.candidate_sensitivity`。不读原生记录或外部提案，
+不启动原生程序或重放，不复制解析数学、不用报告显示值重新判胜负。
+成功 JSON 与该内核返回值逐值一致，schema 为 `rd72-candidate-crr-sensitivity-1`，
+不添加 `command_status`、输入别名或显示字段；`source=assumed`、
+`scientific_validation=unvalidated`、`results=unknown`、`invocations_started=0`。
+原参数与默认路径保留原 JSON、诊断与退出码；新模式失败仍为原式结构化 JSON 与退出码 2。
+
+中文 HTML 直接呈现同次快照：
+
+- 四工况共用以零为中心的 W 轴，色带为最小至最大 `D=P_lighter−P_lower_drag`，实线为名义值。
+  D 正号表示降风阻方案阻力功率更小，负号表示减重更省；三项有符号数值均独立标注。
+- `strictly one side` 表示界内保持名义领先；`touches boundary` 表示最坏端点持平，尚不反转；
+  `crosses` 表示可能反转；`only tie` 才是真并列。窄带不放大，显示近零不代替内核分类。
+- 首先比较约 60 km/h、1550/1600 kg 两种实际载荷的滚阻，再补约 100 km/h 的载荷对。
+  固定轮胎、胎压与温度，记录轴/轮胎载荷分配；rr10/rr12 是假设标签，不是两次实测。
+  各工况按最先可持平的每侧界 B* 列脆弱性，不把 B* 当实测精度要求。
+- 可展开每工况的单侧、共用、独立持平交点及声明域内性、额外阻力 N 的符号与原 caseID，
+  并查研究身份及内核公式。100 km/h 共用交点域外，不代表独立偏移永远不会反转。
+- HTML 保留命令行 B 的完整原十进制文字，内核数值以 12 位有效数字近似显示；
+  临界上下邻点即使映射到相同 float，也按内核的精确分类显示。打印样式保留展开细节。
+
+静风平路、初始正车速、无驱动制动，固定质量、CdA、rho；没有真实车辆参考数据授权，
+未经验证。独立最坏界是用户假设，不是概率、已标定误差、轮胎载荷曲线或制造可行性。
+不能据此推断燃油、电量、累计能量、续航或实车精度。
+
+HTML 固定 UTF-8 无 BOM；纯文本借出流也可接收 HTML 字符串，有二进制 buffer 时直接写原 UTF-8 字节。
+新模式检测短写并补全，0/None 写入、关闭/只读流、写入或 flush 失败均返回 1。
+文档先完整生成再输出；若设备在写出前缀后失败，已写字节不可撤回，**必须丢弃非零退出的全部输出**，
+不会在半份报告后追加另一份 JSON 或成功标记。直接调用 `main()` 不关闭、替换或 detach 借出流；
+仅模块进程入口在输出失败后将 stdout 描述符改接空设备，防止 Python 退出 flush 把 1 覆盖为 120。
+Windows 保存 HTML 应使用 `subprocess.run(..., capture_output=True)` 与 `Path.write_bytes`，
+不要用 PowerShell 5.1 默认文本重定向验证 UTF-8 字节。
+
+针对性验证入口（标准库，不运行 solver）：
+
+```text
+python -B -m unittest discover -s tests/design_study -p test_rd72_interval*.py -v
+python -B -m unittest discover -s tests/design_study -p test_rd72_candidate_crr*.py -v
+```
+
+C30 新测试内嵌 #248 `worst-case-boxes.csv` 的 pilot-formula 精确分数摘要，
+不依赖树外证据文件，也不读取旧原生档案。包括四组 60 位十进制近界邻点、
+真实进程的编码/无缓冲/关闭管道、借出流的短写/flush/只读失败，以及原参数回归。
+测试和浏览器读图只证明工程行为，不构成科学验收。
