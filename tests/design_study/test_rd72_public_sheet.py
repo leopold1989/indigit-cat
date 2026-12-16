@@ -11,7 +11,12 @@ import unittest
 from pathlib import Path
 
 from tools.qa.rd72_question_check import score_sheet
-from tools.qa.rd72_question_facts import expected_response_mode, load_questions
+from tools.qa.rd72_question_facts import (
+    KNOWN_KINDS,
+    NUMERIC_KINDS,
+    expected_response_mode,
+    load_questions,
+)
 from tools.qa.rd72_question_slots import convert_sheet
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -123,6 +128,42 @@ def _set_roles(sheet: dict, changes: dict[tuple[str, str], str | None]) -> dict:
             else:
                 fact["role"] = updated
     return body
+
+
+def _choice_vocabulary_complete(tokens: list, blank: str) -> bool:
+    """All three choice conclusions are published. Order does not matter."""
+    expected = {"lighter", "lower_drag", "tie"}
+    if set(tokens) != expected:
+        return False
+    return all(f"`{token}`" in blank for token in expected)
+
+
+def _convert_subprocess(sheet: dict) -> dict:
+    """Run the real converter. Return the answer sheet it emits."""
+    with tempfile.TemporaryDirectory() as tmp:
+        path = Path(tmp) / "sheet.json"
+        path.write_text(json.dumps(sheet), encoding="utf-8")
+        converted = subprocess.run(
+            [sys.executable, "-B", "-m", "tools.qa.rd72_question_submission",
+             "--fixture", str(FIXTURE), "convert", "--sheet", str(path)],
+            cwd=ROOT, capture_output=True, check=False,
+        )
+        if converted.returncode != 0:
+            detail = (converted.stderr or converted.stdout).decode("utf-8", "replace")
+            raise AssertionError(f"convert failed: {detail}")
+        return json.loads(converted.stdout.decode("utf-8"))
+
+
+def _set_fact_fields(sheet: dict, qid: str, slot: str, **fields: object) -> dict:
+    body = json.loads(json.dumps(sheet))
+    for answer in body["answers"]:
+        if answer["question_id"] != qid:
+            continue
+        for fact in answer["facts"]:
+            if fact.get("slot") == slot:
+                fact.update(fields)
+                return body
+    raise AssertionError(f"missing {qid} {slot}")
 
 
 def _grade_subprocess(sheet: dict) -> tuple[int, dict]:
@@ -538,6 +579,240 @@ class PublicBlankSheetTests(unittest.TestCase):
         self.assertTrue(FORM.is_file())
         for needle in ("export-cards", "slot-", "rd72_question_submission", "convert"):
             self.assertIn(needle, self.blank_text)
+
+    def test_exact_text_vocabulary_is_global_and_names_both_directions(self):
+        vocab = self.form["text_vocabulary"]
+        kinds = vocab["kinds"]
+        text_kinds = set(KNOWN_KINDS - NUMERIC_KINDS)
+        self.assertEqual(set(kinds), text_kinds)
+        comparison = vocab["comparison"]
+        self.assertTrue(comparison["case_sensitive"])
+        self.assertTrue(comparison["literal"])
+        self.assertFalse(comparison["enum_enforced"])
+        self.assertFalse(comparison["membership_means_correct"])
+        self.assertFalse(comparison["converter_rewrites_value"])
+        self.assertIn("不是枚举强校验", self.blank_text)
+        self.assertIn("不改写", self.blank_text)
+        self.assertIn("私有研究目录", self.blank_text)
+        self.assertIn("不把任何题号预标", self.blank_text)
+        self.assertIn("#210", self.blank_text)
+        self.assertIn("不改判定器", self.blank_text)
+        self.assertNotIn("as defined on the card", self.blank_text)
+        self.assertNotIn("as defined on the card", self.form_text)
+
+        choice = kinds["choice"]
+        self.assertEqual(choice["tokens"], ["lighter", "lower_drag", "tie"])
+        self.assertEqual(set(choice["meanings"]), set(choice["tokens"]))
+        self.assertTrue(_choice_vocabulary_complete(choice["tokens"], self.blank_text))
+        self.assertFalse(_choice_vocabulary_complete(
+            [token for token in choice["tokens"] if token != "tie"], self.blank_text,
+        ))
+        self.assertFalse(_choice_vocabulary_complete(
+            choice["tokens"], self.blank_text.replace("`tie`", ""),
+        ))
+        for alias in choice["not_aliases"]:
+            self.assertNotIn(alias, choice["tokens"])
+            self.assertIn(f"`{alias}`", self.blank_text)
+        bank_choice = {
+            fact["value"]
+            for question in self.questions
+            for fact in question["required_facts"]
+            if fact["kind"] == "choice"
+        }
+        self.assertEqual(bank_choice, set(choice["tokens"]))
+        self.assertIn("correct/incorrect", choice["distinct_from"])
+
+        speed = kinds["speed_label"]
+        self.assertEqual(speed["tokens"], ["v100", "v60"])
+        for token in speed["tokens"]:
+            self.assertIn(f"`{token}`", self.blank_text)
+            self.assertIn(f'"{token}"', self.form_text)
+
+        relation = kinds["interval_relation"]
+        self.assertEqual(relation["question_fact_tokens"], ["crosses_critical"])
+        self.assertEqual(relation["cli_tokens_not_aliases"], [
+            "crosses", "illegal", "only tie", "strictly one side",
+            "touches boundary", "unknown",
+        ])
+        self.assertTrue(set(relation["cli_tokens_not_aliases"]).isdisjoint(
+            relation["question_fact_tokens"],
+        ))
+        for token in relation["question_fact_tokens"] + relation["cli_tokens_not_aliases"]:
+            self.assertIn(f"`{token}`", self.blank_text)
+            self.assertIn(json.dumps(token), self.form_text)
+        head, marker, slots = self.blank_text.partition("## 分题槽位")
+        self.assertEqual(marker, "## 分题槽位")
+        self.assertIn("`crosses_critical`", head)
+        self.assertNotIn("crosses_critical", slots)
+        bank_relation = {
+            fact["value"]
+            for question in self.questions
+            for fact in question["required_facts"]
+            if fact["kind"] == "interval_relation"
+        }
+        bank_interval_relation = {
+            fact.get("relation")
+            for question in self.questions
+            for fact in question["required_facts"]
+            if fact["kind"] == "interval"
+        }
+        self.assertEqual(bank_relation, set(relation["question_fact_tokens"]))
+        self.assertEqual(bank_interval_relation, set(relation["question_fact_tokens"]))
+
+        sufficiency = kinds["sufficiency"]
+        self.assertEqual(sufficiency["tokens"], ["insufficient_info"])
+        self.assertEqual(sufficiency["opposing_response_mode"], "answered")
+        self.assertNotIn("answered", sufficiency["tokens"])
+        self.assertIn("`insufficient_info`", self.blank_text)
+        self.assertIn("`answered`", self.blank_text)
+        for alias in sufficiency["not_aliases"]:
+            self.assertIn(f"`{alias}`", self.blank_text)
+            self.assertNotIn(alias, sufficiency["tokens"])
+        bank_sufficiency = {
+            fact["value"]
+            for question in self.questions
+            for fact in question["required_facts"]
+            if fact["kind"] == "sufficiency"
+        }
+        self.assertEqual(bank_sufficiency, set(sufficiency["tokens"]))
+
+        self.assertEqual(
+            vocab["explicit_slot"]["question_ids"],
+            ["rd72-g9-q06", "rd72-g9-q17"],
+        )
+        self.assertIn("显式 `slot-N`", self.blank_text)
+        for qid, kind, minimum in (
+            ("rd72-g9-q06", "speed_label", 2),
+            ("rd72-g9-q17", "choice", 2),
+        ):
+            count = sum(
+                1
+                for fact in next(q for q in self.questions if q["id"] == qid)["required_facts"]
+                if fact["kind"] == kind
+            )
+            self.assertGreaterEqual(count, minimum)
+            self.assertIn(f"`{qid}`", head)
+
+        for name, meta in kinds.items():
+            if meta["covered"]:
+                continue
+            self.assertEqual(meta["tokens"], [], name)
+            self.assertGreaterEqual(len(meta["opposing_directions"]), 2, name)
+            self.assertIn("evidence_refs", meta["acquisition"])
+            self.assertIn("private study directory", meta["acquisition"])
+        self.assertIn("Issue 210", kinds["label_set"]["order"])
+        self.assertIn("does not change the checker", kinds["label_set"]["order"])
+        self.assertEqual(kinds["index_field"]["tokens"], [])
+
+        blank_plain = self.blank_text.replace("`", "")
+        for row in self.form["questions"]:
+            for slot in row["slots"]:
+                self.assertIn(slot["fill_notes"], blank_plain, (row["question_id"], slot["slot"]))
+
+    def test_uncovered_exact_text_is_not_published(self):
+        residual = self.blank_text + "\n" + self.form_text
+        for question in self.questions:
+            residual = residual.replace(question["question"], "")
+        published_kinds = {"choice", "speed_label", "sufficiency", "interval_relation"}
+        for question in self.questions:
+            for fact in question["required_facts"]:
+                kind = fact["kind"]
+                if kind in published_kinds or kind in NUMERIC_KINDS:
+                    continue
+                raw = fact.get("value")
+                items = raw if isinstance(raw, list) else [raw]
+                for item in items:
+                    if not isinstance(item, str) or item in {"unvalidated", "NOT_RUN"}:
+                        continue
+                    quoted = f'"{item}"' in residual or f"`{item}`" in residual
+                    distinctive = "_" in item or any(ch.isdigit() for ch in item) or len(item) >= 12
+                    self.assertFalse(quoted or (distinctive and item in residual), (question["id"], kind, item))
+        status_blob = json.dumps(self.form["text_vocabulary"]["kinds"]["status"])
+        policy_blob = json.dumps(self.form["text_vocabulary"]["kinds"]["policy"])
+        self.assertNotIn("NOT_RUN", status_blob)
+        self.assertNotIn("unknown_measurement_error", status_blob)
+        self.assertNotIn("unknown_measurement_error", residual)
+        for token in ("no_rerun_no_reset", "no_name_breaker", "speed_specific_critical_required"):
+            self.assertNotIn(token, policy_blob)
+            self.assertNotIn(token, residual)
+
+    def test_flipped_role_and_text_stay_submittable(self):
+        native = _perfect_native(self.questions)
+        perfect = _to_slot_answer_sheet(native)
+
+        def located(kind: str, predicate) -> tuple[str, str, object]:
+            for answer in perfect["answers"]:
+                for fact in answer["facts"]:
+                    if fact.get("kind") == kind and predicate(fact):
+                        return answer["question_id"], fact["slot"], fact.get("value")
+            raise AssertionError(kind)
+
+        winner_q, winner_slot, _winner = located("choice", lambda fact: fact.get("value") != "tie")
+        tie_q, tie_slot, tie_value = located("choice", lambda fact: fact.get("value") == "tie")
+        self.assertEqual(tie_value, "tie")
+        relation_q, relation_slot, relation_value = located(
+            "interval_relation", lambda fact: fact.get("value") == "crosses_critical",
+        )
+        sufficiency_q, sufficiency_slot, sufficiency_value = located(
+            "sufficiency", lambda fact: fact.get("value") == "insufficient_info",
+        )
+        role_q, role_slot, role_value = "rd72-g9-q17", "slot-1", None
+        for answer in perfect["answers"]:
+            if answer["question_id"] != role_q:
+                continue
+            for fact in answer["facts"]:
+                if fact.get("slot") == role_slot:
+                    role_value = fact.get("value")
+                    role_now = fact.get("role")
+        self.assertIsNotNone(role_value)
+        other_role = "correct" if role_now != "correct" else "incorrect"
+        other_choice = "tie" if role_value != "tie" else "lighter"
+
+        self.assertEqual(relation_value, "crosses_critical")
+        self.assertEqual(sufficiency_value, "insufficient_info")
+        cases = (
+            ("perfect", perfect, None, None, None, None),
+            ("choice-to-tie", _set_fact_fields(perfect, winner_q, winner_slot, value="tie"),
+             winner_q, winner_slot, "tie", None),
+            ("tie-to-lighter", _set_fact_fields(perfect, tie_q, tie_slot, value="lighter"),
+             tie_q, tie_slot, "lighter", None),
+            ("relation-cli-spelling", _set_fact_fields(
+                perfect, relation_q, relation_slot, value="crosses"),
+             relation_q, relation_slot, "crosses", None),
+            ("sufficiency-opposite", _set_fact_fields(
+                perfect, sufficiency_q, sufficiency_slot, value="answered"),
+             sufficiency_q, sufficiency_slot, "answered", None),
+            ("sufficiency-case", _set_fact_fields(
+                perfect, sufficiency_q, sufficiency_slot, value="Insufficient_Info"),
+             sufficiency_q, sufficiency_slot, "Insufficient_Info", None),
+            ("choice-case", _set_fact_fields(perfect, winner_q, winner_slot, value="Tie"),
+             winner_q, winner_slot, "Tie", None),
+            ("role-and-value", _set_fact_fields(
+                perfect, role_q, role_slot, value=other_choice, role=other_role),
+             role_q, role_slot, other_choice, other_role),
+        )
+        for name, sheet, qid, slot, value, role in cases:
+            converted = _convert_subprocess(sheet)
+            code, report = _grade_subprocess(sheet)
+            summary = report["summary"]
+            if name == "perfect":
+                self.assertEqual(code, 0, name)
+                self.assertEqual(summary["supported"], 18, name)
+                self.assertEqual(summary["contradicted"], 0, name)
+                continue
+            self.assertEqual(code, 1, name)
+            self.assertEqual(summary["supported"], 17, name)
+            self.assertEqual(summary["contradicted"], 1, name)
+            self.assertEqual(
+                {row["question_id"] for row in report["results"] if row["verdict"] == "contradicted"},
+                {qid},
+                name,
+            )
+            got = next(answer for answer in converted["answers"] if answer["question_id"] == qid)
+            fact = got["facts"][int(slot.split("-")[1]) - 1]
+            self.assertEqual(fact.get("value"), value, name)
+            if role is not None:
+                self.assertEqual(fact.get("role"), role, name)
 
 
 if __name__ == "__main__":
