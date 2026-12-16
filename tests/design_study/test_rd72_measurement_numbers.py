@@ -21,7 +21,11 @@ from pathlib import Path
 
 from tools.qa.rd72_measurement_check import diagnose
 from tools.qa.rd72_measurement_fields import SCHEMA
-from tools.qa.rd72_measurement_input import MeasurementInputError, parse_record_text
+from tools.qa.rd72_measurement_input import (
+    MeasurementInputError,
+    parse_record_bytes,
+    parse_record_text,
+)
 
 ROOT = Path(__file__).resolve().parents[2]
 CLI = [sys.executable, "-B", "-m", "tools.qa.rd72_measurement_check"]
@@ -108,6 +112,33 @@ def _parse(raw: str, *, hostile: bool):
         return parse_record_text(raw)
 
 
+def _parse_layers(raw: str, *, hostile: bool) -> tuple[dict, dict]:
+    """JSON text parse and parse_record_bytes on the same UTF-8 bytes."""
+    encoded = raw.encode("utf-8")
+    if hostile:
+        with localcontext(HOSTILE):
+            return parse_record_text(raw), parse_record_bytes(encoded)
+    return parse_record_text(raw), parse_record_bytes(encoded)
+
+
+def _same_value(left, right) -> bool:
+    """Decimal sign is part of the tuple. Equality alone treats -0 and 0 as the same."""
+    if isinstance(left, Decimal) or isinstance(right, Decimal):
+        return (
+            isinstance(left, Decimal)
+            and isinstance(right, Decimal)
+            and left.as_tuple() == right.as_tuple()
+        )
+    if isinstance(left, list) or isinstance(right, list):
+        return (
+            isinstance(left, list)
+            and isinstance(right, list)
+            and len(left) == len(right)
+            and all(_same_value(item, other) for item, other in zip(left, right))
+        )
+    return left == right
+
+
 def _cli(raw: str, *, hostile: bool) -> tuple[int, str, str]:
     with tempfile.TemporaryDirectory() as tmp:
         path = Path(tmp) / "observation.json"
@@ -140,6 +171,13 @@ class MeasurementNumberTests(unittest.TestCase):
         self.assertLess(len(message), 200)
         for token in banned:
             self.assertNotIn(token, message)
+        with self.assertRaises(MeasurementInputError) as via_bytes:
+            if hostile:
+                with localcontext(HOSTILE):
+                    parse_record_bytes(raw.encode("utf-8"))
+            else:
+                parse_record_bytes(raw.encode("utf-8"))
+        self.assertEqual(str(via_bytes.exception), message)
         code, out, err = _cli(raw, hostile=hostile)
         self.assertEqual(err, "")
         self.assertNotIn("Traceback", out)
@@ -152,15 +190,27 @@ class MeasurementNumberTests(unittest.TestCase):
         for token in banned:
             self.assertNotIn(token, out)
 
-    def _accept(self, raw: str, *, hostile: bool, exit_code: int = 0) -> dict:
-        record = _parse(raw, hostile=hostile)
+    def _parsed(self, raw: str, *, hostile: bool) -> dict:
+        text, blob = _parse_layers(raw, hostile=hostile)
+        self.assertEqual(set(text), set(blob))
+        for key in text:
+            self.assertTrue(_same_value(text[key], blob[key]), key)
+        return text
+
+    def _physical(self, raw: str, *, hostile: bool, exit_code: int) -> dict:
         code, out, err = _cli(raw, hostile=hostile)
         self.assertEqual(err, "")
         self.assertNotIn("Traceback", out)
+        self.assertNotIn("/data1/", out)
         body = json.loads(out)
         self.assertTrue(body["ok"])
         self.assertEqual(code, exit_code)
         self.assertFalse(body["report"]["pilot_write_approved"])
+        return body["report"]
+
+    def _accept(self, raw: str, *, hostile: bool, exit_code: int = 0) -> dict:
+        record = self._parsed(raw, hostile=hostile)
+        self._physical(raw, hostile=hostile, exit_code=exit_code)
         return record
 
     def test_parser_does_not_change_decimal_context(self):
@@ -183,21 +233,57 @@ class MeasurementNumberTests(unittest.TestCase):
             self._reject(_put(_text(), "test_speed", "-Infinity"), "Infinity", hostile=hostile)
 
     def test_under_limit_long_decimal_and_small_values_stay_exact(self):
+        cold_tuple = Decimal((1, (9,) * 38, 62)).as_tuple()
         for hostile in (False, True):
             below = self._accept(_put(_text(), "vertical_force_per_tire", BELOW), hostile=hostile)
             self.assertEqual(below["vertical_force_per_tire"].as_tuple(), Decimal((0, (9,) * 38, 62)).as_tuple())
-            negative = self._accept(_put(_text(), "ambient_temperature_C", "-" + BELOW), hostile=hostile)
-            self.assertEqual(
-                negative["ambient_temperature_C"].as_tuple(), Decimal((1, (9,) * 38, 62)).as_tuple(),
-            )
+
+            # Below 1e100 stays a legal JSON number. Absolute zero is a separate physical reject.
+            cold_raw = _put(_text(), "ambient_temperature_C", "-" + BELOW)
+            cold = self._parsed(cold_raw, hostile=hostile)
+            self.assertEqual(cold["ambient_temperature_C"].as_tuple(), cold_tuple)
+            cold_report = self._physical(cold_raw, hostile=hostile, exit_code=1)
+            self.assertEqual(cold_report["verdict"], "reject_structure")
+            self.assertTrue(any(
+                "ambient_temperature_C" in item
+                and "below -273.15" in item
+                and "impossible ambient" in item
+                for item in cold_report["contradictions"]
+            ))
+
             low = self._accept(_put(_text(), "vertical_force_per_tire", "1e99"), hostile=hostile)
             self.assertEqual(low["vertical_force_per_tire"].as_tuple(), Decimal((0, (1,), 99)).as_tuple())
-            neg = self._accept(_put(_text(), "ambient_temperature_C", "-1e99"), hostile=hostile)
+
+            neg_raw = _put(_text(), "ambient_temperature_C", "-1e99")
+            neg = self._parsed(neg_raw, hostile=hostile)
             self.assertEqual(neg["ambient_temperature_C"].as_tuple(), Decimal((1, (1,), 99)).as_tuple())
+            neg_report = self._physical(neg_raw, hostile=hostile, exit_code=1)
+            self.assertEqual(neg_report["verdict"], "reject_structure")
+            self.assertTrue(any(
+                "ambient_temperature_C" in item
+                and "below -273.15" in item
+                and "impossible ambient" in item
+                for item in neg_report["contradictions"]
+            ))
+
             tiny = self._accept(_put(_text(), "ambient_temperature_C", "1e-30"), hostile=hostile)
             self.assertEqual(tiny["ambient_temperature_C"].as_tuple(), Decimal((0, (1,), -30)).as_tuple())
-            zero = self._accept(_put(_text(), "vertical_force_per_tire", "0"), hostile=hostile)
-            self.assertEqual(zero["vertical_force_per_tire"].as_tuple().digits, (0,))
+
+            # JSON zero is exact. A complete record still cannot use it as a denominator.
+            zero_raw = _put(_text(), "vertical_force_per_tire", "0")
+            zero = self._parsed(zero_raw, hostile=hostile)
+            zero_tuple = zero["vertical_force_per_tire"].as_tuple()
+            self.assertEqual(zero_tuple.digits, (0,))
+            self.assertEqual(zero_tuple.sign, 0)
+            zero_report = self._physical(zero_raw, hostile=hostile, exit_code=3)
+            self.assertEqual(zero_report["verdict"], "condition_gaps_for_review")
+            self.assertEqual(zero_report["missing_fields"], [])
+            self.assertEqual(zero_report["contradictions"], [])
+            self.assertTrue(any(
+                "vertical_force_per_tire" in gap and "cannot be a ratio denominator" in gap
+                for gap in zero_report["condition_gaps"]
+            ))
+
             long_speed = _put(_text(), "test_speed", "60.00000000000000000001")
             parsed = self._accept(long_speed, hostile=hostile, exit_code=3)
             self.assertEqual(
@@ -241,10 +327,12 @@ class MeasurementNumberTests(unittest.TestCase):
             ("huge-force", _put(_text(), "vertical_force_per_tire", HUGE), 1, False),
             ("absurd-observed", _put(_text(), "observed_quantity", ABSURD), 1, False),
             ("below-1e100", _put(_text(), "vertical_force_per_tire", BELOW), 0, True),
-            ("legal-zero", _put(_text(), "vertical_force_per_tire", "0"), 0, True),
+            ("legal-zero", _put(_text(), "vertical_force_per_tire", "0"), 3, True),
         )
         for hostile in (False, True):
             for name, raw, exit_code, ok in samples:
+                if ok:
+                    self._parsed(raw, hostile=hostile)
                 code, out, err = _cli(raw, hostile=hostile)
                 self.assertEqual(code, exit_code, name)
                 self.assertEqual(err, "", name)
@@ -252,6 +340,13 @@ class MeasurementNumberTests(unittest.TestCase):
                 self.assertEqual(body["ok"], ok, name)
                 self.assertNotIn(HUGE, out)
                 self.assertNotIn(ABSURD, out)
+                if name == "legal-zero":
+                    self.assertEqual(body["report"]["verdict"], "condition_gaps_for_review", name)
+                    self.assertEqual(body["report"]["missing_fields"], [], name)
+                    self.assertTrue(any(
+                        "vertical_force_per_tire" in gap and "cannot be a ratio denominator" in gap
+                        for gap in body["report"]["condition_gaps"]
+                    ), name)
 
 
 if __name__ == "__main__":
