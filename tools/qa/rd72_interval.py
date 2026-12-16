@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import argparse
 import json
 import sys
 from fractions import Fraction
@@ -39,6 +40,18 @@ EXPECTED_STUDY_IDENTITY = (
 )
 EXIT_OK = 0
 EXIT_FAIL = 2
+
+class _Once(argparse.Action):
+    def __call__(self, parser, namespace, values, option_string=None):
+        seen = getattr(namespace, "_seen_options", set())
+        if self.dest in seen:
+            raise _DuplicateOption(self.option_strings[0])
+        seen.add(self.dest)
+        namespace._seen_options = seen
+        setattr(namespace, self.dest, values)
+
+class _DuplicateOption(ValueError):
+    pass
 
 def _fail(path: str, reason: str, *, code: str = "invalid_input", study_identity: str | None = None) -> dict:
     payload = {
@@ -231,21 +244,33 @@ def analyze(
 
 def build_parser() -> ArgumentParser:
     parser = ArgumentParser(prog="python -B -m tools.qa.rd72_interval", allow_abbrev=False)
-    parser.add_argument("--input", required=True, type=Path)
-    parser.add_argument("--crr-min", default=None)
-    parser.add_argument("--crr-max", default=None)
+    parser.add_argument("--input", required=True, type=Path, action=_Once)
+    parser.add_argument("--crr-min", default=None, action=_Once)
+    parser.add_argument("--crr-max", default=None, action=_Once)
+    parser.add_argument("--format", choices=("json", "html"), default="json", action=_Once)
     return parser
 
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     try:
         args = parser.parse_args(argv)
+    except _DuplicateOption as error:
+        result = _fail("$arguments", f"duplicate option: {error}")
     except StudyError as error:
         result = _fail(error.path, "pass --input FILE and supported options (see --help)")
     except SystemExit as error:
         return EXIT_FAIL if error.code else EXIT_OK
     else:
         result = analyze(args.input, args.crr_min, args.crr_max)
+        if args.format == "html" and result["command_status"] == "ok":
+            from tools.qa.rd72_interval_report import render_html
+
+            document = render_html(result)
+            try:
+                sys.stdout.buffer.write(document.encode("utf-8"))
+            except (OSError, UnicodeError):
+                return 1
+            return EXIT_OK
     print(json.dumps(result, allow_nan=False, sort_keys=True), file=sys.stdout)
     return EXIT_OK if result.get("command_status") == "ok" else EXIT_FAIL
 

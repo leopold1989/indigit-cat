@@ -10,13 +10,26 @@
 python -B -m tools.qa.rd72_interval --input <pilot.json> --crr-min 0.010 --crr-max 0.012
 ```
 
-- 仅向 stdout 打印稳定有限 JSON（`allow_nan=false`，键排序）。
+- 默认向 stdout 打印稳定有限 JSON（`allow_nan=false`，键排序）；显式 `--format json` 相同。
 - 通过 `tools.design_study.definition.load_definition` 与 `planning.make_plan` 绑定研究身份
   `d4807a7a9e7bf18cb1f9bddc67a11a324099308785ea8a80e9d1bb4723f0c933`。
 - 核对空气密度、质量差、CdA 差与正初速来自同一对照；平路、无风。
 - 不得执行外部命令或原生求解器。
 - 上下限都省略时：只输出条件判断（`unknown`）。
 - 只给一端、非有限、逆序、或越出 baseline `rolling-coefficient.range`：`command_status=failed`，关系 `illegal`。
+- `--input`、`--crr-min`、`--crr-max`、`--format` 各只能出现一次。同值重复或混用 `=` 与分开参数也在读文件前拒绝，返回原 JSON 错误流与退出码 2；不采用最后一次覆盖。
+
+### 可选中文离线报告
+
+```text
+python -B -m tools.qa.rd72_interval --input tools/qa/rd72/pilot.json --crr-min 0.010 --crr-max 0.012 --format html > cross.html
+```
+
+仅允许 `--format json|html`。HTML 仅在分析成功时写入 stdout，编码固定为 UTF-8 无 BOM，复用同一次 `analyze` 结果，不重新读输入。Windows 下保存原始 stdout 字节（例如 CMD 重定向，或 Python `subprocess.run(..., capture_output=True)` 后 `Path.write_bytes`）；Windows PowerShell 5.1 的 `>` 可能转码，不能用其默认文本重定向验证 UTF-8 制品。失败仍输出 JSON 与退出码 2，不生成错误 HTML；HTML 输出写入失败返回 1。
+
+报告首先列补测决策，然后在同一声明域横轴上对照两种速度，列完整原十进制假设端点、功率节省和有符号差值（W）。速度标题与补测提示列名义车速 60/100 km/h、v60/v100 标签，标题同时保留原始 SI 车速；名义值只用于阅读，不参与计算。域外交点仅作文字说明，不绘入或夹到轴端；零宽与图上小于声明域 0.5% 的区间用位置线与文字说明，不放大端点距离。该阈值只控制绘图可辨性，不改变精确数学分类。临界值与功率是近似显示，显示值不参与选型或补测排序。未知区间不制造测量值或补测优先级。
+
+单页自含样式、无脚本或网络资源，外来文本转义，支持窄屏和打印。原有 `analyze` 接口、JSON schema、研究身份和精确有理数判定保持不变。
 
 ## 2. 符号与临界值
 
