@@ -1,8 +1,14 @@
 # #29 / Task 34：替代参考环境与运行手册
 
-**范围与状态（2026-11-14）：Linux 是待执行的核心参考环境候选；Mac 只完成本机盘点；Windows 桌面包继续 DEFERRED。#29 完成与全仓格式门均 BLOCKED（#14）。** 当前只交付环境定义、只读证据和后续命令，未执行配置、构建、CTest、性能、安装或打包。冻结的 Windows 参考机与[验收门槛](ACCEPTANCE_CONDITIONS.md)继续有效。以下是软件检查，无科学验收。
+**2026-12-16 核对。** [#29](https://github.com/leopold1989/indigit-cat/issues/29) 和 [#14](https://github.com/leopold1989/indigit-cat/issues/14) 已关闭。已有两份无 Qt 核心包的本机运行记录，独立干净目标机、缺依赖负例和 Windows 桌面发行仍缺证据。冻结的 [验收条件](ACCEPTANCE_CONDITIONS.md) 沿用原文。
 
-前置状态与 GitHub 回执由协调者记录在[本轮前置表](../.omo/evidence/remaining-prototype-tasks-20261111/issue29-reference-environment/README.md)。源码基线为 `4c38647c05bea0599fcf2f4d652aea68a111d839`（PR #30 合并）。#23 的分层提交 `7486397` 是其祖先，当前 CMake 注册七项长测；#23 虽仍 Open，已有[历史验收回执](https://github.com/leopold1989/indigit-cat/issues/23#issuecomment-6852159213)，分层前置满足。#14 的 Draft PR #32（`d2b0f67`）未入主线。即便合入，也要单独证明新基线全仓格式门退出 0：[该 PR 的历史回执](https://github.com/leopold1989/indigit-cat/blob/d2b0f67/.omo/evidence/issue14-format-20261113/README.md)仅证明八个范围内文件通过，全仓仍有 36 个范围外文件报错。后续只开 PR 供复核，保持未合并；本手册不代表 PR 已开。
+| 记录 | 已核对的工程结果 | 边界 |
+|---|---|---|
+| [2026-11-14 初始盘点](../.omo/evidence/remaining-prototype-tasks-20261111/issue29-reference-environment/README.md) | 当时基线 `4c38647` 已有 [#23 测试分层](https://github.com/leopold1989/indigit-cat/issues/23#issuecomment-6852159213)，当时未执行参考构建和打包 | [旧版前置表述](https://github.com/leopold1989/indigit-cat/blob/40b2c7790c520db00cfb2cf53e60890162e591cd/docs/REFERENCE_ENVIRONMENT.md)保留了当时的阻塞。后来 [#32 已合入](https://github.com/leopold1989/indigit-cat/issues/14#issuecomment-6913744541)，#14 只验收指定八个文件 |
+| [Mac 核心包回执](https://github.com/leopold1989/indigit-cat/issues/29#issuecomment-7232941459) | 源码 `189e17a`，Release 构建、18.1.3 格式检查、安装布局和 ZIP 检查通过。解包后 15/15 文件字节一致，11 行重放的最大归一化差为 0 | [证据提交](https://github.com/leopold1989/indigit-cat/blob/a7c440d69836a91fc6951aff08fa8f8eb64a844d/.omo/evidence/issue29-mac-core-package/REPORT.md)只覆盖当时的 Mac 和指定源码 |
+| [WSL Ubuntu 24.04 最终回执](https://github.com/leopold1989/indigit-cat/issues/29#issuecomment-7318628264) | 源码 `14957c6`，390 项快测、7 项长测和 18.1.3 格式检查通过。600 s、1 ms 的两种模型各测三次，核心 ZIP 解包 15/15 文件一致 | [原记录](https://github.com/leopold1989/indigit-cat/blob/a5b0b8df79b6eb6b850488007fab7e7f2ea0e6d4/docs/evidence/local-issues-20261202/29.md)标为 PARTIAL。同一 WSL 中清空继承环境不能证明独立目标机可用 |
+
+以下是 2026-11-14 为复跑保留的环境与命令。使用时重新核对提交、工具、目录、测试清单与授权。RD72 的 Windows Python 组件安装和全仓格式检查另见[环境清单](ENVIRONMENT.md)，不计作桌面分发验证。
 
 ## 1. 候选工具链与已测盘点
 
@@ -58,7 +64,7 @@ BASH
 
 保存上述命令和退出码、源码 SHA/洁净状态、OS/CPU/内存/负载、工具绝对路径及版本、`CMakeCache.txt`、构建日志和 CLI/worker 的 SHA-256。若运行可选 Python CTest，在**另一个**构建树用 `-DPython3_EXECUTABLE:FILEPATH="$py"` 与相应 `VEHICLE_ENABLE_{WORKBENCH_WORKER,DESIGN_STUDY}_TESTS=ON` 开关，单列结果；默认核心集不查找 Python，避免传入无消费方的参数。可选 Workbench 单列报告，已有批准的锁文件安装后，用 **Node/npm 已核对的 bin** 放在 PATH 首位，执行 `(cd workbench && WORKBENCH_PYTHON="$py" npm run check)`。历史 Windows 专属跳过项和 Node 版本告警不能冒充本次结果。
 
-Mac 如获批试跑核心，使用新目录 `build-reference-macos-core`，同样显式绑定共享根 `.venv/bin` 下的 CMake/CTest/CPack/Ninja、`/usr/bin/clang++`、表中 Python 路径和经核实的 **18.1.3** formatter 绝对路径；另传 `-DCMAKE_OSX_SYSROOT="$(/usr/bin/xcrun --sdk macosx --show-sdk-path)"`。记录实际版本和指纹，结果单列。已核实的 #14 临时 formatter 可用于后续 Mac 核心试跑；本轮 Mac 仅完成盘点，#29 全仓格式门仍因 #14 阻塞。
+Mac 如获批试跑核心，使用新目录 `build-reference-macos-core`，同样显式绑定共享根 `.venv/bin` 下的 CMake/CTest/CPack/Ninja、`/usr/bin/clang++`、表中 Python 路径和经核实的 **18.1.3** formatter 绝对路径；另传 `-DCMAKE_OSX_SYSROOT="$(/usr/bin/xcrun --sdk macosx --show-sdk-path)"`。记录实际版本和指纹，结果单列。当时只完成了 Mac 盘点，后续执行证据见页首。
 
 ## 3. CTest 覆盖与格式
 

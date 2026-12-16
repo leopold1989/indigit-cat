@@ -1,4 +1,6 @@
-# 纵向设计研究：有界执行、有限前沿、敏感度、离线报告与便携包（R1–R10）
+# 纵向设计研究与复现
+
+从 [RD72 减重与减风阻对照](#rd72) 开始，或查看[可选安装与测试](#install)。其他章节按 REQ-039 的 R1–R10 组织。
 
 本地、未校准研究原型。`template`、`validate`、`plan`、`preview` 不调用求解器；
 `run` 在新独占目录顺序调用显式信任的本地原生 `vehicle_cli`。
@@ -163,6 +165,8 @@ CSV 还受每例 max_csv_bytes、预计行数和64 KiB行长约束。每次读�
 | final_engine_temperature_k | engine_K / K | 仅extended combustion，最后样本；extended EV为inapplicable |
 
 共享指标注册表允许目标与objective引用这些名称；目标判定与有限前沿见下文，不提供科学验收。
+
+<a id="rd72"></a>
 
 ## 减重与减风阻的初始阻力功率对照（RD72）
 
@@ -368,7 +372,7 @@ C:/Python312/python.exe -m tools.design_study sensitivity --study 'study 中文 
 ```
 
 该命令要求研究在run前包含可选顶层`sensitivities`，完整教学定义见
-[sensitivity.json](../../tests/design_study/fixtures/sensitivity.json)。声明格式如下：
+[sensitivity.json](https://github.com/leopold1989/indigit-cat/blob/37ce67238f7c6db9ee0a49b9c114e162375d5084/tests/design_study/fixtures/sensitivity.json)。声明格式如下：
 
 ```json
 {"sensitivities":[{"id":"mass_speed","group_id":"designs","parameter":"mass-kg","metric":"final_speed_mps","baseline_level":"baseline","levels":["low","baseline","high"],"families":[{"id":"a","candidates":{"low":"a_low","baseline":"a_base","high":"a_high"}},{"id":"b","candidates":{"low":"b_low","baseline":"b_base","high":"b_high"}}]}]}
@@ -541,7 +545,7 @@ Lighthouse/读屏/打印等不宣称通过。Vessel Premium限制保留为历史
 
 ## 定义 schema
 
-完整、可机器读取的四例定义见 [four_cases.json](../../tests/design_study/fixtures/four_cases.json)。
+完整、可机器读取的四例定义见 [four_cases.json](https://github.com/leopold1989/indigit-cat/blob/37ce67238f7c6db9ee0a49b9c114e162375d5084/tests/design_study/fixtures/four_cases.json)。
 其所有数值为显式 `assumed` 教学输入，无厂家数据含义。
 
 顶层恰好包含以下必填字段，所有对象拒绝未知字段：
@@ -666,7 +670,7 @@ R3 的 `run_study(input_path,solver,output,build_receipt,cancel=None) -> Executi
 `build_receipt.py` 核对本地构建证据，`process.py` 拥有每个直接原生进程与有界日志，
 `result_types.py` 定义不可变的总收据、案例、进程与 run/replay 预留类型。
 调用方可传 `threading.Event` 取消；CLI 的键盘中断同样保留取消状态和部分输出。
-# R9：有明确再分发声明的便携研究包
+## R9：有明确再分发声明的便携研究包
 
 ```text
 python -m tools.design_study bundle --study STUDY_DIR --output NEW_BUNDLE_DIR --rights RIGHTS.json
@@ -724,6 +728,8 @@ python -m tools.design_study bundle --study BUNDLE_DIR --rights UPDATED_RIGHTS.j
 
 这条命令直接支持已重放的包：仅完整、已知 schema 的旧 `bundle.json` / `bundle-rights.json` / `RECONSTRUCT.txt` 三件套作为封装元数据排除并重建；不要求已失效的旧 manifest 继续通过，也不继承旧授权。其余记录、空目录、已消费账本全部重新验证并原样保留。部分三件套、未知封装版本、残留未批准 scratch 文件会拒绝，不提供版本迁移或自动删文件。CLI 成功返回0；输入/权限/完整性/预算拒绝返回2，输出 I/O 失败返回1；返回0只表示该操作的工程结果。
 
+<a id="install"></a>
+
 ## R10：显式可选安装与完整练习链
 
 两个 CMake 开关均默认 **OFF**，不会让既有 native-only configure/build/install 依赖 Python：
@@ -735,21 +741,24 @@ python -m tools.design_study bundle --study BUNDLE_DIR --rights UPDATED_RIGHTS.j
 
 安装不含第三方Python依赖、Python解释器、源码Git库或编译证据；解释器仍是外部前提。native CLI与其既有运行时布局仍为 `PREFIX/bin/vehicle_cli[.exe]`。Python目录只包含当前显式列举的`.py`、README.md、DESIGN.md和四份旧模板加 `examples/workflow-ice.json`、`workflow-ev.json`；不安装测试、原始数据、构建目录或任意glob命中的新文件。`package.install_layout` 保持精确非runtime白名单，并逐文件比较这些安装字节与源码SHA256。
 
-参考Windows构建机配置示例（所有输出目录须为本次新拥有的目录；`$sdk`只读，禁止V:映射）：
+只安装 Python 工具时，配置后即可运行 `& $cmake --install $build --prefix $prefix --component design_study`。安装文件含 `road_load.py` 与 `road_load_report.py`。离开源码树后，将 `PYTHONPATH` 设为安装目录下的 `share/vehicle`。只检查这个组件的命令见[本地构建指南](https://github.com/leopold1989/indigit-cat/blob/main/docs/LOCAL_BUILD_GUIDE.md#design-study)。
+
+以下是完整构建和安装的 Windows 示例。先替换示例路径，使用独占的新目录，SDK 只读。
 
 ```powershell
 $src = (Resolve-Path 'C:/path/to/indigit-cat').Path
-$sdk = 'C:/path/to/verified/tools' # ENVIRONMENT中已核实的SDK；本机任务使用f671只读tools
+$sdk = 'C:/path/to/verified/tools' # 先按 ENVIRONMENT 核实工具版本
 $build = Join-Path $src 'build/r10-owned' # 源码根内本次新独占构建目录
 $prefix = 'C:/owned/r10-installed'
 $python = 'C:/Python312/python.exe'
+$format = 'C:/path/to/verified/clang_format/data/bin/clang-format.exe' # 核对 --version 为 18.1.3
 $cmake = "$sdk/.venv/Scripts/cmake.exe"
 $ctest = "$sdk/.venv/Scripts/ctest.exe"
 $env:PATH = "$sdk/qt/Tools/mingw1310_64/bin;$env:PATH"
 $env:GCC_EXEC_PREFIX = "$sdk/qt/Tools/mingw1310_64/lib/gcc/"
 $env:PYTHONDONTWRITEBYTECODE = '1'
 $env:PYTHONIOENCODING = 'utf-8'
-& $cmake -S $src -B $build -G Ninja -DVEHICLE_DESKTOP=OFF -DVEHICLE_INSTALL_DESIGN_STUDY=ON -DVEHICLE_ENABLE_DESIGN_STUDY_TESTS=ON -DPython3_EXECUTABLE=$python -DCMAKE_CXX_COMPILER="$sdk/qt/Tools/mingw1310_64/bin/g++.exe" -DCMAKE_MAKE_PROGRAM="$sdk/.venv/Scripts/ninja.exe" -DCLANG_FORMAT_EXE="$sdk/llvm/bin/clang-format.exe"
+& $cmake -S $src -B $build -G Ninja -DVEHICLE_DESKTOP=OFF -DBUILD_TESTING=ON -DVEHICLE_INSTALL_DESIGN_STUDY=ON -DVEHICLE_ENABLE_DESIGN_STUDY_TESTS=ON -DPython3_EXECUTABLE=$python -DCMAKE_CXX_COMPILER="$sdk/qt/Tools/mingw1310_64/bin/g++.exe" -DCMAKE_MAKE_PROGRAM="$sdk/.venv/Scripts/ninja.exe" -DCLANG_FORMAT_EXE="$format"
 & $cmake --build $build --parallel 2
 & $ctest --test-dir $build --output-on-failure
 & $cmake --build $build --target format-check
