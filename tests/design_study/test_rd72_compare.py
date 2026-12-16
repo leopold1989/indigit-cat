@@ -6,6 +6,7 @@ import hashlib
 import io
 import json
 import unittest
+from contextlib import redirect_stdout
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
@@ -366,6 +367,162 @@ class Rd72CompareTests(unittest.TestCase):
         # Original lighter/s10-10 analytical missing or mismatched pairing shows up in deltas/diagnostics.
         savings = {(row["candidate_id"], row["scenario_id"]): row for row in result["savings"]}
         self.assertIn(("lighter", "s20-10"), savings)
+
+    def invoke(self, study, reference):
+        inputs = {path: path.read_bytes() for root in (study, reference)
+                  for path in root.rglob("*") if path.is_file()}
+        with (
+            redirect_stdout(io.StringIO()) as output,
+            patch("subprocess.Popen", side_effect=AssertionError("unexpected child process")) as process,
+        ):
+            code = rd72_compare.main(["--study", str(study), "--reference-dir", str(reference)])
+            process.assert_not_called()
+        self.assertEqual(inputs, {path: path.read_bytes() for root in (study, reference)
+                                  for path in root.rglob("*") if path.is_file()})
+        self.assertEqual(len(output.getvalue().splitlines()), 1)
+        result = json.loads(output.getvalue())
+        json.dumps(result, allow_nan=False)
+        return code, result
+
+    def test_bad_reference_rows_and_files_through_cli(self):
+        root = self.workspace()
+        study = create_study(root)
+        reference = write_reference_from_summary(road_load_summary(study), root / "reference")
+        path = reference / "reference.csv"
+        original = path.read_bytes()
+        header, first, *rest = original.decode().splitlines()
+        key = first.rsplit(",", 4)[0]
+        different = first.rsplit(",", 1)[0] + ",12345"
+
+        def contents(replacement, tail=()):
+            return ("\n".join([header, replacement, *rest, *tail]) + "\n").encode()
+
+        cases = [
+            ("short row", contents(key + ",10"), "column_count", 11),
+            ("extra column", contents(first + ",extra"), "column_count", 11),
+            ("empty numeric cell", contents(first.rsplit(",", 1)[0] + ","), "empty_value", 11),
+            ("nonfinite number", contents(first.rsplit(",", 1)[0] + ",inf"), "non_finite", 11),
+            ("invalid syntax", contents(key + ',"123'), "csv_syntax", 11),
+            ("conflicting duplicate", contents(first, [different]), "duplicate", 11),
+            ("malformed occurrence followed by a valid duplicate", contents(key + ',"123', [first]), "duplicate", 11),
+            ("overlong value", contents(key + "," + "x" * 140_000), "line_limit", 11),
+            ("wrong unit header", original.replace(b"speed_mps", b"speed_kmh", 1), "header", 0),
+            ("invalid encoding", b"\xff", "encoding", 0),
+            ("oversize snapshot", b"x" * (256 * 1024 + 1), "byte_limit", 0),
+        ]
+        for name, payload, error, expected in cases:
+            with self.subTest(name=name):
+                path.write_bytes(payload)
+                code, result = self.invoke(study, reference)
+                self.assertEqual(code, 0)
+                self.assertEqual(result["command_status"], "ok")
+                self.assertEqual(result["qualification"]["status"], "diagnostic_only")
+                self.assertEqual(result["counts"]["matched_cases"], expected)
+                self.assertEqual(result["counts"]["matched_savings"], 8)
+                issue = next(item for item in result["reference"]["issues"] if item["code"] == error)
+                self.assertEqual(issue["file"], "reference.csv")
+                if expected == 11:
+                    damaged = next(row for row in result["cases"] if
+                                   f"{row['candidate_id']},{row['scenario_id']}" == key)
+                    self.assertEqual(damaged["match"], "missing_analytical")
+                    self.assertIsNone(damaged["analytical_line"])
+                    self.assertEqual(damaged["delta"], {})
+                    self.assertIn(issue["line"], (2, 14))
+                if error == "duplicate":
+                    self.assertEqual((issue["first_line"], issue["line"]), (2, 14))
+                self.assertLess(len(json.dumps(result["reference"]["issues"])), 400)
+        path.unlink()
+        path.mkdir()
+        code, result = self.invoke(study, reference)
+        self.assertEqual(code, 0)
+        self.assertEqual(result["reference"]["issues"][0]["code"], "input_io")
+        self.assertEqual(result["counts"]["matched_savings"], 8)
+        code, result = self.invoke(study, root / "missing-reference-dir")
+        self.assertEqual(code, 2)
+        self.assertEqual(result["command_status"], "failed")
+        self.assertEqual(result["error"]["code"], "input_io")
+
+    def test_diagnostic_scope_and_traceability_at_each_row(self):
+        root = self.workspace()
+        study = create_study(root)
+        summary = road_load_summary(study)
+        reference = write_reference_from_summary(summary, root / "reference")
+        code, result = self.invoke(study, reference)
+        self.assertEqual(code, 0)
+        self.assertEqual(result["value_status"], "equal")
+        self.assertEqual(result["qualification"]["reasons"], [
+            "study_identity_mismatch", "reference_sha256_mismatch", "savings_sha256_mismatch",
+        ])
+        self.assertEqual([len(result[k]) for k in ("cases", "savings", "rankings")], [12, 8, 4])
+        native = {row["case_id"]: row for row in summary["cases"]}
+        for kind, name in (("cases", "reference.csv"), ("savings", "savings.csv")):
+            snapshot = (reference / name).read_bytes()
+            for row in result[kind]:
+                self.assertEqual(row["qualification"], "diagnostic_only")
+                self.assertEqual(row["index_sha256"], summary["index_sha256"])
+                self.assertEqual(row["reference_sha256"], hashlib.sha256(snapshot).hexdigest())
+                cells = snapshot.splitlines()[row["analytical_line"] - 1].decode().split(",")
+                self.assertEqual(cells[:2], [row["candidate_id"], row["scenario_id"]])
+                if kind == "cases":
+                    self.assertEqual(row["native_row_index"], 0)
+                    self.assertEqual(row["manifest_sha256"], native[row["case_id"]]["manifest_sha256"])
+                else:
+                    for side, case_id in (("baseline", row["baseline_case_id"]), ("candidate", row["case_id"])):
+                        self.assertEqual(row[f"native_{side}"]["case_id"], case_id)
+                        self.assertEqual(row[f"native_{side}"]["csv_sha256"], native[case_id]["csv_sha256"])
+                        self.assertEqual(row[f"native_{side}"]["native_row_index"], 0)
+                        self.assertIsNotNone(row[f"analytical_{side}_case_line"])
+        for ranking in result["rankings"]:
+            self.assertEqual(ranking["qualification"], "diagnostic_only")
+            self.assertEqual(ranking["agreement"], "diagnostic_only")
+            self.assertIn(ranking["diagnostic_agreement"], {"agree", "tie"})
+            self.assertIsNotNone(ranking["analytical_lighter_line"])
+            self.assertIsNotNone(ranking["lower_drag_case_id"])
+
+        with patch.multiple(rd72_compare, EXPECTED_STUDY_IDENTITY=summary["study_identity"],
+                            KNOWN_REFERENCE_SHA256=hashlib.sha256((reference / "reference.csv").read_bytes()).hexdigest(),
+                            KNOWN_SAVINGS_SHA256=hashlib.sha256((reference / "savings.csv").read_bytes()).hexdigest()):
+            code, eligible = self.invoke(study, reference)
+            self.assertEqual(code, 0)
+            self.assertEqual(eligible["qualification"]["status"], "qualified")
+            self.assertEqual(eligible["data_status"], "complete_match_candidates")
+            ranking = {row["scenario_id"]: row["agreement"] for row in eligible["rankings"]}
+            self.assertEqual(ranking["s10-12"], "tie")
+            next(study.rglob("*.manifest.json")).unlink()
+            code, partial = self.invoke(study, reference)
+        self.assertEqual(code, 0)
+        self.assertFalse(partial["study"]["record_integrity_complete"])
+        self.assertIn("incomplete_study_records", partial["qualification"]["reasons"])
+        self.assertEqual(partial["counts"]["matched_cases"], 11)
+        self.assertTrue(all(row["agreement"] in {"diagnostic_only", "insufficient_evidence"}
+                            for row in partial["rankings"]))
+
+    def test_finite_operands_can_overflow_a_delta(self):
+        root = self.workspace()
+        study = create_study(root)
+        summary = road_load_summary(study)
+
+        def extreme(row, kind):
+            if row["scenario_id"] == "s10-10" and row["candidate_id"] == "lighter":
+                row["power_W" if kind == "case" else "saving_W"] = -1.7e308
+
+        reference = write_reference_from_summary(summary, root / "reference", mutate=extreme)
+        for kind, field in (("cases", "power_W"), ("savings", "saving_W")):
+            for row in summary[kind]:
+                if (row["candidate_id"], row["scenario_id"]) == ("lighter", "s10-10"):
+                    row[field] = 1.7e308
+        with patch.object(rd72_compare, "road_load_summary", return_value=summary):
+            code, result = self.invoke(study, reference)
+        self.assertEqual(code, 0)
+        self.assertEqual(result["counts"]["matched_cases"], 11)
+        self.assertEqual(result["counts"]["matched_savings"], 7)
+        for kind, field in (("cases", "power_W"), ("savings", "saving_W")):
+            row = next(item for item in result[kind] if item["match"] == "non_finite_delta")
+            self.assertEqual(row["non_finite_delta_fields"], [field])
+            self.assertEqual(row["native"][field], 1.7e308)
+            self.assertEqual(row["analytical"][field], -1.7e308)
+            self.assertNotIn(field, row["delta"])
+        self.assertEqual(result["max_abs_delta_by_field"]["speed_mps"]["abs_delta"], 0.0)
 
 
 if __name__ == "__main__":
