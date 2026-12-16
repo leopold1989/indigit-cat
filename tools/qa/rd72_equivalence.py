@@ -87,14 +87,28 @@ def analyze(input_path: Path) -> dict:
 def main(argv: list[str] | None = None) -> int:
     parser = ArgumentParser(prog="python -B -m tools.qa.rd72_equivalence", allow_abbrev=False)
     parser.add_argument("--input", required=True, type=Path)
+    parser.add_argument("--format", choices=("json", "html"), default="json")
     try:
         args = parser.parse_args(argv)
     except StudyError:
-        result = _failure("invalid_input", "$arguments", "pass --input FILE; no other options supported")
+        result = _failure("invalid_input", "$arguments", "pass --input FILE and optional --format json|html")
     except SystemExit as error:
         return 2 if error.code else 0
     else:
         result = analyze(args.input)
+        if args.format == "html" and result["command_status"] == "ok":
+            from tools.qa.rd72_equivalence_report import render_html
+
+            try:
+                document = render_html(result)
+            except (ArithmeticError, KeyError, TypeError, ValueError):
+                result = _failure("invalid_input", "$report", "cannot render equivalence snapshot")
+            else:
+                try:
+                    sys.stdout.buffer.write(document.encode("utf-8"))
+                except (OSError, UnicodeError):
+                    return 1
+                return 0
     try:
         print(json.dumps(result, sort_keys=True, ensure_ascii=True, allow_nan=False))
     except (OSError, UnicodeError):
