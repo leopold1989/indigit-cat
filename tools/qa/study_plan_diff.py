@@ -54,6 +54,8 @@ def _safe_name(path: Path) -> str:
 
 
 def _public_reason(reason: str, *paths: Path | None) -> str:
+    if reason.startswith("unsupported value: "):
+        return "unsupported value"
     text = reason
     for path in paths:
         if path is not None and str(path):
@@ -117,7 +119,8 @@ def _error_payload(error: StudyError, before: Path | None = None, after: Path | 
         "verdict": "incomparable",
         "error": {
             "code": error.code,
-            "path": _safe_name(Path(error.path)) if error.path not in {"$", "$input", "$stdout"} else error.path,
+            "path": ("$input" if "/" in error.path or "\\" in error.path else error.path)
+                    if error.path.startswith("$") else _safe_name(Path(error.path)),
             "reason": _public_reason(error.reason, before, after),
         },
         "notes": list(NOTES),
@@ -131,8 +134,15 @@ def _error_payload(error: StudyError, before: Path | None = None, after: Path | 
     return payload
 
 
+class _Parser(argparse.ArgumentParser):
+    def error(self, message: str) -> None:
+        if not (message.startswith("the following arguments are required:") or message.endswith("expected one argument")):
+            message = "unrecognized or ambiguous arguments; use --help"
+        raise StudyError(ErrorCode.INPUT, "$arguments", message)
+
+
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(
+    parser = _Parser(
         prog="python -B -m tools.qa.study_plan_diff",
         description="Compare two study definitions with strict load+plan; no simulation.",
         allow_abbrev=False,
@@ -146,6 +156,9 @@ def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     try:
         args = parser.parse_args(argv)
+    except StudyError as error:
+        print(_dump(_error_payload(error)), file=sys.stderr)
+        return 2
     except SystemExit as error:
         return 2 if error.code else 0
     before = args.before

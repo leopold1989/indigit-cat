@@ -61,6 +61,51 @@ class StudyPlanDiffTests(unittest.TestCase):
         self.assertEqual(payload["verdict"], "serialization_only")
         self.assertFalse(any(payload["change_buckets"].values()))
 
+    def test_cli_private_enum_values_and_field_names_are_not_echoed(self) -> None:
+        for marker in (r"C:\PRIVATE_PLAN_MARKER\unrelated.json", "/private/PRIVATE_PLAN_MARKER/unrelated.json"):
+            for field in ("model", "powertrain", "source", "unknown"):
+                with self.subTest(marker=marker, field=field):
+                    changed = copy.deepcopy(self.raw)
+                    if field == "source":
+                        changed["baseline"]["mass-kg"][field] = marker
+                    elif field == "unknown":
+                        changed[marker] = 1
+                    else:
+                        changed[field] = marker
+                    self.write(self.after, changed)
+                    result = self.run_diff()
+                    self.assertEqual((result.returncode, result.stdout), (2, ""))
+                    payload = json.loads(result.stderr)
+                    self.assertNotIn("PRIVATE_PLAN_MARKER", result.stdout + result.stderr)
+                    self.assertEqual(payload["error"]["code"], "invalid_input")
+                    self.assertIn("unknown field" if field == "unknown" else "unsupported value", payload["error"]["reason"])
+                    if field in ("model", "powertrain"):
+                        self.assertEqual(payload["error"]["path"], "$." + field)
+
+    def test_cli_keeps_unit_and_missing_parameter_diagnostics(self) -> None:
+        changed = copy.deepcopy(self.raw)
+        changed["baseline"]["air-density-kg-m3"]["unit"] = "bad"
+        self.write(self.after, changed)
+        payload = json.loads(self.run_diff().stderr)
+        self.assertEqual(payload["error"]["reason"], "exact SI unit required: kg/m^3")
+        self.assertEqual(payload["error"]["path"], "$.baseline.air-density-kg-m3.unit")
+        del changed["baseline"]["mass-kg"]
+        self.write(self.after, changed)
+        payload = json.loads(self.run_diff().stderr)
+        self.assertEqual(payload["error"]["code"], "missing_input")
+        self.assertIn("mass-kg", payload["error"]["path"])
+
+    def test_cli_unrecognized_arguments_do_not_echo_private_values(self) -> None:
+        self.write(self.after, self.raw)
+        for marker in (r"C:\PRIVATE_ARGUMENT_MARKER\file", "/private/PRIVATE_ARGUMENT_MARKER/file"):
+            proc = subprocess.run(
+                [sys.executable, "-B", "-m", "tools.qa.study_plan_diff", "--before", str(self.before),
+                 "--after", str(self.after), "--unexpected", marker],
+                cwd=ROOT, capture_output=True, text=True, encoding="utf-8", check=False,
+            )
+            self.assertEqual(proc.returncode, 2)
+            self.assertNotIn("PRIVATE_ARGUMENT_MARKER", proc.stdout + proc.stderr)
+
     def test_label_and_reference_are_metadata(self) -> None:
         changed = copy.deepcopy(self.raw)
         changed["candidates"][0]["label"] = "Baseline renamed"

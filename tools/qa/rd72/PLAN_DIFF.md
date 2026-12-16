@@ -65,6 +65,15 @@ Cases match on `(candidate_id, scenario_id)` only. Reported classes:
 
 Any “same” conclusion still leaves native program, build, index, and budget checks to the operator. Scientific status remains `unvalidated`.
 
+## C10 diagnostic privacy
+
+Rejected enum values are reported as `unsupported value` at the original field
+(for example `$.model`), without echoing the rejected string. Input paths remain
+file names; path-like unknown fields use `$input`. SI-unit and missing-parameter
+reasons remain intact, including `kg/m^3`. Invalid CLI arguments produce a JSON
+`invalid_input` diagnostic at `$arguments` on stderr, without unknown argument
+values; required option names and `--help` remain available.
+
 ## Tests
 
 ```text
