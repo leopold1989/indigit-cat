@@ -41,7 +41,6 @@ EXPECTED_STUDY_IDENTITY = (
 EXIT_OK = 0
 EXIT_FAIL = 2
 
-
 def _fail(path: str, reason: str, *, code: str = "invalid_input", study_identity: str | None = None) -> dict:
     payload = {
         "schema": SCHEMA,
@@ -56,11 +55,9 @@ def _fail(path: str, reason: str, *, code: str = "invalid_input", study_identity
         payload["study_identity"] = study_identity
     return payload
 
-
 def _input_alias(path: Path) -> str:
     name = path.name
     return name if name and name not in {".", ".."} else "$input"
-
 
 def analyze(
     input_path: Path,
@@ -164,14 +161,13 @@ def analyze(
             row["endpoint_deltas_W"] = None
             row["stable_choice_in_interval"] = None
         else:
-            assert hi is not None
             row["endpoint_deltas_W"] = {
                 "at_crr_min": endpoint_payload(lo, speed, rho),
                 "at_crr_max": endpoint_payload(hi, speed, rho),
             }
             row["endpoint_directions"] = {
-                "min_vs_critical": "below" if lo < critical else ("above" if lo > critical else "at"),
-                "max_vs_critical": "below" if hi < critical else ("above" if hi > critical else "at"),
+                "min_vs_critical": ("below" if lo < critical else "above" if lo > critical else "at"),
+                "max_vs_critical": ("below" if hi < critical else "above" if hi > critical else "at"),
             }
             if relation == REL_STRICT:
                 row["stable_choice_in_interval"] = preferred(lo, speed, rho)
@@ -252,14 +248,12 @@ def analyze(
         "note": "Exit code is command success only; classification stays unvalidated.",
     }
 
-
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="python -B -m tools.qa.rd72_interval")
     parser.add_argument("--input", required=True, type=Path)
     parser.add_argument("--crr-min", default=None)
     parser.add_argument("--crr-max", default=None)
     return parser
-
 
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
@@ -270,7 +264,6 @@ def main(argv: list[str] | None = None) -> int:
     result = analyze(args.input, args.crr_min, args.crr_max)
     print(json.dumps(result, allow_nan=False, sort_keys=True), file=sys.stdout)
     return EXIT_OK if result.get("command_status") == "ok" else EXIT_FAIL
-
 
 if __name__ == "__main__":
     raise SystemExit(main())
