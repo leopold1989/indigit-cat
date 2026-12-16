@@ -22,8 +22,7 @@ python -B -m tools.qa.rd72_question_submission convert --sheet <submission.json>
 python -B -m tools.qa.rd72_question_submission check --sheet <submission.json>
 ```
 
-`convert` 只做元数据映射，写出 `rd72-question-answer-1`。`check` = 转换后调用既有 `score_sheet`（同一判定与退出码语义）。
-
+`convert` 只做元数据映射。成功时 **stdout 就是一份可直接交给** `rd72_question_check check --answers` **的** `rd72-question-answer-1`（仅 `schema` / `answers`，不含 `ok`、提示键或其它顶层包装）。可选 `--out` 与 stdout **语义相同**，且只能在**尚不存在**的路径上独占创建（`O_CREAT|O_EXCL`）；同一路径、别名、软/硬链接或任何已有占位文件一律受控失败（`output_exists`），不会截断输入，也不会留下看似有效的半成品覆写。不要对已有答卷或哨兵文件使用 `--out`。`check` = 转换后调用既有 `score_sheet`（同一判定与退出码语义）；转换不替用户补全答案。
 ### 槽位（中性编号）
 
 每题按固定题集中该题 `required_facts` 的稳定顺序：

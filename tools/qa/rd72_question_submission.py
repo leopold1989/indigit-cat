@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import argparse
+import errno
 import json
+import os
 import sys
 from pathlib import Path
 from typing import Any
@@ -47,6 +49,47 @@ def _fail(error: str, code: int, **extra: Any) -> int:
     body.update(extra)
     _emit(body)
     return code
+
+
+def _answer_sheet_text(converted: dict) -> str:
+    """Pure rd72-question-answer-1 JSON for graders; no wrapper keys."""
+    sheet = {
+        "schema": ANSWER_SCHEMA,
+        "answers": converted["answers"],
+    }
+    return json.dumps(sheet, ensure_ascii=False, sort_keys=True) + "\n"
+
+
+def _write_exclusive(path: Path, text: str) -> None:
+    """Create path only when absent. Never truncate or clobber existing/linked paths."""
+    flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL
+    if hasattr(os, "O_BINARY"):
+        flags |= os.O_BINARY
+    fd = None
+    try:
+        fd = os.open(os.fspath(path), flags, 0o644)
+    except FileExistsError:
+        raise QuestionInputError("output_exists") from None
+    except OSError as error:
+        # Some platforms surface EEXIST as OSError; never fall through to overwrite.
+        if getattr(error, "errno", None) == errno.EEXIST:
+            raise QuestionInputError("output_exists") from None
+        raise QuestionInputError("cannot_write_output") from None
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8", closefd=True) as handle:
+            fd = None
+            handle.write(text)
+    except Exception:
+        if fd is not None:
+            try:
+                os.close(fd)
+            except OSError:
+                pass
+        try:
+            os.unlink(os.fspath(path))
+        except OSError:
+            pass
+        raise QuestionInputError("cannot_write_output") from None
 
 
 class _ArgumentParser(argparse.ArgumentParser):
@@ -205,21 +248,23 @@ def _main(argv: list[str] | None = None) -> int:
     except SubmissionMapError as error:
         return _fail("unmapped_or_ambiguous", 1, detail=str(error))
     if args.cmd == "convert":
+        text = _answer_sheet_text(converted)
         if args.out:
-            out_path = Path(args.out)
-            text = json.dumps(converted, ensure_ascii=False, sort_keys=True)
             try:
-                out_path.write_text(text + "\n", encoding="utf-8")
-            except OSError:
-                return _fail("cannot_write_output", 1)
-        _emit({
-            "ok": True,
-            "schema": ANSWER_SCHEMA,
-            "answers": converted["answers"],
-            "fixture_sha256": FIXED_FIXTURE_SHA256,
-            "model_score_claim": "NOT_RUN",
-            "notice": "Conversion maps slot/locator metadata only; scoring stays on rd72_question_check.",
-        })
+                _write_exclusive(Path(args.out), text)
+            except QuestionInputError as error:
+                return _fail(str(error), 1)
+        # Successful convert stdout is grader-ready answer JSON only (no wrapper keys).
+        try:
+            text.encode(sys.stdout.encoding or "utf-8")
+            out_text = text
+        except UnicodeEncodeError:
+            sheet = {
+                "schema": ANSWER_SCHEMA,
+                "answers": converted["answers"],
+            }
+            out_text = json.dumps(sheet, ensure_ascii=True, sort_keys=True) + "\n"
+        sys.stdout.write(out_text)
         return 0
     report = score_sheet(questions, converted)
     report["fixture_sha256"] = FIXED_FIXTURE_SHA256
@@ -228,7 +273,6 @@ def _main(argv: list[str] | None = None) -> int:
     code = _exit_code(report)
     _emit({"ok": code == 0, "report": report})
     return code
-
 
 if __name__ == "__main__":
     sys.exit(main())

@@ -378,8 +378,9 @@ class SubmissionConversionTests(unittest.TestCase):
                 )
                 self.assertEqual(result.returncode, 0, result.stderr)
                 body = json.loads(result.stdout)
-                self.assertTrue(body["ok"])
-                self.assertEqual(body["model_score_claim"], "NOT_RUN")
+                self.assertEqual(set(body), {"schema", "answers"})
+                self.assertEqual(body["schema"], "rd72-question-answer-1")
+                self.assertEqual(len(body["answers"]), 18)
                 if encoding in ("gbk", "ascii"):
                     self.assertTrue(result.stdout.isascii())
             bad = subprocess.run(
@@ -392,6 +393,139 @@ class SubmissionConversionTests(unittest.TestCase):
             self.assertNotIn(b"synthetic-private-argument", bad.stdout)
             self.assertEqual(json.loads(bad.stdout)["error"], "invalid_arguments")
 
+    def test_convert_protects_existing_and_feeds_grader(self):
+        """#173 Windows false-passes: no clobber; stdout is check-ready."""
+        one = {
+            "schema": "rd72-question-answer-1",
+            "answers": [self.slot_answer["answers"][0]],
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            synth = tmp_path / "synth.json"
+            existing = tmp_path / "existing.json"
+            sentinel = b"SENTINEL-DO-NOT-OVERWRITE\n"
+            synth.write_text(json.dumps(one), encoding="utf-8")
+            existing.write_bytes(sentinel)
+            before_existing = hashlib.sha256(existing.read_bytes()).hexdigest()
+            before_synth = hashlib.sha256(synth.read_bytes()).hexdigest()
+
+            # Existing --out must fail without mutating the sentinel.
+            clash = subprocess.run(
+                [sys.executable, "-B", "-m", "tools.qa.rd72_question_submission",
+                 "--fixture", str(FIXTURE), "convert", "--sheet", str(synth),
+                 "--out", str(existing)],
+                cwd=ROOT, capture_output=True,
+            )
+            self.assertEqual(clash.returncode, 1, clash.stdout)
+            self.assertEqual(json.loads(clash.stdout.decode("utf-8"))["error"], "output_exists")
+            self.assertEqual(existing.read_bytes(), sentinel)
+            self.assertEqual(hashlib.sha256(existing.read_bytes()).hexdigest(), before_existing)
+
+            # Same path as --sheet must not truncate the input.
+            self_out = subprocess.run(
+                [sys.executable, "-B", "-m", "tools.qa.rd72_question_submission",
+                 "--fixture", str(FIXTURE), "convert", "--sheet", str(synth),
+                 "--out", str(synth)],
+                cwd=ROOT, capture_output=True,
+            )
+            self.assertEqual(self_out.returncode, 1)
+            self.assertEqual(json.loads(self_out.stdout.decode("utf-8"))["error"], "output_exists")
+            self.assertEqual(hashlib.sha256(synth.read_bytes()).hexdigest(), before_synth)
+
+            # Soft link to an existing file also refuses.
+            link = tmp_path / "alias.json"
+            try:
+                link.symlink_to(existing)
+            except OSError:
+                link = None
+            if link is not None:
+                linked = subprocess.run(
+                    [sys.executable, "-B", "-m", "tools.qa.rd72_question_submission",
+                     "--fixture", str(FIXTURE), "convert", "--sheet", str(synth),
+                     "--out", str(link)],
+                    cwd=ROOT, capture_output=True,
+                )
+                self.assertEqual(linked.returncode, 1)
+                self.assertEqual(json.loads(linked.stdout.decode("utf-8"))["error"], "output_exists")
+                self.assertEqual(existing.read_bytes(), sentinel)
+
+            # Hard link name that already exists.
+            hard = tmp_path / "hard.json"
+            try:
+                os.link(existing, hard)
+            except OSError:
+                hard = None
+            if hard is not None:
+                hard_run = subprocess.run(
+                    [sys.executable, "-B", "-m", "tools.qa.rd72_question_submission",
+                     "--fixture", str(FIXTURE), "convert", "--sheet", str(synth),
+                     "--out", str(hard)],
+                    cwd=ROOT, capture_output=True,
+                )
+                self.assertEqual(hard_run.returncode, 1)
+                self.assertEqual(json.loads(hard_run.stdout.decode("utf-8"))["error"], "output_exists")
+                self.assertEqual(existing.read_bytes(), sentinel)
+
+            # Exclusive create on a new path + stdout pipe into the existing grader.
+            fresh = tmp_path / "fresh-answers.json"
+            converted = subprocess.run(
+                [sys.executable, "-B", "-m", "tools.qa.rd72_question_submission",
+                 "--fixture", str(FIXTURE), "convert", "--sheet", str(synth),
+                 "--out", str(fresh)],
+                cwd=ROOT, capture_output=True,
+            )
+            self.assertEqual(converted.returncode, 0, converted.stderr)
+            stdout_body = json.loads(converted.stdout.decode("utf-8"))
+            file_body = json.loads(fresh.read_text(encoding="utf-8"))
+            self.assertEqual(stdout_body, file_body)
+            self.assertEqual(set(stdout_body), {"schema", "answers"})
+            self.assertNotIn("ok", stdout_body)
+            self.assertNotIn("notice", stdout_body)
+            self.assertNotIn("fixture_sha256", stdout_body)
+            self.assertNotIn("model_score_claim", stdout_body)
+
+            piped = tmp_path / "from-stdout.json"
+            piped.write_bytes(converted.stdout)
+            graded = subprocess.run(
+                [sys.executable, "-B", "-m", "tools.qa.rd72_question_check",
+                 "check", "--answers", str(piped)],
+                cwd=ROOT, capture_output=True,
+            )
+            # Pre-fix wrapper keys caused unknown field / exit 1 before scoring.
+            # After fix the sheet must parse; partial (1/18) still exits non-zero.
+            grade_body = json.loads(graded.stdout.decode("utf-8"))
+            self.assertNotEqual(grade_body.get("error"), "unknown field", grade_body)
+            self.assertIn("report", grade_body)
+            report = grade_body["report"]
+            self.assertEqual(report["summary"]["supported"], 1)
+            self.assertEqual(report["answers_submitted"], 1)
+            self.assertEqual(
+                next(r["verdict"] for r in report["results"] if r["question_id"] == "rd72-g9-q01"),
+                "supported",
+            )
+            # Same score path via submission check on the converted file.
+            via_file = subprocess.run(
+                [sys.executable, "-B", "-m", "tools.qa.rd72_question_check",
+                 "check", "--answers", str(fresh)],
+                cwd=ROOT, capture_output=True,
+            )
+            file_report = json.loads(via_file.stdout.decode("utf-8"))["report"]
+            self.assertEqual(file_report["summary"], report["summary"])
+
+            # Second exclusive create on the same fresh path must still fail.
+            again = subprocess.run(
+                [sys.executable, "-B", "-m", "tools.qa.rd72_question_submission",
+                 "--fixture", str(FIXTURE), "convert", "--sheet", str(synth),
+                 "--out", str(fresh)],
+                cwd=ROOT, capture_output=True,
+            )
+            self.assertEqual(again.returncode, 1)
+            self.assertEqual(json.loads(again.stdout.decode("utf-8"))["error"], "output_exists")
+
+            # Docs mention exclusive create / no clobber.
+            docs = (ROOT / "tools" / "qa" / "rd72" / "SUBMISSION.md").read_text(encoding="utf-8")
+            self.assertIn("O_CREAT|O_EXCL", docs)
+            self.assertIn("output_exists", docs)
     def test_oversized_sheet_exit_one(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "big.json"
