@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import hashlib
 import json
 import sys
 from decimal import Decimal
@@ -11,9 +10,7 @@ from pathlib import Path
 from typing import Any
 
 from tools.design_study.cli import ArgumentParser
-from tools.design_study.definition import load_definition
 from tools.design_study.errors import ErrorCode, StudyError
-from tools.design_study.planning import make_plan
 from tools.qa.rd72_interval_input import definition_diagnostic
 from tools.qa.rd72_interval_math import (
     G,
@@ -23,6 +20,7 @@ from tools.qa.rd72_interval_math import (
     json_float,
     preferred,
 )
+from tools.qa.study_plan_input import load_side_snapshot
 
 SCHEMA = "rd72-crossover-1"
 EXPECTED_STUDY_IDENTITY = "d4807a7a9e7bf18cb1f9bddc67a11a324099308785ea8a80e9d1bb4723f0c933"
@@ -51,16 +49,17 @@ def _isqrt(n: int) -> int:
         x = y
 
 
-def fraction_sqrt(value: Fraction) -> Fraction:
+def fraction_sqrt(value: Fraction) -> tuple[Fraction, bool]:
+    """Return (sqrt, exact). Approximate Decimal sqrt is display-only, not an exact score."""
     if value < 0:
         raise ValueError("negative radicand")
     if value == 0:
-        return Fraction(0)
+        return Fraction(0), True
     n, d = value.numerator, value.denominator
     sn, sd = _isqrt(n), _isqrt(d)
     if sn * sn == n and sd * sd == d:
-        return Fraction(sn, sd)
-    return Fraction((Decimal(n) / Decimal(d)).sqrt())
+        return Fraction(sn, sd), True
+    return Fraction((Decimal(n) / Decimal(d)).sqrt()), False
 
 
 def frac_payload(value: Fraction) -> dict[str, Any]:
@@ -73,12 +72,18 @@ def frac_payload(value: Fraction) -> dict[str, Any]:
     }
 
 
-def speed_display(speed: Fraction) -> dict[str, Any]:
+def speed_display(speed: Fraction, *, exact_sqrt: bool) -> dict[str, Any]:
     return {
         "m_s": frac_payload(speed),
         "km_h_display": format(float(speed * MPS_TO_KMH), ".12g"),
         "m_s_display": format(float(speed), ".17g"),
+        "sqrt_status": "exact" if exact_sqrt else "approximate_display_only",
     }
+
+
+def _strict_assumption_flip(p_lo: str, p_hi: str) -> bool:
+    """True only when the two Crr assumptions pick opposite mass vs drag winners (no ties)."""
+    return {p_lo, p_hi} == {"lighter", "lower_drag"}
 
 
 def classify_speed(
@@ -116,16 +121,17 @@ def classify_speed(
         "relation": relation,
         "preferred_at_crr_lo": p_lo,
         "preferred_at_crr_hi": p_hi,
-        "assumption_flip": p_lo != p_hi,
+        "assumption_flip": _strict_assumption_flip(p_lo, p_hi),
+        "boundary_tie": p_lo == "tie" or p_hi == "tie",
         "v_squared_exact": frac_payload(v_sq),
     }
 
 
-def _fail(path: str, reason: str, *, code: str = "invalid_input", study_identity: str | None = None) -> dict:
+def _fail(json_path: str, reason: str, *, code: str = "invalid_input", study_identity: str | None = None) -> dict:
     payload = {
         "schema": SCHEMA,
         "command_status": "failed",
-        "error": {"code": code, "path": path, "reason": reason},
+        "error": {"code": code, "path": json_path, "reason": reason},
         "diagnostics": [reason],
         "labels": ["assumed", "analytical", "unvalidated"],
         "scientific_validation": "unvalidated",
@@ -135,17 +141,13 @@ def _fail(path: str, reason: str, *, code: str = "invalid_input", study_identity
     return payload
 
 
-def _input_alias(path: Path) -> str:
-    name = path.name
-    return name if name and name not in {".", ".."} else "$input"
-
-
-def _file_sha256(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as handle:
-        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
+def _emit(payload: dict) -> None:
+    text = json.dumps(payload, allow_nan=False, sort_keys=True)
+    try:
+        text.encode(sys.stdout.encoding or "utf-8")
+    except UnicodeEncodeError:
+        text = json.dumps(payload, allow_nan=False, ensure_ascii=True, sort_keys=True)
+    print(text, file=sys.stdout)
 
 
 def _scenario_crr_pair(definition) -> tuple[Fraction, Fraction]:
@@ -163,8 +165,8 @@ def _scenario_crr_pair(definition) -> tuple[Fraction, Fraction]:
 
 def analyze(input_path: Path, *, expected_identity: str = EXPECTED_STUDY_IDENTITY) -> dict[str, Any]:
     try:
-        definition = load_definition(input_path)
-        bound = bind_study(definition, make_plan(definition))
+        digest, definition, plan = load_side_snapshot(input_path)
+        bound = bind_study(definition, plan)
         crr_lo, crr_hi = _scenario_crr_pair(definition)
     except StudyError as error:
         code, path, reason = definition_diagnostic(error)
@@ -184,30 +186,31 @@ def analyze(input_path: Path, *, expected_identity: str = EXPECTED_STUDY_IDENTIT
     rho, delta_mass, delta_cda = bound["rho"], bound["delta_mass"], bound["delta_cda"]
     v_lo_sq = speed_squared_critical(crr_lo, rho, delta_mass, delta_cda)
     v_hi_sq = speed_squared_critical(crr_hi, rho, delta_mass, delta_cda)
-    v_lo, v_hi = fraction_sqrt(v_lo_sq), fraction_sqrt(v_hi_sq)
+    v_lo, exact_lo = fraction_sqrt(v_lo_sq)
+    v_hi, exact_hi = fraction_sqrt(v_hi_sq)
 
     samples = []
     for speed in sorted(bound["speeds"]):
         row = classify_speed(speed, crr_lo=crr_lo, crr_hi=crr_hi, v_lo_sq=v_lo_sq, v_hi_sq=v_hi_sq, rho=rho)
-        row["speed"] = speed_display(speed)
+        row["speed"] = speed_display(speed, exact_sqrt=True)
         row["scenario_ids"] = sorted(bound["speeds"][speed])
         row["in_pilot_sample"] = True
         samples.append(row)
 
     regions = [
-        {"id": "below_both_boundaries", "assumption_flip": False, "meaning": "both Crr prefer lighter", "extent": "analytical extension"},
-        {"id": "at_lower_crr_boundary", "assumption_flip": True, "meaning": "lower Crr ties; higher Crr prefers lighter", "extent": "exact v^2 boundary"},
-        {"id": "between_boundaries", "assumption_flip": True, "meaning": "Crr assumption flips lighter vs lower_drag", "extent": "analytical extension"},
-        {"id": "at_higher_crr_boundary", "assumption_flip": True, "meaning": "higher Crr ties; lower Crr prefers lower_drag", "extent": "exact v^2 boundary"},
-        {"id": "above_both_boundaries", "assumption_flip": False, "meaning": "both Crr prefer lower_drag", "extent": "analytical extension"},
+        {"id": "below_both_boundaries", "assumption_flip": False, "boundary_tie": False, "meaning": "both Crr prefer lighter", "extent": "analytical extension"},
+        {"id": "at_lower_crr_boundary", "assumption_flip": False, "boundary_tie": True, "meaning": "lower Crr ties; higher Crr prefers lighter", "extent": "exact v^2 boundary"},
+        {"id": "between_boundaries", "assumption_flip": True, "boundary_tie": False, "meaning": "Crr assumption flips lighter vs lower_drag", "extent": "analytical extension"},
+        {"id": "at_higher_crr_boundary", "assumption_flip": False, "boundary_tie": True, "meaning": "higher Crr ties; lower Crr prefers lower_drag", "extent": "exact v^2 boundary"},
+        {"id": "above_both_boundaries", "assumption_flip": False, "boundary_tie": False, "meaning": "both Crr prefer lower_drag", "extent": "analytical extension"},
     ]
 
     return {
         "schema": SCHEMA,
         "command_status": "ok",
         "study_identity": bound["study_identity"],
-        "input": _input_alias(input_path),
-        "input_sha256": _file_sha256(input_path),
+        "input": "$input",
+        "input_sha256": digest,
         "case_count": bound["case_count"],
         "crr_assumptions": {
             "unit": "1",
@@ -227,9 +230,17 @@ def analyze(input_path: Path, *, expected_identity: str = EXPECTED_STUDY_IDENTIT
             },
         },
         "boundaries": {
-            "lower_crr": {"crr": frac_payload(crr_lo), "v_star_squared": frac_payload(v_lo_sq), "v_star": speed_display(v_lo)},
-            "higher_crr": {"crr": frac_payload(crr_hi), "v_star_squared": frac_payload(v_hi_sq), "v_star": speed_display(v_hi)},
-            "compare_note": "Ties use exact v^2 equality; never display rounding.",
+            "lower_crr": {
+                "crr": frac_payload(crr_lo),
+                "v_star_squared": frac_payload(v_lo_sq),
+                "v_star": speed_display(v_lo, exact_sqrt=exact_lo),
+            },
+            "higher_crr": {
+                "crr": frac_payload(crr_hi),
+                "v_star_squared": frac_payload(v_hi_sq),
+                "v_star": speed_display(v_hi, exact_sqrt=exact_hi),
+            },
+            "compare_note": "Ties use exact v^2 equality; display sqrt is approximate unless sqrt_status=exact.",
         },
         "regions": regions,
         "pilot_speed_samples": samples,
@@ -255,7 +266,7 @@ def main(argv: list[str] | None = None) -> int:
         return EXIT_FAIL if error.code else EXIT_OK
     else:
         result = analyze(args.input)
-    print(json.dumps(result, allow_nan=False, sort_keys=True), file=sys.stdout)
+    _emit(result)
     return EXIT_OK if result.get("command_status") == "ok" else EXIT_FAIL
 
 

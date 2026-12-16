@@ -106,6 +106,8 @@ class CrossoverMathTests(unittest.TestCase):
         self.assertEqual(row["relation"], "at_lower_crr_boundary")
         self.assertEqual(row["preferred_at_crr_lo"], "tie")
         self.assertEqual(row["preferred_at_crr_hi"], "lighter")
+        self.assertFalse(row["assumption_flip"])
+        self.assertTrue(row["boundary_tie"])
         # Display rounding would make nearby floats look equal — still classified by v^2.
         near = speed + Fraction(1, 10**12)
         self.assertNotEqual(near * near, v_sq)
@@ -126,10 +128,17 @@ class CrossoverMathTests(unittest.TestCase):
         self.assertEqual(sorted(v60["scenario_ids"]), ["v60_rr10", "v60_rr12"])
         self.assertEqual(v60["relation"], "between_boundaries")
         self.assertTrue(v60["assumption_flip"])
+        self.assertFalse(v60["boundary_tie"])
         self.assertEqual(v60["preferred_at_crr_lo"], "lower_drag")
         self.assertEqual(v60["preferred_at_crr_hi"], "lighter")
         self.assertEqual(v100["relation"], "above_both_boundaries")
         self.assertFalse(v100["assumption_flip"])
+        self.assertFalse(v100["boundary_tie"])
+        self.assertEqual(result["input"], "$input")
+        by_id = {r["id"]: r for r in result["regions"]}
+        self.assertFalse(by_id["at_lower_crr_boundary"]["assumption_flip"])
+        self.assertTrue(by_id["at_lower_crr_boundary"]["boundary_tie"])
+        self.assertTrue(by_id["between_boundaries"]["assumption_flip"])
         # Literal pilot speeds preserved
         self.assertEqual(
             Fraction(v60["speed"]["m_s"]["numerator"], v60["speed"]["m_s"]["denominator"]),
@@ -157,7 +166,33 @@ class CrossoverCliTests(unittest.TestCase):
         self.assertEqual(err, "")
         self.assertEqual(payload["command_status"], "ok")
         self.assertEqual(payload["schema"], "rd72-crossover-1")
-        self.assertNotIn("/", json.dumps(payload.get("input")))
+        self.assertEqual(payload["input"], "$input")
+        self.assertNotIn("MEAS_PATH", json.dumps(payload))
+
+    def test_input_sha_bound_to_snapshot_not_reread(self) -> None:
+        """#180: digest must match the bytes used for parse, not a later rewrite."""
+        import hashlib
+        from tools.qa import study_plan_input
+
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "MEAS_PATH_PRIVATE.json"
+            original = PILOT.read_bytes()
+            path.write_bytes(original)
+            expected = hashlib.sha256(original).hexdigest()
+            real_load = study_plan_input.load_side_snapshot
+
+            def load_once(p: Path):
+                digest, definition, plan = real_load(p)
+                # TOCTOU probe: rewrite file after the snapshot was taken.
+                path.write_text("{}", encoding="utf-8")
+                return digest, definition, plan
+
+            with patch("tools.qa.rd72_crossover.load_side_snapshot", side_effect=load_once):
+                result = crossover.analyze(path)
+            self.assertEqual(result["command_status"], "ok")
+            self.assertEqual(result["input_sha256"], expected)
+            self.assertEqual(result["input"], "$input")
+            self.assertNotEqual(result["input_sha256"], hashlib.sha256(b"{}").hexdigest())
 
     def test_rejects_missing_and_bad_identity(self) -> None:
         code, payload, _ = self._run(["--input", str(ROOT / "no-such-pilot.json")])
