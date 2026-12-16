@@ -329,6 +329,39 @@ class RoadLoadTraceTests(unittest.TestCase):
         self.assertEqual(payload["data_status"], "tampered")
         self.assertNotIn(str(study.resolve()), json.dumps(payload))
 
+    def test_ab_switch_does_not_splice_grade_onto_available_summary(self):
+        flat = create_study(self.workspace())
+        summary_a = road_load_summary(flat)
+        self.assertEqual(
+            next(row for row in summary_a["savings"] if row["candidate_id"] == "lighter" and row["scenario_id"] == "s10-10")["status"],
+            "available",
+        )
+        grade = fixture_definition()
+        grade["baseline"]["road-grade"]["value"] = 0.05
+        graded = create_study(self.workspace(), grade)
+        calls = {"n": 0}
+
+        def summary_hook(root):
+            calls["n"] += 1
+            if calls["n"] == 1:
+                return summary_a
+            return road_load_summary(root)
+
+        with patch("tools.qa.road_load_trace.road_load_summary", side_effect=summary_hook):
+            payload = trace_pair(graded, "s10-10", "lighter")
+        self.assertEqual(payload["command_status"], "ok")
+        self.assertEqual(payload["study_identity"], summary_a["study_identity"])
+        self.assertEqual(payload["data_status"], "available")
+        self.assertNotEqual(payload["data_status"], "non_zero_grade")
+        self.assertIsNotNone(payload["delta"]["saving_W"])
+
+        # Path-like illegal ids stay constrained — no absolute path echo.
+        dirty = trace_pair(flat, str(flat.resolve() / "s10-10"), "lighter")
+        blob = json.dumps(dirty)
+        self.assertEqual(dirty["data_status"], "unknown_id")
+        self.assertNotIn(str(flat.resolve()), blob)
+        self.assertIn("<scenario:len=", dirty["request"]["scenario_id"])
+
 
 if __name__ == "__main__":
     unittest.main()

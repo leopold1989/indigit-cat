@@ -81,6 +81,14 @@ def _case_view(case: dict[str, Any] | None) -> dict[str, Any] | None:
     return view
 
 
+def _safe_id(value: str, *, kind: str) -> str:
+    """Machine-readable id diagnostic without echoing path-like or huge strings."""
+    text = str(value)
+    if len(text) > 64 or "/" in text or "\\" in text or (len(text) > 1 and text[1] == ":"):
+        return f"<{kind}:len={len(text)}>"
+    return text
+
+
 def _classify(
     candidate_id: str,
     scenario_id: str,
@@ -90,10 +98,10 @@ def _classify(
     summary: dict[str, Any],
 ) -> tuple[str, str]:
     if candidate_id not in VARIANTS:
-        return "unknown_id", f"candidate_id not a supported comparison variant: {candidate_id}"
+        return "unknown_id", f"candidate_id not a supported comparison variant: {_safe_id(candidate_id, kind='candidate')}"
     known_scenarios = {case["scenario_id"] for case in summary["cases"]}
     if scenario_id not in known_scenarios:
-        return "unknown_id", f"scenario_id not present in verified study cases: {scenario_id}"
+        return "unknown_id", f"scenario_id not present in verified study cases: {_safe_id(scenario_id, kind='scenario')}"
     if baseline is None or candidate is None:
         return "unknown_id", "baseline or candidate case missing from road_load_summary"
     if saving is None:
@@ -117,14 +125,16 @@ def _classify(
     if saving.get("status") == "available" and saving.get("saving_W") is not None:
         return "available", saving_reason
     if saving.get("status") == "inapplicable":
-        # Do not parse shared 'flat road' prose — prove conditions from the study.
         return "inapplicable", saving_reason or "pair is inapplicable for initial road-load"
     return "unavailable", saving_reason or "pair is not available for trace"
 
 
 def trace_pair(root: Path, scenario_id: str, candidate_id: str) -> dict[str, Any]:
     """Return one baseline/candidate pair from a verified road_load_summary."""
-    request = {"scenario_id": scenario_id, "candidate_id": candidate_id}
+    request = {
+        "scenario_id": _safe_id(scenario_id, kind="scenario"),
+        "candidate_id": _safe_id(candidate_id, kind="candidate"),
+    }
     try:
         summary = road_load_summary(root)
     except StudyError as error:
@@ -149,15 +159,23 @@ def trace_pair(root: Path, scenario_id: str, candidate_id: str) -> dict[str, Any
     baseline = cases.get(("baseline", scenario_id))
     candidate = cases.get((candidate_id, scenario_id))
     saving = savings.get((candidate_id, scenario_id))
-    proven = condition_status(root, candidate_id, scenario_id)
-    if proven is not None and proven[0] == "non_zero_grade":
-        data_status, reason = proven
-    elif proven is not None and saving is not None and saving.get("status") == "inapplicable":
-        data_status, reason = proven
-    else:
-        data_status, reason = _classify(candidate_id, scenario_id, baseline, candidate, saving, summary)
-        if data_status == "inapplicable" and proven is not None:
-            data_status, reason = proven
+    # Classify from the inspected summary first — do not mask available/tampered/
+    # missing with a second definition read.
+    data_status, reason = _classify(candidate_id, scenario_id, baseline, candidate, saving, summary)
+    if data_status in {"inapplicable", "unavailable"}:
+        proven = condition_status(
+            root,
+            candidate_id,
+            scenario_id,
+            expected_identity=summary.get("study_identity"),
+            expected_index_sha256=summary.get("index_sha256"),
+        )
+        if proven is not None:
+            # Identity mismatch / switch → keep summary facts; never splice B reasons.
+            if proven[0] == "unavailable" and "identity" in proven[1]:
+                data_status, reason = proven
+            else:
+                data_status, reason = proven
 
     explanation = None
     delta = None
@@ -169,15 +187,30 @@ def trace_pair(root: Path, scenario_id: str, candidate_id: str) -> dict[str, Any
             "saving_reason": None if saving is None else saving.get("reason"),
         }
     if saving is not None:
-        delta = {
-            "baseline_case_id": saving.get("baseline_case_id"),
-            "candidate_case_id": saving.get("case_id"),
-            "saving_W": saving.get("saving_W"),
-            "unit": "W",
-            "status": saving.get("status"),
-            "reason": saving.get("reason"),
-            "definition": "baseline_power_W_minus_candidate_power_W",
-        }
+        # Never publish available watts alongside an inapplicable/grade status.
+        publish_saving = data_status == "available" or (
+            data_status not in {"non_zero_grade", "inapplicable"} and saving.get("status") == "available"
+        )
+        if data_status in {"non_zero_grade", "inapplicable"}:
+            delta = {
+                "baseline_case_id": saving.get("baseline_case_id"),
+                "candidate_case_id": saving.get("case_id"),
+                "saving_W": None,
+                "unit": "W",
+                "status": "inapplicable" if data_status == "non_zero_grade" else saving.get("status"),
+                "reason": reason,
+                "definition": "baseline_power_W_minus_candidate_power_W",
+            }
+        else:
+            delta = {
+                "baseline_case_id": saving.get("baseline_case_id"),
+                "candidate_case_id": saving.get("case_id"),
+                "saving_W": saving.get("saving_W") if publish_saving else None,
+                "unit": "W",
+                "status": saving.get("status"),
+                "reason": saving.get("reason"),
+                "definition": "baseline_power_W_minus_candidate_power_W",
+            }
 
     return {
         "schema": SCHEMA,

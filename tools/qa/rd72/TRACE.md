@@ -16,7 +16,8 @@ Supported `--candidate-id` values are the road-load comparison variants already 
 
 - Reads only through `tools.design_study.road_load.road_load_summary`.
 - No re-integration, replay, network access, or subprocess launch.
-- Case CSV/manifest locations are derived from verified `case_id` values as `cases/<case_id>/result.csv` and `cases/<case_id>/result.csv.manifest.json`. User-supplied scenario/candidate text is never joined into filesystem paths.
+- Available / tampered / missing / unknown statuses come from the inspected summary first. Condition re-reads are identity-bound to that summary and never splice another definition's grade reason onto available watts.
+- Case CSV/manifest locations are derived from verified `case_id` values as `cases/<case_id>/result.csv` and `cases/<case_id>/result.csv.manifest.json`. User-supplied scenario/candidate text is never joined into filesystem paths; path-like or oversized IDs are replaced with constrained `<kind:len=N>` tokens.
 - Output contains study identity, index SHA-256, both case IDs, relative artifact IDs with SHA-256 digests, row index, speed with unit, signed forces, powers, and baseline-minus-candidate delta. Sign, domain, and varied-parameter text reuse the road-load rules; the tool does not invent fuel-economy or global-optimum claims.
 - Absolute host paths, environment dumps, and unrelated scenarios are omitted.
 
