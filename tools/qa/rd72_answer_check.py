@@ -4,43 +4,47 @@ from __future__ import annotations
 
 import argparse
 import json
-import math
 import sys
-from decimal import Decimal, ROUND_HALF_EVEN
+from decimal import Context, Decimal, InvalidOperation, ROUND_HALF_EVEN
 from pathlib import Path
 
-from tools.design_study.errors import StudyError
+from tools.design_study.errors import ErrorCode, StudyError
+from tools.design_study.record_io import MAX_METADATA_BYTES
 from tools.design_study.road_load_brief import print_road_load_brief
-from tools.qa.rd72_answer_input import AnswerInputError, parse_answer_bytes, parse_answer_text
+from tools.qa.rd72_answer_input import AnswerInputError, parse_answer_file, parse_answer_text
 
 
-def _safe_diag(value: str) -> str:
-    path = Path(value)
-    if path.is_absolute():
-        return "$study"
-    return value.replace("\\", "/")[:240]
+class _ArgumentParser(argparse.ArgumentParser):
+    def error(self, _message: str) -> None:
+        raise AnswerInputError("expected --study PATH and --answer JSON or @FILE")
 
 
 def _load_brief(study: Path) -> dict:
     chunks: list[str] = []
 
     def capture(text: str, _name: str) -> None:
+        if len(text.encode("utf-8")) > MAX_METADATA_BYTES:
+            raise AnswerInputError("study brief exceeds the metadata output budget")
         chunks.append(text)
 
     try:
         print_road_load_brief(study, capture)
     except StudyError as error:
-        raise AnswerInputError(f"study brief error: {error.code}: {_safe_diag(error.path)}: {error.reason}") from error
+        if error.code == ErrorCode.IO:
+            raise AnswerInputError("cannot read study evidence; check the path and permissions") from error
+        raise AnswerInputError(f"study brief error ({error.code}); check the archived evidence") from error
     except OSError as error:
-        raise AnswerInputError(f"cannot read study: {_safe_diag(str(error.filename or study))}") from error
+        raise AnswerInputError("cannot read study evidence; check the path and permissions") from error
     if not chunks:
         raise AnswerInputError("brief produced no stdout payload")
-    return json.loads(chunks[0])
+    return json.loads(chunks[0], parse_float=Decimal)
 
 
-def _round_display(value: float, decimals: int) -> Decimal:
-    quant = Decimal(1).scaleb(-decimals)
-    return Decimal(str(value)).quantize(quant, rounding=ROUND_HALF_EVEN)
+def _round_display(value: Decimal, decimals: int) -> Decimal:
+    # Leave room for a carry into a new integer digit after rounding.
+    precision = max(1, value.adjusted() + decimals + 2)
+    context = Context(prec=precision, rounding=ROUND_HALF_EVEN, traps=[InvalidOperation])
+    return value.quantize(Decimal(f"1e-{decimals}"), context=context)
 
 
 def _comparison(brief: dict, scenario_id: str) -> dict | None:
@@ -87,7 +91,7 @@ def check_assertion(brief: dict, assertion: dict) -> dict:
         result["refs"] = {
             "candidate_id": candidate,
             "case_id": row["case_ids"].get(candidate),
-            "saving_W_unrounded": actual,
+            "saving_W_unrounded": float(actual) if isinstance(actual, Decimal) else actual,
             "unit": brief["units"]["savings_W"],
         }
         if actual is None:
@@ -98,28 +102,21 @@ def check_assertion(brief: dict, assertion: dict) -> dict:
             result["verdict"] = "insufficient"
             result["reason"] = "brief units.savings_W is not W; refusing unit conversion"
             return result
-        claimed = assertion["value"]
+        evidence = Decimal(str(actual))
+        claimed = Decimal(str(assertion["value"]))
         decimals = assertion.get("display_decimals")
         if decimals is None:
-            match = math.isclose(actual, claimed, rel_tol=0.0, abs_tol=0.0) or actual == claimed
-            if match:
+            if evidence == claimed:
                 result["verdict"] = "supported"
                 result["reason"] = "unrounded saving_W equals claimed value exactly"
             else:
                 result["verdict"] = "contradicted"
                 result["reason"] = "unrounded saving_W differs from claimed value"
             return result
-        # Round evidence only; claimed must equal that display Decimal (no second rounding).
-        try:
-            actual_d = _round_display(actual, decimals)
-            claimed_d = Decimal(str(claimed))
-        except Exception:
-            result["verdict"] = "insufficient"
-            result["reason"] = "saving_W display comparison failed"
-            return result
+        displayed = _round_display(evidence, decimals)
         result["refs"]["display_decimals"] = decimals
-        result["refs"]["saving_W_display"] = format(actual_d, "f")
-        if claimed_d == actual_d:
+        result["refs"]["saving_W_display"] = format(displayed, "f")
+        if claimed == displayed:
             result["verdict"] = "supported"
             result["reason"] = (
                 f"claimed saving_W equals evidence display at {decimals} decimal place(s) "
@@ -199,30 +196,19 @@ def evaluate(study: Path, answer: dict) -> tuple[dict, int]:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="python -B -m tools.qa.rd72_answer_check")
+    parser = _ArgumentParser(prog="python -B -m tools.qa.rd72_answer_check")
     parser.add_argument("--study", required=True, type=Path)
     parser.add_argument("--answer", required=True, help="bounded JSON object or @path")
-    args = parser.parse_args(argv)
     try:
+        args = parser.parse_args(argv)
         raw = args.answer
         if raw.startswith("@"):
-            path = Path(raw[1:])
-            data = path.read_bytes()
-            answer = parse_answer_bytes(data)
+            answer = parse_answer_file(Path(raw[1:]))
         else:
             answer = parse_answer_text(raw)
         payload, code = evaluate(args.study, answer)
     except AnswerInputError as error:
         print(json.dumps({"error": {"code": "input", "reason": str(error)}}, sort_keys=True), file=sys.stderr)
-        return 2
-    except (OSError, OverflowError, ValueError, RecursionError) as error:
-        print(
-            json.dumps(
-                {"error": {"code": "input", "reason": _safe_diag(getattr(error, "filename", None) or type(error).__name__)}},
-                sort_keys=True,
-            ),
-            file=sys.stderr,
-        )
         return 2
     print(json.dumps(payload, sort_keys=True, allow_nan=False, separators=(",", ":")))
     return code

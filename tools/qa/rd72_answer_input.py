@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+from decimal import Context, Decimal, InvalidOperation
 import json
-import math
+from pathlib import Path
 from typing import Any
 
 MAX_ANSWER_BYTES = 16_384
 MAX_ASSERTIONS = 32
+MAX_SAVING_MAGNITUDE = 10**100
 ROOT_KEYS = frozenset({"schema", "study_identity", "index_sha256", "assertions"})
 ALLOWED_TYPES = frozenset({
     "preferred",
@@ -26,12 +28,10 @@ class AnswerInputError(ValueError):
 
 
 def _reject_dup_keys(pairs: list[tuple[str, Any]]) -> dict:
-    seen: set[str] = set()
     out: dict[str, Any] = {}
     for key, value in pairs:
-        if key in seen:
-            raise AnswerInputError(f"duplicate key: {key}")
-        seen.add(key)
+        if key in out:
+            raise AnswerInputError("duplicate key in answer object")
         out[key] = value
     return out
 
@@ -49,15 +49,39 @@ def _require_hex64(value: Any, label: str) -> str:
     return value
 
 
-def _require_finite_number(value: Any, label: str) -> float:
-    if isinstance(value, bool) or not isinstance(value, (int, float)):
-        raise AnswerInputError(f"{label} must be a finite number (bool rejected)")
-    if isinstance(value, int) and abs(value) >= 10**100:
-        raise AnswerInputError(f"{label} magnitude exceeds bound")
-    number = float(value)
-    if not math.isfinite(number) or abs(number) >= 1e100:
-        raise AnswerInputError(f"{label} must be finite within bound")
-    return number
+def _parse_integer(token: str) -> int:
+    try:
+        return int(token)
+    except ValueError as error:
+        raise AnswerInputError("JSON integer exceeds the supported length") from error
+
+
+def _parse_decimal(token: str) -> Decimal:
+    try:
+        return Decimal(token, context=Context(traps=[InvalidOperation]))
+    except InvalidOperation as error:
+        raise AnswerInputError("JSON number is outside the supported decimal range") from error
+
+
+def _reject_nonfinite(_token: str) -> None:
+    raise AnswerInputError("JSON numbers must be finite")
+
+
+def _require_saving(value: Any) -> int | Decimal:
+    if isinstance(value, bool) or not isinstance(value, (int, Decimal)):
+        raise AnswerInputError("saving_W.value must be a finite JSON number")
+    if not -MAX_SAVING_MAGNITUDE < value < MAX_SAVING_MAGNITUDE:
+        raise AnswerInputError("saving_W.value magnitude must be less than 1e100")
+    return value
+
+
+def parse_answer_file(path: Path) -> dict:
+    try:
+        with path.open("rb", buffering=0) as stream:
+            data = stream.read(MAX_ANSWER_BYTES + 1)
+    except (OSError, ValueError) as error:
+        raise AnswerInputError("cannot read answer file; check the path and permissions") from error
+    return parse_answer_bytes(data)
 
 
 def parse_answer_bytes(data: bytes) -> dict:
@@ -67,16 +91,24 @@ def parse_answer_bytes(data: bytes) -> dict:
         raw = data.decode("utf-8")
     except UnicodeDecodeError as error:
         raise AnswerInputError("answer is not valid UTF-8") from error
-    return parse_answer_text(raw)
+    return _parse_answer(raw)
 
 
 def parse_answer_text(raw: str) -> dict:
-    if len(raw.encode("utf-8")) > MAX_ANSWER_BYTES:
-        raise AnswerInputError("answer exceeds byte budget")
     try:
-        payload = json.loads(raw, object_pairs_hook=_reject_dup_keys)
+        if len(raw) > MAX_ANSWER_BYTES or len(raw.encode("utf-8")) > MAX_ANSWER_BYTES:
+            raise AnswerInputError("answer exceeds byte budget")
+    except UnicodeEncodeError as error:
+        raise AnswerInputError("answer is not valid UTF-8") from error
+    return _parse_answer(raw)
+
+
+def _parse_answer(raw: str) -> dict:
+    try:
+        payload = json.loads(raw, object_pairs_hook=_reject_dup_keys, parse_int=_parse_integer,
+                             parse_float=_parse_decimal, parse_constant=_reject_nonfinite)
     except json.JSONDecodeError as error:
-        raise AnswerInputError(f"invalid JSON: {error.msg}") from error
+        raise AnswerInputError(f"invalid JSON at line {error.lineno}, column {error.colno}") from error
     except RecursionError as error:
         raise AnswerInputError("answer structure too deep") from error
     if not isinstance(payload, dict):
@@ -84,7 +116,7 @@ def parse_answer_text(raw: str) -> dict:
     extras = set(payload) - ROOT_KEYS
     missing = ROOT_KEYS - set(payload)
     if extras:
-        raise AnswerInputError(f"unknown root fields: {sorted(extras)}")
+        raise AnswerInputError("unknown root fields; use schema, study_identity, index_sha256 and assertions")
     if missing:
         raise AnswerInputError(f"missing root fields: {sorted(missing)}")
     schema = _require_str(payload, "schema")
@@ -104,11 +136,11 @@ def parse_answer_text(raw: str) -> dict:
             raise AnswerInputError("assertion must be an object")
         assertion_id = _require_str(item, "id")
         if assertion_id in seen_ids:
-            raise AnswerInputError(f"duplicate assertion id: {assertion_id}")
+            raise AnswerInputError("duplicate assertion id; use unique ids in assertions")
         seen_ids.add(assertion_id)
         kind = _require_str(item, "type")
         if kind not in ALLOWED_TYPES:
-            raise AnswerInputError(f"unknown assertion type: {kind}")
+            raise AnswerInputError("unknown assertion type; use a declared rd72-answer-check-1 type")
         entry: dict[str, Any] = {"id": assertion_id, "type": kind}
         if kind == "preferred":
             entry["scenario_id"] = _require_str(item, "scenario_id")
@@ -121,9 +153,9 @@ def parse_answer_text(raw: str) -> dict:
             entry["candidate_id"] = _require_str(item, "candidate_id")
             if entry["candidate_id"] not in {"lighter", "lower_drag"}:
                 raise AnswerInputError("candidate_id must be lighter or lower_drag")
-            entry["value"] = _require_finite_number(item.get("value"), "saving_W.value")
-            decimals = item.get("display_decimals")
-            if decimals is not None:
+            entry["value"] = _require_saving(item.get("value"))
+            if "display_decimals" in item:
+                decimals = item["display_decimals"]
                 if isinstance(decimals, bool) or not isinstance(decimals, int) or not 0 <= decimals <= 12:
                     raise AnswerInputError("display_decimals must be int 0..12")
                 entry["display_decimals"] = decimals
@@ -141,10 +173,9 @@ def parse_answer_text(raw: str) -> dict:
             if value not in ALLOWED_RECEIPT:
                 raise AnswerInputError("replay_receipt_state value not allowed")
             entry["value"] = value
-        allowed = set(entry) | {"type"}
-        extras = set(item) - allowed
+        extras = set(item) - entry.keys()
         if extras:
-            raise AnswerInputError(f"unknown assertion fields: {sorted(extras)}")
+            raise AnswerInputError(f"unknown assertion fields; check the allowed fields for {kind}")
         parsed.append(entry)
     return {
         "schema": schema,

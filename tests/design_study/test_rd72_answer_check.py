@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from contextlib import redirect_stderr, redirect_stdout
+from decimal import Decimal, Inexact, InvalidOperation, ROUND_DOWN, ROUND_HALF_EVEN, localcontext
 from io import StringIO
 import hashlib
 import json
@@ -15,17 +16,18 @@ from unittest.mock import patch
 from tests.design_study.test_replay import REPRODUCED
 from tests.design_study.test_road_load import create_study
 from tools.design_study import replay
+from tools.design_study.errors import ErrorCode, StudyError
 from tools.design_study.result_types import ExecutionStatus, ProcessReceipt
 from tools.design_study.road_load_brief import print_road_load_brief
 from tools.qa import rd72_answer_check as checker
-from tools.qa.rd72_answer_input import AnswerInputError, parse_answer_text
+from tools.qa.rd72_answer_input import MAX_ANSWER_BYTES, AnswerInputError, parse_answer_text
 
 
 class Rd72AnswerCheckTests(unittest.TestCase):
-    def study(self):
+    def study(self, *, forces=None):
         temp = TemporaryDirectory()
         self.addCleanup(temp.cleanup)
-        return create_study(Path(temp.name))
+        return create_study(Path(temp.name), forces=forces)
 
     def brief(self, study: Path) -> dict:
         chunks: list[str] = []
@@ -48,7 +50,7 @@ class Rd72AnswerCheckTests(unittest.TestCase):
             "assertions": assertions,
         }
 
-    def run_cli(self, study: Path, payload: dict):
+    def run_cli(self, study: Path, payload: dict | str, *, extra_args=()):
         before = self.digest(study)
         stdout, stderr = StringIO(), StringIO()
         with (
@@ -56,7 +58,8 @@ class Rd72AnswerCheckTests(unittest.TestCase):
             redirect_stdout(stdout),
             redirect_stderr(stderr),
         ):
-            code = checker.main(["--study", str(study), "--answer", json.dumps(payload)])
+            answer_arg = json.dumps(payload) if isinstance(payload, dict) else payload
+            code = checker.main(["--study", str(study), "--answer", answer_arg, *extra_args])
         self.assertEqual(self.digest(study), before)
         for stream in (stdout.getvalue(), stderr.getvalue()):
             self.assertNotIn(str(study), stream)
@@ -141,7 +144,6 @@ class Rd72AnswerCheckTests(unittest.TestCase):
             "display_decimals": 1,
         }])
         # 1 decimal place may or may not match; force exact display match:
-        from decimal import Decimal, ROUND_HALF_EVEN
         display = float(Decimal(str(value)).quantize(Decimal("0.1"), rounding=ROUND_HALF_EVEN))
         payload["assertions"][0]["value"] = display
         code, out, err = self.run_cli(study, payload)
@@ -244,10 +246,8 @@ class Rd72AnswerCheckTests(unittest.TestCase):
     def test_g20_root_index_and_display_integrity(self):
         study = self.study()
         brief = self.brief(study)
-        row = next(r for r in brief["comparisons"] if r["scenario_id"] == "s10-10" or True)
         row = brief["comparisons"][0]
         value = row["savings_W"]["lighter"]
-        from decimal import Decimal, ROUND_HALF_EVEN
         display = Decimal(str(value)).quantize(Decimal("0.01"), rounding=ROUND_HALF_EVEN)
         # Extra digit beyond display must not pass by double-rounding.
         bad = self.answer(brief, [{
@@ -283,6 +283,184 @@ class Rd72AnswerCheckTests(unittest.TestCase):
         code, out, err = self.run_cli(study, polluted)
         self.assertEqual(code, 2)
         self.assertIn("unknown root", err)
+
+    def saving_answer(self, brief, *, scenario="s20-10", decimals=None):
+        assertion = {"id": "saving", "type": "saving_W", "scenario_id": scenario,
+                     "candidate_id": "lighter", "value": "number-placeholder"}
+        if decimals is not None:
+            assertion["display_decimals"] = decimals
+        return json.dumps(self.answer(brief, [assertion]), ensure_ascii=False)
+
+    def assert_input_error(self, study, answer, reason, *, extra_args=()):
+        code, out, err = self.run_cli(study, answer, extra_args=extra_args)
+        self.assertEqual((code, out), (2, ""))
+        self.assertNotIn("Traceback", err)
+        self.assertNotIn("C8-DO-NOT-ECHO", err)
+        self.assertLess(len(err), 240)
+        error = json.loads(err)["error"]
+        self.assertEqual(error["code"], "input")
+        self.assertIn(reason, error["reason"])
+
+    def test_adjacent_decimal_literals_and_exact_display(self):
+        study = self.study()
+        brief = self.brief(study)
+        row = next(row for row in brief["comparisons"] if row["scenario_id"] == "s20-10")
+        actual = row["savings_W"]["lighter"]
+        exact = str(actual)
+        rounded = format(Decimal(exact).quantize(Decimal("0.01"), rounding=ROUND_HALF_EVEN), "f")
+        tiny_tail = "000000000000000000001"
+        scenarios = (
+            (None, exact, 0, "supported"),
+            (None, exact + tiny_tail, 1, "contradicted"),
+            (2, rounded, 0, "supported"),
+            (2, str(float(rounded)), 0, "supported"),
+            (2, rounded + tiny_tail, 1, "contradicted"),
+        )
+        for decimals, literal, wanted_code, verdict in scenarios:
+            with self.subTest(decimals=decimals, literal=literal):
+                answer = self.saving_answer(brief, decimals=decimals).replace('"number-placeholder"', literal)
+                code, out, err = self.run_cli(study, answer)
+                self.assertEqual((code, err), (wanted_code, ""))
+                body = json.loads(out)
+                self.assertEqual(body["schema"], "rd72-answer-check-result-1")
+                self.assertEqual(body["scientific_validation"], "unvalidated")
+                self.assertEqual(body["index_sha256"], brief["index_sha256"])
+                result = body["results"][0]
+                self.assertEqual(result["verdict"], verdict)
+                self.assertEqual(result["refs"]["saving_W_unrounded"], actual)
+                self.assertEqual(result["refs"]["unit"], "W")
+                if decimals is not None:
+                    self.assertEqual(result["refs"]["saving_W_display"], rounded)
+
+        self.assertEqual(rounded, "20.00")
+        self.assertEqual(row["savings_W"]["lower_drag"], 20.0)
+        payload = self.answer(brief, [{"id": "winner", "type": "preferred", "scenario_id": "s20-10",
+                                       "value": "lower_drag"}])
+        code, out, err = self.run_cli(study, payload)
+        self.assertEqual((code, err), (0, ""))
+        self.assertEqual(json.loads(out)["results"][0]["refs"]["preferred"], "lower_drag")
+
+    def test_tiny_numbers_do_not_become_zero(self):
+        study = self.study(forces=lambda _config: (-20, -20))
+        brief = self.brief(study)
+        for decimals in (None, 2):
+            with self.subTest(decimals=decimals):
+                answer = self.saving_answer(brief, decimals=decimals).replace('"number-placeholder"', "1e-1000000")
+                code, out, err = self.run_cli(study, answer)
+                self.assertEqual((code, err), (1, ""))
+                result = json.loads(out)["results"][0]
+                self.assertEqual((result["verdict"], result["refs"]["saving_W_unrounded"]), ("contradicted", 0))
+
+    def test_decimal_comparison_is_independent_of_active_context(self):
+        study = self.study()
+        brief = self.brief(study)
+        answer = self.saving_answer(brief, decimals=2).replace('"number-placeholder"', "20.00")
+        with localcontext(prec=1, rounding=ROUND_DOWN, Emin=-1, Emax=1) as active:
+            active.traps[Inexact] = True
+            active.traps[InvalidOperation] = False
+            saved = repr(active)
+            code, out, err = self.run_cli(study, answer)
+            self.assertEqual((code, err), (0, ""))
+            self.assertEqual(json.loads(out)["results"][0]["refs"]["saving_W_display"], "20.00")
+            oversized_exponent = answer.replace("20.00", "1e-999999999999999999999999")
+            self.assert_input_error(study, oversized_exponent, "number")
+            self.assertEqual(repr(active), saved)
+
+    def test_oversized_numbers_and_malformed_inputs_have_bounded_errors(self):
+        study = self.study()
+        brief = self.brief(study)
+        template = self.saving_answer(brief, decimals=2)
+        for literal, reason in (
+            ("1e100", "magnitude"), ("-1e100", "magnitude"), ("9" * 310, "magnitude"),
+            ("9" * 5000, "integer"), ("NaN", "finite"), ("Infinity", "finite"),
+            ("1e-999999999999999999999999", "number"), ("01", "invalid JSON"),
+        ):
+            with self.subTest(reason=reason, length=len(literal)):
+                self.assert_input_error(study, template.replace('"number-placeholder"', literal), reason)
+        self.assert_input_error(study, "[" * 3000 + "]" * 3000, "structure too deep")
+        self.assert_input_error(study, "\ud800", "UTF-8")
+        for decimals in ("2.0", "true", "null"):
+            answer = template.replace('"number-placeholder"', "20").replace('"display_decimals": 2',
+                                                                              '"display_decimals": ' + decimals)
+            self.assert_input_error(study, answer, "display_decimals must be int")
+
+    def test_error_stream_does_not_echo_keys_values_arguments_or_paths(self):
+        study = self.study()
+        brief = self.brief(study)
+        marker = "C8-DO-NOT-ECHO/file.json"
+        valid = {"id": "static", "type": "index_numerical_reproduction", "value": "not_checked"}
+        payload = self.answer(brief, [valid])
+        for bad, reason in (
+            (json.dumps(payload | {marker: "data"}), "unknown root"),
+            (json.dumps(self.answer(brief, [valid | {marker: True}])), "unknown assertion fields"),
+            (json.dumps(self.answer(brief, [valid | {"type": marker}])), "unknown assertion type"),
+            (json.dumps(self.answer(brief, [valid | {"type": [marker]}])), "type must be"),
+            (json.dumps(self.answer(brief, [valid | {"id": marker}] * 2)), "duplicate assertion id"),
+            ('{"' + marker + '":1,"' + marker + '":2}', "duplicate key"),
+            ("@" + str(study.parent / marker), "cannot read answer file"),
+            ("@" + marker + "\0", "cannot read answer file"),
+        ):
+            with self.subTest(reason=reason):
+                self.assert_input_error(study, bad, reason)
+        self.assert_input_error(study, payload, "--study", extra_args=(marker,))
+        with patch.object(checker, "print_road_load_brief", side_effect=OSError(2, marker, marker)):
+            self.assert_input_error(study, payload, "cannot read study")
+        failure = StudyError(ErrorCode.INPUT, marker, "bad evidence: " + marker)
+        with patch.object(checker, "print_road_load_brief", side_effect=failure):
+            self.assert_input_error(study, payload, "invalid_input")
+
+    def test_brief_capture_preserves_the_upstream_output_budget(self):
+        study = self.study()
+        brief = self.brief(study)
+        payload = self.answer(brief, [{"id": "static", "type": "index_numerical_reproduction",
+                                       "value": "not_checked"}])
+        with patch.object(checker, "MAX_METADATA_BYTES", 1):
+            self.assert_input_error(study, payload, "metadata output budget")
+
+    def test_raw_utf8_limit_and_single_bounded_file_read(self):
+        study = self.study()
+        brief = self.brief(study)
+        assertion = {"id": "样本", "type": "index_numerical_reproduction", "value": "not_checked"}
+        text = json.dumps(self.answer(brief, [assertion]), ensure_ascii=False)
+        raw = text.encode("utf-8").ljust(MAX_ANSWER_BYTES, b" ")
+        path = study.parent / "answers.json"
+        for command in (raw.decode("utf-8"), "@" + str(path)):
+            path.write_bytes(raw)
+            code, out, err = self.run_cli(study, command)
+            self.assertEqual((code, err), (0, ""))
+            self.assertEqual(json.loads(out)["results"][0]["assertion_id"], "样本")
+        self.assert_input_error(study, raw.decode("utf-8") + " ", "byte budget")
+        path.write_bytes(raw + b" ")
+        self.assert_input_error(study, "@" + str(path), "byte budget")
+        path.write_bytes(b"\xff")
+        self.assert_input_error(study, "@" + str(path), "UTF-8")
+
+        path.write_bytes(raw.ljust(65_863, b" "))
+        open_file = Path.open
+        reads = []
+
+        class TracedAnswerFile:
+            def __init__(self, stream):
+                self.stream = stream
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *_exc):
+                self.stream.close()
+
+            def read(self, size=-1):
+                data = self.stream.read(size)
+                reads.append((size, len(data)))
+                return data
+
+        def traced_open(target, *args, **kwargs):
+            stream = open_file(target, *args, **kwargs)
+            return TracedAnswerFile(stream) if target == path else stream
+
+        with patch.object(Path, "open", traced_open):
+            self.assert_input_error(study, "@" + str(path), "byte budget")
+        self.assertEqual(reads, [(MAX_ANSWER_BYTES + 1, MAX_ANSWER_BYTES + 1)])
 
     def test_line_budget(self):
         root = Path(__file__).resolve().parents[2] / "tools" / "qa"
