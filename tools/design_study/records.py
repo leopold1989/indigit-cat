@@ -1,3 +1,4 @@
+import io
 import math
 from pathlib import Path
 import re
@@ -5,9 +6,9 @@ import sys
 from typing import Final
 
 from .errors import ErrorCode, StudyError
-from .json_input import JsonObject, array, boolean, fields, number, text
+from .json_input import JsonObject, array, boolean, fields, number, parse_json, text
 from .native_contracts import DP54, ELECTRIC_EMPTY, EXTENDED_DEFAULTS, columns
-from .record_io import MAX_MANIFEST_BYTES, artifact, document, integer, local_path
+from .record_io import MAX_MANIFEST_BYTES, artifact_bytes, integer
 from .record_types import NativeRecording
 from .schema import StudyCase, StudyPlan
 
@@ -61,9 +62,11 @@ def manifest_options(manifest: JsonObject, plan: StudyPlan, case: StudyCase) -> 
 
 
 def read_native(root: Path, plan: StudyPlan, case: StudyCase, csv_relative: str, manifest_relative: str) -> NativeRecording:
-    csv_info = artifact(root, csv_relative, plan.limits.max_csv_bytes)
-    manifest_info = artifact(root, manifest_relative, MAX_MANIFEST_BYTES)
-    manifest = fields(document(root, manifest_relative, MAX_MANIFEST_BYTES), MANIFEST_FIELDS, manifest_relative)
+    csv_info, csv_data = artifact_bytes(root, csv_relative, plan.limits.max_csv_bytes)
+    manifest_info, manifest_data = artifact_bytes(root, manifest_relative, MAX_MANIFEST_BYTES)
+    manifest = fields(parse_json(manifest_data, max_bytes=MAX_MANIFEST_BYTES, allow_empty_strings=True),
+                      MANIFEST_FIELDS, manifest_relative)
+    del manifest_data
     identities = {"manifest_schema": case.contract.manifest_schema, "model": plan.model.value,
                   "model_version": case.contract.model_version, "csv_schema": case.contract.csv_schema,
                   "integrator": DP54 if plan.model == "extended" else "implicit-midpoint", "seed": "none",
@@ -90,8 +93,10 @@ def read_native(root: Path, plan: StudyPlan, case: StudyCase, csv_relative: str,
     rows: list[tuple[float | None, ...]] = []
     headers: list[str] = []
     have_columns = False
-    with local_path(root, csv_relative).open("r", encoding="utf-8", newline="") as stream:
-        for line_number, line in enumerate(stream, 1):
+    with io.TextIOWrapper(io.BytesIO(csv_data), encoding="utf-8", newline="") as stream:
+        del csv_data
+        # A valid line has at most 65536 UTF-8 bytes, hence no more characters.
+        for line_number, line in enumerate(iter(lambda: stream.readline(65537), ""), 1):
             if len(line.encode("utf-8")) > 65536:
                 raise StudyError(ErrorCode.BUDGET, csv_relative, "native CSV line limit exceeded")
             line = line.removesuffix("\n").removesuffix("\r")
