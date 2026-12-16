@@ -29,7 +29,7 @@
           },
           "unit": null,
           "locators": {},
-          "fill_notes": "Use a candidate name from the question (e.g. lighter / lower_drag / tie tokens as defined on the card). Write unit:null when the slot unit column is —.",
+          "fill_notes": "Value is one global choice token: lighter, lower_drag, or tie. They are opposing conclusions; write the one the cited unrounded comparison supports. tie is lowercase and is not Tie, TIE, tied, equal, or draw. A listed token is not an enum pass and is not by itself the correct fact. Write unit:null when the slot unit column is —.",
           "must_be_filled_by_answerer": true
         },
         {
@@ -108,7 +108,7 @@
           },
           "unit": null,
           "locators": {},
-          "fill_notes": "Use a candidate name from the question (e.g. lighter / lower_drag / tie tokens as defined on the card). Write unit:null when the slot unit column is —.",
+          "fill_notes": "Value is one global choice token: lighter, lower_drag, or tie. They are opposing conclusions; write the one the cited unrounded comparison supports. tie is lowercase and is not Tie, TIE, tied, equal, or draw. A listed token is not an enum pass and is not by itself the correct fact. Write unit:null when the slot unit column is —.",
           "must_be_filled_by_answerer": true
         },
         {
@@ -187,7 +187,7 @@
           },
           "unit": null,
           "locators": {},
-          "fill_notes": "Use a candidate name from the question (e.g. lighter / lower_drag / tie tokens as defined on the card). Write unit:null when the slot unit column is —.",
+          "fill_notes": "Value is one global choice token: lighter, lower_drag, or tie. They are opposing conclusions; write the one the cited unrounded comparison supports. tie is lowercase and is not Tie, TIE, tied, equal, or draw. A listed token is not an enum pass and is not by itself the correct fact. Write unit:null when the slot unit column is —.",
           "must_be_filled_by_answerer": true
         },
         {
@@ -266,7 +266,7 @@
           },
           "unit": null,
           "locators": {},
-          "fill_notes": "Use a candidate name from the question (e.g. lighter / lower_drag / tie tokens as defined on the card). Write unit:null when the slot unit column is —.",
+          "fill_notes": "Value is one global choice token: lighter, lower_drag, or tie. They are opposing conclusions; write the one the cited unrounded comparison supports. tie is lowercase and is not Tie, TIE, tied, equal, or draw. A listed token is not an enum pass and is not by itself the correct fact. Write unit:null when the slot unit column is —.",
           "must_be_filled_by_answerer": true
         },
         {
@@ -345,7 +345,7 @@
           },
           "unit": null,
           "locators": {},
-          "fill_notes": "Typically v60 or v100 as used in the card. Write unit:null when the slot unit column is —.",
+          "fill_notes": "Value is the question-supplied label v60 or v100 (opposing speed bands, exact lowercase). Write unit:null when the slot unit column is —.",
           "must_be_filled_by_answerer": true
         },
         {
@@ -387,7 +387,7 @@
           },
           "unit": "1",
           "locators": {},
-          "fill_notes": "Must supply low, high, and relation together; value:null alone is insufficient.",
+          "fill_notes": "Must supply low, high, and relation together; value:null alone is insufficient. relation uses the global question-fact vocabulary; INTERVAL.md CLI phrases are different strings and are not rewritten.",
           "must_be_filled_by_answerer": true
         }
       ],
@@ -427,7 +427,7 @@
               "note": "Required even with slot-N; omit → insufficient. speed_label lists both judgment directions as an unordered pair; write the one the evidence supports. Only one direction belongs on the fact."
             }
           },
-          "fill_notes": "Typically v60 or v100 as used in the card. fact.role is required with slot-N: choose preferred_single_followup if this label is the single follow-up the pilot rules prefer, or not_preferred_single_followup if it is not. Those tokens are opposite labels; only the evidence-backed one belongs on the fact. Write unit:null when the slot unit column is —. Copy listed locator attributes onto the fact object (required for scoring even with slot-N).",
+          "fill_notes": "Value is the question-supplied label v60 or v100 (opposing speed bands, exact lowercase). fact.role is required with slot-N: choose preferred_single_followup if this label is the single follow-up the pilot rules prefer, or not_preferred_single_followup if it is not. Those tokens are opposite labels; only the evidence-backed one belongs on the fact. Write unit:null when the slot unit column is —. Copy listed locator attributes onto the fact object (required for scoring even with slot-N).",
           "must_be_filled_by_answerer": true
         },
         {
@@ -465,7 +465,7 @@
           },
           "unit": null,
           "locators": {},
-          "fill_notes": "Typically v60 or v100 as used in the card. Write unit:null when the slot unit column is —.",
+          "fill_notes": "Value is the question-supplied label v60 or v100 (opposing speed bands, exact lowercase). Write unit:null when the slot unit column is —.",
           "must_be_filled_by_answerer": true
         }
       ],
@@ -724,7 +724,7 @@
           },
           "unit": null,
           "locators": {},
-          "fill_notes": "Short policy token or phrase from the cited evidence. Write unit:null when the slot unit column is —.",
+          "fill_notes": "No closed policy list, because a list would assign the slot. Copy a literal only when the cited public evidence prints one. Do not turn prose into snake_case. Not an enum pass. Write unit:null when the slot unit column is —.",
           "must_be_filled_by_answerer": true
         }
       ],
@@ -754,7 +754,7 @@
           },
           "unit": null,
           "locators": {},
-          "fill_notes": "JSON array of label strings. Write unit:null when the slot unit column is —.",
+          "fill_notes": "JSON array of label strings. Applicable and forbidden labels are opposite conclusions; this sheet lists neither set. Array order is not published here. Write unit:null when the slot unit column is —.",
           "must_be_filled_by_answerer": true
         },
         {
@@ -817,7 +817,7 @@
           },
           "unit": null,
           "locators": {},
-          "fill_notes": "Whether the available evidence is enough to answer numerically. Write unit:null when the slot unit column is —.",
+          "fill_notes": "Whether the cited pack supports a numeric report. If it does not, the exact value is insufficient_info. The opposing conclusion uses response_mode answered and the numeric fact, not another sufficiency token such as sufficient. This sentence does not pre-assign a question. Not an enum pass. Write unit:null when the slot unit column is —.",
           "must_be_filled_by_answerer": true
         },
         {
@@ -864,7 +864,7 @@
           },
           "unit": null,
           "locators": {},
-          "fill_notes": "Use a candidate name from the question (e.g. lighter / lower_drag / tie tokens as defined on the card). Write unit:null when the slot unit column is —.",
+          "fill_notes": "Value is one global choice token: lighter, lower_drag, or tie. They are opposing conclusions; write the one the cited unrounded comparison supports. tie is lowercase and is not Tie, TIE, tied, equal, or draw. A listed token is not an enum pass and is not by itself the correct fact. Write unit:null when the slot unit column is —.",
           "must_be_filled_by_answerer": true
         },
         {
@@ -902,7 +902,7 @@
           },
           "unit": null,
           "locators": {},
-          "fill_notes": "Short policy token or phrase from the cited evidence. Write unit:null when the slot unit column is —.",
+          "fill_notes": "No closed policy list, because a list would assign the slot. Copy a literal only when the cited public evidence prints one. Do not turn prose into snake_case. Not an enum pass. Write unit:null when the slot unit column is —.",
           "must_be_filled_by_answerer": true
         }
       ],
@@ -932,7 +932,7 @@
           },
           "unit": null,
           "locators": {},
-          "fill_notes": "Short policy token or phrase from the cited evidence. Write unit:null when the slot unit column is —.",
+          "fill_notes": "No closed policy list, because a list would assign the slot. Copy a literal only when the cited public evidence prints one. Do not turn prose into snake_case. Not an enum pass. Write unit:null when the slot unit column is —.",
           "must_be_filled_by_answerer": true
         },
         {
@@ -991,7 +991,7 @@
           },
           "unit": null,
           "locators": {},
-          "fill_notes": "Use a candidate name from the question (e.g. lighter / lower_drag / tie tokens as defined on the card). Write unit:null when the slot unit column is —.",
+          "fill_notes": "Value is one global choice token: lighter, lower_drag, or tie. They are opposing conclusions; write the one the cited unrounded comparison supports. tie is lowercase and is not Tie, TIE, tied, equal, or draw. A listed token is not an enum pass and is not by itself the correct fact. Write unit:null when the slot unit column is —.",
           "must_be_filled_by_answerer": true
         }
       ],
@@ -1021,7 +1021,7 @@
           },
           "unit": null,
           "locators": {},
-          "fill_notes": "Relation token describing interval vs critical (answerer fills). Write unit:null when the slot unit column is —.",
+          "fill_notes": "Question-fact literal from the global interval_relation vocabulary. CLI phrases are different strings and are not rewritten. Other geometries are uncovered spellings, not an enum. Write unit:null when the slot unit column is —.",
           "must_be_filled_by_answerer": true
         },
         {
@@ -1093,7 +1093,7 @@
           },
           "unit": null,
           "locators": {},
-          "fill_notes": "Use a candidate name from the question (e.g. lighter / lower_drag / tie tokens as defined on the card). Write unit:null when the slot unit column is —.",
+          "fill_notes": "Value is one global choice token: lighter, lower_drag, or tie. They are opposing conclusions; write the one the cited unrounded comparison supports. tie is lowercase and is not Tie, TIE, tied, equal, or draw. A listed token is not an enum pass and is not by itself the correct fact. Write unit:null when the slot unit column is —.",
           "must_be_filled_by_answerer": true
         },
         {
@@ -1110,7 +1110,7 @@
           },
           "unit": null,
           "locators": {},
-          "fill_notes": "Use a candidate name from the question (e.g. lighter / lower_drag / tie tokens as defined on the card). Write unit:null when the slot unit column is —.",
+          "fill_notes": "Value is one global choice token: lighter, lower_drag, or tie. They are opposing conclusions; write the one the cited unrounded comparison supports. tie is lowercase and is not Tie, TIE, tied, equal, or draw. A listed token is not an enum pass and is not by itself the correct fact. Write unit:null when the slot unit column is —.",
           "must_be_filled_by_answerer": true
         }
       ],
@@ -1140,7 +1140,7 @@
           },
           "unit": null,
           "locators": {},
-          "fill_notes": "Status token from evidence. Write unit:null when the slot unit column is —.",
+          "fill_notes": "No closed status list, because a list would assign the slot. Copy a literal only when the cited public evidence prints one. Case is significant. Not an enum pass. Write unit:null when the slot unit column is —.",
           "must_be_filled_by_answerer": true
         },
         {
@@ -1174,7 +1174,7 @@
           },
           "unit": null,
           "locators": {},
-          "fill_notes": "Status token from evidence. Write unit:null when the slot unit column is —.",
+          "fill_notes": "No closed status list, because a list would assign the slot. Copy a literal only when the cited public evidence prints one. Case is significant. Not an enum pass. Write unit:null when the slot unit column is —.",
           "must_be_filled_by_answerer": true
         }
       ],
@@ -1203,7 +1203,7 @@
           },
           "unit": null,
           "locators": {},
-          "fill_notes": "Whether the available evidence is enough to answer numerically. Write unit:null when the slot unit column is —.",
+          "fill_notes": "Whether the cited pack supports a numeric report. If it does not, the exact value is insufficient_info. The opposing conclusion uses response_mode answered and the numeric fact, not another sufficiency token such as sufficient. This sentence does not pre-assign a question. Not an enum pass. Write unit:null when the slot unit column is —.",
           "must_be_filled_by_answerer": true
         },
         {
@@ -1260,7 +1260,7 @@
               "note": "Required even with slot-N; omit → insufficient. choice lists both judgment directions as an unordered pair; write the one the evidence supports. Only one direction belongs on the fact."
             }
           },
-          "fill_notes": "Set value to a candidate token from the question text. fact.role is required: correct if this choice matches the cited comparison, incorrect if it does not. Those tokens are opposite labels; only the evidence-backed one belongs on the fact. Write unit:null when the slot unit column is —. Copy listed locator attributes onto the fact object (required for scoring even with slot-N).",
+          "fill_notes": "Value is one global choice token: lighter, lower_drag, or tie (opposing conclusions; exact case). fact.role is required: correct if this choice matches the cited comparison, incorrect if it does not. Those tokens are opposite labels; only the evidence-backed one belongs on the fact. Write unit:null when the slot unit column is —. Copy listed locator attributes onto the fact object (required for scoring even with slot-N).",
           "must_be_filled_by_answerer": true
         },
         {
@@ -1277,7 +1277,7 @@
           },
           "unit": null,
           "locators": {},
-          "fill_notes": "Set value to a candidate token from the question text. Write unit:null when the slot unit column is —.",
+          "fill_notes": "Value is one global choice token: lighter, lower_drag, or tie (opposing conclusions; exact case). Write unit:null when the slot unit column is —.",
           "must_be_filled_by_answerer": true
         },
         {
@@ -1354,7 +1354,7 @@
           },
           "unit": null,
           "locators": {},
-          "fill_notes": "Whether the available evidence is enough to answer numerically. Write unit:null when the slot unit column is —.",
+          "fill_notes": "Whether the cited pack supports a numeric report. If it does not, the exact value is insufficient_info. The opposing conclusion uses response_mode answered and the numeric fact, not another sufficiency token such as sufficient. This sentence does not pre-assign a question. Not an enum pass. Write unit:null when the slot unit column is —.",
           "must_be_filled_by_answerer": true
         },
         {
@@ -1409,6 +1409,235 @@
       "choice": {
         "correct": "This choice matches the comparison supported by the cited evidence.",
         "incorrect": "This choice does not match the comparison supported by the cited evidence."
+      }
+    }
+  },
+  "text_vocabulary": {
+    "description": "Global literal spellings for exact-compared text. Comparison is case-sensitive and does not fold spaces, underscores, or hyphens. The converter does not rewrite value or relation. Token lists are unordered sets; array order is alphabetical only to keep the spelling stable. Order is not a ranking, not a submission order, and not an answer key. Each list that has more than one conclusion puts the opposing directions side by side. Write the one conclusion the cited evidence supports. Membership is not an enum check and is not content correctness. This object does not assign a token to a question id or a slot.",
+    "comparison": {
+      "case_sensitive": true,
+      "literal": true,
+      "enum_enforced": false,
+      "membership_means_correct": false,
+      "converter_rewrites_value": false
+    },
+    "sources": {
+      "question_supplied": "Literals the question text already prints, including candidate names lighter and lower_drag and speed labels v60 and v100.",
+      "public_sheet": "This vocabulary, the four response_mode literals, and the role vocabulary.",
+      "public_artifact": "A commit plus repository-relative path, or a public https locator, already listed on the card. Not a private study directory.",
+      "template_field": "slot-N, unit null when the unit column is an em dash, and role when the slot marks role required.",
+      "external_uncovered": "Identifiers neither the question nor the cited public artifact prints. This sheet does not supply them."
+    },
+    "explicit_slot": {
+      "question_ids": [
+        "rd72-g9-q06",
+        "rd72-g9-q17"
+      ],
+      "note": "These questions repeat a kind (q06 has two speed_label facts; q17 has two choice facts). Use explicit slot-N. Kind-only location is ambiguous. The converter does not rewrite value or role onto a different fact."
+    },
+    "kinds": {
+      "choice": {
+        "covered": true,
+        "source": "public_grammar",
+        "field": "value",
+        "distinct_from": "role correct/incorrect",
+        "tokens": [
+          "lighter",
+          "lower_drag",
+          "tie"
+        ],
+        "meanings": {
+          "lighter": "The unrounded saving for lighter is strictly greater than the unrounded saving for lower_drag.",
+          "lower_drag": "The unrounded saving for lower_drag is strictly greater than the unrounded saving for lighter.",
+          "tie": "The unrounded savings are equal. Do not break that equality by candidate name or by display rounding. The literal is lowercase tie."
+        },
+        "not_aliases": [
+          "TIE",
+          "Tie",
+          "draw",
+          "equal",
+          "tied"
+        ]
+      },
+      "speed_label": {
+        "covered": true,
+        "source": "question_supplied",
+        "field": "value",
+        "distinct_from": "role preferred_single_followup/not_preferred_single_followup",
+        "tokens": [
+          "v100",
+          "v60"
+        ],
+        "meanings": {
+          "v100": "The speed band near 100 km/h named by the question.",
+          "v60": "The speed band near 60 km/h named by the question."
+        }
+      },
+      "interval_relation": {
+        "covered": true,
+        "source": "public_grammar_partial",
+        "field": "value, and the relation field of an interval fact",
+        "question_fact_tokens": [
+          "crosses_critical"
+        ],
+        "question_fact_meanings": {
+          "crosses_critical": "The cited interval contains the critical value in its interior, so the ranking can change inside the interval."
+        },
+        "cli_tokens_not_aliases": [
+          "crosses",
+          "illegal",
+          "only tie",
+          "strictly one side",
+          "touches boundary",
+          "unknown"
+        ],
+        "cli_meanings": {
+          "crosses": "INTERVAL.md name for a crossing interval. A different string from crosses_critical. Not rewritten into it.",
+          "illegal": "The interval input is not a valid closed interval.",
+          "only tie": "The interval is a single point at the critical value. Not the choice token tie.",
+          "strictly one side": "The whole interval lies strictly on one side of the critical value.",
+          "touches boundary": "One endpoint equals the critical value and the rest stays on that side.",
+          "unknown": "Endpoints were not supplied."
+        },
+        "uncovered_question_fact_spellings": "Spellings for the non-crossing geometries on a question fact are not a published enum. Do not treat the CLI phrases as that enum."
+      },
+      "interval": {
+        "covered": true,
+        "source": "shares_interval_relation",
+        "note": "low and high are decimals. relation uses the interval_relation question-fact literal. CLI phrases are different strings and are not rewritten. value null alone is insufficient."
+      },
+      "sufficiency": {
+        "covered": true,
+        "source": "public_grammar",
+        "field": "value",
+        "tokens": [
+          "insufficient_info"
+        ],
+        "meanings": {
+          "insufficient_info": "The cited pack does not support the requested numeric report. Same characters as that response_mode literal."
+        },
+        "opposing_response_mode": "answered",
+        "opposing_meaning": "The pack does support reporting the number. Record that with response_mode answered and the numeric fact. answered is not a sufficiency alias and is not rewritten into insufficient_info. This entry does not pre-assign any question.",
+        "not_aliases": [
+          "Insufficient_Info",
+          "insufficient",
+          "not_enough",
+          "sufficient"
+        ]
+      },
+      "index_field": {
+        "covered": true,
+        "source": "question_supplied",
+        "tokens": [],
+        "note": "Copy a literal the question text already prints. This entry adds no token and does not assign a slot."
+      },
+      "policy": {
+        "covered": false,
+        "source": "external_literal",
+        "tokens": [],
+        "opposing_directions": [
+          "Additional native run or replay for the same study identity is allowed.",
+          "Additional native run or replay for the same study identity is not allowed.",
+          "An equal unrounded comparison may be broken by candidate name.",
+          "An equal unrounded comparison is not broken by candidate name.",
+          "One critical value decides every speed.",
+          "Each speed uses its own critical value."
+        ],
+        "acquisition": "Read the public commit and relative path, or the public https locator, already printed on the card evidence_refs. Copy an identifier only if that artifact prints it. Do not read a private study directory. Do not invent a spelling."
+      },
+      "status": {
+        "covered": false,
+        "source": "external_literal",
+        "tokens": [],
+        "opposing_directions": [
+          "Measurement uncertainty is recorded.",
+          "Measurement uncertainty is not recorded.",
+          "The named publication or validation step was executed.",
+          "The named publication or validation step was not executed."
+        ],
+        "acquisition": "Read the public commit and relative path, or the public https locator, already printed on the card evidence_refs. Copy an identifier only if that artifact prints it. Do not read a private study directory. Do not invent a spelling. Case is significant; do not case-fold."
+      },
+      "quantity_name": {
+        "covered": false,
+        "source": "external_literal",
+        "tokens": [],
+        "opposing_directions": [
+          "The watt column names the quantity the question asks about.",
+          "The watt column names a different quantity."
+        ],
+        "acquisition": "Read the public commit and relative path, or the public https locator, already printed on the card evidence_refs. Copy an identifier only if that artifact prints it. Do not read a private study directory. Do not invent a spelling."
+      },
+      "not_supported": {
+        "covered": false,
+        "source": "external_literal",
+        "tokens": [],
+        "opposing_directions": [
+          "The named claim is supported by the cited evidence.",
+          "The named claim is not supported by the cited evidence."
+        ],
+        "acquisition": "Read the public commit and relative path, or the public https locator, already printed on the card evidence_refs. Copy an identifier only if that artifact prints it. Do not read a private study directory. Do not invent a spelling."
+      },
+      "label": {
+        "covered": false,
+        "source": "external_literal",
+        "tokens": [],
+        "opposing_directions": [
+          "A science or validation label that the cited record applies.",
+          "A science or validation label that the cited record does not apply."
+        ],
+        "acquisition": "Read the public commit and relative path, or the public https locator, already printed on the card evidence_refs. Copy an identifier only if that artifact prints it. Do not read a private study directory. Do not invent a spelling."
+      },
+      "label_set": {
+        "covered": false,
+        "source": "external_literal",
+        "tokens": [],
+        "opposing_directions": [
+          "Labels that describe the cited watt values.",
+          "Labels that must not be applied to those values."
+        ],
+        "order": "The current checker compares a label_set array in list order. This sheet keeps that behavior, does not publish the order, does not treat list order here as the submission order, and does not change the checker. Issue 210 is a separate change.",
+        "acquisition": "Read the public commit and relative path, or the public https locator, already printed on the card evidence_refs. Copy an identifier only if that artifact prints it. Do not read a private study directory. Do not invent a spelling."
+      },
+      "forbidden_label": {
+        "covered": false,
+        "source": "external_literal",
+        "tokens": [],
+        "opposing_directions": [
+          "A label the cited record uses.",
+          "A label that must not be applied."
+        ],
+        "acquisition": "Read the public commit and relative path, or the public https locator, already printed on the card evidence_refs. Copy an identifier only if that artifact prints it. Do not read a private study directory. Do not invent a spelling."
+      },
+      "replay_status": {
+        "covered": false,
+        "source": "external_literal",
+        "tokens": [],
+        "opposing_directions": [
+          "A separate replay receipt is still required.",
+          "A separate replay receipt is not still required."
+        ],
+        "acquisition": "Read the public commit and relative path, or the public https locator, already printed on the card evidence_refs. Copy an identifier only if that artifact prints it. Do not read a private study directory. Do not invent a spelling."
+      },
+      "sha256": {
+        "covered": false,
+        "source": "external_literal",
+        "tokens": [],
+        "opposing_directions": [
+          "The cited artifact publishes a digest.",
+          "The cited artifact does not publish a digest."
+        ],
+        "acquisition": "Read the public commit and relative path, or the public https locator, already printed on the card evidence_refs. Copy an identifier only if that artifact prints it. Do not read a private study directory. Do not invent a spelling. Do not invent a digest. The card alone cannot fill this slot."
+      },
+      "missing_artifact": {
+        "covered": false,
+        "source": "external_literal",
+        "tokens": [],
+        "opposing_directions": [
+          "The named artifact is in the cited pack.",
+          "The named artifact is absent from the cited pack."
+        ],
+        "order": "A list value is compared in list order. This sheet does not publish the identifiers or that order.",
+        "acquisition": "Read the public commit and relative path, or the public https locator, already printed on the card evidence_refs. Copy an identifier only if that artifact prints it. Do not read a private study directory. Do not invent a spelling. Do not invent artifact identifiers from prose."
       }
     }
   }
