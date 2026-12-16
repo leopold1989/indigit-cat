@@ -20,7 +20,11 @@ from tools.qa.rd72_measurement_fields import (
     looks_private_identifier,
     observed_role_findings,
 )
-from tools.qa.rd72_measurement_conditions import physical_condition_findings
+from tools.qa.rd72_measurement_conditions import (
+    physical_condition_facts,
+    physical_reason_codes,
+    render_physical_findings,
+)
 from tools.qa.rd72_measurement_input import (
     MeasurementInputError,
     parse_record_bytes,
@@ -100,6 +104,12 @@ def _absent(value) -> bool:
 
 
 def diagnose(record: dict) -> dict:
+    report, _reasons = assess(record)
+    return report
+
+
+def assess(record: dict) -> tuple[dict, tuple[str, ...]]:
+    """Single-record report plus redacted physical reason codes from one fact pass."""
     missing = sorted(k for k in COMPLETE_FIELDS if _absent(record.get(k)))
     required_missing = sorted(k for k in REQUIRED_ALWAYS if _absent(record.get(k)))
     contradictions: list[str] = []
@@ -156,7 +166,8 @@ def diagnose(record: dict) -> dict:
     speed = record.get("test_speed")
     if speed is not None and speed <= 0:
         contradictions.append("test_speed must be positive under speed-magnitude semantics")
-    extra_c, extra_g = physical_condition_findings(record)
+    facts = physical_condition_facts(record)
+    extra_c, extra_g = render_physical_findings(facts)
     contradictions.extend(extra_c)
     condition_gaps.extend(extra_g)
 
@@ -211,7 +222,7 @@ def diagnose(record: dict) -> dict:
         completeness, verdict = "complete_for_review", "pending_engineer_review"
 
     record_id = record.get("record_id")
-    return {
+    report = {
         "schema": SCHEMA,
         "verdict": verdict,
         "completeness": completeness,
@@ -226,6 +237,7 @@ def diagnose(record: dict) -> dict:
         "observed_unit": unit,
         "intended_use": use,
     }
+    return report, physical_reason_codes(facts)
 
 
 def main(argv: list[str] | None = None) -> int:

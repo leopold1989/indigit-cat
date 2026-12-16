@@ -59,4 +59,71 @@ python -B -m tools.qa.rd72_measurement_split --record a.json --record b.json --r
 
 不能归到某一条的错误不写 `record_index`。这包括 `--record` 少于 2 条或多于 8 条、缺少参数和无法识别的选项。批次累计字节超限仍只报告 `total_byte_budget_exceeded`。
 
-单记录行为仍以 `rd72_measurement_check` 为准；本工具只读其接口，不修改预检实现。
+单记录行为仍以 `rd72_measurement_check` 为准。批次从同一次预检取出结构化物理原因，不另写规则，不解析提示句，也不把同一条原件再诊断一次。
+
+## 可选：按记录解释物理原因
+
+默认命令不带开关。成功和失败（含参数错误、坏记录序号、预算拒绝）的 stdout / stderr 与未加开关时逐字节相同。开关不能授权写入：`pilot_write_approved` 仍为 `false`，科学状态仍是 `unvalidated`。
+
+操作者要看每条已经触发的物理原因时，在原命令上加**一次**精确的 `--explain-conditions`。它不进入 `-h`，因此原用法行不变。重复两次会拒绝，退出码 1，stdout 为 `repeated_explain_conditions`，不回显路径或原文。赋值形式（`--explain-conditions=true`）和缩写仍是无法识别的参数。
+
+```text
+python -B -m tools.qa.rd72_measurement_split --explain-conditions --record cal.json --record hold.json
+```
+
+只给**实际触发**的 `records[]` 增加 `physical_reasons`。这是短数组，按下面的固定顺序去重。没触发的条目没有该字段，不是空数组，也不是 null。数组里只有代码，没有原值、单位、路径、哈希、温度文字、输入原文或推断来源。缺失不当作零。压力基准未知，不做换算。
+
+| 代码 | 已有事实 | 处理方向 |
+|---|---|---|
+| `below_absolute_zero` | 低于绝对零度 | 保留 `single_record_reject_structure`，同时给出这条矛盾。不要把该条拿去作高度相似比较。 |
+| `equals_absolute_zero` | 恰等于绝对零度 | 边界交给人工复核。不是舒适区，也不是轮胎温度门槛。 |
+| `zero_load` | 零载荷 | 不能做比值分母。缺失不是零，不要补成零。 |
+| `zero_pressure` | 零压力 | 压力基准未注明，不要换算，不要推断基准。 |
+| `negative_resistance_ratio_sign` | 负阻力比，符号待确认 | 保留原记录，不取绝对值。先核对符号定义。 |
+
+复用告警保持独立。零载荷、零压力或负阻力比的同一观测分到 `calibration` 和 `holdout` 时，仍然同时有 high 复用疑点和每条 `blocking_gap`，对应记录上再看到具体代码。低于绝对零度仍是结构拒绝，再加上 `below_absolute_zero`。看到代码不等于独立，也不等于可以写入试点。
+
+### 合成示例
+
+两条合成记录，垂向力都写成零，其余已明确条件相同，一条 `calibration`、一条 `holdout`。不是实验室原件。命令即上一节。退出码 1。下面只摘录原因和复用字段：
+
+```json
+{
+  "pilot_write_approved": false,
+  "scientific_validation": "unvalidated",
+  "verdict": "reuse_or_conflict_for_review",
+  "records": [
+    {
+      "index": 1,
+      "intended_use": "calibration",
+      "single_verdict": "condition_gaps_for_review",
+      "physical_reasons": ["zero_load"]
+    },
+    {
+      "index": 2,
+      "intended_use": "holdout",
+      "single_verdict": "condition_gaps_for_review",
+      "physical_reasons": ["zero_load"]
+    }
+  ],
+  "findings": [
+    {
+      "code": "single_record_pending_review",
+      "confidence": "blocking_gap",
+      "indices": [1]
+    },
+    {
+      "code": "single_record_pending_review",
+      "confidence": "blocking_gap",
+      "indices": [2]
+    },
+    {
+      "code": "highly_similar_observation_cross_use",
+      "confidence": "high",
+      "indices": [1, 2]
+    }
+  ]
+}
+```
+
+处理：每条 `zero_load` 单独看，零不能做分母，不要把缺失填成零；跨用途高度相似仍交给人工核对。不要因为多了原因代码就宣称独立或写入试点。
