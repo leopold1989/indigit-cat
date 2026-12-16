@@ -26,7 +26,18 @@ The result schema is `rd72-answer-check-result-1`.
 | `preferred` | `scenario_id`, `value` | Brief comparison preferred choice |
 | `saving_W` | `scenario_id`, `candidate_id`, `value`, optional `display_decimals` | Initial resistance power saving vs baseline in **W** |
 | `index_numerical_reproduction` | `value` | Static index field on the brief |
-| `replay_receipt_state` | `value`, optional `receipt_index` (default 0) | One archived receipt's `state` |
+| `replay_receipt_state` | `value`, optional `receipt_index` **or** `receipt_sha256` (not both) | One archived receipt's `state` |
+
+`replay_receipt_state` selects exactly one brief receipt. Omit both selectors to
+keep the published default of `receipt_index` 0. Give `receipt_index` for an
+array position, or `receipt_sha256` (64 lowercase hex, same form as other
+evidence digests) for a stable digest. The digest is never treated as a path or
+used to read other files. A SHA selector must match exactly one receipt; missing
+or duplicate matches are `insufficient` and do not fall back to the first entry.
+Results echo the cited digest when given, plus the resolved `receipt_index`,
+`receipt_state`, `receipt_sha256`, and brief-relative `receipt_path`. A matching
+receipt state never upgrades static index status, scientific validation, or a
+partial batch into a full replay.
 
 Each assertion also requires `id` and `type`. Each result is `supported`,
 `contradicted` or `insufficient` and includes evidence references and a reason.
@@ -75,3 +86,22 @@ Substitute the two digests from the brief generated from the synthetic fixture.
 Use a `scenario_id` absent from the brief in the example above to get
 `insufficient` and exit 1. A `unit` field on a `saving_W` assertion is an
 undeclared field and exits 2. The assertion type always uses watts.
+
+For `replay_receipt_state`, giving both `receipt_index` and `receipt_sha256`,
+or a path-like `receipt_sha256`, exits 2. A digest with zero or several brief
+hits is `insufficient` (exit 1) and never selects the first receipt by default.
+
+## Minimal SHA selector example
+
+After a study brief lists at least one receipt, assert that digest only:
+
+```json
+{
+  "id": "r1",
+  "type": "replay_receipt_state",
+  "receipt_sha256": "<brief.replay.receipts[i].sha256>",
+  "value": "reproduced"
+}
+```
+
+Omit the selector to keep index `0`. Do not pass a model-authored brief.

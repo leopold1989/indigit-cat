@@ -165,10 +165,17 @@ def _parse_answer(raw: str) -> dict:
                 raise AnswerInputError("index_numerical_reproduction value not allowed")
             entry["value"] = value
         else:
-            index = item.get("receipt_index", 0)
-            if isinstance(index, bool) or not isinstance(index, int) or index < 0:
-                raise AnswerInputError("receipt_index must be a non-negative int")
-            entry["receipt_index"] = index
+            has_index = "receipt_index" in item
+            has_sha = "receipt_sha256" in item
+            if has_index and has_sha:
+                raise AnswerInputError("receipt_index and receipt_sha256 are mutually exclusive")
+            if has_sha:
+                entry["receipt_sha256"] = _require_hex64(item.get("receipt_sha256"), "receipt_sha256")
+            else:
+                index = item.get("receipt_index", 0)
+                if isinstance(index, bool) or not isinstance(index, int) or index < 0:
+                    raise AnswerInputError("receipt_index must be a non-negative int")
+                entry["receipt_index"] = index
             value = _require_str(item, "value")
             if value not in ALLOWED_RECEIPT:
                 raise AnswerInputError("replay_receipt_state value not allowed")
