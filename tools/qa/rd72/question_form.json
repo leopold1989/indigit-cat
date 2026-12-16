@@ -754,7 +754,7 @@
           },
           "unit": null,
           "locators": {},
-          "fill_notes": "JSON array of label strings. Applicable and forbidden labels are opposite conclusions; this sheet lists neither set. Array order is not published here. Write unit:null when the slot unit column is —.",
+          "fill_notes": "JSON array of label strings compared as an exact set of unique strings. Array order is not compared. An omission, duplicate, different string, case change, whitespace change, different count, non-string element, or forbidden label is rejected. Applicable and forbidden labels are opposite conclusions; this sheet lists neither set. Write unit:null when the slot unit column is —.",
           "must_be_filled_by_answerer": true
         },
         {
@@ -834,7 +834,7 @@
           },
           "unit": null,
           "locators": {},
-          "fill_notes": "Name missing evidence items; do not invent numeric answers. Write unit:null when the slot unit column is —.",
+          "fill_notes": "Ordered JSON array of artifact_index identifiers, written in artifact_index order. The checker compares that array in list order. A different order is a different value. Prose, repository paths, and synthetic locators are not aliases. The index does not say which identifiers this slot needs. Do not invent numeric answers. Write unit:null when the slot unit column is —.",
           "must_be_filled_by_answerer": true
         }
       ],
@@ -1220,7 +1220,7 @@
           },
           "unit": null,
           "locators": {},
-          "fill_notes": "Name missing evidence items; do not invent numeric answers. Write unit:null when the slot unit column is —.",
+          "fill_notes": "Ordered JSON array of artifact_index identifiers, written in artifact_index order. The checker compares that array in list order. A different order is a different value. Prose, repository paths, and synthetic locators are not aliases. The index does not say which identifiers this slot needs. Do not invent numeric answers. Write unit:null when the slot unit column is —.",
           "must_be_filled_by_answerer": true
         }
       ],
@@ -1371,7 +1371,7 @@
           },
           "unit": null,
           "locators": {},
-          "fill_notes": "Name missing evidence items; do not invent numeric answers. Write unit:null when the slot unit column is —.",
+          "fill_notes": "Ordered JSON array of artifact_index identifiers, written in artifact_index order. The checker compares that array in list order. A different order is a different value. Prose, repository paths, and synthetic locators are not aliases. The index does not say which identifiers this slot needs. Do not invent numeric answers. Write unit:null when the slot unit column is —.",
           "must_be_filled_by_answerer": true
         }
       ],
@@ -1595,7 +1595,7 @@
           "Labels that describe the cited watt values.",
           "Labels that must not be applied to those values."
         ],
-        "order": "The current checker compares a label_set array in list order. This sheet keeps that behavior, does not publish the order, does not treat list order here as the submission order, and does not change the checker. Issue 210 is a separate change.",
+        "order": "The checker compares a label_set as an exact set of unique strings. Array order is not compared. An omission, a duplicate, a different string, a case change, added or removed whitespace, a different count, a non-string element, or a forbidden label is still rejected. This entry lists neither the applicable labels nor the forbidden labels.",
         "acquisition": "Read the public commit and relative path, or the public https locator, already printed on the card evidence_refs. Copy an identifier only if that artifact prints it. Do not read a private study directory. Do not invent a spelling."
       },
       "forbidden_label": {
@@ -1636,9 +1636,103 @@
           "The named artifact is in the cited pack.",
           "The named artifact is absent from the cited pack."
         ],
-        "order": "A list value is compared in list order. This sheet does not publish the identifiers or that order.",
-        "acquisition": "Read the public commit and relative path, or the public https locator, already printed on the card evidence_refs. Copy an identifier only if that artifact prints it. Do not read a private study directory. Do not invent a spelling. Do not invent artifact identifiers from prose."
+        "order": "The checker compares a missing_artifact list in list order. Every array that is not a label_set stays ordered the same way. Write identifiers in artifact_index order. This entry does not name the identifiers a question needs. Prose, repository paths, and synthetic locators are not aliases of an identifier.",
+        "acquisition": "Read the card evidence_refs. Select artifact_index identifiers whose meanings match artifacts absent from that cited pack, and write them in artifact_index order. Do not copy a synthetic locator, a repository path, or question prose; those strings are not aliases. Do not read a private study directory. If artifact_index has no entry, the identifier is uncovered and this sheet does not invent a spelling."
       }
+    },
+    "artifact_index": {
+      "description": "Global identifiers for artifacts that exist in the design study or in the powertrain tables it can cite. Entries are not grouped by question or slot. An entry does not say that the artifact is missing, present, required, or sufficient, and it does not give a count or a filled answer. A name in not_aliases is a different string; the checker does not accept it as the id.",
+      "sort": "Study-tree records follow production dependence: definition, plan, build receipt, execution start, case intent, case result CSV, its manifest, case logs, execution receipt, sealed static index, consumed-attempt ledger, then replay receipt. Analytical tables shipped with the design-study fixtures follow: reference, savings, boundaries. The powertrain fuel-rate map follows those tables. This order is not alphabetical, not question order, and not the path order inside a synthetic locator. Use it only to order a missing_artifact list. label_set does not use it. An identifier with no entry is uncovered; this sheet does not invent a spelling.",
+      "order": [
+        "definition",
+        "plan",
+        "build_receipt",
+        "execution_start",
+        "intent",
+        "case_result_csv",
+        "manifest",
+        "stdout_log",
+        "stderr_log",
+        "execution_receipt",
+        "static_index",
+        "execution_ledger",
+        "replay_receipt",
+        "reference_csv",
+        "savings_csv",
+        "boundaries_csv",
+        "fuel_map"
+      ],
+      "entries": {
+        "definition": {
+          "gloss_zh": "冻结的研究定义。",
+          "not_aliases": ["definition.json"]
+        },
+        "plan": {
+          "gloss_zh": "由定义展开的案例计划。",
+          "not_aliases": ["plan.json"]
+        },
+        "build_receipt": {
+          "gloss_zh": "原生求解器的构建收据。",
+          "not_aliases": ["build-receipt.json"]
+        },
+        "execution_start": {
+          "gloss_zh": "原生执行开始时写下的记录。",
+          "not_aliases": ["execution-start.json"]
+        },
+        "intent": {
+          "gloss_zh": "单个案例在运行前冻结的意图。",
+          "not_aliases": ["intent.json"]
+        },
+        "case_result_csv": {
+          "gloss_zh": "单个案例的原生结果 CSV。",
+          "not_aliases": ["result.csv", "case record CSV"]
+        },
+        "manifest": {
+          "gloss_zh": "与该案例结果 CSV 成对、记载其字节数和 SHA-256 的原生 manifest。",
+          "not_aliases": ["result.csv.manifest.json", "manifest hashes"]
+        },
+        "stdout_log": {
+          "gloss_zh": "该案例有界的标准输出日志。",
+          "not_aliases": ["stdout.log"]
+        },
+        "stderr_log": {
+          "gloss_zh": "该案例有界的标准错误日志。",
+          "not_aliases": ["stderr.log"]
+        },
+        "execution_receipt": {
+          "gloss_zh": "逐例或顶层的执行收据。",
+          "not_aliases": ["execution.json"]
+        },
+        "static_index": {
+          "gloss_zh": "inspect 封存的静态索引。",
+          "not_aliases": ["static index"]
+        },
+        "execution_ledger": {
+          "gloss_zh": "已消费原生尝试的账本；重放尝试先记账，再发布重放收据。",
+          "not_aliases": ["replay_ledger", "attempt.json"]
+        },
+        "replay_receipt": {
+          "gloss_zh": "一次重放发布的收据。",
+          "not_aliases": ["replay receipt"]
+        },
+        "reference_csv": {
+          "gloss_zh": "设计研究夹具中的解析对照表。",
+          "not_aliases": ["reference.csv"]
+        },
+        "savings_csv": {
+          "gloss_zh": "设计研究夹具中的解析节省量表。",
+          "not_aliases": ["savings.csv"]
+        },
+        "boundaries_csv": {
+          "gloss_zh": "设计研究夹具中的临界边界表。",
+          "not_aliases": ["boundaries.csv"]
+        },
+        "fuel_map": {
+          "gloss_zh": "动力总成中的发动机燃油流量图；案例记录本身不是这张图。",
+          "not_aliases": ["fuel_map_gps", "BSFC"]
+        }
+      },
+      "uncovered": "An identifier that is not listed has no published spelling. This sheet does not invent an artifact to fill a gap. A synthetic locator, question prose, and a repository path are not identifiers and are not aliases of a listed id."
     }
   }
 }
