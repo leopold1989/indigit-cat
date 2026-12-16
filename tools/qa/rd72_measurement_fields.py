@@ -28,6 +28,7 @@ ROOT_KEYS = (
     "surface_description",
     "observed_quantity",
     "observed_unit",
+    "observed_detail",
     "correction_applied",
     "correction_method",
     "uncertainty_note",
