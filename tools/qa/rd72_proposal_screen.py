@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import sys
 from pathlib import Path
@@ -17,6 +18,7 @@ from tools.design_study.errors import ErrorCode, StudyError
 from tools.qa.rd72_proposal import propose
 from tools.qa.rd72_proposal_input import EXPECTED_IDENTITY, EXPECTED_SHA256, require_label
 from tools.qa.rd72_proposal_screen_math import evaluate, recorded
+from tools.qa.rd72_proposal_screen_report import render_html
 
 SCHEMA = "rd72-proposal-screen-1"
 _ARG_REASON = "pass exactly one --input and exactly one of --mass-kg or --drag-area-m2"
@@ -366,6 +368,58 @@ class _Parser(argparse.ArgumentParser):
         raise StudyError(ErrorCode.INPUT, "$arguments", _ARG_REASON)
 
 
+def _accepted_count(written: object, expected: int) -> bool:
+    return type(written) is int and written == expected
+
+
+def _write_text_line(stream: Any, text: str) -> None:
+    # One text write. The count is Python characters and includes the trailing newline.
+    line = text + "\n"
+    written = stream.write(line)
+    if not _accepted_count(written, len(line)):
+        raise OSError("incomplete text write")
+    stream.flush()
+
+
+def _write_html_bytes(stream: Any, text: str) -> None:
+    # UTF-8 bytes on the binary buffer. No text fallback and no remainder retry.
+    encoded = text.encode("utf-8")
+    buffer = stream.buffer
+    written = buffer.write(encoded)
+    if not _accepted_count(written, len(encoded)):
+        raise OSError("incomplete stdout write")
+    buffer.flush()
+
+
+def _emit(payload: dict[str, Any]) -> int:
+    """Write one diagnostic object. 2 means stderr accepted every character; 1 means it did not."""
+    try:
+        _write_text_line(sys.stderr, _dump(payload))
+    except (OSError, ValueError, AttributeError, TypeError):
+        return 1
+    return 2
+
+
+def _sink_failed_stdio() -> None:
+    # python -m failure tail only. Shutdown flushes a dead buffer, ignores OSError, and exits 120.
+    try:
+        null = os.open(os.devnull, os.O_WRONLY)
+        try:
+            if null < 3:
+                spare = os.dup(null)
+                os.close(null)
+                null = spare
+            for number in (1, 2):
+                try:
+                    os.dup2(null, number)
+                except OSError:
+                    pass
+        finally:
+            os.close(null)
+    except OSError:
+        return
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = _Parser(
         prog="python -B -m tools.qa.rd72_proposal_screen",
@@ -375,6 +429,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--input", required=True, type=Path, action=_Once)
     parser.add_argument("--mass-kg", default=None, action=_Once)
     parser.add_argument("--drag-area-m2", default=None, action=_Once)
+    parser.add_argument("--format", choices=("json", "html"), default=None, action=_Once)
     return parser
 
 
@@ -384,17 +439,29 @@ def main(argv: list[str] | None = None) -> int:
     try:
         args = parser.parse_args(argv)
         source = args.input
-        print(_dump(screen(source, mass_kg=args.mass_kg, drag_area_m2=args.drag_area_m2)))
-        return 0
+        result = screen(source, mass_kg=args.mass_kg, drag_area_m2=args.drag_area_m2)
+        output = render_html(result) if args.format == "html" else _dump(result)
     except StudyError as error:
-        print(_dump(_fail(error.path, scrub(error.reason, source), code=str(error.code))), file=sys.stderr)
-        return 2
+        return _emit(_fail(error.path, scrub(error.reason, source), code=str(error.code)))
     except SystemExit as error:
         return 0 if error.code in (0, None) else 2
     except OSError:
-        print(_dump(_fail("$input", "input read failed", code=str(ErrorCode.IO))), file=sys.stderr)
-        return 2
+        return _emit(_fail("$input", "input read failed", code=str(ErrorCode.IO)))
+    try:
+        if args.format == "html":
+            # Bypass the host's locale encoding and newline translation for HTML only.
+            _write_html_bytes(sys.stdout, output)
+        else:
+            _write_text_line(sys.stdout, output)
+        return 0
+    except (OSError, ValueError, AttributeError, TypeError):
+        # Closed streams and encoding errors are ValueError. The caller still owns stdout.
+        _emit(_fail("$stdout", "output write failed", code="output_io"))
+        return 1
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    status = main()
+    if status == 1:
+        _sink_failed_stdio()
+    raise SystemExit(status)
