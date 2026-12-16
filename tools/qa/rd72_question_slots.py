@@ -66,13 +66,36 @@ def _matches_locator(required: dict, claimed: dict) -> bool:
     return True
 
 
+def _resolve_explicit_fact_id(
+    question: dict,
+    fid: object,
+    required: list[dict],
+    *,
+    question_id: str,
+) -> str:
+    """Resolve a present fact_id key. Never repairs it or falls back to kind."""
+    if type(fid) is not str or fid == "":
+        raise SubmissionMapError(f"{question_id}: invalid or unknown fact_id")
+    if fid.startswith("slot-"):
+        # Answer-schema slot tokens: same strict rules; never semantic fallback.
+        index = _require_slot_index(fid, question_id=question_id)
+        if index > len(required):
+            raise SubmissionMapError(f"{question_id}: slot out of range")
+        return required[index - 1]["fact_id"]
+    by_id = required_fact_map(question)
+    if fid in by_id:
+        return fid
+    raise SubmissionMapError(f"{question_id}: unmapped fact_id")
+
+
 def resolve_fact_id(question: dict, claimed: dict, *, question_id: str) -> str:
     """Resolve one claimed fact to a bank fact_id. Does not copy values from the bank."""
     if not isinstance(claimed, dict):
         raise SubmissionMapError(f"{question_id}: fact must be an object")
     required = _required_list(question)
+    # Presence is raw key existence. Null, "", false, 0, and containers still count.
     has_slot = "slot" in claimed
-    has_fact_id = "fact_id" in claimed and claimed.get("fact_id") is not None
+    has_fact_id = "fact_id" in claimed
     if has_slot and has_fact_id:
         raise SubmissionMapError(f"{question_id}: mixed slot and fact_id")
 
@@ -82,21 +105,12 @@ def resolve_fact_id(question: dict, claimed: dict, *, question_id: str) -> str:
             raise SubmissionMapError(f"{question_id}: slot out of range")
         return required[index - 1]["fact_id"]
 
-    fid = claimed.get("fact_id")
-    if isinstance(fid, str) and fid.startswith("slot-"):
-        # Answer-schema slot tokens: same strict rules; never semantic fallback.
-        index = _require_slot_index(fid, question_id=question_id)
-        if index > len(required):
-            raise SubmissionMapError(f"{question_id}: slot out of range")
-        return required[index - 1]["fact_id"]
+    if has_fact_id:
+        return _resolve_explicit_fact_id(
+            question, claimed.get("fact_id"), required, question_id=question_id,
+        )
 
-    if isinstance(fid, str) and fid:
-        by_id = required_fact_map(question)
-        if fid in by_id:
-            return fid
-        raise SubmissionMapError(f"{question_id}: unmapped fact_id")
-
-    # Semantic locator only when no explicit slot/fact_id position was offered.
+    # Semantic locator only when both slot and fact_id keys are completely absent.
     if "kind" not in claimed or type(claimed.get("kind")) is not str:
         raise SubmissionMapError(f"{question_id}: unmapped fact (need slot or kind)")
     hits = [row for row in required if _matches_locator(row, claimed)]

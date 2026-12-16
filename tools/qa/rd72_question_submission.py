@@ -108,22 +108,33 @@ def _parse_submission_fact(raw: Any) -> dict:
         raise QuestionInputError("fact must be an object")
     if set(raw) - SUBMISSION_FACT_KEYS:
         raise QuestionInputError("unknown field")
-    has_slot = isinstance(raw.get("slot"), str) and bool(raw.get("slot"))
-    has_id = isinstance(raw.get("fact_id"), str) and bool(raw.get("fact_id"))
-    if not has_slot and not has_id and "kind" not in raw:
+    # Presence is raw key existence, including null, "", and non-strings.
+    # Do not drop those keys and then treat the locator as absent.
+    has_slot = "slot" in raw
+    has_fact_id = "fact_id" in raw
+    if not has_slot and not has_fact_id and "kind" not in raw:
         raise QuestionInputError("invalid fact value")
-    # Reuse answer fact parsing when fact_id present; otherwise inject a placeholder id.
-    if has_id:
-        parsed = _parse_fact({k: v for k, v in raw.items() if k != "slot"})
+    payload = {key: value for key, value in raw.items() if key != "slot"}
+    fact_id = raw.get("fact_id") if has_fact_id else None
+    fact_id_parsable = (
+        type(fact_id) is str
+        and fact_id != ""
+        and "\x00" not in fact_id
+        and len(fact_id) <= 128
+    )
+    if not fact_id_parsable:
+        # Shared fact parser requires a string id. The placeholder is removed
+        # or replaced by the original value so a blank locator cannot disappear.
+        payload["fact_id"] = "slot-pending"
+    if "kind" not in raw or type(raw.get("kind")) is not str:
+        raise QuestionInputError("invalid string")
+    parsed = _parse_fact(payload)
+    if has_fact_id:
+        parsed["fact_id"] = fact_id
     else:
-        stub = dict(raw)
-        stub["fact_id"] = stub.get("slot") or "slot-pending"
-        if "kind" not in stub or type(stub.get("kind")) is not str:
-            raise QuestionInputError("invalid string")
-        parsed = _parse_fact({k: v for k, v in stub.items() if k != "slot"})
         parsed.pop("fact_id", None)
     if has_slot:
-        parsed["slot"] = _req_str(raw, "slot", limit=128)
+        parsed["slot"] = raw.get("slot")
     return parsed
 
 

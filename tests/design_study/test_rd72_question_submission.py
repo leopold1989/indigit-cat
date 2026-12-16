@@ -622,6 +622,211 @@ class SubmissionConversionTests(unittest.TestCase):
                 }],
             })
 
+    def test_raw_key_presence_rejects_blank_null_and_mixed_locators(self):
+        """#189: explicit slot/fact_id keys count even when null or empty.
+
+        Windows counterexamples on the #179 tree exited 0 and mapped kind=choice
+        to the first choice. Presence is raw key existence, so those inputs and
+        other malformed explicit locators must fail in real convert and check.
+        """
+        q01 = next(q for q in self.questions if q["id"] == "rd72-g9-q01")
+        light = next(f for f in q01["required_facts"] if f["fact_id"] == "F-q01-light-W")
+
+        def q01_sheet(facts):
+            if isinstance(facts, dict):
+                facts = [facts]
+            return {
+                "schema": "rd72-question-submission-1",
+                "answers": [{
+                    "question_id": "rd72-g9-q01",
+                    "response_mode": "answered",
+                    "facts": facts,
+                    "evidence_ref_ids": ["E-G1-SAVINGS"],
+                    "refusal": None,
+                }],
+            }
+
+        choice = {"kind": "choice", "value": "synthetic-wrong-choice", "unit": None}
+        light_fields = {
+            "kind": light["kind"],
+            "candidate": light["candidate"],
+            "scenario": light["scenario"],
+            "unit": light["unit"],
+            "value": light["value"],
+        }
+
+        def assert_rejected(sheet):
+            for cmd in ("convert", "check"):
+                result, _ = _run(
+                    ["--fixture", str(FIXTURE), cmd, "--sheet", "__SHEET__"],
+                    sheet=sheet,
+                )
+                self.assertEqual(result.returncode, 1, (cmd, result.stdout, result.stderr))
+                self.assertEqual(result.stderr, b"")
+                body = json.loads(result.stdout.decode("utf-8"))
+                self.assertFalse(body["ok"])
+                self.assertEqual(body["error"], "unmapped_or_ambiguous")
+                text = result.stdout.decode("utf-8")
+                self.assertNotIn("rd72-question-answer-1", text)
+                self.assertNotIn("F-q01-choice", text)
+                self.assertNotIn("F-q01-light-W", text)
+                self.assertNotIn("synthetic-wrong-choice", text)
+
+        # Direct mapper: same rules when the CLI parser is bypassed.
+        for raw_fact in (
+            {**choice, "slot": ""},
+            {**choice, "slot": None},
+            {**choice, "fact_id": None},
+            {**choice, "fact_id": ""},
+            {**choice, "slot": "slot-1", "fact_id": None},
+            {**choice, "slot": None, "fact_id": "F-q01-choice"},
+        ):
+            with self.assertRaises(SubmissionMapError):
+                convert_sheet(self.questions, q01_sheet(raw_fact))
+
+        # Windows counterexamples: blank slot, null slot, legal slot + null fact_id.
+        assert_rejected(q01_sheet({**choice, "slot": ""}))
+        assert_rejected(q01_sheet({**choice, "slot": None}))
+        assert_rejected(q01_sheet({**choice, "slot": "slot-1", "fact_id": None}))
+
+        slot_rejects = (
+            False, True, 0, 1, 1.5, [], {},
+            " ", "\t", "\n", " slot-1", "slot-1 ", "slot-1\n",
+            "xslot-1", "slot-1x", "slot-0", "slot-01",
+            "slot-\u0661", "slot-\uff11", "slot-1a", "slot-1\uff11",
+        )
+        for bad in slot_rejects:
+            assert_rejected(q01_sheet({**choice, "slot": bad}))
+
+        fact_rejects = (
+            False, True, 0, 1, 1.5, [], {},
+            " ", "\t", " F-q01-choice", "F-q01-choice ", "xF-q01-choice",
+            "F-q01-choicex", "slot-\u0661", "slot-\uff11", "slot-1a", "slot-1 ",
+            "slot-0", "slot-01",
+        )
+        for bad in fact_rejects:
+            assert_rejected(q01_sheet({**choice, "fact_id": bad}))
+
+        assert_rejected(q01_sheet({**choice, "slot": "", "fact_id": ""}))
+        assert_rejected(q01_sheet({**choice, "slot": None, "fact_id": None}))
+        assert_rejected(q01_sheet({
+            **choice, "slot": "slot-1", "fact_id": "F-q01-choice",
+        }))
+
+        def assert_mapped(sheet, fact_id):
+            for cmd in ("convert", "check"):
+                result, _ = _run(
+                    ["--fixture", str(FIXTURE), cmd, "--sheet", "__SHEET__"],
+                    sheet=sheet,
+                )
+                self.assertNotEqual(result.returncode, 2, (cmd, result.stderr, result.stdout))
+                self.assertEqual(result.stderr, b"")
+                body = json.loads(result.stdout.decode("utf-8"))
+                if cmd == "convert":
+                    self.assertEqual(result.returncode, 0, result.stdout)
+                    self.assertEqual(body["schema"], "rd72-question-answer-1")
+                    fact = body["answers"][0]["facts"][0]
+                    self.assertEqual(fact["fact_id"], fact_id)
+                    self.assertNotIn("slot", fact)
+                    self.assertEqual(fact["kind"], light["kind"])
+                    self.assertEqual(fact["candidate"], light["candidate"])
+                    self.assertEqual(fact["scenario"], light["scenario"])
+                    self.assertEqual(fact["unit"], light["unit"])
+                    self.assertIn("value", fact)
+                else:
+                    self.assertNotEqual(body.get("error"), "unmapped_or_ambiguous", body)
+                    self.assertIn("report", body)
+
+        # Valid explicit locators keep public attributes.
+        assert_mapped(q01_sheet({**light_fields, "slot": "slot-2"}), "F-q01-light-W")
+        assert_mapped(q01_sheet({**light_fields, "fact_id": "F-q01-light-W"}), "F-q01-light-W")
+        assert_mapped(q01_sheet({**light_fields, "fact_id": "slot-2"}), "F-q01-light-W")
+        # Both keys absent: unique public metadata may resolve.
+        assert_mapped(q01_sheet(dict(light_fields)), "F-q01-light-W")
+        self.assertNotIn("slot", light_fields)
+        self.assertNotIn("fact_id", light_fields)
+
+        dup = q01_sheet([
+            {**choice, "slot": "slot-1"},
+            {**choice, "slot": "slot-1", "value": "synthetic-other"},
+        ])
+        for cmd in ("convert", "check"):
+            result, _ = _run(
+                ["--fixture", str(FIXTURE), cmd, "--sheet", "__SHEET__"],
+                sheet=dup,
+            )
+            self.assertEqual(result.returncode, 1, result.stdout)
+            body = json.loads(result.stdout.decode("utf-8"))
+            self.assertEqual(body["error"], "unmapped_or_ambiguous")
+            self.assertIn("duplicate", body.get("detail", ""))
+            self.assertNotIn("rd72-question-answer-1", result.stdout.decode("utf-8"))
+
+        env = os.environ.copy()
+        env.pop("PYTHONUTF8", None)
+        for encoding in ("ascii", "gbk"):
+            child = env.copy()
+            child["PYTHONIOENCODING"] = encoding
+            ok, _ = _run(
+                ["--fixture", str(FIXTURE), "convert", "--sheet", "__SHEET__"],
+                sheet=q01_sheet(dict(light_fields)),
+                env=child,
+            )
+            self.assertEqual(ok.returncode, 0, (encoding, ok.stderr, ok.stdout))
+            if encoding == "ascii":
+                self.assertTrue(ok.stdout.isascii())
+            mapped = json.loads(ok.stdout.decode("ascii" if encoding == "ascii" else "utf-8"))
+            self.assertEqual(mapped["answers"][0]["facts"][0]["fact_id"], "F-q01-light-W")
+            bad, _ = _run(
+                ["--fixture", str(FIXTURE), "convert", "--sheet", "__SHEET__"],
+                sheet=q01_sheet({**choice, "slot": ""}),
+                env=child,
+            )
+            self.assertEqual(bad.returncode, 1, (encoding, bad.stdout))
+            self.assertTrue(bad.stdout.isascii())
+            self.assertEqual(json.loads(bad.stdout.decode("ascii"))["error"], "unmapped_or_ambiguous")
+
+        blank = q01_sheet({**choice, "slot": ""})
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            sheet_path = tmp_path / "blank-slot.json"
+            payload = json.dumps(blank).encode("utf-8")
+            sheet_path.write_bytes(payload)
+            digest = hashlib.sha256(payload).hexdigest()
+            missing = tmp_path / "missing-out.json"
+            existing = tmp_path / "existing.json"
+            sentinel = b"SENTINEL-DO-NOT-OVERWRITE\n"
+            existing.write_bytes(sentinel)
+            failed = subprocess.run(
+                [sys.executable, "-B", "-m", "tools.qa.rd72_question_submission",
+                 "--fixture", str(FIXTURE), "convert", "--sheet", str(sheet_path),
+                 "--out", str(missing)],
+                cwd=ROOT, capture_output=True,
+            )
+            self.assertEqual(failed.returncode, 1, failed.stdout)
+            self.assertEqual(json.loads(failed.stdout.decode("utf-8"))["error"], "unmapped_or_ambiguous")
+            self.assertFalse(missing.exists())
+            self.assertEqual(sheet_path.read_bytes(), payload)
+            self.assertEqual(hashlib.sha256(sheet_path.read_bytes()).hexdigest(), digest)
+            clash = subprocess.run(
+                [sys.executable, "-B", "-m", "tools.qa.rd72_question_submission",
+                 "--fixture", str(FIXTURE), "convert", "--sheet", str(sheet_path),
+                 "--out", str(existing)],
+                cwd=ROOT, capture_output=True,
+            )
+            self.assertEqual(clash.returncode, 1)
+            self.assertEqual(existing.read_bytes(), sentinel)
+            self.assertEqual(hashlib.sha256(sheet_path.read_bytes()).hexdigest(), digest)
+
+        # Submission-schema CLI still scores the same 18 as the direct mapper.
+        scored, _ = _run(
+            ["--fixture", str(FIXTURE), "check", "--sheet", "__SHEET__"],
+            sheet=self.submission,
+        )
+        self.assertEqual(scored.returncode, 0, scored.stdout[-400:] if scored.stdout else scored.stderr)
+        report = json.loads(scored.stdout.decode("utf-8"))["report"]
+        self.assertEqual(report["summary"]["supported"], 18)
+        self.assertEqual(report["model_score_claim"], "NOT_RUN")
+
     def test_oversized_sheet_exit_one(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "big.json"
