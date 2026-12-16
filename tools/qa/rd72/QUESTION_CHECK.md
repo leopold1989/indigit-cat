@@ -38,4 +38,8 @@ python -B -m tools.qa.rd72_question_check check --answers <sheet.json>
 
 命令行语法错误（未知命令/选项、缺参数、额外参数）退出 `2`，stdout 为 `{"ok": false, "error": "invalid_arguments", "hint": "..."}`，stderr 为空。`hint` 仅包含固定帮助命令与参数用法，不回显传入文本。顶层及两个子命令的 `--help` 正常退出 `0`；输入数据诊断沿用既有 JSON 错误。
 
-退出码：`0` 固定题集全部 supported；`1` 结构错误、矛盾、未知题或部分提交；`2` 命令行语法错误、读入失败、超限或题集摘要不符；`3` supported 为 0 的不足（含全拒答）。
+退出码：`0` 固定题集全部 supported；`1` 结构错误、矛盾、未知题或部分提交；`2` 命令行语法错误、题库读入失败/超限或题集摘要不符；`3` supported 为 0 的不足（含全拒答）。
+
+**超限分工：** 题库（`--fixture`）超 512 KiB 或摘要不符 → 退出 `2`。答卷（`--answers`）超 262144 字节 → 退出 `1`。答卷路径不可读 → 退出 `2`（`cannot_read_input`）。
+
+仅有题卡、需用中性槽位 `slot-N` 或公开语义定位再交给本检查器时，见可选 [SUBMISSION.md](SUBMISSION.md)（`rd72_question_submission` 只做元数据转换，不改本评分器）。

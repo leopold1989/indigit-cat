@@ -1,0 +1,421 @@
+"""Offline tests for RD72-G32 card-slot submission conversion."""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+from tools.qa.rd72_question_check import score_sheet
+from tools.qa.rd72_question_facts import expected_response_mode, export_card, load_questions
+from tools.qa.rd72_question_input import parse_answer_text
+from tools.qa.rd72_question_slots import SubmissionMapError, convert_sheet, slot_index
+from tools.qa.rd72_question_submission import main
+
+ROOT = Path(__file__).resolve().parents[2]
+FIXTURE = ROOT / "tests" / "design_study" / "fixtures" / "rd72_agent" / "questions.jsonl"
+EXPECTED_SHA = "c753af4ca00352084f5708acaf38561b8afb07eaff6698894ce002fd1fca3de6"
+_COPY = (
+    "candidate", "scenario", "field", "display", "relation",
+    "low", "high", "speed_label", "role",
+)
+
+
+def _fact_entry(fact: dict) -> dict:
+    entry = {"fact_id": fact["fact_id"], "kind": fact["kind"], "unit": fact.get("unit")}
+    for key in _COPY:
+        if key in fact and fact[key] is not None:
+            entry[key] = fact[key]
+    if fact.get("kind") == "interval" and "value" not in fact:
+        entry["value"] = None
+    else:
+        entry["value"] = fact.get("value")
+    return entry
+
+
+def _perfect_native(questions: list[dict]) -> dict:
+    answers = []
+    for question in questions:
+        refs = [
+            ref["ref_id"]
+            for ref in question.get("evidence_refs") or []
+            if isinstance(ref, dict) and ref.get("ref_id")
+        ]
+        answers.append({
+            "question_id": question["id"],
+            "response_mode": expected_response_mode(question),
+            "facts": [_fact_entry(fact) for fact in question.get("required_facts") or []],
+            "evidence_ref_ids": refs,
+            "refusal": None,
+        })
+    return {"schema": "rd72-question-answer-1", "answers": answers}
+
+
+def _to_slot_answer_sheet(native: dict) -> dict:
+    """Replace internal fact_ids with slot-N; keep every declared value untouched."""
+    answers = []
+    for item in native["answers"]:
+        facts = []
+        for index, fact in enumerate(item["facts"], start=1):
+            row = dict(fact)
+            row["fact_id"] = f"slot-{index}"
+            facts.append(row)
+        answers.append({**item, "facts": facts})
+    return {"schema": "rd72-question-answer-1", "answers": answers}
+
+
+def _to_submission_sheet(native: dict) -> dict:
+    answers = []
+    for item in native["answers"]:
+        facts = []
+        for index, fact in enumerate(item["facts"], start=1):
+            row = {k: v for k, v in fact.items() if k != "fact_id"}
+            row["slot"] = f"slot-{index}"
+            facts.append(row)
+        answers.append({**item, "facts": facts})
+    return {"schema": "rd72-question-submission-1", "answers": answers}
+
+
+def _run(args: list[str], *, env: dict | None = None, sheet: dict | None = None):
+    with tempfile.TemporaryDirectory() as tmp:
+        sheet_path = None
+        if sheet is not None:
+            sheet_path = Path(tmp) / "sheet.json"
+            sheet_path.write_text(json.dumps(sheet), encoding="utf-8")
+            args = [a if a != "__SHEET__" else str(sheet_path) for a in args]
+        child = os.environ.copy() if env is None else env
+        child.pop("PYTHONIOENCODING", None) if env is None else None
+        result = subprocess.run(
+            [sys.executable, "-B", "-m", "tools.qa.rd72_question_submission", *args],
+            cwd=ROOT,
+            capture_output=True,
+            env=child,
+        )
+        return result, sheet_path
+
+
+class SubmissionConversionTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.questions = load_questions(FIXTURE)
+        cls.sha = hashlib.sha256(FIXTURE.read_bytes()).hexdigest()
+        cls.native = _perfect_native(cls.questions)
+        cls.slot_answer = _to_slot_answer_sheet(cls.native)
+        cls.submission = _to_submission_sheet(cls.native)
+
+    def test_fixture_sha_and_slot_helpers(self):
+        self.assertEqual(self.sha, EXPECTED_SHA)
+        self.assertEqual(len(self.questions), 18)
+        self.assertEqual(slot_index("slot-1"), 1)
+        self.assertEqual(slot_index("slot-58"), 58)
+        self.assertIsNone(slot_index("F-q01-choice"))
+        self.assertIsNone(slot_index("slot-0"))
+
+    def test_slot_replacement_without_converter_fails_scorer(self):
+        report = score_sheet(self.questions, parse_answer_text(json.dumps(self.slot_answer)))
+        self.assertEqual(report["summary"]["supported"], 0)
+        self.assertEqual(report["summary"]["contradicted"], 18)
+
+    def test_full_eighteen_slot_roundtrip_matches_native(self):
+        converted = convert_sheet(self.questions, self.slot_answer)
+        native_report = score_sheet(self.questions, parse_answer_text(json.dumps(self.native)))
+        slot_report = score_sheet(self.questions, converted)
+        self.assertEqual(native_report["summary"], slot_report["summary"])
+        self.assertEqual(native_report["complete"], True)
+        self.assertEqual(slot_report["complete"], True)
+        self.assertEqual(slot_report["model_score_claim"], "NOT_RUN")
+        by_q = {row["question_id"]: row["verdict"] for row in slot_report["results"]}
+        for question in self.questions:
+            self.assertEqual(by_q[question["id"]], "supported")
+        # submission schema path
+        converted2 = convert_sheet(self.questions, self.submission)
+        self.assertEqual(
+            [f["fact_id"] for a in converted["answers"] for f in a["facts"]],
+            [f["fact_id"] for a in converted2["answers"] for f in a["facts"]],
+        )
+
+    def test_cli_check_slot_sheet_exit_zero(self):
+        result, _ = _run(
+            ["--fixture", str(FIXTURE), "check", "--sheet", "__SHEET__"],
+            sheet=self.slot_answer,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        body = json.loads(result.stdout.decode("utf-8"))
+        self.assertTrue(body["ok"])
+        self.assertEqual(body["report"]["summary"]["supported"], 18)
+        self.assertEqual(body["report"]["model_score_claim"], "NOT_RUN")
+
+    def test_empty_and_all_refuse_not_supported(self):
+        empty = {
+            "schema": "rd72-question-submission-1",
+            "answers": [{
+                "question_id": self.questions[0]["id"],
+                "response_mode": "refused",
+                "facts": [],
+                "evidence_ref_ids": [],
+                "refusal": "no",
+            }],
+        }
+        result, _ = _run(
+            ["--fixture", str(FIXTURE), "check", "--sheet", "__SHEET__"],
+            sheet=empty,
+        )
+        self.assertEqual(result.returncode, 3)
+        refuse = {
+            "schema": "rd72-question-answer-1",
+            "answers": [{
+                "question_id": q["id"],
+                "response_mode": "refused",
+                "facts": [],
+                "evidence_ref_ids": [q["evidence_refs"][0]["ref_id"]],
+                "refusal": "x",
+            } for q in self.questions],
+        }
+        result2, _ = _run(
+            ["--fixture", str(FIXTURE), "check", "--sheet", "__SHEET__"],
+            sheet=refuse,
+        )
+        self.assertEqual(result2.returncode, 3)
+        report = json.loads(result2.stdout.decode("utf-8"))["report"]
+        self.assertEqual(report["summary"]["supported"], 0)
+
+    def test_wrong_value_unit_evidence_match_native(self):
+        native = json.loads(json.dumps(self.native))
+        for ans in native["answers"]:
+            if ans["question_id"] == "rd72-g9-q01":
+                for fact in ans["facts"]:
+                    if fact["fact_id"] == "F-q01-light-W":
+                        fact["value"] = "81.7220834"
+        slot = _to_slot_answer_sheet(native)
+        native_v = score_sheet(self.questions, parse_answer_text(json.dumps(native)))
+        slot_v = score_sheet(self.questions, convert_sheet(self.questions, slot))
+        self.assertEqual(
+            next(r["verdict"] for r in native_v["results"] if r["question_id"] == "rd72-g9-q01"),
+            next(r["verdict"] for r in slot_v["results"] if r["question_id"] == "rd72-g9-q01"),
+        )
+        self.assertEqual(
+            next(r["verdict"] for r in slot_v["results"] if r["question_id"] == "rd72-g9-q01"),
+            "contradicted",
+        )
+        # unit mismatch
+        native_u = json.loads(json.dumps(self.native))
+        for ans in native_u["answers"]:
+            if ans["question_id"] == "rd72-g9-q01":
+                for fact in ans["facts"]:
+                    if fact["fact_id"] == "F-q01-light-W":
+                        fact["unit"] = "kW"
+        slot_u = _to_slot_answer_sheet(native_u)
+        self.assertEqual(
+            score_sheet(self.questions, convert_sheet(self.questions, slot_u))["results"][0]["verdict"],
+            score_sheet(self.questions, parse_answer_text(json.dumps(native_u)))["results"][0]["verdict"],
+        )
+        # wrong evidence
+        native_e = json.loads(json.dumps(self.native))
+        for ans in native_e["answers"]:
+            if ans["question_id"] == "rd72-g9-q01":
+                ans["evidence_ref_ids"] = ["E-111-IDENTITY"]
+        slot_e = _to_slot_answer_sheet(native_e)
+        self.assertEqual(
+            next(r["verdict"] for r in score_sheet(self.questions, convert_sheet(self.questions, slot_e))["results"]
+                 if r["question_id"] == "rd72-g9-q01"),
+            "insufficient",
+        )
+
+    def test_reorder_duplicate_missing_unknown(self):
+        # reorder slots still maps by slot number, not list order
+        sheet = json.loads(json.dumps(self.submission))
+        for ans in sheet["answers"]:
+            if ans["question_id"] == "rd72-g9-q01":
+                ans["facts"] = list(reversed(ans["facts"]))
+        converted = convert_sheet(self.questions, sheet)
+        q01 = next(a for a in converted["answers"] if a["question_id"] == "rd72-g9-q01")
+        self.assertEqual(
+            {f["fact_id"] for f in q01["facts"]},
+            {"F-q01-choice", "F-q01-light-W", "F-q01-drag-W"},
+        )
+        report = score_sheet(self.questions, converted)
+        self.assertEqual(
+            next(r["verdict"] for r in report["results"] if r["question_id"] == "rd72-g9-q01"),
+            "supported",
+        )
+        # duplicate slot
+        dup = json.loads(json.dumps(self.submission))
+        for ans in dup["answers"]:
+            if ans["question_id"] == "rd72-g9-q01":
+                ans["facts"].append(dict(ans["facts"][0]))
+        with self.assertRaises(SubmissionMapError):
+            convert_sheet(self.questions, dup)
+        # out of range slot
+        bad = json.loads(json.dumps(self.submission))
+        for ans in bad["answers"]:
+            if ans["question_id"] == "rd72-g9-q01":
+                ans["facts"][0]["slot"] = "slot-99"
+        with self.assertRaises(SubmissionMapError):
+            convert_sheet(self.questions, bad)
+        # unknown question
+        unk = json.loads(json.dumps(self.submission))
+        unk["answers"][0]["question_id"] = "rd72-g9-q99"
+        with self.assertRaises(SubmissionMapError):
+            convert_sheet(self.questions, unk)
+
+    def test_semantic_locator_unique_and_ambiguous(self):
+        q01 = next(q for q in self.questions if q["id"] == "rd72-g9-q01")
+        native_fact = next(f for f in q01["required_facts"] if f["fact_id"] == "F-q01-light-W")
+        sheet = {
+            "schema": "rd72-question-submission-1",
+            "answers": [{
+                "question_id": "rd72-g9-q01",
+                "response_mode": "answered",
+                "facts": [{
+                    "kind": "saving",
+                    "candidate": "lighter",
+                    "scenario": "v60_rr10",
+                    "unit": "W",
+                    "value": native_fact["value"],
+                }],
+                "evidence_ref_ids": ["E-G1-SAVINGS"],
+            }],
+        }
+        converted = convert_sheet(self.questions, sheet)
+        self.assertEqual(converted["answers"][0]["facts"][0]["fact_id"], "F-q01-light-W")
+        # ambiguous kind-only on q07
+        amb = {
+            "schema": "rd72-question-submission-1",
+            "answers": [{
+                "question_id": "rd72-g9-q07",
+                "response_mode": "answered",
+                "facts": [{"kind": "not_supported", "value": "fuel_economy", "unit": None}],
+                "evidence_ref_ids": ["E-117-SCOPE"],
+            }],
+        }
+        with self.assertRaises(SubmissionMapError) as ctx:
+            convert_sheet(self.questions, amb)
+        self.assertIn("ambiguous", str(ctx.exception))
+
+    def test_converter_does_not_repair_wrong_kind_or_fill_mode(self):
+        sheet = json.loads(json.dumps(self.submission))
+        for ans in sheet["answers"]:
+            if ans["question_id"] == "rd72-g9-q01":
+                ans["facts"][0]["kind"] = "label"
+                ans["response_mode"] = "refused"
+                ans["refusal"] = "nope"
+        converted = convert_sheet(self.questions, sheet)
+        q01 = next(a for a in converted["answers"] if a["question_id"] == "rd72-g9-q01")
+        self.assertEqual(q01["facts"][0]["kind"], "label")
+        self.assertEqual(q01["response_mode"], "refused")
+        report = score_sheet(self.questions, converted)
+        self.assertNotEqual(
+            next(r["verdict"] for r in report["results"] if r["question_id"] == "rd72-g9-q01"),
+            "supported",
+        )
+
+    def test_answerer_view_uses_cards_only_for_public_fields(self):
+        cards = [export_card(q) for q in self.questions]
+        blob = json.dumps(cards)
+        for leak in (
+            "required_facts", "forbidden_inferences", "polarity", "answer_mode",
+            "F-q01-light-W", "F-q01-choice", "golden",
+        ):
+            self.assertNotIn(leak, blob)
+        # Build a submission using only card ids/refs + slot tokens (values still
+        # come from the dynamic bank helper in this test process, not a committed key).
+        card_by_id = {c["id"]: c for c in cards}
+        native = _perfect_native(self.questions)
+        answers = []
+        for item in native["answers"]:
+            card = card_by_id[item["question_id"]]
+            public_refs = {ref["ref_id"] for ref in card["evidence_refs"] if "ref_id" in ref}
+            refs = [r for r in item["evidence_ref_ids"] if r in public_refs]
+            facts = []
+            for index, fact in enumerate(item["facts"], start=1):
+                row = {k: v for k, v in fact.items() if k != "fact_id"}
+                row["slot"] = f"slot-{index}"
+                facts.append(row)
+            answers.append({
+                "question_id": card["id"],
+                "response_mode": item["response_mode"],
+                "facts": facts,
+                "evidence_ref_ids": refs,
+                "refusal": None,
+            })
+        sheet = {"schema": "rd72-question-submission-1", "answers": answers}
+        self.assertNotIn("F-q01", json.dumps(sheet))
+        report = score_sheet(self.questions, convert_sheet(self.questions, sheet))
+        self.assertEqual(report["summary"]["supported"], 18)
+
+    def test_synthetic_missing_and_path_privacy(self):
+        marker = "synthetic-private-submission-path"
+        private = Path(tempfile.gettempdir()) / f"{marker}.json"
+        result = subprocess.run(
+            [sys.executable, "-B", "-m", "tools.qa.rd72_question_submission",
+             "check", "--sheet", str(private)],
+            cwd=ROOT, capture_output=True,
+        )
+        self.assertEqual(result.returncode, 2)
+        self.assertEqual(result.stderr, b"")
+        self.assertNotIn(marker.encode(), result.stdout)
+        self.assertEqual(json.loads(result.stdout.decode("utf-8"))["error"], "cannot_read_input")
+
+    def test_encoding_pipes_and_syntax(self):
+        env = os.environ.copy()
+        env.pop("PYTHONIOENCODING", None)
+        env.pop("PYTHONUTF8", None)
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "sheet.json"
+            path.write_text(json.dumps(self.submission), encoding="utf-8")
+            for encoding in ("utf-8", "gbk", "ascii"):
+                child = env.copy()
+                child["PYTHONIOENCODING"] = encoding
+                result = subprocess.run(
+                    [sys.executable, "-B", "-m", "tools.qa.rd72_question_submission",
+                     "--fixture", str(FIXTURE), "convert", "--sheet", str(path)],
+                    cwd=ROOT, capture_output=True, env=child,
+                )
+                self.assertEqual(result.returncode, 0, result.stderr)
+                body = json.loads(result.stdout)
+                self.assertTrue(body["ok"])
+                self.assertEqual(body["model_score_claim"], "NOT_RUN")
+                if encoding in ("gbk", "ascii"):
+                    self.assertTrue(result.stdout.isascii())
+            bad = subprocess.run(
+                [sys.executable, "-B", "-m", "tools.qa.rd72_question_submission",
+                 "convert", "--extra", "synthetic-private-argument"],
+                cwd=ROOT, capture_output=True, env=env,
+            )
+            self.assertEqual(bad.returncode, 2)
+            self.assertEqual(bad.stderr, b"")
+            self.assertNotIn(b"synthetic-private-argument", bad.stdout)
+            self.assertEqual(json.loads(bad.stdout)["error"], "invalid_arguments")
+
+    def test_oversized_sheet_exit_one(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "big.json"
+            path.write_bytes(b"{" + b"a" * 300_000)
+            code = main(["--fixture", str(FIXTURE), "convert", "--sheet", str(path)])
+            self.assertEqual(code, 1)
+
+    def test_docs_mention_exit_split_and_no_committed_key(self):
+        sub = (ROOT / "tools" / "qa" / "rd72" / "SUBMISSION.md").read_text(encoding="utf-8")
+        qcheck = (ROOT / "tools" / "qa" / "rd72" / "QUESTION_CHECK.md").read_text(encoding="utf-8")
+        self.assertIn("262144", sub)
+        self.assertIn("退出", sub)
+        self.assertIn("SUBMISSION.md", qcheck)
+        self.assertIn("答卷", qcheck)
+        self.assertIn("262144", qcheck)
+        # committed test module must not embed a reusable full answer key blob
+        source = Path(__file__).read_text(encoding="utf-8")
+        banned = [
+            "81.722083" + "3333331",
+            "393.840020" + "57613179",
+        ]
+        for token in banned:
+            self.assertNotIn(token, source)
+
+
+if __name__ == "__main__":
+    unittest.main()
