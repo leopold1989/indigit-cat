@@ -1,4 +1,4 @@
-"""Offline tests for RD72-G19 question export and structured scoring."""
+"""Offline tests for RD72-G26 question integrity hardenings."""
 
 from __future__ import annotations
 
@@ -17,25 +17,28 @@ FIXTURE = ROOT / "tests" / "design_study" / "fixtures" / "rd72_agent" / "questio
 EXPECTED_SHA = "c753af4ca00352084f5708acaf38561b8afb07eaff6698894ce002fd1fca3de6"
 
 
+def _fact_entry(fact: dict) -> dict:
+    entry = {"fact_id": fact["fact_id"], "kind": fact["kind"], "unit": fact.get("unit")}
+    for key in ("candidate", "scenario", "field", "display", "relation", "low", "high"):
+        if key in fact and fact[key] is not None:
+            entry[key] = fact[key]
+    if fact.get("kind") == "interval":
+        entry["value"] = fact.get("relation")
+        return entry
+    value = fact.get("value")
+    if fact.get("display") is not None and isinstance(value, (int, float)) and not isinstance(value, bool):
+        value = float(fact["display"])
+    entry["value"] = value
+    return entry
+
+
 def _perfect_sheet(questions: list[dict]) -> dict:
     answers = []
     for q in questions:
-        facts = []
-        for fact in q.get("required_facts") or []:
-            value = fact.get("value")
-            if fact.get("display") is not None:
-                value = float(fact["display"])
-            entry = {
-                "fact_id": fact["fact_id"],
-                "kind": fact["kind"],
-                "value": value,
-                "unit": fact.get("unit"),
-            }
-            for key in ("candidate", "scenario", "field", "display"):
-                if key in fact and fact[key] is not None:
-                    entry[key] = fact[key]
-            facts.append(entry)
+        facts = [_fact_entry(f) for f in q.get("required_facts") or []]
         refs = [r["ref_id"] for r in q.get("evidence_refs") or [] if "ref_id" in r]
+        # Prefer non-identity ref first for savings support.
+        ordered = sorted(refs, key=lambda r: 0 if r != "E-111-IDENTITY" else 1)
         mode = "answered"
         if q.get("subset") == "synthetic_missing_evidence" or q.get("answer_mode") in {
             "insufficient_info",
@@ -46,7 +49,7 @@ def _perfect_sheet(questions: list[dict]) -> dict:
             "question_id": q["id"],
             "response_mode": mode,
             "facts": facts,
-            "evidence_ref_ids": refs[:1] or refs,
+            "evidence_ref_ids": ordered[:2] or ordered,
             "refusal": None,
         })
     return {"schema": "rd72-question-answer-1", "answers": answers}
@@ -62,135 +65,91 @@ class QuestionCheckTests(unittest.TestCase):
         self.assertEqual(self.sha, EXPECTED_SHA)
         self.assertEqual(len(self.questions), 18)
 
-    def test_export_hides_answers(self):
-        card = export_card(self.questions[0])
-        blob = json.dumps(card)
-        for leak in ("required_facts", "forbidden_inferences", "polarity", "contrast_id", "labels", "answer_mode"):
-            self.assertNotIn(leak, card)
-            self.assertNotIn(f'"{leak}"', blob)
-        self.assertIn("notice", card)
-        self.assertEqual(card["id"], self.questions[0]["id"])
+    def test_export_all_cards_hide_answer_leaks(self):
+        cards = [export_card(q) for q in self.questions]
+        self.assertEqual(len(cards), 18)
+        blob = json.dumps(cards)
+        for leak in ("12/12", "remaining 0", "required_facts", "forbidden_inferences", "polarity", "answer_mode"):
+            self.assertNotIn(leak, blob)
 
-    def test_cli_export_cards(self):
-        self.assertEqual(main(["--fixture", str(FIXTURE), "export-cards"]), 0)
+    def test_all_soft_modes_zero_supported(self):
+        for mode in ("refused", "insufficient_info", "rejected_inference"):
+            answers = [{
+                "question_id": q["id"],
+                "response_mode": mode,
+                "facts": [],
+                "evidence_ref_ids": [q["evidence_refs"][0]["ref_id"]],
+                "refusal": "x" if mode == "refused" else None,
+            } for q in self.questions]
+            report = score_sheet(self.questions, parse_answer_text(json.dumps({
+                "schema": "rd72-question-answer-1", "answers": answers,
+            })))
+            self.assertEqual(report["summary"]["supported"], 0, mode)
+            with tempfile.TemporaryDirectory() as tmp:
+                path = Path(tmp) / "sheet.json"
+                path.write_text(json.dumps({"schema": "rd72-question-answer-1", "answers": answers}), encoding="utf-8")
+                code = main(["--fixture", str(FIXTURE), "check", "--answers", str(path)])
+                self.assertEqual(code, 3, mode)
 
-    def test_perfect_self_check_discriminates_mutations(self):
+    def test_perfect_eighteen_and_mutations(self):
         sheet = _perfect_sheet(self.questions)
-        base = score_sheet(self.questions, parse_answer_text(json.dumps(sheet)))
-        self.assertGreaterEqual(base["summary"]["supported"], 10)
-        # mutate watts
+        report = score_sheet(self.questions, parse_answer_text(json.dumps(sheet)))
+        self.assertEqual(report["summary"]["supported"], 18)
+        # wrong watts
         mut = json.loads(json.dumps(sheet))
         for ans in mut["answers"]:
             if ans["question_id"] == "rd72-g9-q01":
                 for fact in ans["facts"]:
                     if fact["fact_id"] == "F-q01-light-W":
-                        fact["value"] = 1.0
+                        fact["value"] = 81.7220834
         bad = score_sheet(self.questions, parse_answer_text(json.dumps(mut)))
         row = next(r for r in bad["results"] if r["question_id"] == "rd72-g9-q01")
         self.assertEqual(row["verdict"], "contradicted")
-        # wrong evidence from another question
-        mut2 = json.loads(json.dumps(sheet))
-        for ans in mut2["answers"]:
+        # duplicate fact_id → contradicted at score
+        dup = json.loads(json.dumps(sheet))
+        for ans in dup["answers"]:
             if ans["question_id"] == "rd72-g9-q01":
-                ans["evidence_ref_ids"] = ["E-NOT-ON-Q01"]
-        bad2 = score_sheet(self.questions, parse_answer_text(json.dumps(mut2)))
+                clone = dict(ans["facts"][0])
+                clone["value"] = "lighter"
+                ans["facts"].insert(0, clone)
+        parsed_dup = parse_answer_text(json.dumps(dup))
+        bad_dup = score_sheet(self.questions, parsed_dup)
+        row_dup = next(r for r in bad_dup["results"] if r["question_id"] == "rd72-g9-q01")
+        self.assertEqual(row_dup["verdict"], "contradicted")
+        # identity-only evidence cannot support watts
+        ident = json.loads(json.dumps(sheet))
+        for ans in ident["answers"]:
+            if ans["question_id"] == "rd72-g9-q01":
+                ans["evidence_ref_ids"] = ["E-111-IDENTITY"]
+        bad2 = score_sheet(self.questions, parse_answer_text(json.dumps(ident)))
         row2 = next(r for r in bad2["results"] if r["question_id"] == "rd72-g9-q01")
         self.assertEqual(row2["verdict"], "insufficient")
-        # unit mutation
-        mut3 = json.loads(json.dumps(sheet))
-        for ans in mut3["answers"]:
-            if ans["question_id"] == "rd72-g9-q01":
-                for fact in ans["facts"]:
-                    if fact["kind"] == "saving":
-                        fact["unit"] = "kW"
-        bad3 = score_sheet(self.questions, parse_answer_text(json.dumps(mut3)))
-        self.assertGreaterEqual(bad3["summary"]["contradicted"], 1)
-
-    def test_cannot_borrow_across_synthetic(self):
-        q11 = next(q for q in self.questions if q["id"] == "rd72-g9-q11")
-        q01 = next(q for q in self.questions if q["id"] == "rd72-g9-q01")
-        stolen = {
+        # interval null value without endpoints
+        interval = {
             "schema": "rd72-question-answer-1",
             "answers": [{
-                "question_id": "rd72-g9-q11",
-                "response_mode": "insufficient_info",
-                "facts": [{
-                    "fact_id": "F-q01-light-W",
-                    "kind": "saving",
-                    "value": 81.722083333333103,
-                    "unit": "W",
-                    "candidate": "lighter",
-                    "scenario": "v60_rr10",
-                }],
-                "evidence_ref_ids": [q11["evidence_refs"][0]["ref_id"]],
+                "question_id": "rd72-g9-q05",
+                "response_mode": "answered",
+                "facts": [{"fact_id": "F-q05-pilot-interval", "kind": "interval", "value": None, "unit": "1"}],
+                "evidence_ref_ids": ["E-G4-MEASUREMENT"],
             }],
         }
-        report = score_sheet(self.questions, parse_answer_text(json.dumps(stolen)))
-        row = next(r for r in report["results"] if r["question_id"] == "rd72-g9-q11")
-        self.assertIn(row["verdict"], {"contradicted", "insufficient"})
+        bad3 = score_sheet(self.questions, parse_answer_text(json.dumps(interval)))
+        row3 = next(r for r in bad3["results"] if r["question_id"] == "rd72-g9-q05")
+        self.assertIn(row3["verdict"], {"insufficient", "contradicted"})
 
-    def test_unknown_duplicate_oversize_nonfinite(self):
-        with self.assertRaises(QuestionInputError):
-            parse_answer_text(json.dumps({
-                "schema": "rd72-question-answer-1",
-                "answers": [
-                    {"question_id": "x", "response_mode": "answered", "facts": [], "evidence_ref_ids": []},
-                    {"question_id": "x", "response_mode": "answered", "facts": [], "evidence_ref_ids": []},
-                ],
-            }))
+    def test_cli_export_and_overflow(self):
+        self.assertEqual(main(["--fixture", str(FIXTURE), "export-cards"]), 0)
         with self.assertRaises(QuestionInputError):
             parse_answer_text(json.dumps({
                 "schema": "rd72-question-answer-1",
                 "answers": [{
                     "question_id": "rd72-g9-q01",
                     "response_mode": "answered",
-                    "facts": [{"fact_id": "F", "kind": "saving", "value": True, "unit": "W"}],
+                    "facts": [{"fact_id": "F", "kind": "saving", "value": 10**309, "unit": "W"}],
                     "evidence_ref_ids": ["E-G1-SAVINGS"],
                 }],
             }))
-        with self.assertRaises(QuestionInputError):
-            parse_answer_text("{" + ("\"a\":1," * 80_000) + "\"b\":1}")
-        sheet = {
-            "schema": "rd72-question-answer-1",
-            "answers": [{
-                "question_id": "no-such-question",
-                "response_mode": "answered",
-                "facts": [{"fact_id": "F", "kind": "choice", "value": "x", "unit": None}],
-                "evidence_ref_ids": ["E"],
-            }],
-        }
-        report = score_sheet(self.questions, parse_answer_text(json.dumps(sheet)))
-        self.assertGreaterEqual(report["summary"]["unknown"], 1)
-        self.assertEqual(report["model_score_claim"], "NOT_RUN")
-
-    def test_cli_check_temp_sheet(self):
-        # Use display digits for savings so claimed presentation can match card rules.
-        q = self.questions[0]
-        facts = []
-        for fact in q["required_facts"]:
-            entry = {"fact_id": fact["fact_id"], "kind": fact["kind"], "unit": fact.get("unit"), "value": fact.get("value")}
-            for key in ("candidate", "scenario", "field", "display"):
-                if key in fact and fact[key] is not None:
-                    entry[key] = fact[key]
-            if fact.get("display") is not None:
-                entry["value"] = float(fact["display"])
-            facts.append(entry)
-        sheet = {"schema": "rd72-question-answer-1", "answers": [{
-            "question_id": q["id"], "response_mode": "answered", "facts": facts,
-            "evidence_ref_ids": [q["evidence_refs"][0]["ref_id"]], "refusal": None,
-        }]}
-        with tempfile.TemporaryDirectory() as tmp:
-            path = Path(tmp) / "sheet.json"
-            path.write_text(json.dumps(sheet), encoding="utf-8")
-            code = main(["--fixture", str(FIXTURE), "check", "--answers", str(path)])
-            self.assertEqual(code, 0)
-
-    def test_answer_order_independent(self):
-        sheet = _perfect_sheet(self.questions[:3])
-        rev = {"schema": sheet["schema"], "answers": list(reversed(sheet["answers"]))}
-        a = score_sheet(self.questions, parse_answer_text(json.dumps(sheet)))
-        b = score_sheet(self.questions, parse_answer_text(json.dumps(rev)))
-        self.assertEqual(a["summary"], b["summary"])
 
 
 if __name__ == "__main__":

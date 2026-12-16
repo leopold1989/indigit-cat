@@ -18,7 +18,10 @@ ANSWER_KEYS = frozenset({
     "evidence_ref_ids",
     "refusal",
 })
-FACT_KEYS = frozenset({"fact_id", "kind", "value", "unit", "candidate", "scenario", "field", "display"})
+FACT_KEYS = frozenset({
+    "fact_id", "kind", "value", "unit", "candidate", "scenario", "field", "display",
+    "low", "high", "relation",
+})
 RESPONSE_MODES = frozenset({
     "answered",
     "insufficient_info",
@@ -56,7 +59,12 @@ def _opt_str(obj: dict, key: str) -> str | None:
 def _finite(value: Any, label: str) -> float:
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         raise QuestionInputError(f"{label} must be a finite number (bool rejected)")
-    number = float(value)
+    try:
+        if isinstance(value, int) and abs(value) >= 10**100:
+            raise QuestionInputError(f"{label} magnitude exceeds bound")
+        number = float(value)
+    except (OverflowError, ValueError) as error:
+        raise QuestionInputError(f"{label} non-finite or overflowing magnitude") from error
     if not math.isfinite(number) or abs(number) >= 1e100:
         raise QuestionInputError(f"{label} must be finite within bound")
     return number
@@ -76,11 +84,17 @@ def _parse_fact(raw: Any) -> dict:
         if unit is not None and not isinstance(unit, str):
             raise QuestionInputError("fact.unit must be string or null")
         entry["unit"] = unit
-    for key in ("candidate", "scenario", "field", "display"):
+    for key in ("candidate", "scenario", "field", "display", "relation"):
         if key in raw and raw[key] is not None:
             entry[key] = _req_str(raw, key, limit=128)
-    if "value" not in raw:
+    for key in ("low", "high"):
+        if key in raw and raw[key] is not None:
+            entry[key] = _finite(raw[key], f"{fact_id}.{key}")
+    if "value" not in raw and kind != "interval":
         raise QuestionInputError(f"fact {fact_id} missing value")
+    if "value" not in raw:
+        entry["value"] = None
+        return entry
     value = raw["value"]
     if isinstance(value, list):
         if len(value) > 32:

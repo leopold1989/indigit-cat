@@ -36,3 +36,10 @@ python -B -m tools.qa.rd72_question_check check --answers <sheet.json>
 逐题按唯一 ID 对齐：应答方式、事实、单位、证据是否属于该题、缺答、矛盾、禁止外推。数值按来源精度或题内 `display` 位数精确核对，无物理容差。未覆盖规则记 `unknown`，不默认给分。`model_score_claim` 恒为 `NOT_RUN`。
 
 退出码：`0` 无矛盾；`1` 结构错误/矛盾/未知题；`2` 读入失败；`3` 全员不足。
+
+
+## G26 integrity notes
+
+- Soft modes (`refused` / `insufficient_info` / `rejected_inference`) with empty facts never score supported.
+- Export cards strip answer-leaking notes; fixture SHA must match #130.
+- Numeric claims must equal source exactly or the explicit display literal (no second rounding).

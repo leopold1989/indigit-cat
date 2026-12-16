@@ -3,22 +3,38 @@
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 from typing import Any
 
 from tools.qa.rd72_question_input import QuestionInputError
 
 MAX_FIXTURE_BYTES = 512_000
-CARD_REF_KEYS = frozenset({"ref_id", "kind", "note"})
+EXPECTED_FIXTURE_SHA256 = "c753af4ca00352084f5708acaf38561b8afb07eaff6698894ce002fd1fca3de6"
+_LEAK_RE = re.compile(
+    r"(?i)(\b12/12\b|\bremaining\s*0\b|\breproduced\b|\bnot_checked\b|"
+    r"\b81\.|\b85\.|\b98\.|\blighter\b|\blower_drag\b|ΔP|saving)"
+)
 
 
-def load_questions(path: Path) -> list[dict]:
+def read_bounded_bytes(path: Path, *, limit: int = MAX_FIXTURE_BYTES) -> bytes:
     try:
-        data = path.read_bytes()
+        with path.open("rb") as stream:
+            data = stream.read(limit + 1)
     except OSError as error:
         raise QuestionInputError("cannot read question fixture") from error
-    if len(data) > MAX_FIXTURE_BYTES:
+    if len(data) > limit:
         raise QuestionInputError("question fixture exceeds byte budget")
+    return data
+
+
+def load_questions(path: Path, *, expect_sha256: str | None = EXPECTED_FIXTURE_SHA256) -> list[dict]:
+    import hashlib
+
+    data = read_bounded_bytes(path)
+    digest = hashlib.sha256(data).hexdigest()
+    if expect_sha256 is not None and digest != expect_sha256:
+        raise QuestionInputError("fixture SHA-256 is not the fixed #130 set")
     try:
         text = data.decode("utf-8")
     except UnicodeDecodeError as error:
@@ -44,17 +60,35 @@ def load_questions(path: Path) -> list[dict]:
     return rows
 
 
+def _safe_note(ref: dict) -> str | None:
+    note = ref.get("note")
+    if not isinstance(note, str) or not note.strip():
+        return None
+    if _LEAK_RE.search(note):
+        return None
+    # Keep only short locator-ish notes without numeric answers.
+    text = note.strip()
+    if len(text) > 120:
+        text = text[:120]
+    return text
+
+
 def export_card(question: dict) -> dict[str, Any]:
-    """Export answerer-facing card: no answers, polarity, facts, or scoring."""
+    """Export answerer-facing card: no answers, polarity, facts, or scoring leaks."""
     refs = []
     for ref in question.get("evidence_refs") or []:
         if not isinstance(ref, dict):
             continue
-        entry = {"ref_id": ref.get("ref_id"), "kind": ref.get("kind")}
-        note = ref.get("note")
-        if isinstance(note, str) and note:
-            # Keep locator-free note only; drop commit/path/value payloads from card.
-            entry["note"] = note[:240]
+        entry: dict[str, Any] = {"ref_id": ref.get("ref_id"), "kind": ref.get("kind")}
+        if ref.get("kind") == "fixture_commit" and isinstance(ref.get("commit"), str):
+            entry["commit"] = ref["commit"]
+        if ref.get("kind") == "fixture_commit" and isinstance(ref.get("path"), str):
+            entry["path"] = ref["path"]
+        if ref.get("kind") == "issue_comment" and isinstance(ref.get("locator"), str):
+            entry["locator"] = ref["locator"]
+        note = _safe_note(ref)
+        if note:
+            entry["note"] = note
         refs.append(entry)
     return {
         "id": question["id"],
