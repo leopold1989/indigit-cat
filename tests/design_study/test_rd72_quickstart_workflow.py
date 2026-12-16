@@ -2,6 +2,10 @@
 
 Runs only commands that do not need a private study directory. PowerShell 5.1
 and a local #117 archive are not executed here.
+
+The budget check splits frozen planning, #117 historical consumption, and new
+offline native calls. It rejects the doubled "24 runs and 24 replays" wording
+even when a correct 12+12 line is also present.
 """
 
 from __future__ import annotations
@@ -29,6 +33,21 @@ ALLOWED_HTTP = {
     "https://github.com/leopold1989/indigit-cat/issues/164",
 }
 SAVE_MARKER = "# rd72-quickstart-exclusive-save"
+BASELINE_COMMIT = "df65ce05ad9bf4933016caf79b277a75e1ad1914"
+BASELINE_QUICKSTART_SHA256 = "8bdbbbb14d2217bddf16f01493d6b7cb23880f94886f5b30561d5992ad6cfa2d"
+PLANNING_LEDGER = "冻结规划：`estimated_runs` 12 + `estimated_replays` 12 = 24 个预留原生槽"
+HISTORY_LEDGER = "#117 历史消耗：12 次运行 + 12 次重放，合计 24/24，剩余 0"
+OFFLINE_LEDGER = "当前离线新增：0。当前预检不调用原生程序"
+INDEX_LEDGER = "静态索引状态与历史回执可以不同"
+REPRODUCED_LEDGER = "`reproduced` 不是科学验证"
+LEDGER_PHRASES = (
+    PLANNING_LEDGER,
+    HISTORY_LEDGER,
+    OFFLINE_LEDGER,
+    INDEX_LEDGER,
+    REPRODUCED_LEDGER,
+)
+ORIGINAL_DOUBLED = "#117 的 24 次运行和 24 次重放都已消费"
 
 
 def _document() -> str:
@@ -55,6 +74,48 @@ def _run(args: list[str], *, binary: bool = False) -> subprocess.CompletedProces
         text=not binary,
         encoding=None if binary else "utf-8",
     )
+
+
+def budget_faults(text: str) -> list[str]:
+    """Return budget contradictions. This is a sentence scan, not a Markdown parser."""
+    faults: list[str] = []
+    run_counts = re.findall(r"(\d+)\s*次运行", text)
+    replay_counts = re.findall(r"(\d+)\s*次重放", text)
+    if set(run_counts) != {"12"}:
+        faults.append("run-counts:" + ",".join(run_counts))
+    if set(replay_counts) != {"12"}:
+        faults.append("replay-counts:" + ",".join(replay_counts))
+    estimated_runs = re.findall(r"estimated_runs`\s*(\d+)", text)
+    estimated_replays = re.findall(r"estimated_replays`\s*(\d+)", text)
+    if not estimated_runs or any(count != "12" for count in estimated_runs):
+        faults.append("estimated-runs:" + ",".join(estimated_runs))
+    if not estimated_replays or any(count != "12" for count in estimated_replays):
+        faults.append("estimated-replays:" + ",".join(estimated_replays))
+    for phrase in LEDGER_PHRASES:
+        if text.count(phrase) < 2:
+            faults.append(f"ledger-count:{text.count(phrase)}:{phrase}")
+    if "仍开放的议题" in text:
+        faults.append("open-issue-status")
+    if re.search(r"尚未实现|功能未实现|还未实现", text):
+        faults.append("unimplemented-feature")
+    if "本页命令在 Linux" in text or "未在本机运行" in text:
+        faults.append("author-platform")
+    return faults
+
+
+def _baseline_quickstart() -> str:
+    shown = subprocess.run(
+        ["git", "show", f"{BASELINE_COMMIT}:tools/qa/rd72/QUICKSTART.md"],
+        cwd=ROOT,
+        capture_output=True,
+        check=False,
+    )
+    if shown.returncode != 0:
+        raise AssertionError(shown.stderr.decode("utf-8", "replace"))
+    digest = hashlib.sha256(shown.stdout).hexdigest()
+    if digest != BASELINE_QUICKSTART_SHA256:
+        raise AssertionError(digest)
+    return shown.stdout.decode("utf-8")
 
 
 class QuickstartDocumentTests(unittest.TestCase):
@@ -125,6 +186,43 @@ class QuickstartDocumentTests(unittest.TestCase):
         self.assertNotIn(">", source)
         self.assertIn("stdout=subprocess.PIPE", source)
 
+    def test_budget_ledger_rejects_original_and_corrupted_copies(self) -> None:
+        self.assertEqual(budget_faults(self.document), [])
+        self.assertNotEqual(
+            hashlib.sha256(DOC_PATH.read_bytes()).hexdigest(),
+            BASELINE_QUICKSTART_SHA256,
+        )
+        original = _baseline_quickstart()
+        self.assertIn(ORIGINAL_DOUBLED, original)
+        slipped = original
+        for phrase in LEDGER_PHRASES:
+            if phrase not in slipped:
+                slipped += "\n" + phrase + "\n"
+        self.assertIn(HISTORY_LEDGER, slipped)
+        self.assertIn(ORIGINAL_DOUBLED, slipped)
+        corrupted = self.document.replace(
+            "12 次运行 + 12 次重放，合计 24/24，剩余 0",
+            "24 次运行 + 24 次重放，合计 48/24，剩余 12",
+        )
+        self.assertNotEqual(corrupted, self.document)
+        with tempfile.TemporaryDirectory(prefix="rd72-g80-budget-") as temporary:
+            directory = Path(temporary).resolve()
+            self.assertFalse(directory.is_relative_to(ROOT))
+            copies = {
+                "original.md": original,
+                "slipped.md": slipped,
+                "corrupted.md": corrupted,
+            }
+            faults = {}
+            for name, text in copies.items():
+                path = directory / name
+                path.write_text(text, encoding="utf-8", newline="\n")
+                faults[name] = budget_faults(path.read_text(encoding="utf-8"))
+        self.assertTrue(any(item.startswith("run-counts:") for item in faults["original.md"]))
+        self.assertTrue(any(item.startswith("run-counts:") for item in faults["slipped.md"]))
+        self.assertNotEqual(faults["slipped.md"], [])
+        self.assertTrue(faults["corrupted.md"])
+
 
 class PublicPilotCommandTests(unittest.TestCase):
     @classmethod
@@ -162,6 +260,24 @@ class PublicPilotCommandTests(unittest.TestCase):
         self.assertEqual((shown["estimated_runs"], shown["estimated_replays"]), (12, 12))
         self.assertEqual(shown["scientific_validation"], "unvalidated")
         self.assertEqual(shown["study_identity"], STUDY_IDENTITY)
+        self.assertEqual(planned["estimated_invocations"], shown["estimated_runs"] + shown["estimated_replays"])
+        document = _document()
+        planning = (
+            f"冻结规划：`estimated_runs` {shown['estimated_runs']} + "
+            f"`estimated_replays` {shown['estimated_replays']} = "
+            f"{shown['estimated_runs'] + shown['estimated_replays']} 个预留原生槽"
+        )
+        history = (
+            f"#117 历史消耗：{shown['estimated_runs']} 次运行 + "
+            f"{shown['estimated_replays']} 次重放，合计 "
+            f"{shown['estimated_runs'] + shown['estimated_replays']}/"
+            f"{shown['estimated_runs'] + shown['estimated_replays']}，剩余 0"
+        )
+        self.assertGreaterEqual(document.count(planning), 2)
+        self.assertGreaterEqual(document.count(history), 2)
+        self.assertGreaterEqual(document.count(OFFLINE_LEDGER), 2)
+        self.assertEqual(shown["invocations_started"], 0)
+        self.assertEqual(budget_faults(document), [])
 
     def test_equivalence_json_matches_default_and_html_is_binary_utf8(self) -> None:
         default = _run(["-m", "tools.qa.rd72_equivalence", "--input", "tools/qa/rd72/pilot.json"], binary=True)

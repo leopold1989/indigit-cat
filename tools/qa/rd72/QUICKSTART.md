@@ -20,9 +20,17 @@
 
 `d4807a7a9e7bf18cb1f9bddc67a11a324099308785ea8a80e9d1bb4723f0c933`
 
-`validate` / `plan` / `preview` 对这份文件：12 个案例（3 个候选 × 4 个工况），48 个预计行，8 对单变量比较，`estimated_runs` 12 + `estimated_replays` 12 = 24 个预留原生槽，`invocations_started` = 0。参数来源是 `assumed`，`scientific_validation` 是 `unvalidated`。模型评分是 **NOT_RUN**。退出 0 不是科学验收，也不能当成整车标定。
+`validate` / `plan` / `preview` 对这份文件：12 个案例（3 个候选 × 4 个工况），48 个预计行，8 对单变量比较。下面三项分开计，后文用同一组数字。
 
-本试点的原生预算 **24/24** 已由 [`#117`](https://github.com/leopold1989/indigit-cat/issues/117) 用尽。不要对它执行 `run` 或 `replay`。历史原生路径写法（操作者提供的 SDK 根，不是绑死本机的绝对路径）在 [`tools/design_study/README.md`](../../design_study/README.md#native-execution)，那一节不是 RD72 重跑配方。
+冻结规划：`estimated_runs` 12 + `estimated_replays` 12 = 24 个预留原生槽。这是 plan/preview 的规划值，`invocations_started` = 0，不是已经执行的次数。
+
+#117 历史消耗：12 次运行 + 12 次重放，合计 24/24，剩余 0。这 24 次只由 [`#117`](https://github.com/leopold1989/indigit-cat/issues/117) 支配。不要再执行 `run` 或 `replay`，不要改预算，不要重写这段历史。
+
+当前离线新增：0。当前预检不调用原生程序。本页的 validate、plan、preview、等效、提案、区间、计划差和题卡都不启动原生程序。
+
+参数来源是 `assumed`，`scientific_validation` 是 `unvalidated`。模型评分是 **NOT_RUN**。退出 0 不是科学验收，也不能当成整车标定。静态索引状态与历史回执可以不同。[`tools/design_study/README.md`](../../design_study/README.md#rd72) 里已有的历史记录是：该试点静态索引为 `not_checked`，同一张完整回执记录 12 例 `reproduced`，重放剩余 0。`reproduced` 不是科学验证。
+
+历史原生路径写法（操作者提供的 SDK 根，不是绑死本机的绝对路径）在 [`tools/design_study/README.md`](../../design_study/README.md#native-execution)，那一节不是 RD72 重跑配方。
 
 ## 入口落在哪
 
@@ -33,7 +41,7 @@
 | `python -B -m tools.qa.*`（等效、提案、区间、计划差、题卡、答卷、trace、compare） | 仅源码树 | 否，不在产品安装白名单 | 见下面两条路线 |
 | `tests/design_study` | 仅源码 / 测试 | 不随安装组件分发 | 否 |
 
-文档中的 Windows 参考解释器是 Python **3.12.6**。本页命令在 Linux Python **3.12.3** 上核对过。Windows PowerShell 5.1 未在本机运行，记 **NOT_RUN**。
+文档中的 Windows 参考解释器是 Python **3.12.6**。请在自己的源码根核对解释器、退出码和 stderr。本页不表示读者的机器已经跑过这些命令。Windows PowerShell 5.1 的重定向限制见下一节。
 
 ## 哪些 stdout 是二进制 UTF-8
 
@@ -87,7 +95,7 @@ python -B -m tools.design_study plan --input tools/qa/rd72/pilot.json
 python -B -m tools.design_study preview --input tools/qa/rd72/pilot.json
 ```
 
-退出 0，stderr 为空。`validate` 的 `status` 为 `valid`、`case_count` 为 12。`plan` 为 12 个案例、`estimated_rows` 48、`estimated_invocations` 24。`preview` 为 8 对比较且都是 `single_variable`，`invocations_started` 0，`estimated_runs` 12，`estimated_replays` 12，`scientific_validation` 为 `unvalidated`。
+退出 0，stderr 为空。`validate` 的 `status` 为 `valid`、`case_count` 为 12。`plan` 为 12 个案例、`estimated_rows` 48、`estimated_invocations` 24。`preview` 为 8 对比较且都是 `single_variable`，`invocations_started` 0，`estimated_runs` 12，`estimated_replays` 12，`scientific_validation` 为 `unvalidated`。这里的 12 与 12 是冻结规划，`invocations_started` 0 是这一步的新增原生调用，不是 #117 历史消耗。
 
 等效设计的 JSON 与 HTML，字段和拒绝条件见 [EQUIVALENCE.md](EQUIVALENCE.md)：
 
@@ -141,9 +149,9 @@ python -B -m tools.qa.rd72_equivalence --input tools/qa/rd72/does-not-exist.json
 | 单工况 request | `python -B -m tools.qa.rd72_answer_request --study <verified-study> --scenario-id v60_rr10` | 只抽出一个工况的未填写三处模板，不评分。见 [ANSWER_REQUEST.md](ANSWER_REQUEST.md) | 否 |
 | review | `python -B -m tools.qa.rd72_answer_review --study <verified-study> --scenario-id v60_rr10 --answer filled-answer.json` | 操作者持有的答卷文件必须严格对应该工况模板，然后才用原判定。`--answer` 是路径，不是 `@文件`。见 [ANSWER_REVIEW.md](ANSWER_REVIEW.md) | 否 |
 | 离线提交 | `python -B -m tools.qa.rd72_answer_check --study <verified-study> --answer @answer.json` | 操作者提交一组已填断言，对照当次 brief。不是 review 的三字段全卷，也不是不读档案的题库 `check`。见 [ANSWER_CHECK.md](ANSWER_CHECK.md) | 否 |
-| 原始预检 | `python -B -m tools.design_study inspect --study <verified-study>` | 只读核对本地证据和指标，不使用构建绝对路径。不要加 `--seal`（那会写新索引） | 否。stdout 是 JSON |
+| 原始预检 | `python -B -m tools.design_study inspect --study <verified-study>` | 只读核对本地证据和指标，不调用原生程序，不使用构建绝对路径。不要加 `--seal`（那会写新索引） | 否。stdout 是 JSON |
 
-同一条原版 `road-load` 命令只有显式 `--format html` 才把 HTML 写到二进制 stdout；默认和 `--format json` 是 JSON，`--format brief` 不是 HTML。`report` 能在研究目录内新建一个直接子级 `.html`，stdout 仍是 JSON 回执，已有目标会被拒绝；没有原件时不运行。单对 trace 见 [TRACE.md](TRACE.md)，原生与解析对照见 [COMPARE.md](COMPARE.md)。这些都是源码树 QA，可选安装里没有 `tools.qa`。
+同一条原版 `road-load` 命令只有显式 `--format html` 才把 HTML 写到二进制 stdout；默认和 `--format json` 是 JSON，`--format brief` 不是 HTML。`report` 能在研究目录内新建一个直接子级 `.html`，stdout 仍是 JSON 回执，已有目标会被拒绝；没有原件时不运行。单对 trace 见 [TRACE.md](TRACE.md)，原生与解析对照见 [COMPARE.md](COMPARE.md)。对照的已有命令是 `python -B -m tools.qa.rd72_compare --study <verified-study> --reference-dir tests/design_study/fixtures/rd72`，可加已有的 `--portable`。没有核实过的研究目录就不要运行，不要上传输出。这些都是源码树 QA，可选安装里没有 `tools.qa`。
 
 题库 `check` 不读研究目录，答卷仍由操作者掌握：
 
@@ -151,7 +159,7 @@ python -B -m tools.qa.rd72_equivalence --input tools/qa/rd72/does-not-exist.json
 python -B -m tools.qa.rd72_question_check check --answers sheet.json
 ```
 
-#117 的 24 次运行和 24 次重放都已消费。不要对这份试点再执行 `run` 或 `replay`。上述退出码都不表示科学验收。`scientific_validation` 保持 `unvalidated`。
+三项再对齐一次。冻结规划：`estimated_runs` 12 + `estimated_replays` 12 = 24 个预留原生槽。#117 历史消耗：12 次运行 + 12 次重放，合计 24/24，剩余 0。当前离线新增：0。当前预检不调用原生程序。不要对这份试点再执行 `run` 或 `replay`。静态索引状态与历史回执可以不同。`reproduced` 不是科学验证。上述退出码都不表示科学验收。`scientific_validation` 保持 `unvalidated`。
 
 ## 专页
 
@@ -172,10 +180,12 @@ python -B -m tools.qa.rd72_question_check check --answers sheet.json
 
 设计研究命令的其余说明：[`tools/design_study/README.md`](../../design_study/README.md#rd72)。
 
-## 仍开放的议题
+## 来源链接
 
-- [`#160`](https://github.com/leopold1989/indigit-cat/issues/160) — 可携带的 compare 输出（分享前去掉主机路径）
-- [`#161`](https://github.com/leopold1989/indigit-cat/issues/161) — 只拿题卡的答卷
-- [`#164`](https://github.com/leopold1989/indigit-cat/issues/164) — 合并树的 Linux 只读复查
+下面三个链接是稳定来源和历史参考。它们不记载议题开关，也不表示读者的机器已经验证。本页命令以正文示例和专页为准。
+
+- [`#160`](https://github.com/leopold1989/indigit-cat/issues/160) — 解析对照中的主机路径。可用范围见 [COMPARE.md](COMPARE.md)：`python -B -m tools.qa.rd72_compare --study <verified-study> --reference-dir tests/design_study/fixtures/rd72`，以及同一命令已有的 `--portable`。没有操作者核实过的研究目录就不要运行，不要上传输出。
+- [`#161`](https://github.com/leopold1989/indigit-cat/issues/161) — 题卡与答卷的历史参考。可用范围是本页已经写出的 `export-cards` 和 `check --answers`，见 [QUESTION_CHECK.md](QUESTION_CHECK.md)。
+- [`#164`](https://github.com/leopold1989/indigit-cat/issues/164) — 组合树只读复查的历史参考，不是一条产品命令。当次平台和未跑项留在该次回执。
 
 不要在这里发明还没有的命令行标志。不要为了跑这些例子去改产品安装列表、CMake 组件或求解器包装。
