@@ -91,6 +91,20 @@ def fences(text):
     return [(lang.strip(), body) for lang, body in re.findall(r"```([^\n]*)\n(.*?)```", text, re.S)]
 
 
+def here_bodies(text):
+    return re.findall(r"@'\n(.*?)\n'@", text, re.S)
+
+
+def heredoc_bodies(text):
+    found = re.findall(r"<<'PY'\n(.*)\nPY\s*$", text, re.S)
+    return found
+
+
+def tree_bytes(root):
+    return {path.relative_to(root).as_posix(): path.read_bytes()
+            for path in root.rglob("*") if path.is_file()}
+
+
 class ModelHandoffTests(unittest.TestCase):
     def setUp(self):
         evidence = os.environ.get("RD72_HANDOFF_EVIDENCE")
@@ -349,6 +363,12 @@ class ModelHandoffTests(unittest.TestCase):
         shifted["study_identity"] = "0" * 64
         self.assert_outcome(self.review(shifted, base_scenario), "identity_mismatch")
 
+    def run_bash(self, body, env):
+        self.counter += 1
+        script = self.root / f"copied-{self.counter}.sh"
+        script.write_text(body, encoding="utf-8")
+        return subprocess.run(["bash", str(script)], cwd=ROOT, capture_output=True, env=env)
+
     def test_doc_examples_rerun_and_windows_not_run(self):
         doc = DOC.read_text(encoding="utf-8")
         self.assertFalse(DOC.read_bytes().startswith(b"\xef\xbb\xbf"))
@@ -359,26 +379,49 @@ class ModelHandoffTests(unittest.TestCase):
                        "3.12.6", r"C:\Python312\python.exe", "strict-answer.schema.json",
                        "tools.qa.rd72_answer_request", "tools.qa.rd72_answer_review",
                        "tools.qa.rd72_answer_check", "jsonschema", "请求绑定", "身份",
-                       "重复 JSON 键", "十进制精度", "数值正确", "字节上限", "16384"):
+                       "重复 JSON 键", "十进制精度", "数值正确", "字节上限", "16384",
+                       "请求 JSON 里已经带有", "不承诺联网权限", "不承诺数值精度或科学精度",
+                       "invalid_evidence"):
             self.assertIn(phrase, doc)
+        self.assertNotIn("科学状态留在本机", doc)
         blocks = fences(doc)
         instruction = [body for lang, body in blocks if lang == "text"]
         shells = [body for lang, body in blocks if lang == "sh"]
         windows = [body for lang, body in blocks if lang == "powershell"]
         self.assertEqual(len(instruction), 1)
-        self.assertEqual(len(shells), 3)
-        self.assertEqual(len(windows), 2)
+        self.assertEqual((len(shells), len(windows)), (4, 3))
         for bit in INSTRUCTION_BITS:
             self.assertIn(bit, instruction[0])
         self.assertLess(doc.index("tools.qa.rd72_answer_request"), doc.index("tools.qa.rd72_answer_review"))
+        self.assertEqual(here_bodies(windows[0]), heredoc_bodies(shells[0]))
+        self.assertEqual(here_bodies(windows[1]), heredoc_bodies(shells[1]))
+        self.assertIn("$capture | & $py -B -", windows[0])
+        self.assertIn("xb", here_bodies(windows[0])[0])
+        self.assertIn("SystemExit(proc.returncode)", here_bodies(windows[0])[0])
+        save_windows = next(body for body in windows if "answer.json" in body and "rd72_answer_review" in body)
+        self.assertIn("UTF8Encoding", save_windows)
+        self.assertIn("$false", save_windows)
+        self.assertIn("CreateNew", save_windows)
+        self.assertIn("relative_to", save_windows)
+        self.assertNotIn("Invoke-Expression", save_windows)
         for body in windows:
             self.assertIn(r"C:\Python312\python.exe", body)
+            self.assertIn("| & $py -B -", body)
             self.assertNotIn("Out-File", body)
             self.assertNotIn(">", body)
-        self.assertIn("UTF8Encoding", windows[1])
-        self.assertIn("$false", windows[1])
+            self.assertNotIn("OutputEncoding", body)
+            self.assertNotIn("PYTHONUTF8", body)
+            self.assertNotIn("PYTHONIOENCODING", body)
+            self.assertNotRegex(body, r"(?:^|\s)-c(?:\s|$)")
+            for chunk in here_bodies(body):
+                chunk.encode("ascii")
+                ast.parse(chunk)
         for body in shells:
             self.assertNotIn("rd72_answer_check", body)
+            self.assertNotIn(">", body)
+            for chunk in heredoc_bodies(body):
+                chunk.encode("ascii")
+                ast.parse(chunk)
 
         not_run = []
         if sys.platform != "win32":
@@ -397,54 +440,166 @@ class ModelHandoffTests(unittest.TestCase):
             self.assertEqual(len(not_run), len(windows))
             self.assertTrue(all(item["status"] == "NOT_RUN" for item in not_run))
 
-        out = self.root / "doc-out"
-        out.mkdir()
+        study_root = self.root / "研究 目录"
+        study_root.mkdir()
+        study = create_study(study_root)
+        parent = self.root / "out dir"
+        parent.mkdir()
+        out = parent / "case 1"
+        note = "中文说明，不要执行 python -c \"print(123)\""
         env = os.environ.copy()
-        env.update(STUDY_DIR=str(self.study), SCENARIO_ID="s10-12", OUT_DIR=str(out),
-                   PYTHONDONTWRITEBYTECODE="1")
+        env.update(STUDY_DIR=str(study), SCENARIO_ID="s10-12", OUT_DIR=str(out),
+                   NOTE_TEXT=note, PYTHONDONTWRITEBYTECODE="1")
+        self.assertIn(" ", str(study))
+        self.assertIn(" ", str(out))
         ran = []
-        before = {path.relative_to(self.study).as_posix(): path.read_bytes()
-                  for path in self.study.rglob("*") if path.is_file()}
+        payload = None
+        before = tree_bytes(study)
         for index, body in enumerate(shells, start=1):
-            if "rd72_answer_review" in body:
-                request_bytes = (out / "request.json").read_bytes()
-                self.assertFalse(request_bytes.startswith(b"\xef\xbb\xbf"))
-                self.assertNotIn(str(self.study).encode(), request_bytes)
-                payload = json.loads(request_bytes)
-                self.assertTrue(all(item["value"] is None for item in payload["answer_template"]["assertions"]))
+            if "ANSWER_TEXT" in body:
+                self.assertIsNotNone(payload)
                 answer = fill_request(payload)
                 self.assertEqual(next(item["value"] for item in answer["assertions"] if item["id"] == "choice"), "tie")
-                data = json.dumps(answer, ensure_ascii=True, separators=(",", ":")).encode("ascii")
-                self.assertFalse(data.startswith(b"\xef\xbb\xbf"))
-                (out / "answer.json").write_bytes(data)
+                env["ANSWER_TEXT"] = json.dumps(answer, ensure_ascii=True, separators=(",", ":"))
                 ran.append({"action": "local_fill_from_request_only", "model_score": "NOT_RUN",
                             "scientific_validation": "NOT_RUN"})
-            script = out / f"example-{index}.sh"
+            script = out.parent / f"example-{index}.sh"
             script.write_text(body, encoding="utf-8")
             result = subprocess.run(["bash", str(script)], cwd=ROOT, capture_output=True, env=env)
             ran.append({"script": script.name, "exit": result.returncode})
-            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(result.returncode, 0, result.stderr.decode("utf-8", "replace"))
             self.assertNotIn(b"Traceback", result.stderr)
+            if "rd72_answer_request" in body:
+                request_bytes = (out / "request.json").read_bytes()
+                self.assertEqual((out / "request.stdout").read_bytes(), request_bytes)
+                self.assertEqual((out / "request.stderr").read_bytes(), b"")
+                self.assertFalse(request_bytes.startswith(b"\xef\xbb\xbf"))
+                self.assertTrue(request_bytes.startswith(b"{"))
+                self.assertNotIn(str(study).encode(), request_bytes)
+                payload = json.loads(request_bytes)
+                self.assertEqual(payload["scientific_validation"], "unvalidated")
+                self.assertIn("sha256", payload["execution"])
+                self.assertTrue(all(item["value"] is None for item in payload["answer_template"]["assertions"]))
+            if "ANSWER_TEXT" in body:
+                self.assertEqual((out / "answer.json").read_bytes(), env["ANSWER_TEXT"].encode("ascii"))
+                self.assertEqual((out / "note.txt").read_bytes(), note.encode("utf-8"))
+                self.assertFalse((out / "answer.json").read_bytes().startswith(b"\xef\xbb\xbf"))
             if "rd72_answer_review" in body:
                 self.assertEqual(result.stderr, b"")
                 reviewed = json.loads(result.stdout)
                 self.assertEqual(reviewed["status"], "supported")
                 self.assertEqual(reviewed["scientific_validation"], "unvalidated")
                 self.assertEqual([row["verdict"] for row in reviewed["results"]], ["supported"] * 3)
-        self.assertEqual(before, {path.relative_to(self.study).as_posix(): path.read_bytes()
-                                  for path in self.study.rglob("*") if path.is_file()})
+        self.assertEqual(before, tree_bytes(study))
+        exits = [item["exit"] for item in ran if "exit" in item]
         record = {"model_score": "NOT_RUN", "scientific_validation": "NOT_RUN",
                   "python": platform.python_version(), "platform": platform.platform(),
                   "verified_windows_python": "3.12.6",
                   "python_difference": None if platform.python_version() == "3.12.6" else platform.python_version(),
-                  "windows_commands": not_run, "doc_examples": ran}
+                  "windows_commands": not_run, "doc_examples": ran,
+                  "study_path_has_space": " " in str(study), "out_path_has_space": " " in str(out)}
         if os.environ.get("RD72_HANDOFF_EVIDENCE"):
             (self.root / "doc-rerun.json").write_text(json.dumps(record, indent=2), encoding="utf-8")
         self.assertEqual(record["model_score"], "NOT_RUN")
         self.assertEqual(record["scientific_validation"], "NOT_RUN")
         if sys.platform != "win32":
-            self.assertEqual([item["status"] for item in record["windows_commands"]], ["NOT_RUN", "NOT_RUN"])
-        self.assertGreaterEqual(len([item for item in ran if item.get("exit") == 0]), 3)
+            self.assertEqual([item["status"] for item in record["windows_commands"]], ["NOT_RUN"] * len(windows))
+        self.assertEqual(exits, [0, 0, 0, 0])
+
+    def test_copied_blocks_protect_existing_files_and_missing_study(self):
+        shells = [body for lang, body in fences(DOC.read_text(encoding="utf-8")) if lang == "sh"]
+        extract = next(body for body in shells if "rd72_answer_request" in body)
+        save = next(body for body in shells if "ANSWER_TEXT" in body)
+        before = tree_bytes(self.study)
+        rows = []
+
+        def run(body, **updates):
+            env = os.environ.copy()
+            env["PYTHONDONTWRITEBYTECODE"] = "1"
+            env.update(updates)
+            result = self.run_bash(body, env)
+            self.assertNotIn(b"Traceback", result.stderr)
+            rows.append({"exit": result.returncode, "out": updates.get("OUT_DIR", "")})
+            return result
+
+        missing = self.root / "缺失 档案"
+        out_missing = self.root / "缺失 输出"
+        result = run(extract, STUDY_DIR=str(missing), SCENARIO_ID="s10-12", OUT_DIR=str(out_missing))
+        self.assertEqual(result.returncode, 2)
+        self.assertFalse(missing.exists())
+        self.assertFalse((out_missing / "request.json").exists())
+        self.assertEqual((out_missing / "request.stdout").read_bytes(), b"")
+        rejected = json.loads((out_missing / "request.stderr").read_bytes())
+        self.assertEqual(rejected["schema"], "rd72-answer-request-1")
+        self.assertEqual(rejected["status"], "rejected")
+        self.assertEqual(rejected["error"]["classification"], "invalid_evidence")
+        self.assertIn(" ", str(missing))
+        self.assertIn(" ", str(out_missing))
+
+        inside = self.study / "inside out"
+        result = run(extract, STUDY_DIR=str(self.study), SCENARIO_ID="s10-12", OUT_DIR=str(inside))
+        self.assertEqual(result.returncode, 2)
+        self.assertFalse(inside.exists())
+
+        orphan = self.root / "no parent" / "child"
+        result = run(extract, STUDY_DIR=str(self.study), SCENARIO_ID="s10-12", OUT_DIR=str(orphan))
+        self.assertEqual(result.returncode, 2)
+        self.assertFalse((self.root / "no parent").exists())
+
+        dup_parent = self.root / "dup dir"
+        dup_parent.mkdir()
+        dup = dup_parent / "case 1"
+        result = run(extract, STUDY_DIR=str(self.study), SCENARIO_ID="s10-10", OUT_DIR=str(dup))
+        self.assertEqual(result.returncode, 0, result.stderr.decode("utf-8", "replace"))
+        self.assertIn(" ", str(dup))
+        kept = {name: (dup / name).read_bytes() for name in ("request.json", "request.stdout", "request.stderr")}
+        self.assertTrue(kept["request.json"].startswith(b"{"))
+        self.assertFalse(kept["request.json"].startswith(b"\xef\xbb\xbf"))
+        self.assertEqual(kept["request.stderr"], b"")
+        result = run(extract, STUDY_DIR=str(self.study), SCENARIO_ID="s10-10", OUT_DIR=str(dup))
+        self.assertEqual(result.returncode, 2)
+        for name, data in kept.items():
+            self.assertEqual((dup / name).read_bytes(), data)
+
+        old = self.root / "旧 文件"
+        old.mkdir()
+        seeded = {
+            "request.json": "{\"schema\":\"keep-old\"}\n".encode("ascii"),
+            "request.stderr": "keep-stderr".encode("ascii"),
+            "answer.json": "keep-answer".encode("ascii"),
+        }
+        for name, data in seeded.items():
+            (old / name).write_bytes(data)
+        result = run(extract, STUDY_DIR=str(self.study), SCENARIO_ID="s10-10", OUT_DIR=str(old))
+        self.assertEqual(result.returncode, 2)
+        self.assertEqual(sorted(path.name for path in old.iterdir()), sorted(seeded))
+        for name, data in seeded.items():
+            self.assertEqual((old / name).read_bytes(), data)
+
+        answer_text = "{\"schema\":\"rd72-answer-abstain-1\",\"status\":\"abstain\"}"
+        result = run(save, STUDY_DIR=str(self.study), OUT_DIR=str(self.study), ANSWER_TEXT=answer_text)
+        self.assertEqual(result.returncode, 2)
+        self.assertFalse((self.study / "answer.json").exists())
+        self.assertFalse((self.study / "note.txt").exists())
+
+        note = "中文说明 $(echo hacked)"
+        result = run(save, STUDY_DIR=str(self.study), OUT_DIR=str(dup), ANSWER_TEXT=answer_text, NOTE_TEXT=note)
+        self.assertEqual(result.returncode, 0, result.stderr.decode("utf-8", "replace"))
+        self.assertEqual((dup / "answer.json").read_bytes(), answer_text.encode("utf-8"))
+        self.assertEqual((dup / "note.txt").read_bytes(), note.encode("utf-8"))
+        result = run(save, STUDY_DIR=str(self.study), OUT_DIR=str(dup),
+                     ANSWER_TEXT="{\"schema\":\"replaced\"}", NOTE_TEXT="新的说明")
+        self.assertEqual(result.returncode, 2)
+        self.assertEqual((dup / "answer.json").read_bytes(), answer_text.encode("utf-8"))
+        self.assertEqual((dup / "note.txt").read_bytes(), note.encode("utf-8"))
+        self.assertEqual(before, tree_bytes(self.study))
+        if os.environ.get("RD72_HANDOFF_EVIDENCE"):
+            (self.root / "protection.json").write_text(json.dumps({
+                "model_score": "NOT_RUN",
+                "scientific_validation": "NOT_RUN",
+                "windows_powershell": "NOT_RUN",
+                "rows": rows,
+            }, indent=2), encoding="utf-8")
 
 
 if __name__ == "__main__":
