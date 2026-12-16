@@ -21,11 +21,35 @@ def _pretty_json(payload) -> str:
     return json.dumps(payload, ensure_ascii=True, sort_keys=True, allow_nan=False, indent=2)
 
 
+class _StdoutError(OSError):
+    pass
+
+
+def _write_stdout(payload: str | bytes) -> None:
+    stream = sys.stdout.buffer if isinstance(payload, bytes) else sys.stdout
+    if stream is None:
+        raise _StdoutError("stdout stream is unavailable")
+    try:
+        offset = 0
+        while offset < len(payload):
+            count = stream.write(payload[offset:])
+            if not isinstance(count, int) or isinstance(count, bool) or not 0 < count <= len(payload) - offset:
+                raise OSError("stdout.write returned an invalid or non-progressing count")
+            offset += count
+        stream.flush()
+    except (OSError, UnicodeEncodeError) as error:
+        raise _StdoutError(str(error)) from error
+    except ValueError as error:
+        if not getattr(stream, "closed", False):
+            raise
+        raise _StdoutError(str(error)) from error
+
+
 def _print_bounded(payload: str, command: str) -> None:
     from .record_io import MAX_METADATA_BYTES
     if len(payload.encode("utf-8")) > MAX_METADATA_BYTES:
         raise StudyError(ErrorCode.BUDGET, "$stdout", f"{command} exceeds bounded metadata output")
-    print(payload)
+    _write_stdout(payload + "\n")
 
 
 def _plan_payload(plan: StudyPlan) -> dict:
@@ -199,9 +223,9 @@ def main() -> int:
                     payload = render_road_load(summary)
                     # Redirected Windows stdout may use a code page unlike the document's UTF-8 charset.
                     if hasattr(sys.stdout, "buffer"):
-                        sys.stdout.buffer.write(payload.encode("utf-8"))
+                        _write_stdout(payload.encode("utf-8"))
                     else:
-                        sys.stdout.write(payload)
+                        _write_stdout(payload)
                 else:
                     _print_bounded(_pretty_json(summary), args.command)
                 comparable = all(row["preferred"] != "unknown" for row in summary["comparisons"])
@@ -245,10 +269,10 @@ def main() -> int:
                 plan = make_plan(study)
                 match args.command:
                     case "validate":
-                        print(json.dumps({"status": "valid", "study_id": plan.study_id,
-                                          "study_identity": plan.study_identity, "case_count": len(plan.cases)}, sort_keys=True))
+                        _write_stdout(json.dumps({"status": "valid", "study_id": plan.study_id,
+                                                 "study_identity": plan.study_identity, "case_count": len(plan.cases)}, sort_keys=True) + "\n")
                     case "plan":
-                        print(plan_document(plan))
+                        _write_stdout(plan_document(plan) + "\n")
                     case "preview":
                         _print_bounded(preview_document(study, plan), args.command)
                     case unreachable:
@@ -261,6 +285,7 @@ def main() -> int:
                          ensure_ascii=True, sort_keys=True), file=sys.stderr)
         return 2
     except OSError as error:
-        print(json.dumps({"error": {"code": "output_io", "path": io_path, "reason": str(error)}}, sort_keys=True), file=sys.stderr)
+        print(json.dumps({"error": {"code": "output_io", "path": "$stdout" if isinstance(error, _StdoutError) else io_path,
+                                  "reason": str(error)}}, sort_keys=True), file=sys.stderr)
         return 1
     return 0
