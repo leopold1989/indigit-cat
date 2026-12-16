@@ -96,7 +96,11 @@ def _interval(required: dict, claimed: dict) -> tuple[str, str]:
     return "supported", "interval low, high, and relation match"
 
 
-def _text(required: dict, claimed: dict) -> tuple[str, str]:
+def _exact_string_list(value: Any) -> bool:
+    return isinstance(value, list) and all(type(item) is str for item in value)
+
+
+def _ordered_text(required: dict, claimed: dict) -> tuple[str, str]:
     expected = required.get("value")
     got = claimed.get("value")
     if isinstance(expected, list):
@@ -108,6 +112,27 @@ def _text(required: dict, claimed: dict) -> tuple[str, str]:
     if str(got) == str(expected):
         return "supported", "value matches"
     return "contradicted", "value differs"
+
+
+def _label_set(required: dict, claimed: dict) -> tuple[str, str]:
+    """Exact string sets. A repeated label is an extra report, not a match."""
+    expected = required.get("value")
+    got = claimed.get("value")
+    if not _exact_string_list(expected):
+        return _ordered_text(required, claimed)
+    if not _exact_string_list(got):
+        return "contradicted", "list value differs"
+    if len(got) != len(set(got)) or len(expected) != len(set(expected)):
+        return "contradicted", "list value differs"
+    if set(got) != set(expected):
+        return "contradicted", "list value differs"
+    return "supported", "list value matches"
+
+
+def _text(required: dict, claimed: dict) -> tuple[str, str]:
+    if required.get("kind") == "label_set":
+        return _label_set(required, claimed)
+    return _ordered_text(required, claimed)
 
 
 def _score_fact(question: dict, required: dict, claimed: dict | None, cited: list[dict]) -> dict:
