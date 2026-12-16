@@ -471,6 +471,336 @@ class MeasurementSplitTests(unittest.TestCase):
             )
 
 
+def _codes(result):
+    body = json.loads(result.stdout.decode("utf-8"))
+    return body, {f["code"] for f in body["findings"]}
+
+
+class MeasurementConditionIdentityTests(unittest.TestCase):
+    """RD72-G56: known-condition identity and exact pure-scale equivalence."""
+
+    def _road(self, **overrides):
+        from tests.design_study.test_rd72_measurement_check import _control
+
+        record = _control()
+        record.update(overrides)
+        return record
+
+    def _pair(self, tmp: Path, name: str, left: dict, right: dict):
+        a = _write(tmp, f"{name}-a.json", left)
+        b = _write(tmp, f"{name}-b.json", right)
+        result = _run([a, b])
+        body, codes = _codes(result)
+        return result, body, codes, a, b
+
+    def test_g56_counterexamples_are_not_highly_similar(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            common = dict(record_id="id-a", source_locator="origin-page-g56-secret", tire_identity="DOT-SAME")
+            hold = dict(record_id="id-b", source_locator="origin-page-g56-other", tire_identity="DOT-SAME")
+            cases = {
+                "inflation": self._road(intended_use="holdout", inflation_control="regulated", **hold),
+                "thermal": self._road(intended_use="holdout", thermal_steady_state="not_steady", **hold),
+                "thermal_unknown": self._road(intended_use="holdout", thermal_steady_state="unknown", **hold),
+                "inflation_unknown": self._road(intended_use="holdout", inflation_control="unknown", **hold),
+                "spec": self._road(intended_use="holdout", tire_specification="SPEC-PRIVATE-G56-BETA", **hold),
+            }
+            left = self._road(intended_use="calibration", **common)
+            for name, right in cases.items():
+                result, body, codes, _a, _b = self._pair(tmp_path, name, left, right)
+                self.assertNotIn("highly_similar_observation_cross_use", codes, name)
+                self.assertNotEqual(result.returncode, 0, name)
+                self.assertFalse(body["pilot_write_approved"], name)
+                pending = [f for f in body["findings"] if f["code"] == "single_record_pending_review"]
+                self.assertEqual([f["indices"] for f in pending], [[1], [2]], name)
+                self.assertTrue(all(f["confidence"] == "blocking_gap" for f in pending), name)
+            both_unknown_l = self._road(intended_use="calibration", thermal_steady_state="unknown", **common)
+            both_unknown_r = self._road(intended_use="holdout", thermal_steady_state="unknown", **hold)
+            _result, _body, codes, _a, _b = self._pair(tmp_path, "both-unknown", both_unknown_l, both_unknown_r)
+            self.assertNotIn("highly_similar_observation_cross_use", codes)
+            missing_force = dict(vertical_force_per_tire=None, vertical_force_unit=None)
+            _result, body, codes, _a, _b = self._pair(
+                tmp_path, "no-force",
+                self._road(intended_use="calibration", **common, **missing_force),
+                self._road(intended_use="holdout", **hold, **missing_force),
+            )
+            self.assertNotIn("highly_similar_observation_cross_use", codes)
+            self.assertIn("single_record_pending_review", codes)
+            self.assertEqual(body["verdict"], "insufficient_to_claim_independence")
+            missing_pressure = dict(inflation_pressure=None, inflation_pressure_unit=None)
+            _result, _body, codes, _a, _b = self._pair(
+                tmp_path, "no-pressure",
+                self._road(intended_use="calibration", **common, **missing_pressure),
+                self._road(intended_use="holdout", **hold, **missing_pressure),
+            )
+            self.assertNotIn("highly_similar_observation_cross_use", codes)
+            _result, _body, codes, _a, _b = self._pair(
+                tmp_path, "one-force",
+                self._road(intended_use="calibration", **common, **missing_force),
+                self._road(intended_use="holdout", **hold),
+            )
+            self.assertNotIn("highly_similar_observation_cross_use", codes)
+            spec_l = self._road(
+                intended_use="calibration", record_id="same-id", source_locator="origin-page-g56-secret",
+                tire_specification="SPEC-PRIVATE-G56-ALPHA",
+            )
+            spec_r = self._road(
+                intended_use="holdout", record_id="same-id", source_locator="origin-page-g56-other",
+                tire_specification="SPEC-PRIVATE-G56-BETA",
+            )
+            result, _body, codes, _a, _b = self._pair(tmp_path, "spec-id", spec_l, spec_r)
+            self.assertEqual(result.returncode, 1)
+            self.assertIn("record_id_reuse_calibration_holdout", codes)
+            self.assertNotIn("highly_similar_observation_cross_use", codes)
+            blob = result.stdout.decode("utf-8")
+            self.assertNotIn("SPEC-PRIVATE-G56-ALPHA", blob)
+            self.assertNotIn("SPEC-PRIVATE-G56-BETA", blob)
+            self.assertNotIn("origin-page-g56-secret", blob)
+            self.assertNotIn(str(tmp_path), blob)
+            corrected = self._road(
+                intended_use="holdout", correction_applied=True,
+                correction_method="curvature-note-private-g56", **hold,
+            )
+            result, _body, codes, _a, _b = self._pair(tmp_path, "correction", left, corrected)
+            self.assertNotIn("highly_similar_observation_cross_use", codes)
+            self.assertNotIn("curvature-note-private-g56", result.stdout.decode("utf-8"))
+
+    def test_g56_exact_pure_scale_matches_and_sha_stays_raw(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            ident = dict(tire_identity="DOT-SAME", tire_specification="205/55R16 synth")
+
+            def cross(name, **right):
+                left = _base(intended_use="calibration", record_id="id-a", source_locator="src-a", **ident)
+                other = _base(intended_use="holdout", record_id="id-b", source_locator="src-b", **ident, **right)
+                return self._pair(tmp_path, name, left, other)
+
+            result, body, codes, a, b = cross(
+                "force", vertical_force_per_tire=4, vertical_force_unit="kN",
+            )
+            self.assertEqual(result.returncode, 1, result.stdout)
+            self.assertIn("highly_similar_observation_cross_use", codes)
+            self.assertEqual(body["records"][0]["sha256"], hashlib.sha256(a.read_bytes()).hexdigest())
+            self.assertEqual(body["records"][1]["sha256"], hashlib.sha256(b.read_bytes()).hexdigest())
+            self.assertNotEqual(body["records"][0]["sha256"], body["records"][1]["sha256"])
+            self.assertEqual(
+                body["records"][0]["single_verdict"],
+                diagnose(parse_record_text(a.read_text(encoding="utf-8")))["verdict"],
+            )
+            swapped, swap_body, swap_codes, _sa, _sb = self._pair(
+                tmp_path, "force-swap",
+                _base(intended_use="holdout", record_id="id-b", source_locator="src-b", **ident,
+                      vertical_force_per_tire=4, vertical_force_unit="kN"),
+                _base(intended_use="calibration", record_id="id-a", source_locator="src-a", **ident),
+            )
+            self.assertEqual(swapped.returncode, 1)
+            self.assertIn("highly_similar_observation_cross_use", swap_codes)
+            self.assertEqual(swap_body["records"][0]["index"], 1)
+            near, _body, near_codes, _a, _b = cross(
+                "force-near", vertical_force_per_tire=4.001, vertical_force_unit="kN",
+            )
+            self.assertNotEqual(near.returncode, 0)
+            self.assertNotIn("highly_similar_observation_cross_use", near_codes)
+            self.assertNotIn("unsupported_unit_comparison", near_codes)
+            result, body, codes, a, b = cross(
+                "pressure", inflation_pressure=2.1, inflation_pressure_unit="bar",
+            )
+            self.assertIn("highly_similar_observation_cross_use", codes)
+            self.assertNotEqual(body["records"][0]["sha256"], body["records"][1]["sha256"])
+            raw_bar = json.dumps(_base(
+                intended_use="holdout", record_id="id-b", source_locator="src-b", **ident,
+                inflation_pressure=2.1, inflation_pressure_unit="bar",
+            )).replace('"inflation_pressure": 2.1', '"inflation_pressure": 2.10')
+            bar_path = tmp_path / "bar-trail.json"
+            bar_path.write_text(raw_bar, encoding="utf-8")
+            trailed = _run([
+                _write(tmp_path, "kpa.json", _base(
+                    intended_use="calibration", record_id="id-a", source_locator="src-a", **ident,
+                )),
+                bar_path,
+            ])
+            trailed_body, trailed_codes = _codes(trailed)
+            self.assertIn("highly_similar_observation_cross_use", trailed_codes)
+            self.assertNotEqual(trailed_body["records"][0]["sha256"], trailed_body["records"][1]["sha256"])
+            off_left = _base(
+                intended_use="calibration", record_id="id-a", source_locator="src-a", **ident,
+                inflation_pressure=211, inflation_pressure_unit="kPa",
+            )
+            off_right = _base(
+                intended_use="holdout", record_id="id-b", source_locator="src-b", **ident,
+                inflation_pressure=2.1, inflation_pressure_unit="bar",
+            )
+            _off, _body, off_codes, _a, _b = self._pair(tmp_path, "pressure-off", off_left, off_right)
+            self.assertNotIn("highly_similar_observation_cross_use", off_codes)
+            speed, _body, speed_codes, _a, _b = self._pair(
+                tmp_path, "speed",
+                _base(intended_use="calibration", record_id="id-a", source_locator="src-a", **ident,
+                      test_speed=72, test_speed_unit="km/h"),
+                _base(intended_use="holdout", record_id="id-b", source_locator="src-b", **ident,
+                      test_speed=20, test_speed_unit="m/s"),
+            )
+            self.assertEqual(speed.returncode, 1)
+            self.assertIn("highly_similar_observation_cross_use", speed_codes)
+            speed_near, _body, speed_near_codes, _a, _b = self._pair(
+                tmp_path, "speed-near",
+                _base(intended_use="calibration", record_id="id-a", source_locator="src-a", **ident,
+                      test_speed=72, test_speed_unit="km/h"),
+                _base(intended_use="holdout", record_id="id-b", source_locator="src-b", **ident,
+                      test_speed=20.001, test_speed_unit="m/s"),
+            )
+            self.assertNotIn("highly_similar_observation_cross_use", speed_near_codes)
+            self.assertNotIn("unsupported_unit_comparison", speed_near_codes)
+            road_l = self._road(intended_use="calibration", record_id="id-a", source_locator="src-a")
+            road_r = self._road(
+                intended_use="holdout", record_id="id-b", source_locator="src-b",
+                observed_quantity=11, observed_unit="N/kN",
+            )
+            rrc, rrc_body, rrc_codes, rrc_a, rrc_b = self._pair(tmp_path, "rrc", road_l, road_r)
+            self.assertEqual(rrc.returncode, 1, rrc.stdout)
+            self.assertIn("highly_similar_observation_cross_use", rrc_codes)
+            self.assertNotEqual(rrc_body["records"][0]["sha256"], rrc_body["records"][1]["sha256"])
+            self.assertEqual(rrc_body["records"][0]["sha256"], hashlib.sha256(rrc_a.read_bytes()).hexdigest())
+            sci_raw = json.dumps(road_l).replace("0.011", "1.1e-2")
+            sci_path = tmp_path / "rrc-sci.json"
+            sci_path.write_text(sci_raw, encoding="utf-8")
+            sci = _run([sci_path, rrc_b])
+            self.assertIn("highly_similar_observation_cross_use", _codes(sci)[1])
+            unscaled, _body, unscaled_codes, _a, _b = self._pair(
+                tmp_path, "rrc-unscaled",
+                road_l,
+                self._road(
+                    intended_use="holdout", record_id="id-b", source_locator="src-b",
+                    observed_quantity=0.011, observed_unit="N/kN",
+                ),
+            )
+            self.assertNotIn("highly_similar_observation_cross_use", unscaled_codes)
+            detail_r = self._road(
+                intended_use="holdout", record_id="id-b", source_locator="src-b",
+                observed_quantity=11, observed_unit="N/kN", observed_detail="report-type RRC",
+            )
+            _detail, detail_body, detail_codes, _a, _b = self._pair(tmp_path, "rrc-detail", road_l, detail_r)
+            self.assertNotIn("highly_similar_observation_cross_use", detail_codes)
+            self.assertIn("unsupported_unit_comparison", detail_codes)
+            self.assertEqual(detail_body["verdict"], "insufficient_to_claim_independence")
+            typed = self._road(
+                intended_use="holdout", record_id="id-b", source_locator="src-b",
+                observed_quantity=11, observed_unit="N/kN", test_type="deceleration",
+            )
+            _typed, _body, typed_codes, _a, _b = self._pair(tmp_path, "rrc-type", road_l, typed)
+            self.assertNotIn("highly_similar_observation_cross_use", typed_codes)
+            other_cat = self._road(
+                intended_use="holdout", record_id="id-b", source_locator="src-b",
+                observed_quantity=11, observed_unit="N/kN", source_category="other_documented",
+            )
+            _cat, _body, cat_codes, _a, _b = self._pair(tmp_path, "rrc-cat", road_l, other_cat)
+            self.assertNotIn("highly_similar_observation_cross_use", cat_codes)
+            steady = self._pair(
+                tmp_path, "not-steady",
+                self._road(intended_use="calibration", record_id="id-a", source_locator="src-a",
+                           thermal_steady_state="not_steady"),
+                self._road(intended_use="holdout", record_id="id-b", source_locator="src-b",
+                           thermal_steady_state="not_steady"),
+            )
+            self.assertIn("highly_similar_observation_cross_use", steady[2])
+            capped = self._pair(
+                tmp_path, "regulated",
+                self._road(intended_use="calibration", record_id="id-a", source_locator="src-a",
+                           inflation_control="regulated"),
+                self._road(intended_use="holdout", record_id="id-b", source_locator="src-b",
+                           inflation_control="regulated"),
+            )
+            self.assertIn("highly_similar_observation_cross_use", capped[2])
+
+    def test_g56_unsupported_units_and_abc_are_not_guessed(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            ident = dict(tire_identity="DOT-SAME", tire_specification="205/55R16 synth")
+
+            def bench(name, right_over, left_over=None):
+                left = _base(intended_use="calibration", record_id="id-a", source_locator="src-a", **ident)
+                if left_over:
+                    left.update(left_over)
+                right = _base(intended_use="holdout", record_id="id-b", source_locator="src-b", **ident)
+                right.update(right_over)
+                return self._pair(tmp_path, name, left, right)
+
+            same_kgf, _body, kgf_codes, _a, _b = bench(
+                "kgf-same",
+                {"vertical_force_per_tire": 4, "vertical_force_unit": "kgf"},
+                {"vertical_force_per_tire": 4, "vertical_force_unit": "kgf"},
+            )
+            self.assertEqual(same_kgf.returncode, 1)
+            self.assertIn("highly_similar_observation_cross_use", kgf_codes)
+            mixed_force, mixed_body, mixed_codes, _a, _b = bench(
+                "kgf-n",
+                {"vertical_force_per_tire": 4000, "vertical_force_unit": "N"},
+                {"vertical_force_per_tire": 4, "vertical_force_unit": "kgf"},
+            )
+            self.assertNotIn("highly_similar_observation_cross_use", mixed_codes)
+            self.assertIn("unsupported_unit_comparison", mixed_codes)
+            self.assertEqual(mixed_body["verdict"], "insufficient_to_claim_independence")
+            self.assertNotEqual(mixed_force.returncode, 0)
+            same_psi, _body, psi_codes, _a, _b = bench(
+                "psi-same",
+                {"inflation_pressure": 30, "inflation_pressure_unit": "psi"},
+                {"inflation_pressure": 30, "inflation_pressure_unit": "psi"},
+            )
+            self.assertIn("highly_similar_observation_cross_use", psi_codes)
+            mixed_p, _body, mixed_p_codes, _a, _b = bench(
+                "psi-kpa",
+                {"inflation_pressure": 210, "inflation_pressure_unit": "kPa"},
+                {"inflation_pressure": 30, "inflation_pressure_unit": "psi"},
+            )
+            self.assertNotIn("highly_similar_observation_cross_use", mixed_p_codes)
+            self.assertIn("unsupported_unit_comparison", mixed_p_codes)
+            same_mph, _body, mph_codes, _a, _b = bench(
+                "mph-same",
+                {"test_speed": 45, "test_speed_unit": "mph"},
+                {"test_speed": 45, "test_speed_unit": "mph"},
+            )
+            self.assertIn("highly_similar_observation_cross_use", mph_codes)
+            mixed_s, _body, mixed_s_codes, _a, _b = bench(
+                "mph-ms",
+                {"test_speed": 20, "test_speed_unit": "m/s"},
+                {"test_speed": 45, "test_speed_unit": "mph"},
+            )
+            self.assertNotIn("highly_similar_observation_cross_use", mixed_s_codes)
+            self.assertIn("unsupported_unit_comparison", mixed_s_codes)
+            force_unit, _body, force_unit_codes, _a, _b = bench(
+                "obs-n",
+                {"observed_quantity": 11, "observed_unit": "N"},
+                {"observed_quantity": 0.011, "observed_unit": "1"},
+            )
+            self.assertNotIn("highly_similar_observation_cross_use", force_unit_codes)
+            self.assertIn("unsupported_unit_comparison", force_unit_codes)
+            ms_detail = "A: N B: N/(m/s) C: N/(m/s)^2 speed unit: m/s"
+            kmh_detail = "A: N B: N/(km/h) C: N/(km/h)^2 speed unit: km/h"
+            abc_common = dict(
+                source_category="vehicle_coastdown_poly",
+                test_type="coastdown_poly_ABC",
+                observed_unit="ABC_tuple",
+                observed_quantity=[100, 0.5, 0.3],
+                tire_identity="DOT-ABC",
+                surface_or_drum="flat_road",
+                surface_description="track-A",
+                correction_applied=False,
+                correction_method=None,
+            )
+            abc, abc_body, abc_codes, _a, _b = self._pair(
+                tmp_path, "abc-family",
+                _base(intended_use="calibration", record_id="id-a", source_locator="src-a",
+                      observed_detail=ms_detail, **abc_common),
+                _base(intended_use="holdout", record_id="id-b", source_locator="src-b",
+                      observed_detail=kmh_detail, **abc_common),
+            )
+            self.assertNotEqual(abc.returncode, 0)
+            self.assertNotIn("highly_similar_observation_cross_use", abc_codes)
+            self.assertIn("unsupported_unit_comparison", abc_codes)
+            self.assertEqual(abc_body["verdict"], "insufficient_to_claim_independence")
+            self.assertNotIn("track-A", abc.stdout.decode("utf-8"))
+            self.assertNotIn(ms_detail, abc.stdout.decode("utf-8"))
+
+
 if __name__ == "__main__":
     unittest.main()
 

@@ -1,6 +1,6 @@
 # RD72 Measurement Split（标定 / 留出复用筛查）
 
-只读小工具：在**写入试点或实车之前**，对两份或多份已有单记录测量表单做跨用途复用筛查。复用 #172 的有限读取、`parse_record_bytes` 与 `diagnose`；不扫描目录，不把 `source_locator` 当路径或 URL 打开。数值等价比较见 `rd72_measurement_match`（Decimal 精确相等，含尾随零与科学计数；保留原字节 SHA）。
+只读小工具：在**写入试点或实车之前**，对两份或多份已有单记录测量表单做跨用途复用筛查。复用 #172 的有限读取、`parse_record_bytes` 与 `diagnose`；不扫描目录，不把 `source_locator` 当路径或 URL 打开。数值等价比较见 `rd72_measurement_match`：同单位用精确有理数（含尾随零与科学计数）；仅下列纯倍率可跨单位。比较不改写原件，原始字节 SHA 与换算无关。
 
 科学状态保持 `unvalidated`。`pilot_write_approved` 恒为 `false`。本工具**不能**证明独立，也不能当作科学验证通过。
 
@@ -31,11 +31,13 @@ python -B -m tools.qa.rd72_measurement_split --record a.json --record b.json --r
 
 ### 判定要点
 
-- **确定**：相同原始字节；同一 `record_id` 同时出现在 `calibration` 与 `holdout`；批次内重复 `record_id`；单份 `reject_structure` 传入批次。
-- **高/可能**：标定与留出在**同单位同条件**下观测指纹相同（温度、路面说明、修正方法计入条件；尾随零/科学计数/A/B/C 三元组按精确 Decimal 等价）；相同来源定位。
-- **拒绝记录不参与高度相似比对。** 不同温度、路面说明或修正方法不得标为同条件高度一致。
-- **单独相同标量或相同轮胎身份 ≠ 复用。** 很接近但不同的值仍不等同；不作跨单位换算。
-- **仅 ID 不同不能宣布独立**；缺身份/来源/单位/工况或单份待查 → `insufficient_to_claim_independence` 类缺口。
+- **确定**：相同原始字节；同一 `record_id` 同时出现在 `calibration` 与 `holdout`；批次内重复 `record_id`；单份 `reject_structure` 传入批次。这些告警与高度相似分开保留。
+- **高**：标定与留出同时满足：轮胎身份相同；`inflation_control` 同为已知值（`capped` / `regulated` / `not_applicable`，不含 `unknown` 或缺失）；`thermal_steady_state` 同为 `steady` 或 `not_steady`（不含 `unknown` 或缺失）；`tire_specification` 均有且相同；垂向力与单位、充气压力与单位双方都有且按下列纯倍率相等；温度、路面种类与说明、修正及修正方法、试验类型、来源类别相同；观测值精确相等或属于允许的纯倍率。
+- **不是高度相似**：`unknown` / 缺失、两份都缺垂向力或都缺胎压、同一 `record_id` 但规格冲突、不同充气控制或热状态、不同温度 / 路面说明 / 修正方法、很接近但不相等的数。缺资料仍按条保留人工复核（`indices`、`blocking_gap` 或单份待查），不把单份 pending 当成禁止一切高相似比较。
+- **纯倍率**（`Decimal`→`Fraction`，无 float 容差，不依赖 Decimal 默认精度）：`4 kN = 4000 N`；`2.1 bar = 210 kPa`；`72 km/h = 20 m/s`。无量纲 `0.011` 与 `11 N/kN` 只在 `source_category`、`test_type`、`observed_detail` 都相同时按 1000 倍对齐。
+- **不猜测**：`kgf`、`psi`、`mph`、其它观测单位对，以及 A/B/C 不同速度家族，不做换算。跨用途记 `unsupported_unit_comparison`（`possible`）：既不是高度相同，也不证明独立。同一单位（含这些单位）和同一 A/B/C 家族仍按精确有理数比较。
+- **拒绝记录不参与高度相似比对。** 单独相同标量或相同轮胎身份 ≠ 复用。
+- **仅 ID 不同不能宣布独立**；缺身份/来源/单位/工况或单份待查 → `insufficient_to_claim_independence` 类缺口。输出不含身份自由文本、规格原文或路径。
 
 ### 退出码
 

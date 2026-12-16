@@ -11,7 +11,7 @@ from pathlib import Path
 from tools.qa.rd72_measurement_check import diagnose
 from tools.qa.rd72_measurement_fields import MAX_RECORD_BYTES
 from tools.qa.rd72_measurement_input import MeasurementInputError, parse_record_bytes, read_bounded_file
-from tools.qa.rd72_measurement_match import observation_fingerprint
+from tools.qa.rd72_measurement_match import observation_relation
 
 MAX_RECORDS = 8
 MAX_TOTAL_BYTES = MAX_RECORD_BYTES * MAX_RECORDS
@@ -52,7 +52,6 @@ def _load(path: Path, index: int) -> dict:
     verdict = report["verdict"]
     # Rejected records must not feed similarity evidence; pending may still match.
     usable = verdict != REJECT
-    fp = observation_fingerprint(record) if usable else None
     return {
         "index": index,
         "bytes_read": nbytes,
@@ -64,8 +63,8 @@ def _load(path: Path, index: int) -> dict:
         "record_id_token": _token(rid) if rid_ok else None,
         "source_token": _token(src) if src_ok else None,
         "tire_token": _token(record.get("tire_identity")),
-        "obs_key": fp,
-        "usable_for_similarity": usable and fp is not None,
+        "match_record": record if usable else None,
+        "usable_for_similarity": usable,
         "unit_clear": record.get("observed_unit") is not None and record.get("test_speed_unit") is not None,
         "condition_clear": (
             record.get("test_speed") is not None
@@ -82,6 +81,8 @@ def screen(entries: list[dict]) -> dict:
         "Human review only; never auto-write into pilot or vehicle tables",
         "Different record_id alone does not prove independent observations",
         "Same tire identity or same scalar alone is not reuse",
+        "Pure-scale equivalence is only N/kN, bar/kPa, km/h to m/s, and identical-semantics 1 to N/kN",
+        "Unconvertible unit pairs and ABC families are not reuse and not independence",
         "Scientific validation remains unvalidated; pilot_write_approved=false",
     ]
 
@@ -149,21 +150,32 @@ def screen(entries: list[dict]) -> dict:
                         "same source locator token within batch"
                     ),
                 })
-            if not (a["usable_for_similarity"] and b["usable_for_similarity"]):
+            if not (a.get("usable_for_similarity") and b.get("usable_for_similarity")):
                 continue
-            if cross and a["obs_key"] == b["obs_key"] and a["tire_token"] and a["tire_token"] == b["tire_token"]:
+            if not a.get("match_record") or not b.get("match_record"):
+                continue
+            rel = observation_relation(a["match_record"], b["match_record"])
+            same_tire = bool(a["tire_token"] and a["tire_token"] == b["tire_token"])
+            if cross and rel == "equivalent" and same_tire:
                 findings.append({
                     "code": "highly_similar_observation_cross_use",
                     "confidence": "high",
                     "indices": [a["index"], b["index"]],
-                    "reason": "calibration/holdout share tire and observation+condition fingerprint",
+                    "reason": "calibration/holdout share tire and known conditions under exact or pure-scale values",
                 })
-            elif cross and a["obs_key"] == b["obs_key"]:
+            elif cross and rel == "equivalent":
                 findings.append({
                     "code": "same_observation_values_cross_use",
                     "confidence": "possible",
                     "indices": [a["index"], b["index"]],
                     "reason": "same observation values/conditions across uses; tire/source may still differ",
+                })
+            elif cross and rel == "inconclusive":
+                findings.append({
+                    "code": "unsupported_unit_comparison",
+                    "confidence": "possible",
+                    "indices": [a["index"], b["index"]],
+                    "reason": "no exact pure-scale conversion for this unit pair or ABC family; not independence",
                 })
 
     for e in entries:
