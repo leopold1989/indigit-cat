@@ -52,7 +52,8 @@ TEST_TYPES = frozenset({
     "coastdown_poly_ABC",
     "other",
 })
-SURFACE_KINDS = frozenset({"drum", "flat_road", "other", "unknown"})
+# flat_belt: tire on a flat belt. Not a drum and not flat_road.
+SURFACE_KINDS = frozenset({"drum", "flat_road", "flat_belt", "other", "unknown"})
 INFLATION_CONTROL = frozenset({"capped", "regulated", "unknown", "not_applicable"})
 # calibration and holdout are mutually exclusive single-record choices (no combined enum).
 INTENDED_USE = frozenset({"engineering_review", "calibration", "holdout", "archive_only"})
@@ -60,14 +61,18 @@ INTENDED_USE = frozenset({"engineering_review", "calibration", "holdout", "archi
 LEGACY_INTENDED_USE = frozenset({"calibration_holdout"})
 THERMAL_STATES = frozenset({"steady", "not_steady", "unknown"})
 
-VERTICAL_FORCE_UNITS = frozenset({"N", "kN", "kgf"})
+# lbf is pound-force, not pound-mass. lb/lbm are not accepted and are not mapped.
+# A nominal load is not a measured vertical force; leave the measured field null.
+VERTICAL_FORCE_UNITS = frozenset({"N", "kN", "kgf", "lbf"})
 PRESSURE_UNITS = frozenset({"kPa", "bar", "psi"})
 SPEED_UNITS = frozenset({"km/h", "m/s", "mph"})
 # Keep source units; do not convert. Report-type RRC often N/kN; project Crr is dimensionless.
+# lbf is recorded pound-force, not mass and not a derived Crr.
 OBSERVED_UNITS = frozenset({
     "N/kN",
     "1",
     "N",
+    "lbf",
     "Nm",
     "W",
     "m/s^2",
@@ -171,6 +176,92 @@ def abc_detail_documents_units(detail: str | None) -> bool:
         and found["B"] == expected_b
         and found["C"] == expected_c
     )
+
+# Direct observed units by method. N/kN and "1" stay admissible on steady_force
+# (report coefficients). No conversion factors live here.
+_DIRECT_OBSERVED = {
+    "steady_force": frozenset({"N", "lbf", "N/kN", "1"}),
+    "steady_torque": frozenset({"Nm"}),
+    "power": frozenset({"W"}),
+    "deceleration": frozenset({"m/s^2"}),
+    "coastdown_poly_ABC": frozenset({"ABC_tuple"}),
+}
+_REPORT_COEFFICIENTS = frozenset({"N/kN", "1"})
+_ABC_COMPONENT_UNITS = frozenset({"N_const", "N_per_(m/s)", "N_per_(m/s)^2"})
+_UNIT_ROLE = {
+    "N": "force",
+    "lbf": "pound-force",
+    "Nm": "torque",
+    "W": "power",
+    "m/s^2": "deceleration",
+}
+
+
+def contact_condition_findings(
+    surface: str | None, category: str | None,
+) -> tuple[list[str], list[str], list[str]]:
+    """Return (contradictions, gaps, uncertainties) for contact. No new numbers."""
+    contradictions: list[str] = []
+    gaps: list[str] = []
+    uncertainties: list[str] = []
+    if surface == "drum":
+        gaps.append(
+            "drum result is not automatically a flat-road target; curvature/method differences remain"
+        )
+    elif surface == "flat_belt":
+        gaps.append(
+            "flat_belt is bench belt contact, not a drum and not flat_road; "
+            "method difference remains for engineer review; original force retained, no Crr conversion"
+        )
+        if category not in (None, "tire_bench", "other_documented"):
+            gaps.append(
+                "flat_belt contact is a bench report and is not evidence of "
+                f"{category} on flat_road"
+            )
+    elif surface == "flat_road" and category == "tire_bench":
+        contradictions.append("tire_bench source_category conflicts with flat_road surface_or_drum")
+    elif surface == "unknown":
+        uncertainties.append(
+            "surface_or_drum is unknown; contact condition is not established and is not flat_road"
+        )
+    elif surface == "other":
+        gaps.append(
+            "surface_or_drum other leaves contact unclarified; "
+            "not a substitute for flat_belt, drum, or flat_road"
+        )
+    return contradictions, gaps, uncertainties
+
+
+def observed_role_findings(
+    test_type: str | None, unit: str | None,
+) -> tuple[list[str], list[str]]:
+    """Return (contradictions, gaps) for method vs observed role. Values stay as recorded."""
+    if not test_type or not unit:
+        return [], []
+    if unit == "ABC_tuple" and test_type != "coastdown_poly_ABC":
+        return [
+            "ABC_tuple type, speed independent variable, and method must agree: "
+            f"test_type {test_type} is not coastdown_poly_ABC"
+        ], []
+    direct = _DIRECT_OBSERVED.get(test_type)
+    if test_type == "coastdown_poly_ABC" or (direct is not None and unit in direct):
+        return [], []
+    if unit in _REPORT_COEFFICIENTS:
+        return [], [
+            f"test_type {test_type} keeps report-type coefficient {unit}; "
+            "not rejected; engineer owns any conversion; this precheck derives no Crr"
+        ]
+    if unit in _ABC_COMPONENT_UNITS:
+        return [], [
+            f"observed_unit {unit} is a single A/B/C component, not a complete ABC_tuple; "
+            f"test_type {test_type} needs manual verification; no silent mapping"
+        ]
+    role = _UNIT_ROLE.get(unit, "non-direct quantity")
+    return [], [
+        f"test_type {test_type} with observed_unit {unit} ({role}) is not a direct quantity match; "
+        "pending method review; original value and unit retained, no conversion"
+    ]
+
 
 def looks_private_identifier(text: str | None) -> bool:
     if not text:

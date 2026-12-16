@@ -16,7 +16,9 @@ from tools.qa.rd72_measurement_fields import (
     REQUIRED_ALWAYS,
     SCHEMA,
     abc_detail_documents_units,
+    contact_condition_findings,
     looks_private_identifier,
+    observed_role_findings,
 )
 from tools.qa.rd72_measurement_input import (
     MeasurementInputError,
@@ -127,14 +129,13 @@ def diagnose(record: dict) -> dict:
         condition_gaps.append("N/kN road_measurement is report-type RRC; not project dimensionless Crr")
     if unit == "1" and category == "tire_bench":
         condition_gaps.append("dimensionless 1 on tire_bench needs documented conversion; not UN R117 N/kN")
-    if test_type == "steady_force" and unit == "W":
-        condition_gaps.append(
-            "steady_force with observed_unit W is power, not a direct force/RRC match; pending method review"
-        )
-    if surface == "drum":
-        condition_gaps.append("drum result is not automatically a flat-road target; curvature/method differences remain")
-    if surface == "flat_road" and category == "tire_bench":
-        contradictions.append("tire_bench source_category conflicts with flat_road surface_or_drum")
+    surf_c, surf_g, surf_u = contact_condition_findings(surface, category)
+    contradictions.extend(surf_c)
+    condition_gaps.extend(surf_g)
+    uncertainties.extend(surf_u)
+    role_c, role_g = observed_role_findings(test_type, unit)
+    contradictions.extend(role_c)
+    condition_gaps.extend(role_g)
     if corr is True and not record.get("correction_method"):
         contradictions.append("correction_applied true requires correction_method")
     if corr is False and record.get("correction_method"):
