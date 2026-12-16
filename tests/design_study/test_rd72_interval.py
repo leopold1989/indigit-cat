@@ -267,5 +267,20 @@ class Rd72IntervalCliTests(unittest.TestCase):
         self.assertEqual(v60["endpoint_deltas_W"]["at_crr_min"]["drag_minus_mass_W"], expected_delta)
 
 
+
+    def test_missing_input_hides_host_paths_and_remeasure_note(self) -> None:
+        missing = Path(self.pilot).resolve().parent / "PRIVATE_MARKER_DIR" / "missing-definition.json"
+        result = interval.analyze(missing, None, None)
+        blob = json.dumps(result)
+        self.assertEqual(result["command_status"], "failed")
+        self.assertNotIn("PRIVATE_MARKER_DIR", blob)
+        self.assertNotIn(str(missing), blob)
+        self.assertNotIn(str(missing.resolve()), blob)
+        ok = interval.analyze(self.pilot, "0.01", "0.012")
+        notes = [row.get("remeasure_note", "") for row in ok["speeds"] if row.get("remeasure_note")]
+        self.assertTrue(notes)
+        self.assertTrue(all("most likely" not in note.lower() for note in notes))
+
 if __name__ == "__main__":
     unittest.main()
+

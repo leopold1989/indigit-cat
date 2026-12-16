@@ -73,9 +73,23 @@ def analyze(
         definition = load_definition(input_path)
         bound = bind_study(definition, make_plan(definition))
     except StudyError as error:
-        return _fail(error.path, error.reason, code=str(error.code))
-    except (OSError, ValueError, ZeroDivisionError) as error:
-        return _fail("$input", str(error))
+        alias = _input_alias(Path(input_path))
+        code = str(error.code)
+        # Map IO/budget failures to stable reasons without host paths or errno text.
+        if code in {"input_io", "io"} or "No such file" in error.reason or "Errno" in error.reason:
+            return _fail("$input", f"definition missing_or_unreadable: {alias}", code="io")
+        reason = error.reason
+        for token in (str(Path(input_path).resolve()), str(input_path)):
+            if token and token in reason:
+                reason = reason.replace(token, alias)
+        import re
+        reason = re.sub(r"(?i)(?:[A-Za-z]:)?(?:[/\\][^\s\"']+)+", alias, reason)
+        return _fail("$input", reason, code=code)
+    except OSError as error:
+        kind = "permission_denied" if getattr(error, "errno", None) in {13, 1} else "missing_or_unreadable"
+        return _fail("$input", f"definition {kind}: {_input_alias(Path(input_path))}", code="io")
+    except (ValueError, ZeroDivisionError):
+        return _fail("$input", "invalid definition content", code="invalid_input")
 
     if bound["study_identity"] != expected_identity:
         return _fail(
@@ -169,8 +183,8 @@ def analyze(
             if relation == REL_CROSS:
                 remeasure.append(label)
                 row["remeasure_note"] = (
-                    "interval crosses critical at this speed; a single Crr "
-                    "measurement here is most likely to change lighter vs lower_drag"
+                    "interval crosses critical at this speed; a different observed "
+                    "Crr in this interval may change lighter vs lower_drag"
                 )
         speed_rows.append(row)
 
