@@ -111,7 +111,7 @@ def main() -> int:
     inspect.add_argument("--seal", action="store_true", help="explicitly publish a new content-addressed immutable index")
     road_load = commands.add_parser("road-load", allow_abbrev=False, help="compare initial road-load power from verified native records")
     road_load.add_argument("--study", required=True, type=Path)
-    road_load.add_argument("--format", choices=("json", "html"), default="json", help="write to stdout only (default: json)")
+    road_load.add_argument("--format", choices=("json", "html", "brief"), default="json", help="write to stdout only (default: json)")
     replay = commands.add_parser("replay", allow_abbrev=False, help="consume durable reserved native numerical replay slots")
     replay.add_argument("--study", required=True, type=Path)
     replay.add_argument("--solver", required=True, type=Path, help="explicit trusted vehicle_cli matching archived SHA256")
@@ -181,6 +181,9 @@ def main() -> int:
                 _print_bounded(_pretty_json(asdict(result)), "evaluation")
                 return 0 if result.candidates and all(candidate.feasibility.feasible for candidate in result.candidates) else 1
             case "road-load":
+                if args.format == "brief":
+                    from .road_load_brief import print_road_load_brief
+                    return print_road_load_brief(args.study, _print_bounded)
                 from .record_types import RecordStatus
                 from .road_load import road_load_summary
                 input_path = str(args.study / "definition.json")
