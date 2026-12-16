@@ -19,18 +19,35 @@ $py = 'C:/Python312/python.exe'
 
 [RD72 研究任务 #111](https://github.com/leopold1989/indigit-cat/issues/111) 比较减重 50 kg 和降低风阻面积 CdA 0.03 m²。在平路、无风、零驱动和零制动条件下，初速取 60、100 km/h，滚阻系数取 0.010、0.012。目标是判断各工况下哪项更能降低**初始阻力功率**，以及滚阻系数的变化会不会改变排序。
 
-将 #111 折叠区的 JSON 按 UTF-8 保存为源码目录外的 `../evidence/pilot.json`。在仓库根目录依次检查定义、展开计划、预览配对与预算。
+使用已入树的[固定试点输入](tools/qa/rd72/pilot.json)，在仓库根目录依次检查定义、展开计划、预览配对与预算，无须从 Issue 复制 JSON。
 
 ```powershell
 $py = 'C:/Python312/python.exe'
-& $py -B -m tools.design_study validate --input ../evidence/pilot.json
-& $py -B -m tools.design_study plan --input ../evidence/pilot.json
-& $py -B -m tools.design_study preview --input ../evidence/pilot.json
+& $py -B -m tools.design_study validate --input tools/qa/rd72/pilot.json
+& $py -B -m tools.design_study plan --input tools/qa/rd72/pilot.json
+& $py -B -m tools.design_study preview --input tools/qa/rd72/pilot.json
 ```
 
-预览应得到 12 个案例和 8 对单变量比较，`invocations_started` 为 0。已有研究目录时，用 `inspect` 核查记录，再用 `road-load` 查看四个工况的节省量与来源。完整命令、退出码和 UTF-8 导出步骤见[纵向设计研究指南](tools/design_study/README.md#rd72)。
+本试点为 3 个候选 × 4 个工况，共 12 个案例、48 个数据行和 8 对单变量比较，与上面的默认 9 例示例不同。研究身份为 `d4807a7a9e7bf18cb1f9bddc67a11a324099308785ea8a80e9d1bb4723f0c933`。文件字节 SHA-256 见[输入说明](tools/qa/rd72/QUICKSTART.md)。预览的 `invocations_started` 为 0。
 
-**当前证据**　[集成测试](https://github.com/leopold1989/indigit-cat/issues/116#issuecomment-7763185530)使用合成记录验证了取数和报告。试点的原生结果与独立解析对照分别由 [#117](https://github.com/leopold1989/indigit-cat/issues/117) 和 [#114](https://github.com/leopold1989/indigit-cat/issues/114) 交付。预览与测试样例都不能据以判定该试点的胜者。
+历史批次已完成 12 次原生运行和 12 次实际重放，消耗 24/24，余额 0。禁止重复调用、重试整批或重置账本。已有核验研究只能只读查询，命令及 UTF-8 导出步骤见[纵向设计研究指南](tools/design_study/README.md#rd72)。
+
+**已取得的试点结果**　下表来自 [#117 原生 CSV 回执](https://github.com/leopold1989/indigit-cat/issues/117#issuecomment-7766483956)，并与 [#114 独立解析对照](https://github.com/leopold1989/indigit-cat/issues/114#issuecomment-7764672280)逐项核对，四组排序一致。单位 W，显示保留六位，排序使用未舍入值。
+
+| 初速 km/h | 假设滚阻系数 | 减重 50 kg 节省 W | 降低 CdA 0.03 m² 节省 W | 领先方案 |
+|---:|---:|---:|---:|---|
+| 60 | 0.010 | 81.722083 | 85.069444 | 降风阻 |
+| 60 | 0.012 | 98.066500 | 85.069444 | 减重 |
+| 100 | 0.010 | 136.203472 | 393.840021 | 降风阻 |
+| 100 | 0.012 | 163.444167 | 393.840021 | 降风阻 |
+
+计算取原生 CSV 数据行 0 的有符号纵向力，`P = -(rolling_x_N + aero_x_N) × speed_x_m_s`，以同工况基准减方案。力为 N，速度为 m/s，本组车体纵向与世界 X 同向。
+
+**优先补测 60 km/h 的滚阻系数**，因为排序在两个假设点间反转。补测须控住空气密度、质量、路面、胎况、风和坡度。100 km/h 两点均为降风阻领先。这里只描述平路、无风、无驱动制动的初始阻力功率。参数为 `assumed`，不能推算真实油耗或整段节能。静态索引仍为 `not_checked`，独立重放回执为 `reproduced`。科学状态保持 `unvalidated`。
+
+**当前交接**　[#162 接收回执](https://github.com/leopold1989/indigit-cat/issues/162#issuecomment-7779312514)对应[精确提交 `f190f12`](https://github.com/leopold1989/indigit-cat/commit/f190f128618520f2e52b97287a04d1bc5d6f060d)。Windows Python 离线 413/413 通过，含 6 项安装测试，64 个可选组件文件与源码一致。该提交尚未合入 `main`，由所有者审核。本轮只验证了 Python 离线流程，未执行该提交的原生构建。新增原生运行和实际重放均为 0。
+
+QA 工具与固定试点从源码使用，`design_study` 可选安装不包含 QA 工具或 Python 解释器，见[安装边界](tools/design_study/README.md#install)。接收方填写协议、实测材料适用性、对外输出路径审查、干净检出说明和 Linux 接收仍有缺口，进度统一见 [#111](https://github.com/leopold1989/indigit-cat/issues/111)。离线合成答卷不代表模型分数。真实外部模型、最终树跨家族独立复核及独立科学验证均为 NOT_RUN。
 
 ## 选择入口
 
