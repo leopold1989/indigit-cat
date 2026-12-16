@@ -14,13 +14,19 @@ from tools.qa.rd72_measurement_fields import (
     abc_detail_documents_units,
 )
 
-# Exact rational scales. kgf, psi, mph, and ABC families are intentionally absent.
+# Exact rational scales. kgf, psi, mph, lbf, and ABC families are intentionally absent.
 _FORCE_TO_N = {"N": Fraction(1), "kN": Fraction(1000)}
 _PRESSURE_TO_KPA = {"kPa": Fraction(1), "bar": Fraction(100)}
 _SPEED_TO_MS = {"m/s": Fraction(1), "km/h": Fraction(5, 18)}
 _RRC_TO_N_PER_KN = {"N/kN": Fraction(1), "1": Fraction(1000)}
 _KNOWN_INFLATION = frozenset({"capped", "regulated", "not_applicable"})
 _KNOWN_THERMAL = frozenset({"steady", "not_steady"})
+# Legal intake enums are not identified conditions. flat_belt is comparison-only (#200 parser rejects it).
+_EXPLICIT_SURFACE = (SURFACE_KINDS - {"other", "unknown"}) | frozenset({"flat_belt"})
+_EXPLICIT_TEST = TEST_TYPES - {"other"}
+_EXPLICIT_SOURCE = SOURCE_CATEGORIES - {"other_documented"}
+# Same bound as intake |n| < 1e100. Do not build a larger power of ten.
+_EXP_BUDGET = 100
 
 
 def exact_values_equal(left: Any, right: Any) -> bool:
@@ -38,6 +44,35 @@ def exact_values_equal(left: Any, right: Any) -> bool:
     return left == right
 
 
+def _decimal_fraction(value: Decimal) -> Fraction | None:
+    """Exact rational inside the intake budget. None means undetermined, not equal."""
+    if not value.is_finite():
+        return None
+    sign, digits, exp = value.as_tuple()
+    if not isinstance(exp, int):
+        return None
+    coeffs = [d for d in digits if isinstance(d, int)]
+    if len(coeffs) != len(digits):
+        return None
+    if not coeffs or all(d == 0 for d in coeffs):
+        return Fraction(0)
+    while len(coeffs) > 1 and coeffs[-1] == 0:
+        coeffs.pop()
+        exp += 1
+    power = exp if exp >= 0 else -exp
+    adjusted = exp + len(coeffs) - 1
+    if power > _EXP_BUDGET or len(coeffs) > _EXP_BUDGET or adjusted >= _EXP_BUDGET:
+        return None
+    coeff = 0
+    for digit in coeffs:
+        coeff = coeff * 10 + digit
+    if sign:
+        coeff = -coeff
+    if exp >= 0:
+        return Fraction(coeff * 10**exp, 1)
+    return Fraction(coeff, 10**(-exp))
+
+
 def _fraction(value: Any) -> Fraction | tuple | None:
     """Exact rational value. Floats are refused so binary noise cannot match."""
     if isinstance(value, list):
@@ -51,10 +86,10 @@ def _fraction(value: Any) -> Fraction | tuple | None:
     if isinstance(value, bool) or value is None:
         return None
     if isinstance(value, Decimal):
-        if not value.is_finite():
-            return None
-        return Fraction(value)
+        return _decimal_fraction(value)
     if isinstance(value, int):
+        if abs(value) >= 10**_EXP_BUDGET:
+            return None
         return Fraction(value)
     return None
 
@@ -124,9 +159,21 @@ def _abc_family(detail: Any) -> str | None:
     return match.group(1).lower()
 
 
+def _detail_relation(left: Any, right: Any) -> str:
+    """Exact note identity. Differing free text is unresolved, never a fuzzy match."""
+    if left is None and right is None:
+        return "equivalent"
+    if isinstance(left, str) and isinstance(right, str) and left == right and left.strip():
+        return "equivalent"
+    return "inconclusive"
+
+
 def _cmp_observed(left: dict, right: dict) -> str:
+    detail = _detail_relation(left.get("observed_detail"), right.get("observed_detail"))
     left_u, right_u = left.get("observed_unit"), right.get("observed_unit")
     left_q, right_q = left.get("observed_quantity"), right.get("observed_quantity")
+    if detail != "equivalent":
+        return "inconclusive"
     if left_u == "ABC_tuple" or right_u == "ABC_tuple":
         if left_u != "ABC_tuple" or right_u != "ABC_tuple":
             return "inconclusive"
@@ -138,7 +185,6 @@ def _cmp_observed(left: dict, right: dict) -> str:
     same_semantics = (
         left.get("source_category") == right.get("source_category")
         and left.get("test_type") == right.get("test_type")
-        and left.get("observed_detail") == right.get("observed_detail")
     )
     scales = _RRC_TO_N_PER_KN if same_semantics else {}
     return _cmp_scaled(left_q, left_u, right_q, right_u, scales)
@@ -147,9 +193,9 @@ def _cmp_observed(left: dict, right: dict) -> str:
 def observation_relation(left: dict, right: dict) -> str:
     """Return equivalent, different, inconclusive, or incomplete.
 
-    equivalent: known conditions match by exact value or a supported pure scale.
-    incomplete: unknown/missing identity (not highly similar).
-    inconclusive: unit pair or ABC family cannot be converted (not independence).
+    equivalent: explicit conditions and the same physical definition match exactly or by a supported pure scale.
+    incomplete: legal but unresolved identity (unknown/other/other_documented or missing); not highly similar.
+    inconclusive: notes, exponent budget, unit pair, or ABC family cannot be decided (not independence).
     """
     return _combine([
         _cmp_known(left.get("inflation_control"), right.get("inflation_control"), _KNOWN_INFLATION),
@@ -171,11 +217,11 @@ def observation_relation(left: dict, right: dict) -> str:
             _SPEED_TO_MS,
         ),
         _cmp_scaled(left.get("ambient_temperature_C"), "C", right.get("ambient_temperature_C"), "C", {}),
-        _cmp_known(left.get("surface_or_drum"), right.get("surface_or_drum"), SURFACE_KINDS),
+        _cmp_known(left.get("surface_or_drum"), right.get("surface_or_drum"), _EXPLICIT_SURFACE),
         _cmp_required_text(left.get("surface_description"), right.get("surface_description")),
         _cmp_known(_flag(left.get("correction_applied")), _flag(right.get("correction_applied")), frozenset({"yes", "no"})),
         _cmp_optional_text(left.get("correction_method"), right.get("correction_method")),
-        _cmp_known(left.get("test_type"), right.get("test_type"), TEST_TYPES),
-        _cmp_known(left.get("source_category"), right.get("source_category"), SOURCE_CATEGORIES),
+        _cmp_known(left.get("test_type"), right.get("test_type"), _EXPLICIT_TEST),
+        _cmp_known(left.get("source_category"), right.get("source_category"), _EXPLICIT_SOURCE),
         _cmp_observed(left, right),
     ])

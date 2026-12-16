@@ -801,6 +801,258 @@ class MeasurementConditionIdentityTests(unittest.TestCase):
             self.assertNotIn(ms_detail, abc.stdout.decode("utf-8"))
 
 
+class MeasurementUnresolvedIdentityTests(unittest.TestCase):
+    """RD72-G67: unresolved contact, notes, and exponents are not one observation."""
+
+    def _road(self, **overrides):
+        from tests.design_study.test_rd72_measurement_check import _control
+
+        record = _control()
+        record.update(overrides)
+        return record
+
+    def _pair(self, tmp: Path, name: str, left: dict, right: dict):
+        a = _write(tmp, f"{name}-a.json", left)
+        b = _write(tmp, f"{name}-b.json", right)
+        before = {a: a.read_bytes(), b: b.read_bytes()}
+        result = _run([a, b])
+        self.assertEqual(a.read_bytes(), before[a])
+        self.assertEqual(b.read_bytes(), before[b])
+        body, codes = _codes(result)
+        return result, body, codes, a, b
+
+    def _single(self, path: Path):
+        proc = subprocess.run(CHECK + ["--input", str(path)], cwd=ROOT, capture_output=True)
+        report = json.loads(proc.stdout.decode("utf-8"))["report"]
+        return proc, report
+
+    def test_unresolved_enums_stay_gaps_and_same_id_still_wins(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            ident = dict(record_id="id-a", source_locator="src-secret-g67", tire_identity="DOT-SAME")
+            hold = dict(record_id="id-b", source_locator="src-other-g67", tire_identity="DOT-SAME")
+            cases = {
+                "surface-unknown": dict(surface_or_drum="unknown"),
+                "surface-other": dict(surface_or_drum="other"),
+                "test-other": dict(test_type="other"),
+                "source-other": dict(source_category="other_documented"),
+            }
+            for name, patch in cases.items():
+                result, body, codes, a, _b = self._pair(
+                    tmp_path, name,
+                    self._road(intended_use="calibration", **ident, **patch),
+                    self._road(intended_use="holdout", **hold, **patch),
+                )
+                single, report = self._single(a)
+                self.assertEqual(single.returncode, 3, name)
+                self.assertEqual(single.stderr, b"", name)
+                self.assertEqual(report["verdict"], "condition_gaps_for_review", name)
+                self.assertFalse(report["pilot_write_approved"], name)
+                self.assertEqual(result.returncode, 3, result.stdout)
+                self.assertEqual(result.stderr, b"", name)
+                self.assertNotIn("highly_similar_observation_cross_use", codes, name)
+                self.assertNotIn("same_observation_values_cross_use", codes, name)
+                self.assertEqual(body["verdict"], "insufficient_to_claim_independence", name)
+                self.assertEqual(body["scientific_validation"], "unvalidated", name)
+                self.assertFalse(body["pilot_write_approved"], name)
+                pending = [f["indices"] for f in body["findings"] if f["code"] == "single_record_pending_review"]
+                self.assertEqual(pending, [[1], [2]], name)
+                blob = result.stdout.decode("utf-8")
+                self.assertNotIn("src-secret-g67", blob)
+                self.assertNotIn(str(tmp_path), blob)
+            same_id, same_body, same_codes, _a, _b = self._pair(
+                tmp_path, "same-id-unknown",
+                self._road(intended_use="calibration", record_id="same-g67", source_locator="src-a",
+                           surface_or_drum="unknown"),
+                self._road(intended_use="holdout", record_id="same-g67", source_locator="src-b",
+                           surface_or_drum="unknown"),
+            )
+            self.assertEqual(same_id.returncode, 1)
+            self.assertIn("record_id_reuse_calibration_holdout", same_codes)
+            self.assertNotIn("highly_similar_observation_cross_use", same_codes)
+            self.assertEqual(same_body["verdict"], "reuse_or_conflict_for_review")
+            same_src, _body, src_codes, _a, _b = self._pair(
+                tmp_path, "same-src-unknown",
+                self._road(intended_use="calibration", record_id="id-a", source_locator="shared-g67",
+                           surface_or_drum="unknown"),
+                self._road(intended_use="holdout", record_id="id-b", source_locator="shared-g67",
+                           surface_or_drum="unknown"),
+            )
+            self.assertEqual(same_src.returncode, 3)
+            self.assertIn("same_source_locator", src_codes)
+            self.assertNotIn("highly_similar_observation_cross_use", src_codes)
+            self.assertNotIn("shared-g67", same_src.stdout.decode("utf-8"))
+
+    def test_measurement_notes_need_exact_identity(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            left = self._road(
+                intended_use="calibration", record_id="id-a", source_locator="src-a",
+                observed_detail="raw tire ratio", observed_quantity=0.011, observed_unit="1",
+            )
+            right = self._road(
+                intended_use="holdout", record_id="id-b", source_locator="src-b",
+                observed_detail="adjusted tire ratio", observed_quantity=0.011, observed_unit="1",
+            )
+            result, body, codes, a, _b = self._pair(tmp_path, "notes", left, right)
+            single, report = self._single(a)
+            self.assertEqual(single.returncode, 3)
+            self.assertEqual(single.stderr, b"")
+            self.assertIn("condition_gaps", report["verdict"])
+            self.assertEqual(result.returncode, 3, result.stdout)
+            self.assertEqual(result.stderr, b"")
+            self.assertNotIn("highly_similar_observation_cross_use", codes)
+            self.assertIn("unsupported_unit_comparison", codes)
+            self.assertEqual(body["verdict"], "insufficient_to_claim_independence")
+            self.assertFalse(body["pilot_write_approved"])
+            blob = result.stdout.decode("utf-8")
+            self.assertNotIn("raw tire ratio", blob)
+            self.assertNotIn("adjusted tire ratio", blob)
+            same, _body, same_codes, _a, _b = self._pair(
+                tmp_path, "notes-same",
+                self._road(intended_use="calibration", record_id="id-a", source_locator="src-a",
+                           observed_detail="raw tire ratio"),
+                self._road(intended_use="holdout", record_id="id-b", source_locator="src-b",
+                           observed_detail="raw tire ratio"),
+            )
+            self.assertEqual(same.returncode, 1)
+            self.assertIn("highly_similar_observation_cross_use", same_codes)
+            self.assertNotIn("raw tire ratio", same.stdout.decode("utf-8"))
+
+    def test_out_of_budget_exponent_is_undetermined(self):
+        from decimal import Decimal
+
+        from tools.qa.rd72_measurement_input import parse_record_text
+        from tools.qa.rd72_measurement_match import observation_relation
+
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            left = self._road(intended_use="calibration", record_id="id-a", source_locator="src-a")
+            right = self._road(intended_use="holdout", record_id="id-b", source_locator="src-b")
+            raw_l = json.dumps(left).replace("0.011", "1e-101")
+            raw_r = json.dumps(right).replace("0.011", "1e-101")
+            a = tmp_path / "exp-a.json"
+            b = tmp_path / "exp-b.json"
+            a.write_text(raw_l, encoding="utf-8")
+            b.write_text(raw_r, encoding="utf-8")
+            before = a.read_bytes()
+            single, report = self._single(a)
+            parsed = parse_record_text(a.read_text(encoding="utf-8"))
+            self.assertEqual(parsed["observed_quantity"].as_tuple().exponent, -101)
+            self.assertNotEqual(parsed["observed_quantity"], Decimal(0))
+            self.assertEqual(single.returncode, 3)
+            self.assertEqual(single.stderr, b"")
+            self.assertEqual(report["verdict"], "condition_gaps_for_review")
+            self.assertFalse(report["pilot_write_approved"])
+            result = _run([a, b])
+            self.assertEqual(a.read_bytes(), before)
+            self.assertEqual(result.returncode, 3, result.stdout)
+            self.assertEqual(result.stderr, b"")
+            body, codes = _codes(result)
+            self.assertNotIn("highly_similar_observation_cross_use", codes)
+            self.assertIn("unsupported_unit_comparison", codes)
+            self.assertEqual(body["verdict"], "insufficient_to_claim_independence")
+            self.assertEqual(body["scientific_validation"], "unvalidated")
+            self.assertEqual(body["records"][0]["sha256"], hashlib.sha256(before).hexdigest())
+            again = parse_record_text(a.read_text(encoding="utf-8"))
+            self.assertEqual(again["observed_quantity"].as_tuple(), parsed["observed_quantity"].as_tuple())
+            within_l = json.dumps(left).replace("0.011", "1e-100")
+            within_r = json.dumps(right).replace("0.011", "1.0e-100")
+            wa = tmp_path / "within-a.json"
+            wb = tmp_path / "within-b.json"
+            wa.write_text(within_l, encoding="utf-8")
+            wb.write_text(within_r, encoding="utf-8")
+            within = _run([wa, wb])
+            self.assertEqual(within.returncode, 1, within.stdout)
+            self.assertIn("highly_similar_observation_cross_use", _codes(within)[1])
+            tiny = Decimal((0, (1,), -100_000))
+            base = parse_record_text(json.dumps(left))
+            other = parse_record_text(json.dumps(right))
+            base["observed_quantity"] = tiny
+            other["observed_quantity"] = Decimal((0, (2,), -100_000))
+            self.assertEqual(observation_relation(base, other), "inconclusive")
+            other["observed_quantity"] = tiny
+            self.assertEqual(observation_relation(base, other), "inconclusive")
+            self.assertEqual(base["observed_quantity"].as_tuple().exponent, -100_000)
+
+    def test_flat_belt_and_lbf_stay_in_comparison_layer(self):
+        from decimal import Decimal
+
+        from tools.qa.rd72_measurement_input import MeasurementInputError, parse_record_text
+        from tools.qa.rd72_measurement_match import observation_relation
+
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            left = self._road(intended_use="calibration", record_id="id-a", source_locator="src-a")
+            right = self._road(intended_use="holdout", record_id="id-b", source_locator="src-b")
+            raw = json.dumps(left)
+            raw = raw.replace('"surface_or_drum": "flat_road"', '"surface_or_drum": "flat_belt"')
+            with self.assertRaises(MeasurementInputError):
+                parse_record_text(raw)
+            lbf = raw.replace('"vertical_force_unit": "N"', '"vertical_force_unit": "lbf"')
+            with self.assertRaises(MeasurementInputError):
+                parse_record_text(lbf)
+            # #200 parser rejects these enums, so the split CLI is not run for them.
+            parsed_l = parse_record_text(json.dumps(left))
+            parsed_r = parse_record_text(json.dumps(right))
+            belt_l = dict(parsed_l, surface_or_drum="flat_belt")
+            belt_r = dict(parsed_r, surface_or_drum="flat_belt")
+            single = diagnose(belt_l)
+            self.assertFalse(single["pilot_write_approved"])
+            self.assertNotEqual(single["verdict"], "reject_structure")
+            self.assertEqual(observation_relation(belt_l, belt_r), "equivalent")
+            drum = dict(belt_r, surface_or_drum="drum")
+            road = dict(belt_r, surface_or_drum="flat_road")
+            self.assertEqual(observation_relation(belt_l, drum), "different")
+            self.assertEqual(observation_relation(belt_l, road), "different")
+            unknown = dict(belt_r, surface_or_drum="unknown")
+            self.assertEqual(observation_relation(belt_l, unknown), "incomplete")
+            force = Decimal(4000)
+            lbf_l = dict(belt_l, vertical_force_per_tire=force, vertical_force_unit="lbf")
+            lbf_r = dict(belt_r, vertical_force_per_tire=force, vertical_force_unit="lbf")
+            self.assertEqual(observation_relation(lbf_l, lbf_r), "equivalent")
+            newtons = dict(lbf_r, vertical_force_unit="N")
+            self.assertEqual(observation_relation(lbf_l, newtons), "inconclusive")
+            coeff = dict(lbf_r, observed_quantity=Decimal("0.011"), observed_unit="1")
+            mixed = dict(
+                lbf_l, observed_quantity=force, observed_unit="lbf",
+            )
+            self.assertNotEqual(observation_relation(mixed, coeff), "equivalent")
+            entries = []
+            for index, use, record in ((1, "calibration", lbf_l), (2, "holdout", lbf_r)):
+                entries.append({
+                    "index": index,
+                    "bytes_read": 8,
+                    "sha256": f"{index:064x}",
+                    "intended_use": use,
+                    "single_verdict": "condition_gaps_for_review",
+                    "record_id_present": True,
+                    "source_locator_present": True,
+                    "record_id_token": f"id-{index}",
+                    "source_token": f"src-{index}",
+                    "tire_token": "same-tire",
+                    "match_record": record,
+                    "usable_for_similarity": True,
+                    "unit_clear": True,
+                    "condition_clear": True,
+                })
+            report = screen(entries)
+            self.assertIn(
+                "highly_similar_observation_cross_use",
+                {f["code"] for f in report["findings"]},
+            )
+            self.assertFalse(report["pilot_write_approved"])
+            self.assertEqual(report["scientific_validation"], "unvalidated")
+            entries[1]["match_record"] = drum
+            crossed = screen(entries)
+            self.assertNotIn(
+                "highly_similar_observation_cross_use",
+                {f["code"] for f in crossed["findings"]},
+            )
+            self.assertEqual(crossed["verdict"], "insufficient_to_claim_independence")
+            self.assertFalse((tmp_path / "flat_belt.json").exists())
+
+
 if __name__ == "__main__":
     unittest.main()
 

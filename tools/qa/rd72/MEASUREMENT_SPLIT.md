@@ -32,8 +32,11 @@ python -B -m tools.qa.rd72_measurement_split --record a.json --record b.json --r
 ### 判定要点
 
 - **确定**：相同原始字节；同一 `record_id` 同时出现在 `calibration` 与 `holdout`；批次内重复 `record_id`；单份 `reject_structure` 传入批次。这些告警与高度相似分开保留。
-- **高**：标定与留出同时满足：轮胎身份相同；`inflation_control` 同为已知值（`capped` / `regulated` / `not_applicable`，不含 `unknown` 或缺失）；`thermal_steady_state` 同为 `steady` 或 `not_steady`（不含 `unknown` 或缺失）；`tire_specification` 均有且相同；垂向力与单位、充气压力与单位双方都有且按下列纯倍率相等；温度、路面种类与说明、修正及修正方法、试验类型、来源类别相同；观测值精确相等或属于允许的纯倍率。
-- **不是高度相似**：`unknown` / 缺失、两份都缺垂向力或都缺胎压、同一 `record_id` 但规格冲突、不同充气控制或热状态、不同温度 / 路面说明 / 修正方法、很接近但不相等的数。缺资料仍按条保留人工复核（`indices`、`blocking_gap` 或单份待查），不把单份 pending 当成禁止一切高相似比较。
+- **高**：标定与留出同时满足：轮胎身份相同；`inflation_control` 同为已知值（`capped` / `regulated` / `not_applicable`，不含 `unknown` 或缺失）；`thermal_steady_state` 同为 `steady` 或 `not_steady`（不含 `unknown` 或缺失）；`tire_specification` 均有且相同；垂向力与单位、充气压力与单位双方都有且按下列纯倍率相等；温度与路面说明相同；接触、试验类型、来源类别都是**已明确条件**且相同；测量说明相同或两边都没有；观测值在预算内精确相等或属于允许的纯倍率。一致的已知方法、单位和物理定义仍保留这条强告警。
+- **三层不要并成一层**。合法枚举（解析器接受的 `unknown`、`other`、`other_documented`、`test_type=other`）只说明字面值允许出现。已明确条件才是 `drum` / `flat_road` / `flat_belt`、具体试验类型（不含 `other`）、具体来源类别（不含 `other_documented`）。相同物理定义要求单位角色一致，且 `observed_detail` 两边都空或逐字相同。方法或边界无法证明时关系是 `incomplete` 或 `inconclusive`：保留单份人工复核与缺口，不报高度相似，不宣称独立，也不以退出码 0 放行。
+- **不是高度相似**：两边同为 `unknown` 或 `other` 接触、同为 `test_type=other`、同为 `other_documented`、测量说明不同（例如 raw 与 adjusted）、两份都缺垂向力或都缺胎压、同一 `record_id` 但规格冲突、不同充气控制或热状态、不同温度 / 路面说明 / 修正方法、很接近但不相等的数、超出指数预算的数。缺资料仍按条保留人工复核（`indices`、`blocking_gap` 或单份待查），不把单份 pending 当成禁止一切高相似比较。不按自然语言相似度对齐说明，输出不含说明原文。
+- **接触与力的单位**。比较层把 `flat_belt` 当作已明确接触，与 `drum`、`flat_road` 互不合并；两份都是平带且其余已明确条件一致时仍可高度相似。`lbf` 只在同单位下精确比较，不换算成 N，不与 `N/kN` 或无量纲 `1` 当成同一个 FR/FZ 方法，不新增修正公式。#200 单条解析器不接受 `flat_belt` 与 `lbf`，这两类的 CLI 联调记 **NOT_RUN**。
+- **指数预算**。比较前用记录本身的十进制元组。系数位数或十的幂超过既有 `|n| < 1e100` 预算（大于 100）时不构造大分母，标为未确定，不把原值收成 0，也不判相等。预算内仍精确比较，`0.011`、`0.0110`、`1.1e-2` 保持高度相似。
 - **纯倍率**（`Decimal`→`Fraction`，无 float 容差，不依赖 Decimal 默认精度）：`4 kN = 4000 N`；`2.1 bar = 210 kPa`；`72 km/h = 20 m/s`。无量纲 `0.011` 与 `11 N/kN` 只在 `source_category`、`test_type`、`observed_detail` 都相同时按 1000 倍对齐。
 - **不猜测**：`kgf`、`psi`、`mph`、其它观测单位对，以及 A/B/C 不同速度家族，不做换算。跨用途记 `unsupported_unit_comparison`（`possible`）：既不是高度相同，也不证明独立。同一单位（含这些单位）和同一 A/B/C 家族仍按精确有理数比较。
 - **拒绝记录不参与高度相似比对。** 单独相同标量或相同轮胎身份 ≠ 复用。

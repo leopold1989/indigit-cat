@@ -82,7 +82,9 @@ def screen(entries: list[dict]) -> dict:
         "Different record_id alone does not prove independent observations",
         "Same tire identity or same scalar alone is not reuse",
         "Pure-scale equivalence is only N/kN, bar/kPa, km/h to m/s, and identical-semantics 1 to N/kN",
-        "Unconvertible unit pairs and ABC families are not reuse and not independence",
+        "Unknown or other contact, test_type other, and other_documented source are not one observation",
+        "Unequal measurement notes are not matched by wording and are not emitted",
+        "Unconvertible unit pairs, out-of-budget exponents, and ABC families are undetermined, not independence",
         "Scientific validation remains unvalidated; pilot_write_approved=false",
     ]
 
@@ -175,7 +177,7 @@ def screen(entries: list[dict]) -> dict:
                     "code": "unsupported_unit_comparison",
                     "confidence": "possible",
                     "indices": [a["index"], b["index"]],
-                    "reason": "no exact pure-scale conversion for this unit pair or ABC family; not independence",
+                    "reason": "unresolved identity, exponent, or unit pair; not an exact match and not independence",
                 })
 
     for e in entries:
