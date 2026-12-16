@@ -233,10 +233,7 @@ def analyze(
                 "saving_mass_W": "Crr * delta_m * g * v",
                 "saving_drag_W": "0.5 * rho * delta_CdA * v^3",
                 "crr_critical": "(0.5 * rho * delta_CdA * v^2) / (delta_m * g)",
-                "drag_minus_mass_sign": (
-                    "positive => lower_drag saves more unrounded power; "
-                    "negative => lighter; zero => tie"
-                ),
+                "drag_minus_mass_sign": "positive => lower_drag; negative => lighter; zero => tie",
             },
         },
         "declared_crr_range": {
@@ -252,11 +249,7 @@ def analyze(
         "diagnostics": diagnostics,
         "labels": ["assumed", "analytical", "unvalidated"],
         "scientific_validation": "unvalidated",
-        "note": (
-            "Exit code reflects command success only. Interval classification is an "
-            "engineering conditional on assumed flat-road initial power savings; "
-            "it is not a prediction of energy use and does not change scientific_validation."
-        ),
+        "note": "Exit code is command success only; classification stays unvalidated.",
     }
 
 
