@@ -2,10 +2,11 @@
 
 import ast
 from copy import deepcopy
+import hashlib
 from itertools import permutations
 import json
 import os
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 import platform
 import re
 import shutil
@@ -87,17 +88,90 @@ def property_names(node):
     return found
 
 
+def _lf(text):
+    return text.replace("\r\n", "\n").replace("\r", "\n")
+
+
 def fences(text):
-    return [(lang.strip(), body) for lang, body in re.findall(r"```([^\n]*)\n(.*?)```", text, re.S)]
+    return [(lang.strip(), body) for lang, body in re.findall(r"```([^\n]*)\n(.*?)```", _lf(text), re.S)]
 
 
 def here_bodies(text):
-    return re.findall(r"@'\n(.*?)\n'@", text, re.S)
+    return re.findall(r"@'\n(.*?)\n'@", _lf(text), re.S)
 
 
 def heredoc_bodies(text):
-    found = re.findall(r"<<'PY'\n(.*)\nPY\s*$", text, re.S)
+    found = re.findall(r"<<'PY'\n(.*)\nPY\s*$", _lf(text), re.S)
     return found
+
+
+_REVIEW_LINE = (
+    'python -B -m tools.qa.rd72_answer_review --study "$STUDY_DIR" '
+    '--scenario-id "$SCENARIO_ID" --answer "$OUT_DIR/answer.json"'
+)
+
+
+def handoff_runner(platform_name, bash_path):
+    """Choose the process that runs one copied sh block. Does not start it.
+
+    Native Windows never receives bash, including when bash_path is WSL.
+    POSIX keeps bash.
+    """
+    if platform_name == "win32":
+        return {
+            "platform": "win32",
+            "runner": "current-python",
+            "uses_bash": False,
+            "shell": False,
+            "bash_path_ignored": bash_path,
+            "reason": "native Windows does not pass Windows paths to bash",
+        }
+    return {
+        "platform": platform_name,
+        "runner": "bash",
+        "uses_bash": True,
+        "shell": False,
+        "bash_path": bash_path or "bash",
+        "reason": "POSIX host runs the copied sh block with bash",
+    }
+
+
+def _is_review_cli_block(body):
+    lines = [line.strip() for line in body.strip().splitlines() if line.strip()]
+    return lines == ["set -eu", _REVIEW_LINE]
+
+
+def windows_python_invocation(body, env, platform_name=None):
+    """Map one reviewed sh block onto the current Python. No shell."""
+    platform_name = sys.platform if platform_name is None else platform_name
+    chunks = heredoc_bodies(body)
+    if chunks:
+        if len(chunks) != 1:
+            raise AssertionError("sh block has more than one Python here-doc")
+        source = chunks[0] if chunks[0].endswith("\n") else chunks[0] + "\n"
+        return {
+            "runner": "python-stdin",
+            "argv": [sys.executable, "-B", "-"],
+            "stdin": source.encode("ascii"),
+            "shell": False,
+        }
+    if not _is_review_cli_block(body):
+        raise AssertionError("unrecognized sh block; refusing to guess a shell")
+    if platform_name == "win32":
+        answer = str(PureWindowsPath(env["OUT_DIR"]) / "answer.json")
+    else:
+        answer = str(Path(env["OUT_DIR"]) / "answer.json")
+    return {
+        "runner": "python-cli",
+        "argv": [
+            sys.executable, "-B", "-m", "tools.qa.rd72_answer_review",
+            "--study", env["STUDY_DIR"],
+            "--scenario-id", env["SCENARIO_ID"],
+            "--answer", answer,
+        ],
+        "stdin": None,
+        "shell": False,
+    }
 
 
 def tree_bytes(root):
@@ -119,6 +193,7 @@ class ModelHandoffTests(unittest.TestCase):
         self.study = create_study(self.root)
         self.counter = 0
         self.trace = []
+        self.block_runs = []
         self.schema = json.loads(SCHEMA_PATH.read_text(encoding="utf-8"))
 
     def cli(self, module, *args):
@@ -197,6 +272,10 @@ class ModelHandoffTests(unittest.TestCase):
         raw = SCHEMA_PATH.read_bytes()
         self.assertFalse(raw.startswith(b"\xef\xbb\xbf"))
         self.assertNotIn(b"\r\n", raw)
+        attributes = (SCHEMA_PATH.parent / ".gitattributes").read_text(encoding="utf-8")
+        self.assertIn("pilot.json -text linguist-generated\n", attributes)
+        self.assertIn("strict-answer.schema.json -text\n", attributes)
+        self.assertNotIn("autocrlf", attributes)
         self.assertEqual(self.schema["$schema"], "https://json-schema.org/draft/2020-12/schema")
         meta = self.schema["x-rd72"]
         self.assertTrue(meta["source_tree_only"])
@@ -363,11 +442,45 @@ class ModelHandoffTests(unittest.TestCase):
         shifted["study_identity"] = "0" * 64
         self.assert_outcome(self.review(shifted, base_scenario), "identity_mismatch")
 
-    def run_bash(self, body, env):
+    def execute_copied_block(self, body, env, script_path):
+        """POSIX runs bash. Native Windows runs the current Python and never bash."""
         self.counter += 1
-        script = self.root / f"copied-{self.counter}.sh"
-        script.write_text(body, encoding="utf-8")
-        return subprocess.run(["bash", str(script)], cwd=ROOT, capture_output=True, env=env)
+        plan = handoff_runner(sys.platform, shutil.which("bash"))
+        if plan["uses_bash"]:
+            script_path.write_text(body, encoding="utf-8")
+            argv = ["bash", str(script_path)]
+            stdin = None
+            runner = "bash"
+        else:
+            invocation = windows_python_invocation(body, env)
+            argv = invocation["argv"]
+            stdin = invocation["stdin"]
+            runner = invocation["runner"]
+        result = subprocess.run(argv, input=stdin, cwd=ROOT, capture_output=True, env=env)
+        record = {
+            "runner": runner,
+            "shell": False,
+            "argv": argv,
+            "cwd": str(ROOT),
+            "exit": result.returncode,
+            "stdout_sha256": hashlib.sha256(result.stdout).hexdigest(),
+            "stderr_sha256": hashlib.sha256(result.stderr).hexdigest(),
+            "stdin_sha256": hashlib.sha256(stdin).hexdigest() if stdin else None,
+            "platform": sys.platform,
+            "bash_path_ignored": plan.get("bash_path_ignored"),
+            "wsl_bash_with_windows_paths": "NOT_USED" if not plan["uses_bash"] else "not_applicable",
+        }
+        self.block_runs.append(record)
+        if os.environ.get("RD72_HANDOFF_EVIDENCE"):
+            stem = self.root / f"block-{len(self.block_runs):03d}"
+            stem.with_suffix(".stdout").write_bytes(result.stdout)
+            stem.with_suffix(".stderr").write_bytes(result.stderr)
+            stem.with_suffix(".argv.json").write_text(json.dumps(record, indent=2), encoding="utf-8")
+        return result
+
+    def run_copied_block(self, body, env):
+        script = self.root / f"copied-{self.counter + 1}.sh"
+        return self.execute_copied_block(body, env, script)
 
     def test_doc_examples_rerun_and_windows_not_run(self):
         doc = DOC.read_text(encoding="utf-8")
@@ -436,9 +549,13 @@ class ModelHandoffTests(unittest.TestCase):
                 not_run.extend({"status": "NOT_RUN", "reason": reason, "command": "powershell"} for _body in windows)
             else:
                 self.assertTrue(exe)
-        if sys.platform != "win32":
-            self.assertEqual(len(not_run), len(windows))
-            self.assertTrue(all(item["status"] == "NOT_RUN" for item in not_run))
+                not_run.extend({
+                    "status": "NOT_RUN",
+                    "reason": "PowerShell is present; this test does not launch the interactive paste (C26)",
+                    "command": "powershell",
+                } for _body in windows)
+        self.assertEqual(len(not_run), len(windows))
+        self.assertTrue(all(item["status"] == "NOT_RUN" for item in not_run))
 
         study_root = self.root / "研究 目录"
         study_root.mkdir()
@@ -464,9 +581,16 @@ class ModelHandoffTests(unittest.TestCase):
                 ran.append({"action": "local_fill_from_request_only", "model_score": "NOT_RUN",
                             "scientific_validation": "NOT_RUN"})
             script = out.parent / f"example-{index}.sh"
-            script.write_text(body, encoding="utf-8")
-            result = subprocess.run(["bash", str(script)], cwd=ROOT, capture_output=True, env=env)
-            ran.append({"script": script.name, "exit": result.returncode})
+            result = self.execute_copied_block(body, env, script)
+            ran.append({
+                "script": script.name,
+                "runner": self.block_runs[-1]["runner"],
+                "argv": self.block_runs[-1]["argv"],
+                "shell": False,
+                "exit": result.returncode,
+                "stdout_sha256": self.block_runs[-1]["stdout_sha256"],
+                "stderr_sha256": self.block_runs[-1]["stderr_sha256"],
+            })
             self.assertEqual(result.returncode, 0, result.stderr.decode("utf-8", "replace"))
             self.assertNotIn(b"Traceback", result.stderr)
             if "rd72_answer_request" in body:
@@ -492,18 +616,43 @@ class ModelHandoffTests(unittest.TestCase):
                 self.assertEqual([row["verdict"] for row in reviewed["results"]], ["supported"] * 3)
         self.assertEqual(before, tree_bytes(study))
         exits = [item["exit"] for item in ran if "exit" in item]
+        on_windows = sys.platform == "win32"
         record = {"model_score": "NOT_RUN", "scientific_validation": "NOT_RUN",
                   "python": platform.python_version(), "platform": platform.platform(),
                   "verified_windows_python": "3.12.6",
                   "python_difference": None if platform.python_version() == "3.12.6" else platform.python_version(),
                   "windows_commands": not_run, "doc_examples": ran,
-                  "study_path_has_space": " " in str(study), "out_path_has_space": " " in str(out)}
+                  "study_path_has_space": " " in str(study), "out_path_has_space": " " in str(out),
+                  "host_shell": {
+                      "posix_bash": "NOT_RUN" if on_windows else "RAN",
+                      "windows_python": "RAN" if on_windows else "NOT_RUN",
+                      "windows_powershell_interactive": "NOT_RUN",
+                      "wsl_bash_with_windows_paths": "NOT_USED",
+                      "windows_native_host": "RAN" if on_windows else "NOT_RUN",
+                      "note": (
+                          "Windows native ran the current Python. PowerShell interactive paste is C26 and was not executed."
+                          if on_windows else
+                          "This host is not Windows. Linux did not run Windows. The bash run is not a Windows verification."
+                      ),
+                  }}
         if os.environ.get("RD72_HANDOFF_EVIDENCE"):
             (self.root / "doc-rerun.json").write_text(json.dumps(record, indent=2), encoding="utf-8")
         self.assertEqual(record["model_score"], "NOT_RUN")
         self.assertEqual(record["scientific_validation"], "NOT_RUN")
-        if sys.platform != "win32":
-            self.assertEqual([item["status"] for item in record["windows_commands"]], ["NOT_RUN"] * len(windows))
+        self.assertEqual([item["status"] for item in record["windows_commands"]], ["NOT_RUN"] * len(windows))
+        self.assertEqual(record["host_shell"]["windows_powershell_interactive"], "NOT_RUN")
+        self.assertEqual(record["host_shell"]["wsl_bash_with_windows_paths"], "NOT_USED")
+        runners = [item["runner"] for item in ran if "runner" in item]
+        if on_windows:
+            self.assertEqual(record["host_shell"]["posix_bash"], "NOT_RUN")
+            self.assertEqual(record["host_shell"]["windows_python"], "RAN")
+            self.assertEqual(runners, ["python-stdin", "python-stdin", "python-stdin", "python-cli"])
+            self.assertTrue(all(part != "bash" for item in ran if "argv" in item for part in item["argv"]))
+        else:
+            self.assertEqual(record["host_shell"]["posix_bash"], "RAN")
+            self.assertEqual(record["host_shell"]["windows_python"], "NOT_RUN")
+            self.assertEqual(record["host_shell"]["windows_native_host"], "NOT_RUN")
+            self.assertEqual(runners, ["bash", "bash", "bash", "bash"])
         self.assertEqual(exits, [0, 0, 0, 0])
 
     def test_copied_blocks_protect_existing_files_and_missing_study(self):
@@ -517,9 +666,18 @@ class ModelHandoffTests(unittest.TestCase):
             env = os.environ.copy()
             env["PYTHONDONTWRITEBYTECODE"] = "1"
             env.update(updates)
-            result = self.run_bash(body, env)
+            result = self.run_copied_block(body, env)
             self.assertNotIn(b"Traceback", result.stderr)
-            rows.append({"exit": result.returncode, "out": updates.get("OUT_DIR", "")})
+            latest = self.block_runs[-1]
+            rows.append({
+                "exit": result.returncode,
+                "out": updates.get("OUT_DIR", ""),
+                "runner": latest["runner"],
+                "argv": latest["argv"],
+                "shell": False,
+                "stdout_sha256": latest["stdout_sha256"],
+                "stderr_sha256": latest["stderr_sha256"],
+            })
             return result
 
         missing = self.root / "缺失 档案"
@@ -593,13 +751,96 @@ class ModelHandoffTests(unittest.TestCase):
         self.assertEqual((dup / "answer.json").read_bytes(), answer_text.encode("utf-8"))
         self.assertEqual((dup / "note.txt").read_bytes(), note.encode("utf-8"))
         self.assertEqual(before, tree_bytes(self.study))
+        on_windows = sys.platform == "win32"
+        if on_windows:
+            self.assertTrue(rows)
+            self.assertTrue(all(row["runner"] == "python-stdin" for row in rows))
+            self.assertTrue(all(part != "bash" for row in rows for part in row["argv"]))
+        else:
+            self.assertTrue(all(row["runner"] == "bash" and row["argv"][0] == "bash" for row in rows))
+        self.assertTrue(all(row["shell"] is False for row in rows))
         if os.environ.get("RD72_HANDOFF_EVIDENCE"):
             (self.root / "protection.json").write_text(json.dumps({
                 "model_score": "NOT_RUN",
                 "scientific_validation": "NOT_RUN",
                 "windows_powershell": "NOT_RUN",
+                "posix_bash": "NOT_RUN" if on_windows else "RAN",
+                "windows_python": "RAN" if on_windows else "NOT_RUN",
+                "wsl_bash_with_windows_paths": "NOT_USED",
+                "windows_native_host": "RAN" if on_windows else "NOT_RUN",
+                "note": (
+                    "This host is not Windows. Linux did not run Windows."
+                    if not on_windows else
+                    "Windows native ran the current Python. PowerShell was not launched."
+                ),
                 "rows": rows,
             }, indent=2), encoding="utf-8")
+
+
+    def test_platform_branch_refuses_bash_for_windows_paths(self):
+        source = Path(__file__).read_text(encoding="utf-8")
+        self.assertIsNone(re.search(r"shell\s*=\s*True", source))
+        shells = [body for lang, body in fences(DOC.read_text(encoding="utf-8")) if lang == "sh"]
+        self.assertEqual(len(shells), 4)
+        wsl = r"C:\Windows\System32\bash.exe"
+        win = handoff_runner("win32", wsl)
+        self.assertFalse(win["uses_bash"])
+        self.assertFalse(win["shell"])
+        self.assertEqual(win["bash_path_ignored"], wsl)
+        self.assertNotEqual(win["runner"], "bash")
+        git_bash = r"C:\Program Files\Git\bin\bash.exe"
+        self.assertFalse(handoff_runner("win32", git_bash)["uses_bash"])
+        posix = handoff_runner("linux", "/usr/bin/bash")
+        self.assertTrue(posix["uses_bash"])
+        self.assertFalse(posix["shell"])
+        self.assertEqual(posix["runner"], "bash")
+        env = {
+            "STUDY_DIR": r"D:\研究 目录\study",
+            "SCENARIO_ID": "s10-12",
+            "OUT_DIR": r"D:\out dir\case 1",
+        }
+        kinds = []
+        for body in shells:
+            invocation = windows_python_invocation(body, env, platform_name="win32")
+            self.assertFalse(invocation["shell"])
+            self.assertEqual(invocation["argv"][0], sys.executable)
+            self.assertNotIn("bash", invocation["argv"])
+            self.assertNotIn("wsl", " ".join(invocation["argv"]).lower())
+            kinds.append(invocation["runner"])
+            if invocation["runner"] == "python-stdin":
+                text = invocation["stdin"].decode("ascii")
+                ast.parse(text)
+                self.assertEqual(heredoc_bodies(body)[0], text[:-1] if text.endswith("\n") else text)
+            else:
+                self.assertEqual(invocation["argv"][1:4], ["-B", "-m", "tools.qa.rd72_answer_review"])
+                self.assertEqual(invocation["argv"][5], env["STUDY_DIR"])
+                self.assertEqual(invocation["argv"][7], env["SCENARIO_ID"])
+                self.assertEqual(invocation["argv"][9], "D:\\out dir\\case 1\\answer.json")
+                self.assertIn(" ", invocation["argv"][9])
+                self.assertIsNone(invocation["stdin"])
+        self.assertEqual(kinds, ["python-stdin", "python-stdin", "python-stdin", "python-cli"])
+        if sys.platform != "win32":
+            report = {
+                "windows_native_execution": "NOT_RUN",
+                "reason": "This host is not Windows. Inspecting the win32 plan is not a Windows run and is not Windows verification.",
+                "host": sys.platform,
+                "python": platform.python_version(),
+                "verified_windows_python": "3.12.6",
+                "python_difference": platform.python_version(),
+                "simulation_is_not_verification": True,
+                "win32_plan_executed": False,
+            }
+            self.assertEqual(report["windows_native_execution"], "NOT_RUN")
+            self.assertFalse(report["win32_plan_executed"])
+            if os.environ.get("RD72_HANDOFF_EVIDENCE"):
+                (self.root / "platform-branch.json").write_text(json.dumps({
+                    **report,
+                    "win32_plan": win,
+                    "posix_plan": posix,
+                    "ignored_bash": [wsl, git_bash],
+                }, indent=2), encoding="utf-8")
+        else:
+            self.assertFalse(handoff_runner(sys.platform, shutil.which("bash"))["uses_bash"])
 
 
 if __name__ == "__main__":
