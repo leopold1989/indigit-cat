@@ -19,17 +19,27 @@ Each of `before` / `after` reports:
 - `model` / `powertrain` — declared model routing
 - `case_count` — expanded candidate × scenario cases
 
-Inputs are read once under a 262144-byte cap. Oversize inputs fail with
-`resource_budget` and do not invent digests. Host paths are omitted from JSON.
+Inputs are read once under a 262144-byte cap. That same byte snapshot is parsed
+through strict `load_definition` in memory. The tool does not write a temporary
+definition or open the source path again, so a later edit of the file cannot
+change the digest or the plan. Oversize inputs fail with `resource_budget` and
+do not invent digests. Host paths are omitted from JSON. Cleanup does not
+swallow `OSError`.
 
 `independent_physics_changes` lists each **effective** physics edit (value change,
 override add, or override delete) that alters at least one planned case option.
-Units come from the definition; missing units stay `null` (never invent `1`).
-`independent_physics_change_count >= 2` forces top-level `verdict=multi_input_change`
-even when all edits sit in the physics bucket. Definition edits that never change
-any common case option are listed under `shadowed_definition_changes` and do **not**
-inflate the independent count. Affected case lists are scoped to the owner that
-actually changed (baseline vs candidate override vs scenario).
+The effective owner is the scenario override, else the candidate override, else
+baseline — the same merge `make_plan` uses. One parameter propagated across many
+cases counts once. The same name on another candidate or scenario is a separate
+entry and only lists the cases that owner actually supplies. Units come from the
+definition; a missing unit is `null` (a declared dimensionless `1` is kept; it is
+not invented when the unit is absent). `independent_physics_change_count >= 2`
+forces top-level `verdict=multi_input_change` even when every edit sits in the
+physics bucket. Two or more buckets still yield `multi_input_change`. Definition
+edits that never change a common case option are listed under
+`shadowed_definition_changes` with `reason` (`overridden`,
+`override_added_no_effective_change`, or `override_removed_no_effective_change`)
+and do **not** inflate the independent count.
 
 ## Matching and classes
 
@@ -49,8 +59,8 @@ Cases match on `(candidate_id, scenario_id)` only. Reported classes:
 
 - `identical` — same file bytes
 - `serialization_only` — same `study_identity`, different bytes (for example key order)
-- `controlled_change` — a single change bucket
-- `multi_input_change` — two or more buckets at once
+- `controlled_change` — one effective change class (one bucket and fewer than two effective physics edits)
+- `multi_input_change` — two or more buckets, or two or more effective physics edits inside one bucket
 - `incomparable` — load/plan failure (unknown field, NaN, I/O, …)
 
 Any “same” conclusion still leaves native program, build, index, and budget checks to the operator. Scientific status remains `unvalidated`.

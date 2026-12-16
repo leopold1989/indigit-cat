@@ -30,7 +30,10 @@ NOTES = (
     "identical or serialization_only does not authorize reuse or recompute",
     "native program, build, index, and budget must still be checked separately",
     "independent_physics_change_count counts effective option deltas only",
-    "shadowed_definition_changes keep visible definition edits with zero case impact",
+    "two effective physics edits are multi_input_change even inside one bucket",
+    "one parameter propagated across cases still counts once",
+    "effective owner is the scenario override, else the candidate override, else baseline",
+    "shadowed_definition_changes keep overridden definition edits visible and uncounted",
 )
 
 
@@ -48,6 +51,14 @@ def _print_bounded(payload: dict[str, Any]) -> None:
 def _safe_name(path: Path) -> str:
     name = path.name
     return name if name and name not in {".", ".."} else "$input"
+
+
+def _public_reason(reason: str, *paths: Path | None) -> str:
+    text = reason
+    for path in paths:
+        if path is not None and str(path):
+            text = text.replace(str(path), "$input")
+    return text
 
 
 def compare_paths(before_path: Path, after_path: Path) -> dict[str, Any]:
@@ -104,7 +115,11 @@ def _error_payload(error: StudyError, before: Path | None = None, after: Path | 
         "schema": SCHEMA,
         "command_status": "failed",
         "verdict": "incomparable",
-        "error": {"code": error.code, "path": _safe_name(Path(error.path)) if error.path not in {"$", "$input", "$stdout"} else error.path, "reason": error.reason},
+        "error": {
+            "code": error.code,
+            "path": _safe_name(Path(error.path)) if error.path not in {"$", "$input", "$stdout"} else error.path,
+            "reason": _public_reason(error.reason, before, after),
+        },
         "notes": list(NOTES),
         "unknown": ["comparison_not_completed"],
         "scientific_validation": "unvalidated",
@@ -145,8 +160,8 @@ def main(argv: list[str] | None = None) -> int:
     except StudyError as error:
         print(_dump(_error_payload(error, before, after)), file=sys.stderr)
         return 2
-    except OSError as error:
-        wrapped = StudyError(ErrorCode.IO, "$", str(error))
+    except OSError:
+        wrapped = StudyError(ErrorCode.IO, "$", "input read failed")
         print(_dump(_error_payload(wrapped, before, after)), file=sys.stderr)
         return 2
 

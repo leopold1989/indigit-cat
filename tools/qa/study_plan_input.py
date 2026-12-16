@@ -3,9 +3,9 @@
 from __future__ import annotations
 
 import hashlib
-import os
-import tempfile
+import io
 from pathlib import Path
+from typing import cast
 
 from tools.design_study.definition import load_definition
 from tools.design_study.errors import ErrorCode, StudyError
@@ -26,29 +26,22 @@ def read_bounded_bytes(path: Path, *, limit: int = INPUT_LIMIT) -> bytes:
     return data
 
 
+class _Snapshot:
+    """Immutable bytes for ``load_definition``. ``open`` does not touch a path."""
+
+    def __init__(self, data: bytes) -> None:
+        self._data = data
+        self.name = "$input"
+
+    def open(self, mode: str = "rb", *args: object, **kwargs: object):
+        if "b" not in mode:
+            raise StudyError(ErrorCode.IO, "$input", "snapshot is read as bytes")
+        return io.BytesIO(self._data)
+
+
 def load_side_snapshot(path: Path) -> tuple[str, StudyDefinition, StudyPlan]:
-    """Hash and parse the same bounded byte snapshot (no second unbounded read)."""
+    """Hash and parse one bounded snapshot. No second path read and no temp file."""
     data = read_bounded_bytes(path)
     digest = hashlib.sha256(data).hexdigest()
-    fd, raw_name = tempfile.mkstemp(prefix="plan-diff-", suffix=".json")
-    tmp = Path(raw_name)
-    study: StudyDefinition | None = None
-    plan: StudyPlan | None = None
-    load_error: BaseException | None = None
-    try:
-        with os.fdopen(fd, "wb") as handle:
-            handle.write(data)
-        study = load_definition(tmp)
-        plan = make_plan(study)
-    except BaseException as error:
-        load_error = error
-    try:
-        if tmp.exists():
-            tmp.unlink()
-    except OSError as error:
-        if load_error is None:
-            raise StudyError(ErrorCode.IO, "$input", f"temp snapshot cleanup failed: {error.errno}") from error
-    if load_error is not None:
-        raise load_error
-    assert study is not None and plan is not None
-    return digest, study, plan
+    study = load_definition(cast(Path, _Snapshot(data)))
+    return digest, study, make_plan(study)

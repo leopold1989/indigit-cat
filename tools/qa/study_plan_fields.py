@@ -124,16 +124,19 @@ def classify_definition(before: StudyDefinition, after: StudyDefinition) -> dict
 
 
 def _unit_lookup(study: StudyDefinition) -> dict[str, str]:
-    """Best-effort parameter name → unit from definition (baseline wins, then overrides)."""
+    """Declared units only. An empty unit is omitted so callers do not invent ``1``."""
     units: dict[str, str] = {}
     for parameter in study.baseline:
-        units[parameter.name] = parameter.unit
+        if parameter.unit:
+            units[parameter.name] = parameter.unit
     for candidate in study.candidates:
         for parameter in candidate.overrides:
-            units.setdefault(parameter.name, parameter.unit)
+            if parameter.unit:
+                units.setdefault(parameter.name, parameter.unit)
     for scenario in study.scenarios:
         for parameter in scenario.overrides:
-            units.setdefault(parameter.name, parameter.unit)
+            if parameter.unit:
+                units.setdefault(parameter.name, parameter.unit)
     return units
 
 
@@ -201,7 +204,7 @@ def classify_cases(
                     name: {
                         "before": left_opts.get(name),
                         "after": right_opts.get(name),
-                        "unit": units.get(name),
+                        "unit": units.get(name) or None,
                     }
                     for name in names if left_opts.get(name) != right_opts.get(name)
                 }

@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 import copy
+import io
 import json
 import subprocess
 import sys
 import tempfile
 import unittest
+from contextlib import redirect_stderr
 from pathlib import Path
 from unittest import mock
 
@@ -193,13 +195,19 @@ class StudyPlanDiffTests(unittest.TestCase):
         payload = self.load_ok(self.run_diff())
         self.assertEqual(payload["independent_physics_change_count"], 2)
         self.assertEqual(payload["verdict"], "multi_input_change")
+        self.assertTrue(payload["change_buckets"]["physics"])
+        self.assertFalse(payload["change_buckets"]["provenance"])
+        self.assertFalse(payload["change_buckets"]["metadata"])
+        self.assertFalse(payload["change_buckets"]["analysis"])
         by_name = {item["parameter"]: item for item in payload["independent_physics_changes"]}
         self.assertEqual(by_name["mass-kg"]["unit"], "kg")
         self.assertEqual(by_name["air-density-kg-m3"]["unit"], "kg/m^3")
         self.assertEqual(by_name["mass-kg"]["before"], 1600)
         self.assertEqual(by_name["mass-kg"]["after"], 1601)
-        # Propagation to many cases still counts once per parameter.
-        self.assertGreaterEqual(by_name["mass-kg"]["affected_case_count"], 1)
+        # light overrides mass, so one baseline edit reaches only the base cases — counted once.
+        self.assertEqual(by_name["mass-kg"]["affected_case_count"], 2)
+        self.assertEqual({row["candidate_id"] for row in by_name["mass-kg"]["affected_cases"]}, {"base"})
+        self.assertEqual(by_name["air-density-kg-m3"]["affected_case_count"], 4)
         sample = next(
             row for row in payload["option_contract_changes"]
             if "mass-kg" in row.get("options", {})
@@ -207,44 +215,189 @@ class StudyPlanDiffTests(unittest.TestCase):
         self.assertEqual(sample["options"]["mass-kg"]["unit"], "kg")
         self.assertEqual(sample["options"]["air-density-kg-m3"]["unit"], "kg/m^3")
 
-    def test_pilot_mass_scopes_and_shadowed_speed(self) -> None:
-        pilot = json.loads(Path("/data1/rd72/pilot_from_issue.json").read_text(encoding="utf-8"))
-        self.write(self.before, pilot)
-        changed = copy.deepcopy(pilot)
-        changed["baseline"]["mass-kg"]["value"] = 1601
-        for cand in changed["candidates"]:
+    def vehicle_grid(self) -> dict:
+        """3 candidates × 4 scenarios. lighter owns mass; every scenario owns speed."""
+        doc = copy.deepcopy(self.raw)
+        doc["baseline"]["initial-speed"]["value"] = 10
+        mass = doc["baseline"]["mass-kg"]
+        drag = doc["baseline"]["drag-area-m2"]
+        speed = doc["baseline"]["initial-speed"]
+        roll = doc["baseline"]["rolling-coefficient"]
+        doc["candidates"] = [
+            {"id": "baseline", "label": "baseline", "overrides": {}},
+            {"id": "lighter", "label": "lighter", "overrides": {
+                "mass-kg": copy.deepcopy(mass) | {"value": 1550},
+            }},
+            {"id": "lower_drag", "label": "lower_drag", "overrides": {
+                "drag-area-m2": copy.deepcopy(drag) | {"value": 0.62},
+            }},
+        ]
+        speeds = (16.666666666666668, 16.666666666666668, 27.77777777777778, 27.77777777777778)
+        rolls = (0.01, 0.012, 0.01, 0.012)
+        names = ("v60_rr10", "v60_rr12", "v100_rr10", "v100_rr12")
+        doc["scenarios"] = [
+            {
+                "id": sid, "label": sid,
+                "overrides": {
+                    "initial-speed": copy.deepcopy(speed) | {"value": spd},
+                    "rolling-coefficient": copy.deepcopy(roll) | {"value": rr},
+                },
+            }
+            for sid, spd, rr in zip(names, speeds, rolls, strict=True)
+        ]
+        doc["comparison_groups"] = [{
+            "id": "vehicle",
+            "candidate_ids": ["baseline", "lighter", "lower_drag"],
+            "scenario_ids": list(names),
+            "varied_parameters": ["mass-kg", "drag-area-m2"],
+        }]
+        doc["targets"] = []
+        doc["limits"]["max_cases"] = 12
+        doc["limits"]["max_invocations"] = 24
+        return doc
+
+    def _indexed(self, payload: dict) -> dict:
+        return {
+            (item["scope"], item["owner_id"], item["parameter"]): item
+            for item in payload["independent_physics_changes"]
+        }
+
+    def test_effective_scopes_speed_mask_and_override_edits(self) -> None:
+        grid = self.vehicle_grid()
+        self.write(self.before, grid)
+
+        both = copy.deepcopy(grid)
+        both["baseline"]["mass-kg"]["value"] = 1601
+        for cand in both["candidates"]:
             if cand["id"] == "lighter":
-                cand["overrides"]["mass-kg"] = copy.deepcopy(pilot["baseline"]["mass-kg"])
                 cand["overrides"]["mass-kg"]["value"] = 1552
-        self.write(self.after, changed)
+        self.write(self.after, both)
         payload = self.load_ok(self.run_diff())
-        by = {(item["scope"], item["owner_id"], item["parameter"]): item for item in payload["independent_physics_changes"]}
-        baseline_mass = by[("baseline", None, "mass-kg")]
-        lighter_mass = by[("candidate", "lighter", "mass-kg")]
+        self.assertEqual(payload["verdict"], "multi_input_change")
+        self.assertEqual(payload["independent_physics_change_count"], 2)
+        indexed = self._indexed(payload)
+        baseline_mass = indexed[("baseline", None, "mass-kg")]
+        lighter_mass = indexed[("candidate", "lighter", "mass-kg")]
         self.assertEqual(baseline_mass["affected_case_count"], 8)
         self.assertEqual(lighter_mass["affected_case_count"], 4)
-        self.assertTrue(all(c["candidate_id"] != "lighter" for c in baseline_mass["affected_cases"]))
-        self.assertTrue(all(c["candidate_id"] == "lighter" for c in lighter_mass["affected_cases"]))
+        self.assertEqual({row["candidate_id"] for row in baseline_mass["affected_cases"]}, {"baseline", "lower_drag"})
+        self.assertEqual({row["candidate_id"] for row in lighter_mass["affected_cases"]}, {"lighter"})
+        self.assertEqual(baseline_mass["unit"], "kg")
+        self.assertEqual(lighter_mass["unit"], "kg")
 
-        shadowed = copy.deepcopy(pilot)
+        only = copy.deepcopy(grid)
+        only["baseline"]["mass-kg"]["value"] = 1601
+        self.write(self.after, only)
+        payload = self.load_ok(self.run_diff())
+        self.assertEqual(payload["verdict"], "controlled_change")
+        self.assertEqual(payload["independent_physics_change_count"], 1)
+        self.assertEqual(payload["independent_physics_changes"][0]["affected_case_count"], 8)
+
+        shadowed = copy.deepcopy(grid)
         shadowed["baseline"]["initial-speed"]["value"] = 11
         self.write(self.after, shadowed)
         payload = self.load_ok(self.run_diff())
         self.assertEqual(payload["independent_physics_change_count"], 0)
-        self.assertTrue(payload["shadowed_definition_changes"])
-        self.assertEqual(payload["shadowed_definition_changes"][0]["parameter"], "initial-speed")
+        self.assertEqual(payload["verdict"], "controlled_change")
+        self.assertFalse(payload["change_buckets"]["physics"])
+        self.assertEqual(payload["option_contract_changes"], [])
+        row = payload["shadowed_definition_changes"][0]
+        self.assertEqual(row["parameter"], "initial-speed")
+        self.assertEqual(row["reason"], "overridden")
+        self.assertEqual(row["unit"], "m/s")
+        self.assertEqual(row["before"], 10)
+        self.assertEqual(row["after"], 11)
+        self.assertEqual(row["affected_case_count"], 0)
+        self.assertNotEqual(payload["before"]["study_identity"], payload["after"]["study_identity"])
 
-        added = copy.deepcopy(pilot)
+        added = copy.deepcopy(grid)
         for cand in added["candidates"]:
             if cand["id"] == "lighter":
-                cand["overrides"]["drag-area-m2"] = copy.deepcopy(pilot["baseline"]["drag-area-m2"])
+                cand["overrides"]["drag-area-m2"] = copy.deepcopy(grid["baseline"]["drag-area-m2"])
                 cand["overrides"]["drag-area-m2"]["value"] = 0.61
         self.write(self.after, added)
         payload = self.load_ok(self.run_diff())
-        drag = next(item for item in payload["independent_physics_changes"] if item["parameter"] == "drag-area-m2")
+        drag = self._indexed(payload)[("candidate", "lighter", "drag-area-m2")]
+        self.assertEqual(payload["independent_physics_change_count"], 1)
+        self.assertEqual(payload["verdict"], "controlled_change")
         self.assertEqual(drag["change_kind"], "added")
+        self.assertIsNone(drag["before"])
+        self.assertEqual(drag["after"], 0.61)
+        self.assertEqual(drag["unit"], "m^2")
         self.assertEqual(drag["affected_case_count"], 4)
-        self.assertIsNotNone(drag["unit"])
+        self.assertEqual({row["candidate_id"] for row in drag["affected_cases"]}, {"lighter"})
+
+        removed = copy.deepcopy(grid)
+        for cand in removed["candidates"]:
+            if cand["id"] == "lighter":
+                del cand["overrides"]["mass-kg"]
+        self.write(self.after, removed)
+        payload = self.load_ok(self.run_diff())
+        gone = self._indexed(payload)[("candidate", "lighter", "mass-kg")]
+        self.assertEqual(gone["change_kind"], "removed")
+        self.assertEqual(gone["before"], 1550)
+        self.assertIsNone(gone["after"])
+        self.assertEqual(gone["affected_case_count"], 4)
+        self.assertEqual({row["candidate_id"] for row in gone["affected_cases"]}, {"lighter"})
+        self.assertEqual(payload["independent_physics_change_count"], 1)
+
+        split = copy.deepcopy(grid)
+        for scenario in split["scenarios"]:
+            if scenario["id"] == "v60_rr10":
+                scenario["overrides"]["rolling-coefficient"]["value"] = 0.011
+            elif scenario["id"] == "v100_rr10":
+                scenario["overrides"]["rolling-coefficient"]["value"] = 0.015
+        self.write(self.after, split)
+        payload = self.load_ok(self.run_diff())
+        self.assertEqual(payload["independent_physics_change_count"], 2)
+        self.assertEqual(payload["verdict"], "multi_input_change")
+        indexed = self._indexed(payload)
+        low = indexed[("scenario", "v60_rr10", "rolling-coefficient")]
+        high = indexed[("scenario", "v100_rr10", "rolling-coefficient")]
+        self.assertEqual(low["affected_case_count"], 3)
+        self.assertEqual(high["affected_case_count"], 3)
+        self.assertEqual({row["scenario_id"] for row in low["affected_cases"]}, {"v60_rr10"})
+        self.assertEqual({row["scenario_id"] for row in high["affected_cases"]}, {"v100_rr10"})
+        self.assertEqual(low["unit"], "1")
+        self.assertEqual(high["unit"], "1")
+
+    def test_scenario_override_masks_baseline_road_grade(self) -> None:
+        changed = copy.deepcopy(self.raw)
+        changed["baseline"]["road-grade"]["value"] = 0.1
+        self.write(self.after, changed)
+        payload = self.load_ok(self.run_diff())
+        self.assertEqual(payload["verdict"], "controlled_change")
+        self.assertEqual(payload["independent_physics_change_count"], 1)
+        item = payload["independent_physics_changes"][0]
+        self.assertEqual(item["parameter"], "road-grade")
+        self.assertEqual(item["scope"], "baseline")
+        self.assertEqual(item["unit"], "1")
+        self.assertEqual(item["affected_case_count"], 2)
+        self.assertTrue(all(row["scenario_id"] == "flat" for row in item["affected_cases"]))
+
+    def test_missing_option_unit_is_null_not_one(self) -> None:
+        from tools.design_study.schema import (
+            ContentHash, Identifier, Limits, Model, ModelContract, Powertrain, StudyCase, StudyPlan,
+        )
+        from tools.qa.study_plan_fields import classify_cases
+
+        contract = ModelContract("assumed-1d-v0.1", "longitudinal-demo-1")
+        limits = Limits(4, 8, 10, 80, 1048576, 16777216)
+
+        def plan(value: float, case_id: str) -> StudyPlan:
+            case = StudyCase(
+                ContentHash(case_id), Identifier("base"), Identifier("flat"),
+                (("mass-kg", value),), contract, 2,
+            )
+            return StudyPlan(
+                ContentHash("study"), Identifier("four_cases"), Model.LEGACY, Powertrain.COMBUSTION,
+                (case,), 2, 2, limits,
+            )
+
+        payload = classify_cases(plan(1600.0, "left"), plan(1601.0, "right"))
+        row = next(item for item in payload["option_contract_changes"] if "options" in item)
+        self.assertIsNone(row["options"]["mass-kg"]["unit"])
+        self.assertNotEqual(row["options"]["mass-kg"]["unit"], "1")
 
     def test_snapshot_ignores_post_read_replacement(self) -> None:
         from tools.qa import study_plan_input as spi
@@ -275,6 +428,54 @@ class StudyPlanDiffTests(unittest.TestCase):
         self.assertEqual(payload["verdict"], "incomparable")
         self.assertEqual(payload["error"]["code"], "resource_budget")
         self.assertIsNone(payload["before"]["file_sha256"])
+        self.assertNotIn(self.temp.name, result.stderr)
+        self.assertNotIn(str(ROOT), result.stderr)
+
+    def test_snapshot_opens_source_once_and_leaves_no_temp(self) -> None:
+        from tools.qa.study_plan_diff import compare_paths
+
+        self.write(self.after, self.raw)
+        before_temps = set(Path(tempfile.gettempdir()).glob("plan-diff-*"))
+        opened: list[str] = []
+        real_open = Path.open
+
+        def spy(path: Path, *args, **kwargs):
+            opened.append(str(path))
+            return real_open(path, *args, **kwargs)
+
+        with mock.patch.object(Path, "open", spy):
+            payload = compare_paths(self.before, self.after)
+        self.assertEqual(payload["verdict"], "identical")
+        self.assertEqual(sorted(opened), sorted((str(self.before), str(self.after))))
+        self.assertEqual(before_temps, set(Path(tempfile.gettempdir()).glob("plan-diff-*")))
+        source = (ROOT / "tools/qa/study_plan_input.py").read_text(encoding="utf-8")
+        self.assertNotIn("except OSError: pass", source)
+        self.assertNotIn("mkstemp", source)
+
+    def test_errors_do_not_leak_host_paths(self) -> None:
+        from tools.qa.study_plan_diff import main
+
+        missing = Path(self.temp.name) / "missing.json"
+        result = self.run_diff(before=missing, after=self.before)
+        self.assertEqual(result.returncode, 2)
+        blob = result.stdout + result.stderr
+        self.assertNotIn(self.temp.name, blob)
+        self.assertNotIn(str(ROOT), blob)
+        self.assertEqual(json.loads(result.stderr)["error"]["reason"], "definition file not found: missing.json")
+
+        secret = "/secret/rd72/pilot.json"
+        self.write(self.after, self.raw)
+        buf = io.StringIO()
+        with mock.patch(
+            "tools.qa.study_plan_input.read_bounded_bytes",
+            side_effect=OSError(13, "Permission denied", secret),
+        ), redirect_stderr(buf):
+            code = main(["--before", str(self.before), "--after", str(self.after)])
+        text = buf.getvalue()
+        self.assertEqual(code, 2)
+        self.assertNotIn(secret, text)
+        self.assertNotIn("/secret", text)
+        self.assertEqual(json.loads(text)["error"]["reason"], "input read failed")
 
 
 if __name__ == "__main__":
