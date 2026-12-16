@@ -1,7 +1,4 @@
-"""One absolute design target on stdin; the original planner computes impact.
-
-The operator passes the local pilot. The model submits four strings and does not supply a path, a host command, or a result. This module does not write files, start a solver, or widen the frozen proposal checks.
-"""
+"""One absolute design target on stdin; the local planner computes impact and does not write or solve."""
 
 from __future__ import annotations
 
@@ -26,24 +23,10 @@ _PAIRS = {"mass-kg": "kg", "drag-area-m2": "m^2"}
 _TARGET = re.compile(r"[0-9]+(?:\.[0-9]+)?\Z")
 _FIELDS = frozenset({"schema", "parameter", "target", "unit"})
 _PROJECTED = (
-    "original",
-    "study_identity",
-    "parameter",
-    "affected_cases",
-    "affected_case_count",
-    "unchanged_case_count",
-    "case_count",
-    "estimated_rows",
-    "estimated_runs",
-    "estimated_replays",
-    "estimated_invocations",
-    "invocations_started",
-    "newly_started",
-    "old_batch_remainder",
-    "further_runs_authorized",
-    "results",
-    "scientific_validation",
-    "pilot_write_approved",
+    "original", "study_identity", "parameter", "affected_cases", "affected_case_count",
+    "unchanged_case_count", "case_count", "estimated_rows", "estimated_runs", "estimated_replays",
+    "estimated_invocations", "invocations_started", "newly_started", "old_batch_remainder",
+    "further_runs_authorized", "results", "scientific_validation", "pilot_write_approved",
 )
 _ERRORS = frozenset({"invalid_arguments", "invalid_intent", "rejected_proposal", "input_io"})
 _STDIN_MAX = 4096
@@ -51,16 +34,13 @@ _STDOUT_MAX = 8192
 _SCREEN_MAX = 16384
 
 
-class _Args(Exception):
-    pass
+class _Args(Exception): pass
 
 
-class _Intent(Exception):
-    pass
+class _Intent(Exception): pass
 
 
-class _Stdin(Exception):
-    pass
+class _Stdin(Exception): pass
 
 
 class _Once(argparse.Action):
@@ -109,10 +89,7 @@ def _read_once() -> bytes:
         raise _Stdin() from None
     if not isinstance(data, (bytes, bytearray)):
         raise _Stdin()
-    raw = bytes(data)
-    if not raw or len(raw) > _STDIN_MAX:
-        raise _Intent()
-    return raw
+    return bytes(data)
 
 
 def _pairs(items: list[tuple[Any, Any]]) -> dict[str, Any]:
@@ -125,6 +102,8 @@ def _pairs(items: list[tuple[Any, Any]]) -> dict[str, Any]:
 
 
 def _intent(raw: bytes) -> tuple[str, str]:
+    if type(raw) is not bytes or not raw or len(raw) > _STDIN_MAX:
+        raise _Intent()
     if raw.startswith((b"\xef\xbb\xbf", b"\xff\xfe", b"\xfe\xff")):
         raise _Intent()
     try:
@@ -290,6 +269,28 @@ def main(argv: list[str] | None = None) -> int:
     except (OSError, ValueError, AttributeError):
         return 1
     return 0
+
+
+def review_pair(source: Path, raw: bytes) -> tuple[bytes, bytes]:
+    """Return one proposal's include-screen JSON bytes and that screen's UTF-8 HTML."""
+    # main() never calls this, so a JSON-only review does not render HTML.
+    if not isinstance(source, Path) or type(raw) is not bytes:
+        raise _Args()
+    try:
+        parameter, target = _intent(raw)
+        proposal = _plan(source, parameter, target)
+        body = _bundle(raw, proposal)
+        text = _success_text(body, _SCREEN_MAX)
+        from tools.qa.rd72_proposal_screen_report import render_html
+        page = render_html(body["screen"])
+        review, html = text.encode("ascii"), page.encode("utf-8") if type(page) is str else b""
+        if not review or not html:
+            raise ValueError("screen")
+    except StudyError:
+        raise ValueError("rejected_proposal") from None
+    except (KeyError, TypeError, ValueError):
+        raise ValueError("rejected_proposal") from None
+    return review, html
 
 
 if __name__ == "__main__":
