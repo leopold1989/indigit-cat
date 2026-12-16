@@ -6,26 +6,29 @@
 
 在 60 和 100 km/h 下，减重 50 kg 和降低 CdA 0.03 m² 分别节省多少初始阻力功率？滚阻系数从 0.010 改为 0.012 时排序是否改变？哪些条件下补测滚阻系数最有用？
 
-已有预览、原生记录读取和离线报告。**尚缺试点的原生读数和独立解析对照。** 在两者到位前，保留缺项，不用单测夹具的 36、72 km/h 结果回答上述问题。
+原生读数和独立解析对照均已交付，已按 12 个案例、8 项同工况差量和 4 组排序核对，见 [#117 原回执](https://github.com/leopold1989/indigit-cat/issues/117#issuecomment-7766483956)与 [#114 原回执](https://github.com/leopold1989/indigit-cat/issues/114#issuecomment-7764672280)。[首页结果表](../README.md#从一个设计问题开始)列出四工况读数。60 km/h 时，滚阻系数 0.010 下为降风阻领先，0.012 下为减重领先。100 km/h 两点均为降风阻领先。
+
+优先补测 60 km/h 的滚阻系数，须控住空气密度、质量、路面、胎况、风和坡度。两个滚阻值是 `assumed`，不是实测。补测建议不授权新增原生调用。
+
+功率取原生 CSV 数据行 0，`P = -(rolling_x_N + aero_x_N) × speed_x_m_s`，以同工况基准减方案，单位 W。本组车体纵向与世界 X 同向。四组排序与独立解析一致，功率及节省量最大绝对差各为 `9.094947017729282e-13 W`。这里只回答初始阻力功率，不外推真实油耗、续航或整段节能。
 
 ## 工作顺序与责任
 
-| 任务 | 当前交接 | 下一步 |
+| 交接项 | 已有证据 | 接续边界 |
 |---|---|---|
-| [#112 预览](https://github.com/leopold1989/indigit-cat/issues/112)、[#113 取数](https://github.com/leopold1989/indigit-cat/issues/113)、[#115 报告](https://github.com/leopold1989/indigit-cat/issues/115)、[#116 集成](https://github.com/leopold1989/indigit-cat/issues/116) | 已交付。[固定提交 `37ce672`](https://github.com/leopold1989/indigit-cat/commit/37ce67238f7c6db9ee0a49b9c114e162375d5084) 保留各来源提交 | 从[研究指南](../tools/design_study/README.md#rd72)复现预览和只读查询。不要重新领取已关闭的子单 |
-| [#114 独立解析对照](https://github.com/leopold1989/indigit-cat/issues/114) | Grok Build 负责，待交付 | 从总单定义独立推导，提交 `reference.csv`、`savings.csv`、反例和摘要。不得用解析值补写原生记录 |
-| [#117 V0](https://github.com/leopold1989/indigit-cat/issues/117) | 构建执行者负责，待核验 | 先查可复用结果、完整求解器 SHA-256、构建收据、源码树、原始命令和重放账本。V0 不启动批次 |
-| [#117 V1](https://github.com/leopold1989/indigit-cat/issues/117) | 已有集成提交，须满足 V0 及总单条件 | 已有完整证据则只读复用。需要新运行时，仅由同一执行者按预算运行和重放。部分旧证据不能安全续跑时保留缺口 |
-| [#111 汇总](https://github.com/leopold1989/indigit-cat/issues/111) | 待核对四个工况 | 按案例 ID 核对原生值、解析值与单位，解释差异，记录缺项与补测建议。#114 未交付时单列“解析对照未做” |
+| 基础入口 | 已合入 `main` 的 `cc55f68575a76ee5ec44775e226d1b739ebb759b` 保留预览、取数、报告与安装修复 | [固定输入](../tools/qa/rd72/pilot.json)已入后续组合树，优先用源码路径，无须从 Issue 复制 |
+| 解析与原生记录 | #114 已交付解析 CSV、推导和反例。#117 的 V0 构建核验、V1 单批运行和实际重放均已交付 | 原件只读。不以解析值补写原生，不把重放视作科学验收 |
+| Python 组合树接收 | [#162 原回执](https://github.com/leopold1989/indigit-cat/issues/162#issuecomment-7779312514)对应[发布提交 `f190f12`](https://github.com/leopold1989/indigit-cat/commit/f190f128618520f2e52b97287a04d1bc5d6f060d)，Git 树 `77303e18b137593f75471880993a5b3f7f88a928`。Windows 离线 413/413，含 6 项安装测试，64 个可选组件文件一致 | 尚未合入 `main`，合并由所有者决定。本轮未执行该提交的原生构建和完整 CTest。新增原生运行与实际重放均为 0 |
+| 仍待交付 | 接收方填写协议、实测材料适用性、对外输出路径审查、干净检出说明、Linux 接收 | 由协调会话按 [#111 最新分工](https://github.com/leopold1989/indigit-cat/issues/111)派发和验收 |
 
 只有收到所有者手动分工后才在子单领取。复用本人原评论，保留首次时间，按 [Agent 接手说明](AGENT_HANDOFF.md) 回填。RD72 不启用定时领取、自动轮询、在线模型实验或新 CI 流程。
 
 ## 运行前与交付前核对
 
-1. **输入和版本**　使用总单唯一的 `pilot.json`。三条只读命令的 `study_identity` 须为 `d4807a7a9e7bf18cb1f9bddc67a11a324099308785ea8a80e9d1bb4723f0c933`。核对 12 个案例、48 个数据行、8 对单变量比较。文件字节摘要与研究身份分列。
-2. **构建与预算**　[收据校验](../tools/design_study/build_receipt.py)包括 `CMakeLists.txt`。安装清单有改动，不能把旧二进制标为新提交的构建。核对已有调用和失败记录，运行最多 12 次，重放最多 12 次。不能通过删除账本、重建目录或重试整批重置预算。
-3. **证据**　用 `inspect` 读当前索引，`road-load` 的 JSON 与 HTML 保存在研究目录外。每行核对候选与基准的 `case_id`、第 0 行读数、CSV 和 manifest 摘要。节省量按未舍入值比较。执行、记录完整性、数值重放、解析差异、科学验证分别报告。
-4. **结论**　只比较本次初始阻力功率。无证据时用 `unknown` 和原因，量值缺失用 `null`。不得据此推算真实油耗、续航或量产车精度。
+1. **输入和版本**　从源码根目录用 Python 3.12.6 依次执行 `python -B -m tools.design_study validate --input tools/qa/rd72/pilot.json`、同输入的 `plan`、`preview`，均应 exit 0。Windows 解释器路径和完整命令见[首页](../README.md#从一个设计问题开始)。研究身份须为 `d4807a7a9e7bf18cb1f9bddc67a11a324099308785ea8a80e9d1bb4723f0c933`。本试点为 12 例、4 工况、48 行、8 对，区别于默认 9 例示例。预览 `invocations_started=0`。文件字节 SHA-256 为 `8ccda10c0b00d7e08bb2e118bf48c72f2564a7674f301882e9481e8a89d23d38`，与规范研究身份分列。
+2. **历史构建与已用预算**　#117 回执绑定其实际源码树、构建命令和二进制。[收据校验](../tools/design_study/build_receipt.py)包括 `CMakeLists.txt`。不能把旧二进制标为 #162 提交的构建。历史已用 12 次原生运行、12 次实际重放，共 24/24，余额 0。禁止重复调用、补跑、删除账本或另建目录重置预算。本批仅只读原件。
+3. **证据和安装边界**　沿[研究指南](../tools/design_study/README.md#rd72)只读查询，输出保存在研究目录外。核对 `case_id`、数据行 0、CSV 与 manifest 摘要，按未舍入值比较。静态索引保持 `not_checked`，单张独立重放回执为 `reproduced`，两者分列。QA 工具与固定输入从源码使用。可选 `design_study` 安装只包含其明确清单，不包含 QA 工具、Python 解释器或旧构建原件，见[安装说明](../tools/design_study/README.md#install)。对外发送前审查本机路径和再分发权限。
+4. **未验证项**　离线合成答卷只检验工具行为，不是模型分数。真实外部模型及评分、最终树跨家族独立复核、独立科学验证均为 NOT_RUN。参数来源与验证状态分列，科学状态保持 `unvalidated`。无证据用 `unknown` 和原因，量值缺失用 `null`。冻结门槛不变。
 
 ## 不在本批次内的工作
 
