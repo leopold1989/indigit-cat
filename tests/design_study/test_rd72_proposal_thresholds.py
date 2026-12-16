@@ -3,6 +3,10 @@
 The oracle is the decimal text of pilot.json plus g = 9.80665 m/s^2.
 Savings are exact rationals. This module does not import proposal-screen
 or interval-math code.
+
+PROPOSAL_THRESHOLDS.md is ordinary Markdown. Its checkout is the locked LF
+bytes or those same bytes with every LF written as CRLF. Application stdout
+keeps the separate POSIX and Windows raw digests from #250.
 """
 
 from __future__ import annotations
@@ -12,8 +16,10 @@ import json
 import math
 import os
 import re
+import shutil
 import subprocess
 import sys
+import tempfile
 import unittest
 from decimal import Decimal, localcontext
 from fractions import Fraction
@@ -32,6 +38,10 @@ _KEPT_LF = {
     ("drag-area-m2", "0.6499999999999999"): "0a6cee98efdea0f83e008631479cde93d1f4ff830a854085aabe025f46b0b81e",
 }
 _WINDOWS_CRLF_061 = "8be688bc0a18bdc86de09ced7fb1a6a9b2153cecb89b475e97ceaab4a93426ca"
+# LF bytes of PROPOSAL_THRESHOLDS.md at d2437777. A CRLF checkout is that
+# image with each LF replaced by CRLF and no other change.
+_DOC_LF_SHA256 = "b3a78f5b139bcc7edb2df892cf7f8b01cd425803ceac7e4c6aaaa7038d7d1d42"
+_CHECKOUT_CHILD = "RD72_G97_CHECKOUT_CHILD"
 
 
 def _cells(line: str) -> list[str]:
@@ -39,6 +49,7 @@ def _cells(line: str) -> list[str]:
 
 
 def _doc_lines(text: str) -> list[str]:
+    # The whole-file check has already turned a uniform checkout into LF text.
     if "\r" in text:
         raise AssertionError("threshold document contains CR")
     return text.split("\n")
@@ -95,6 +106,64 @@ def _newline_count(data: bytes, kind: str) -> int:
     if kind == "lf":
         return lf if crlf == 0 else -1
     return crlf if lf == 0 else -1
+
+
+def _ordinary_text_lf(data: bytes) -> bytes:
+    """LF bytes of one BOM-free UTF-8 file that is entirely LF or entirely CRLF.
+
+    Mixed newlines, a bare CR, a missing final terminator, and a translation
+    that would add or drop a line are rejected before any line is split.
+    The caller's buffer is not modified.
+    """
+    if data.startswith(b"\xef\xbb\xbf"):
+        raise AssertionError("text checkout has a BOM")
+    try:
+        data.decode("utf-8")
+    except UnicodeDecodeError as exc:
+        raise AssertionError("text checkout is not UTF-8") from exc
+    crlf, lf, bare = _census(data)
+    if bare:
+        raise AssertionError("text checkout contains a bare CR")
+    if crlf and lf:
+        raise AssertionError("text checkout mixes LF and CRLF")
+    if crlf == 0 and lf == 0:
+        raise AssertionError("text checkout has no newline")
+    if crlf:
+        if not data.endswith(b"\r\n"):
+            raise AssertionError("text checkout is missing its final newline")
+        logical = data.replace(b"\r\n", b"\n")
+        if b"\r" in logical or logical.replace(b"\n", b"\r\n") != data:
+            raise AssertionError("text checkout would add or drop a line")
+        return logical
+    if not data.endswith(b"\n"):
+        raise AssertionError("text checkout is missing its final newline")
+    return data
+
+
+def _threshold_text(data: bytes) -> str:
+    logical = _ordinary_text_lf(data)
+    if hashlib.sha256(logical).hexdigest() != _DOC_LF_SHA256:
+        raise AssertionError("threshold document text does not match the locked bytes")
+    return logical.decode("utf-8")
+
+
+def _reject_forbidden_imports(data: bytes) -> None:
+    text = _ordinary_text_lf(data).decode("utf-8")
+    if "split" + "lines" in text or "text" + "=True" in text:
+        raise AssertionError("source weakens newline or text checks")
+    imports = []
+    for line in text.split("\n"):
+        stripped = line.strip()
+        if stripped.startswith(("import ", "from ")):
+            imports.append(stripped)
+            if (
+                "rd72_proposal_screen" in stripped
+                or "rd72_interval_math" in stripped
+                or "rd72_proposal" in stripped
+            ):
+                raise AssertionError(stripped)
+    if not any(item.startswith("import hashlib") for item in imports):
+        raise AssertionError("import scan did not see the module imports")
 
 
 def _translate(data: bytes, kind: str) -> bytes:
@@ -236,9 +305,7 @@ class ProposalThresholdTests(unittest.TestCase):
     def setUpClass(cls) -> None:
         cls.pilot_bytes = PILOT.read_bytes()
         cls.doc_bytes = DOC.read_bytes()
-        if b"\r" in cls.doc_bytes:
-            raise AssertionError("threshold document contains CR")
-        cls.doc = cls.doc_bytes.decode("utf-8")
+        cls.doc = _threshold_text(cls.doc_bytes)
         cls.pilot = json.loads(cls.pilot_bytes.decode("utf-8"), parse_float=str, parse_int=str)
         cls.inputs = {}
         for line in _doc_lines(_fence(cls.doc, "inputs")):
@@ -358,15 +425,17 @@ class ProposalThresholdTests(unittest.TestCase):
 
     def test_source_does_not_import_screen_or_interval_math(self) -> None:
         source_bytes = Path(__file__).read_bytes()
-        self.assertNotIn(b"\r", source_bytes)
-        self.assertNotIn("split" + "lines", source_bytes.decode("utf-8"))
-        self.assertNotIn("text" + "=True", source_bytes.decode("utf-8"))
-        for line in source_bytes.decode("utf-8").split("\n"):
-            stripped = line.strip()
-            if stripped.startswith(("import ", "from ")):
-                self.assertNotIn("rd72_proposal_screen", stripped)
-                self.assertNotIn("rd72_interval_math", stripped)
-                self.assertNotIn("rd72_proposal", stripped)
+        logical = _ordinary_text_lf(source_bytes)
+        crlf_image = logical.replace(b"\n", b"\r\n")
+        _reject_forbidden_imports(source_bytes)
+        _reject_forbidden_imports(logical)
+        _reject_forbidden_imports(crlf_image)
+        self.assertIn(source_bytes, (logical, crlf_image))
+        needle = b"import hashlib\n"
+        self.assertEqual(logical.count(needle), 1)
+        poison = logical.replace(needle, needle + b"import tools.qa.rd72_proposal\n", 1)
+        with self.assertRaises(AssertionError):
+            _reject_forbidden_imports(poison.replace(b"\n", b"\r\n"))
 
     def test_document_states_the_rational_rule_and_its_limits(self) -> None:
         self.assertIn("Equality uses the exact rational.", self.doc)
@@ -378,7 +447,10 @@ class ProposalThresholdTests(unittest.TestCase):
         self.assertIn("unvalidated", self.doc)
         self.assertIn("one absolute target", self.doc)
         self.assertNotIn("cross-model scientific review", self.doc)
-        self.assertNotIn(b"\r", self.doc_bytes)
+        logical = self.doc.encode("utf-8")
+        self.assertEqual(hashlib.sha256(logical).hexdigest(), _DOC_LF_SHA256)
+        self.assertNotIn("\r", self.doc)
+        self.assertIn(self.doc_bytes, (logical, logical.replace(b"\n", b"\r\n")))
 
     def test_held_inputs_match_pilot_literals(self) -> None:
         self.assertEqual(hashlib.sha256(self.pilot_bytes).hexdigest(), self.inputs["pilot_sha256"])
@@ -610,6 +682,120 @@ class ProposalThresholdTests(unittest.TestCase):
             self.assertNotEqual(hashlib.sha256(translated).hexdigest(), hashlib.sha256(raw).hexdigest())
             self.assertFalse(_accepts_platform_image(translated, row))
 
+    def test_threshold_markdown_checkout_and_damage(self) -> None:
+        logical = _ordinary_text_lf(self.doc_bytes)
+        self.assertEqual(logical, self.doc.encode("utf-8"))
+        crlf_image = logical.replace(b"\n", b"\r\n")
+        self.assertEqual(_census(crlf_image), (logical.count(b"\n"), 0, 0))
+        self.assertNotEqual(crlf_image, logical)
+        for image in (logical, crlf_image):
+            text = _threshold_text(image)
+            self.assertEqual(text, self.doc)
+            self.assertNotIn("\r", text)
+            self.assertEqual(_table(text, "edited_parameter"), self.rules)
+            self.assertEqual(_table(text, "stdout_lf_sha256"), self.signatures)
+            self.assertEqual(_fence(text, "inputs"), _fence(self.doc, "inputs"))
+            self.assertEqual(_fence(text, "exact"), _fence(self.doc, "exact"))
+        for row in self.signatures:
+            self.assertNotEqual(row["stdout_lf_sha256"], row["stdout_crlf_sha256"])
+        with self.assertRaisesRegex(AssertionError, "contains CR"):
+            _doc_lines(crlf_image.decode("utf-8"))
+
+        def rejected(image: bytes, pattern: str) -> None:
+            with self.assertRaisesRegex(AssertionError, pattern):
+                _threshold_text(image)
+
+        rejected(logical.replace(b"\n", b"\r\n", 1), "mixes")
+        rejected(logical.replace(b"\n", b"\r"), "bare CR")
+        rejected(crlf_image[:-1], "bare CR")
+        rejected(b"\xef\xbb\xbf" + logical, "BOM")
+        rejected(b"\xef\xbb\xbf" + crlf_image, "BOM")
+        rejected(logical[:-1], "final newline")
+        bad = bytearray(logical)
+        at = logical.find(b"Equality")
+        self.assertGreaterEqual(at, 0)
+        bad[at] = 0xFF
+        rejected(bytes(bad), "UTF-8")
+
+        marker = b"g_m_s2=9.80665\n"
+        self.assertEqual(logical.count(marker), 1)
+        dropped = logical.replace(marker, b"", 1)
+        self.assertEqual(_ordinary_text_lf(dropped), dropped)
+        rejected(dropped, "locked")
+        rejected(dropped.replace(b"\n", b"\r\n"), "locked")
+        nl = logical.find(b"\n")
+        extra = logical[: nl + 1] + b"not a threshold row\n" + logical[nl + 1 :]
+        self.assertEqual(_ordinary_text_lf(extra), extra)
+        rejected(extra, "locked")
+        rejected(extra.replace(b"\n", b"\r\n"), "locked")
+        changed = bytearray(logical)
+        changed[at] = ord("e")
+        changed_bytes = bytes(changed)
+        self.assertEqual(_ordinary_text_lf(changed_bytes), changed_bytes)
+        rejected(changed_bytes, "locked")
+        rejected(changed_bytes.replace(b"\n", b"\r\n"), "locked")
+
+    def test_crlf_checkout_of_source_and_markdown_runs_suite(self) -> None:
+        if os.environ.get(_CHECKOUT_CHILD) == "1":
+            source = Path(__file__).read_bytes()
+            self.assertTrue(_pure(source, "crlf"))
+            self.assertTrue(_pure(self.doc_bytes, "crlf"))
+            self.assertEqual(_ordinary_text_lf(source).replace(b"\n", b"\r\n"), source)
+            self.assertEqual(_threshold_text(self.doc_bytes), self.doc)
+            return
+        source_bytes = Path(__file__).read_bytes()
+        source_lf = _ordinary_text_lf(source_bytes)
+        doc_lf = self.doc.encode("utf-8")
+        self.assertEqual(hashlib.sha256(doc_lf).hexdigest(), _DOC_LF_SHA256)
+        with tempfile.TemporaryDirectory(prefix="rd72-g97-checkout-") as folder:
+            dest = Path(folder) / "checkout"
+            shutil.copytree(ROOT / "tools", dest / "tools", copy_function=os.link, symlinks=True)
+            test_path = dest / "tests" / "design_study" / Path(__file__).name
+            test_path.parent.mkdir(parents=True)
+            test_path.write_bytes(source_lf.replace(b"\n", b"\r\n"))
+            doc_path = dest / "tools" / "qa" / "rd72" / "PROPOSAL_THRESHOLDS.md"
+            doc_path.unlink()
+            doc_path.write_bytes(doc_lf.replace(b"\n", b"\r\n"))
+            pilot_path = dest / "tools" / "qa" / "rd72" / "pilot.json"
+            self.assertEqual(pilot_path.read_bytes(), self.pilot_bytes)
+            self.assertTrue(_pure(test_path.read_bytes(), "crlf"))
+            self.assertTrue(_pure(doc_path.read_bytes(), "crlf"))
+            self.assertNotIn(b"\r", pilot_path.read_bytes())
+            env = os.environ.copy()
+            env[_CHECKOUT_CHILD] = "1"
+            env["PYTHONDONTWRITEBYTECODE"] = "1"
+            env["PYTHONPATH"] = str(dest)
+            proc = subprocess.run(
+                [
+                    sys.executable,
+                    "-B",
+                    "-m",
+                    "unittest",
+                    "tests.design_study.test_rd72_proposal_thresholds",
+                    "-v",
+                ],
+                cwd=dest,
+                env=env,
+                capture_output=True,
+                check=False,
+                timeout=180,
+            )
+        self.assertEqual(DOC.read_bytes(), self.doc_bytes)
+        self.assertEqual(Path(__file__).read_bytes(), source_bytes)
+        err = proc.stderr.decode("utf-8", "replace")
+        expected = unittest.defaultTestLoader.loadTestsFromTestCase(ProposalThresholdTests).countTestCases()
+        self.assertEqual(proc.returncode, 0, msg=err)
+        self.assertEqual(proc.stdout, b"")
+        self.assertIn(f"Ran {expected} tests", err)
+        self.assertTrue(err.rstrip().endswith("OK"), msg=err)
+        import_lines = []
+        for line in err.split("\n"):
+            line = line.rstrip("\r")
+            if "test_source_does_not_import_screen_or_interval_math (" in line:
+                import_lines.append(line)
+        self.assertEqual(len(import_lines), 1, msg=err)
+        self.assertTrue(import_lines[0].endswith(" ... ok"), msg=import_lines[0])
+        self.assertNotIn("threshold document contains CR", err)
 
 if __name__ == "__main__":
     unittest.main()
