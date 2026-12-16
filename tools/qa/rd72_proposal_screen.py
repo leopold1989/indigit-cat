@@ -368,12 +368,34 @@ class _Parser(argparse.ArgumentParser):
         raise StudyError(ErrorCode.INPUT, "$arguments", _ARG_REASON)
 
 
+def _accepted_count(written: object, expected: int) -> bool:
+    return type(written) is int and written == expected
+
+
+def _write_text_line(stream: Any, text: str) -> None:
+    # One text write. The count is Python characters and includes the trailing newline.
+    line = text + "\n"
+    written = stream.write(line)
+    if not _accepted_count(written, len(line)):
+        raise OSError("incomplete text write")
+    stream.flush()
+
+
+def _write_html_bytes(stream: Any, text: str) -> None:
+    # UTF-8 bytes on the binary buffer. No text fallback and no remainder retry.
+    encoded = text.encode("utf-8")
+    buffer = stream.buffer
+    written = buffer.write(encoded)
+    if not _accepted_count(written, len(encoded)):
+        raise OSError("incomplete stdout write")
+    buffer.flush()
+
+
 def _emit(payload: dict[str, Any]) -> int:
-    """Write one diagnostic object. 2 means stderr accepted it; 1 means it did not."""
+    """Write one diagnostic object. 2 means stderr accepted every character; 1 means it did not."""
     try:
-        print(_dump(payload), file=sys.stderr)
-        sys.stderr.flush()
-    except (OSError, ValueError, AttributeError):
+        _write_text_line(sys.stderr, _dump(payload))
+    except (OSError, ValueError, AttributeError, TypeError):
         return 1
     return 2
 
@@ -428,16 +450,12 @@ def main(argv: list[str] | None = None) -> int:
     try:
         if args.format == "html":
             # Bypass the host's locale encoding and newline translation for HTML only.
-            encoded = output.encode("utf-8")
-            if sys.stdout.buffer.write(encoded) != len(encoded):
-                raise OSError("incomplete stdout write")
-            sys.stdout.buffer.flush()
+            _write_html_bytes(sys.stdout, output)
         else:
-            print(output)
-            sys.stdout.flush()
+            _write_text_line(sys.stdout, output)
         return 0
-    except (OSError, UnicodeError):
-        # The caller still owns stdout. A failed diagnostic stays exit 1 either way.
+    except (OSError, ValueError, AttributeError, TypeError):
+        # Closed streams and encoding errors are ValueError. The caller still owns stdout.
         _emit(_fail("$stdout", "output write failed", code="output_io"))
         return 1
 
