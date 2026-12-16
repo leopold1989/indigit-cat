@@ -6,6 +6,7 @@ import argparse
 import json
 import sys
 from decimal import Decimal
+from fractions import Fraction
 from pathlib import Path
 
 from tools.qa.rd72_measurement_fields import (
@@ -23,18 +24,65 @@ from tools.qa.rd72_measurement_input import (
     read_bounded_file,
 )
 
+# Exact km/h factors; do not mutate global Decimal context.
+_MS_TO_KMH = Fraction(18, 5)  # 3.6
+_MPH_TO_KMH = Fraction("1.609344")
+_MAX_SPEED_DIGITS = 64  # coefficient digits and |exponent| cap (no unbounded big-int path)
 
-def _speed_kmh(record: dict) -> Decimal | None:
+
+def _emit(payload: dict) -> None:
+    text = json.dumps(payload, ensure_ascii=False, sort_keys=True)
+    try:
+        text.encode(sys.stdout.encoding or "utf-8")
+    except UnicodeEncodeError:
+        text = json.dumps(payload, ensure_ascii=True, sort_keys=True)
+    print(text)
+
+
+def _speed_as_fraction(speed) -> Fraction | None:
+    """Exact rational from recorded speed; None when exponent/magnitude is out of bound."""
+    if isinstance(speed, Decimal):
+        if speed.is_nan() or speed.is_infinite():
+            return None
+        sign, digits, exp = speed.as_tuple()
+        if abs(exp) > _MAX_SPEED_DIGITS or len(digits) > _MAX_SPEED_DIGITS:
+            return None
+        coeff = int("".join(str(d) for d in digits))
+        if sign:
+            coeff = -coeff
+        if exp >= 0:
+            return Fraction(coeff * (10 ** exp), 1)
+        return Fraction(coeff, 10 ** (-exp))
+    text = str(speed).strip()
+    if not text or text.lower() in {"nan", "inf", "-inf", "+inf"}:
+        return None
+    try:
+        frac = Fraction(text)
+    except (ValueError, ZeroDivisionError):
+        return None
+    if (
+        abs(frac.numerator).bit_length() > _MAX_SPEED_DIGITS * 4
+        or abs(frac.denominator).bit_length() > _MAX_SPEED_DIGITS * 4
+    ):
+        return None
+    return frac
+
+
+def _speed_equals_pilot_kmh(record: dict) -> bool | None:
+    """True/False when comparable exactly to pilot km/h; None if unit/value unsupported."""
     speed, unit = record.get("test_speed"), record.get("test_speed_unit")
     if speed is None or unit is None:
         return None
-    value = speed if isinstance(speed, Decimal) else Decimal(str(speed))
+    value = _speed_as_fraction(speed)
+    if value is None:
+        return None
+    pilot = Fraction(PILOT_SPEED_KMH)
     if unit == "km/h":
-        return value
+        return value == pilot
     if unit == "m/s":
-        return value * Decimal("3.6")
+        return value * _MS_TO_KMH == pilot
     if unit == "mph":
-        return value * Decimal("1.609344")
+        return value * _MPH_TO_KMH == pilot
     return None
 
 
@@ -42,7 +90,6 @@ def _speed_literal(speed) -> str:
     if isinstance(speed, Decimal):
         return format(speed, "f")
     return str(speed)
-
 
 def _absent(value) -> bool:
     if value is None:
@@ -121,14 +168,19 @@ def diagnose(record: dict) -> dict:
             f"intended_use={use} is exclusive of the other; single-record precheck cannot confirm cross-batch dual use"
         )
 
-    speed_kmh = _speed_kmh(record)
-    pilot = Decimal(PILOT_SPEED_KMH)
-    if speed_kmh is not None and speed_kmh != pilot:
+    speed_match = _speed_equals_pilot_kmh(record)
+    if speed_match is False:
         condition_gaps.append(
             f"test_speed recorded as {_speed_literal(record.get('test_speed'))} "
             f"{record.get('test_speed_unit')} (literal ≠ pilot {PILOT_SPEED_KMH} km/h); "
             "no silent rescale or correction"
         )
+    elif (
+        record.get("test_speed") is not None
+        and record.get("test_speed_unit") in {"m/s", "km/h", "mph"}
+        and speed_match is None
+    ):
+        uncertainties.append("test_speed magnitude or exponent out of bounded exact comparison")
     if not record.get("uncertainty_note"):
         condition_gaps.append("measurement uncertainty not stated")
     if not record.get("tire_identity"):
@@ -184,18 +236,18 @@ def main(argv: list[str] | None = None) -> int:
         data, nbytes = read_bounded_file(path)
         report = diagnose(parse_record_bytes(data))
     except MeasurementInputError as error:
-        print(json.dumps({
+        _emit({
             "ok": False,
             "error": str(error),
             "input": label,
             "bytes_read": None,
-        }, ensure_ascii=False))
+        })
         return 2 if str(error) == "cannot_read_input" else 1
-    print(json.dumps({
+    _emit({
         "ok": True,
         "bytes_read": nbytes,
         "report": report,
-    }, ensure_ascii=False, sort_keys=True))
+    })
     if report["verdict"] == "reject_structure":
         return 1
     if report["verdict"] in {"gaps_for_review", "condition_gaps_for_review"}:

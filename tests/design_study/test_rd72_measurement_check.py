@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import io
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -28,6 +29,8 @@ ABC_FALSE_PASS_DETAILS = (
     "A:N A:kg B:N/(m/s) C:N/(m/s)^2 speed unit m/s",
     "A:kg B:kg C:kg speed unit m/suffix",
 )
+# #178: duplicate speed-IV declarations must not keep only the first match.
+ABC_DUP_SPEED_IV = "A:N B:N/(m/s) C:N/(m/s)^2 speed unit m/s; speed unit km/h"
 
 
 def _base(**overrides):
@@ -159,6 +162,16 @@ class MeasurementCheckTests(unittest.TestCase):
             joined = " ".join(report["contradictions"])
             self.assertNotIn(detail, joined)
 
+    def test_abc_duplicate_speed_unit_rejected(self):
+        report = diagnose(self._abc_poly(ABC_DUP_SPEED_IV))
+        self.assertEqual(report["verdict"], "reject_structure")
+        self.assertTrue(report["contradictions"])
+        # Case-changed dimension tokens also reject.
+        report_case = diagnose(self._abc_poly(
+            "A:N B:N/(M/S) C:N/(M/S)^2 speed unit m/s"
+        ))
+        self.assertEqual(report_case["verdict"], "reject_structure")
+
     def test_negative_load_pressure_speed(self):
         for kwargs, needle in (
             ({"vertical_force_per_tire": -4.0}, "vertical_force"),
@@ -168,6 +181,55 @@ class MeasurementCheckTests(unittest.TestCase):
             report = diagnose(_base(**kwargs))
             self.assertEqual(report["verdict"], "reject_structure")
             self.assertTrue(any(needle in c for c in report["contradictions"]))
+
+    def test_ms_speed_not_rounded_to_pilot(self):
+        """#178: long m/s literal must not Decimal-round into pilot 60 km/h."""
+        text = json.dumps(self._abc_poly(ABC_DETAIL))
+        text = text.replace('"test_speed_unit": "km/h"', '"test_speed_unit": "m/s"')
+        text = text.replace('"test_speed": 60.0', '"test_speed": 16.66666666666666666666666666667')
+        text = text.replace('"test_speed": 60', '"test_speed": 16.66666666666666666666666666667')
+        rec = parse_record_text(text)
+        self.assertEqual(rec["test_speed_unit"], "m/s")
+        report = diagnose(rec)
+        self.assertTrue(any(
+            "pilot" in g and "16.66666666666666666666666666667" in g
+            for g in report["condition_gaps"]
+        ))
+        high = diagnose(_base(test_speed=Decimal("60.001"), test_speed_unit="km/h"))
+        low = diagnose(_base(test_speed=Decimal("59.999"), test_speed_unit="km/h"))
+        self.assertTrue(any("pilot" in g for g in high["condition_gaps"]))
+        self.assertTrue(any("pilot" in g for g in low["condition_gaps"]))
+        exact = diagnose(_base(test_speed=Decimal("60"), test_speed_unit="km/h"))
+        self.assertFalse(any("pilot" in g for g in exact["condition_gaps"]))
+
+    def test_ascii_encoding_with_chinese_record_id(self):
+        env = os.environ.copy()
+        env.pop("PYTHONUTF8", None)
+        env["PYTHONIOENCODING"] = "ascii"
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            path = _write(tmp_path, "zh.json", _base(record_id="合成记录甲"))
+            result = subprocess.run(
+                CLI + ["--input", str(path)],
+                cwd=ROOT, capture_output=True, env=env,
+            )
+            self.assertEqual(result.stderr, b"")
+            self.assertTrue(result.stdout.isascii())
+            body = json.loads(result.stdout.decode("ascii"))
+            self.assertTrue(body["ok"])
+            self.assertIn(result.returncode, {0, 3})
+            # Missing file still JSON under ascii.
+            missing = subprocess.run(
+                CLI + ["--input", str(tmp_path / "synthetic-private-missing.json")],
+                cwd=ROOT, capture_output=True, env=env,
+            )
+            self.assertEqual(missing.returncode, 2)
+            self.assertEqual(missing.stderr, b"")
+            err = json.loads(missing.stdout.decode("ascii"))
+            self.assertEqual(err["error"], "cannot_read_input")
+            # Basename-only label is allowed; host directories must not appear.
+            self.assertNotIn(str(tmp_path), missing.stdout.decode("ascii"))
+            self.assertNotIn("/data1/", missing.stdout.decode("ascii"))
 
     def test_speed_any_difference_visible(self):
         report = diagnose(_base(test_speed=Decimal("60.04"), test_speed_unit="km/h"))

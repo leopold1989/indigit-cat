@@ -19,9 +19,9 @@
 | `vertical_force_*` | 每胎垂向力 ≥ 0 |
 | `inflation_*` | 胎压 ≥ 0；`inflation_control=unknown` 会标不确定性 |
 | `thermal_steady_state` | `unknown` 会标不确定性 |
-| `test_speed` | 必须 > 0；保留 JSON 原始数字字面量；与试点 60 km/h 任何差异都会报告，无容差、不修正 |
+| `test_speed` | 必须 > 0；保留 JSON 原始数字字面量；与试点 60 km/h 用精确有理关系比较（m/s×18/5、mph×1.609344），**无**默认 Decimal 舍入容差、无速度补偿；两侧邻近值与未整除的长小数均会标出差异 |
 | `observed_quantity` / `observed_unit` | 标量单位接标量；仅 `ABC_tuple` 接三元数组 |
-| `observed_detail` | `ABC_tuple` 必填且自洽：`F=A+Bv+Cv²` 中 A 为力、B 为力/速度、C 为力/速度²。有限组合：`A:N B:N/(m/s) C:N/(m/s)^2; speed unit m/s` 或 `A:N B:N/(km/h) C:N/(km/h)^2; speed unit km/h`（`mph` 同理）。重复声明、未知量纲、冲突、单位前缀混淆（如 `m/suffix`）、或 B/C 与自变量速度单位家族不一致 → 结构拒绝。自变量单位可与 `test_speed_unit` 不同；本工具不做换算、不推导轮胎 Crr |
+| `observed_detail` | `ABC_tuple` 必填且自洽：`F=A+Bv+Cv²` 中 A 为力、B 为力/速度、C 为力/速度²。有限组合：`A:N B:N/(m/s) C:N/(m/s)^2; speed unit m/s` 或 `A:N B:N/(km/h) C:N/(km/h)^2; speed unit km/h`（`mph` 同理）。**A/B/C 与 speed unit 须各恰好一次**；重复（含先 m/s 后 km/h）、未知量纲、大小写改变量纲、冲突、单位前缀混淆（如 `m/suffix`）、或 B/C 与自变量速度单位家族不一致 → 结构拒绝。自变量单位可与 `test_speed_unit` 不同；本工具不做换算、不推导轮胎 Crr |
 | `intended_use` | 标定与留出分开声明；勿用备注伪装双用途 |
 
 空白模板：`tools/qa/rd72/measurement.blank.json`。
@@ -39,4 +39,4 @@ python -B -m tools.qa.rd72_measurement_check --input <记录.json>
 | 1 | 结构、单位或语义矛盾拒绝，或非法 JSON / 越界数值 |
 | 2 | 读入失败 |
 
-`pilot_write_approved` 恒为 `false`。输出含 `bytes_read`；私人路径型 `record_id` 不回显。
+`pilot_write_approved` 恒为 `false`。输出含 `bytes_read`；私人路径型 `record_id` 不回显。受限 stdout 编码（如 `PYTHONIOENCODING=ascii`）下整份 JSON 使用 `\uXXXX` 转义，保持可解析且不抛编码异常；错误路径同样不回显本机路径或原始自由文本。

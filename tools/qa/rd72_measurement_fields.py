@@ -152,10 +152,11 @@ def abc_detail_documents_units(detail: str | None) -> bool:
         found[label] = token
     if set(found) != {"A", "B", "C"}:
         return False
-    speed_match = _ABC_SPEED_IV.search(detail)
-    if speed_match is None:
+    # Exactly one speed-IV declaration; never keep only the first of several.
+    speed_matches = list(_ABC_SPEED_IV.finditer(detail))
+    if len(speed_matches) != 1:
         return False
-    speed_iv = speed_match.group(1)
+    speed_iv = speed_matches[0].group(1)
     family = None
     for key, expected in _ABC_FAMILIES.items():
         if key.lower() == speed_iv.lower():
@@ -164,6 +165,7 @@ def abc_detail_documents_units(detail: str | None) -> bool:
     if family is None:
         return False
     expected_a, expected_b, expected_c = family
+    # Tokens are case-sensitive: N/(m/s) ≠ N/(M/S).
     return (
         found["A"] == expected_a
         and found["B"] == expected_b
