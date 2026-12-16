@@ -4,11 +4,13 @@ from collections import Counter
 from dataclasses import replace
 import hashlib
 import json
+import os
 from pathlib import Path
 import tempfile
 import unittest
 from unittest.mock import patch
 
+from tools.design_study import integrity
 from tools.design_study.definition import load_definition
 from tools.design_study.errors import ErrorCode, StudyError
 from tools.design_study.integrity import inspect_study
@@ -58,6 +60,56 @@ class NativeRecordSnapshotTests(unittest.TestCase):
         row = lines[-1].rstrip(b"\r\n").split(b",")
         row[1] = str(float(row[1]) + 1).encode("ascii")
         return b"".join(lines[:-1]) + b",".join(row) + b"\n"
+
+    def digests(self):
+        return {path.relative_to(self.root).as_posix(): hashlib.sha256(path.read_bytes()).hexdigest()
+                for path in self.root.rglob("*") if path.is_file()}
+
+    def replace_csv_content(self):
+        before = self.csv.read_bytes()
+        replacement = self.changed_csv()
+        self.assertNotEqual(replacement, before)
+        self.assertNotEqual(len(replacement), len(before))
+        self.csv.write_bytes(replacement)
+
+    def replace_manifest_content(self):
+        before = self.manifest.read_bytes()
+        value = self.manifest_value()
+        value["replay_note"] = value["replay_note"] + " swapped"
+        self.write_manifest(value)
+        self.assertNotEqual(self.manifest.read_bytes(), before)
+
+    def flip_same_size(self, path):
+        before = path.read_bytes()
+        stamp = path.stat()
+        flipped = bytearray(before)
+        index = flipped.rfind(b"0")
+        self.assertGreaterEqual(index, 0)
+        flipped[index] = ord("1")
+        self.assertEqual(len(flipped), len(before))
+        path.write_bytes(bytes(flipped))
+        os.utime(path, ns=(stamp.st_atime_ns, stamp.st_mtime_ns))
+        later = path.stat()
+        self.assertEqual(later.st_size, stamp.st_size)
+        self.assertEqual(later.st_mtime_ns, stamp.st_mtime_ns)
+        self.assertNotEqual(path.read_bytes(), before)
+
+    def mutate_target(self, kind):
+        if kind == "csv-content":
+            self.replace_csv_content()
+            return self.csv_relative
+        if kind == "manifest-content":
+            self.replace_manifest_content()
+            return self.manifest_relative
+        if kind == "csv-same-size-mtime":
+            self.flip_same_size(self.csv)
+            return self.csv_relative
+        if kind == "manifest-same-size-mtime":
+            self.flip_same_size(self.manifest)
+            return self.manifest_relative
+        if kind == "unchanged":
+            return None
+        raise AssertionError(kind)
 
     def failure(self, code, path=None, reason=None):
         with self.assertRaises(StudyError) as caught:
@@ -128,17 +180,142 @@ class NativeRecordSnapshotTests(unittest.TestCase):
         self.failure(ErrorCode.INPUT, self.manifest_relative, "CSV byte/hash mismatch")
 
     def test_outer_inspection_still_rejects_change_after_native_read(self):
-        def changed(*args):
-            result = read_native(*args)
-            if args[3] == self.csv_relative:
-                self.csv_bytes(self.changed_csv())
-            return result
-        with patch("tools.design_study.integrity.read_native", side_effect=changed):
+        kinds = ("csv-content", "manifest-content", "csv-same-size-mtime", "manifest-same-size-mtime", "unchanged")
+        for kind in kinds:
+            with self.subTest(kind=kind):
+                self.unpack()
+                self.inspect_after_real_parse(kind)
+
+    def inspect_after_real_parse(self, kind):
+        expected = self.read()
+        before = self.digests()
+        reads, state = Counter(), {"calls": 0, "own": False, "target": None}
+        original_open = Path.open
+        real_parse = integrity._native_from_bytes
+
+        def opened(path, *args, **kwargs):
+            if args == ("rb",) and not state["own"]:
+                reads[Path(path).resolve()] += 1
+            return original_open(path, *args, **kwargs)
+
+        def after_parse(plan, case, csv_relative, manifest_relative, csv_info, csv_data, manifest_info, manifest_data):
+            state["calls"] += 1
+            recording = real_parse(plan, case, csv_relative, manifest_relative, csv_info, csv_data,
+                                   manifest_info, manifest_data)
+            if state["calls"] != 1:
+                return recording
+            # First record is parsed from the bytes just read. Neither freshness reread has run.
+            self.assertEqual((csv_relative, manifest_relative), (self.csv_relative, self.manifest_relative))
+            self.assertEqual(recording, expected)
+            self.assertFalse(recording.partial)
+            self.assertEqual(len(recording.rows), self.plan.cases[0].expected_rows)
+            self.assertEqual((reads[self.csv.resolve()], reads[self.manifest.resolve()]), (1, 1))
+            state["own"] = True
+            try:
+                self.assertEqual(self.csv.read_bytes(), csv_data)
+                self.assertEqual(self.manifest.read_bytes(), manifest_data)
+                state["target"] = self.mutate_target(kind)
+                self.assertEqual((reads[self.csv.resolve()], reads[self.manifest.resolve()]), (1, 1))
+                if state["target"] == self.csv_relative:
+                    self.assertNotEqual(self.csv.read_bytes(), csv_data)
+                    self.assertEqual(self.manifest.read_bytes(), manifest_data)
+                elif state["target"] == self.manifest_relative:
+                    self.assertEqual(self.csv.read_bytes(), csv_data)
+                    self.assertNotEqual(self.manifest.read_bytes(), manifest_data)
+                else:
+                    self.assertIsNone(state["target"])
+                    self.assertEqual(self.csv.read_bytes(), csv_data)
+                    self.assertEqual(self.manifest.read_bytes(), manifest_data)
+            finally:
+                state["own"] = False
+            return recording
+
+        with patch.object(Path, "open", opened), patch.object(integrity, "_native_from_bytes", after_parse):
             result = inspect_study(self.root)
-        self.assertFalse(result.complete)
-        self.assertEqual(result.cases[0].status, "invalid")
-        self.assertIn("record bytes changed during inspection", result.cases[0].reason)
-        self.assertEqual(result.cases[0].row_count, 0)
+        self.assertGreaterEqual(state["calls"], 1)
+        after = self.digests()
+        self.assertEqual(set(after), set(before))
+        target = state["target"]
+        if target is None:
+            self.assertEqual(after, before)
+            self.assertTrue(result.complete)
+            self.assertEqual(result.cases[0].status, "complete")
+            self.assertEqual(result.cases[0].row_count, len(expected.rows))
+            self.assertEqual(result.cases[0].end_time_s, expected.rows[-1][0])
+            self.assertTrue(all(case.status == "complete" for case in result.cases))
+            self.assertGreaterEqual(reads[self.csv.resolve()], 2)
+            self.assertGreaterEqual(reads[self.manifest.resolve()], 2)
+        else:
+            self.assertEqual([key for key in sorted(before) if before[key] != after[key]], [target])
+            self.assertEqual((result.cases[0].status, result.cases[0].row_count, result.cases[0].end_time_s, result.complete),
+                             ("invalid", 0, None, False))
+            self.assertIn("record bytes changed during inspection", result.cases[0].reason)
+            self.assertFalse(result.cases[0].semantic_matches)
+            self.assertTrue(result.cases[0].hash_matches)
+            self.assertEqual(result.cases[0].csv.sha256, expected.csv.sha256)
+            self.assertEqual(result.cases[0].manifest.sha256, expected.manifest.sha256)
+            self.assertTrue(all(metric.value is None for metric in result.cases[0].metrics))
+            self.assertGreaterEqual(len(result.cases), 2)
+            for case in result.cases[1:]:
+                self.assertEqual(case.status, "complete")
+                self.assertGreater(case.row_count, 0)
+                self.assertEqual(case.csv.sha256, before[case.csv.path])
+                self.assertEqual(case.manifest.sha256, before[case.manifest.path])
+            self.assertGreaterEqual(reads[self.csv.resolve()], 2)
+            if kind.startswith("manifest"):
+                self.assertGreaterEqual(reads[self.manifest.resolve()], 2)
+        self.follow_up(kind, expected)
+
+    def follow_up(self, kind, expected):
+        follow = inspect_study(self.root)
+        for case in follow.cases[1:]:
+            self.assertEqual(case.status, "complete")
+        if kind == "unchanged":
+            self.assertEqual(follow, inspect_study(self.root))
+            self.assertEqual(follow.cases[0].status, "complete")
+            self.assertEqual(follow.cases[0].row_count, len(expected.rows))
+            self.assertEqual(follow.cases[0].csv.sha256, expected.csv.sha256)
+            return
+        if kind == "manifest-content":
+            self.assertTrue(follow.complete)
+            self.assertEqual(follow.cases[0].status, "complete")
+            self.assertEqual(follow.cases[0].row_count, len(expected.rows))
+            self.assertEqual(follow.cases[0].csv.sha256, expected.csv.sha256)
+            self.assertEqual(follow.cases[0].manifest.sha256, hashlib.sha256(self.manifest.read_bytes()).hexdigest())
+            self.assertNotEqual(follow.cases[0].manifest.sha256, expected.manifest.sha256)
+            return
+        if kind in {"csv-content", "csv-same-size-mtime"}:
+            self.assertEqual(follow.cases[0].status, "invalid")
+            self.assertEqual(follow.cases[0].row_count, 0)
+            self.assertIn("CSV byte/hash mismatch", follow.cases[0].reason)
+            self.assertNotIn("record bytes changed during inspection", follow.cases[0].reason)
+            self.assertEqual(follow.cases[0].csv.sha256, hashlib.sha256(self.csv.read_bytes()).hexdigest())
+            self.assertNotEqual(follow.cases[0].csv.sha256, expected.csv.sha256)
+            if kind == "csv-content":
+                value = self.manifest_value()
+                data = self.csv.read_bytes()
+                value.update(csv_bytes=len(data), csv_sha256=hashlib.sha256(data).hexdigest())
+                self.write_manifest(value)
+                fresh = self.read()
+                self.assertNotEqual(fresh.rows, expected.rows)
+                later = inspect_study(self.root)
+                self.assertEqual(later.cases[0].status, "complete")
+                self.assertEqual(later.cases[0].row_count, len(fresh.rows))
+                self.assertEqual(later.cases[0].csv.sha256, fresh.csv.sha256)
+                position = next(metric for metric in later.cases[0].metrics if metric.name == "final_position_m")
+                self.assertEqual(position.value, fresh.rows[-1][1])
+                self.assertNotEqual(position.value, expected.rows[-1][1])
+                self.assertTrue(all(case.status == "complete" for case in later.cases))
+            return
+        if kind == "manifest-same-size-mtime":
+            self.assertEqual(follow.cases[0].status, "invalid")
+            self.assertEqual(follow.cases[0].row_count, 0)
+            self.assertNotIn("record bytes changed during inspection", follow.cases[0].reason)
+            self.assertEqual(follow.cases[0].manifest.sha256, hashlib.sha256(self.manifest.read_bytes()).hexdigest())
+            self.assertNotEqual(follow.cases[0].manifest.sha256, expected.manifest.sha256)
+            self.assertEqual(follow.cases[0].csv.sha256, expected.csv.sha256)
+            return
+        raise AssertionError(kind)
 
     def test_accepted_prefix_remains_partial(self):
         lines = self.csv.read_bytes().splitlines(keepends=True)
