@@ -232,6 +232,40 @@ for fmt in ("json", "html"):
 - 分列 `execution_status`、`record_integrity_complete`、`numerical_reproduction`、`scientific_validation`。
   重放收据独立核对。此次研究使用 `assumed` 参数，保留 `not_checked` 和 `unvalidated`，不能据此推断整车能耗或实车精度。
 
+### 复查控制变量和解析对照
+
+[可选安装](#install)包含 `tools.design_study` 的 `inspect`、`preview` 和 `road-load`。JSON 的
+`measurement_findings` 与 HTML 的补测建议使用同一组工况、滚阻系数和案例 ID。固定初速、
+其他展开输入、参数来源和两项对照时，只有两个不同滚阻系数下的未舍入胜者互换，
+才建议优先补测滚阻系数。并列、同向、混杂和证据不足有各自状态。旧摘要缺少控制变量证据时，
+仍显示已有数值。解析临界点与补测条件见[推导](../../tests/design_study/fixtures/rd72/MEASUREMENT.md)。
+
+从仓库根目录运行 QA 对照，使用已取得的研究目录和本地 Git 对象。先把两张解析表的原始字节
+导出到新的树外目录。Windows 工作树的自动换行转换会改变 CSV 摘要。
+
+```powershell
+$referenceDir = '../evidence/rd72-reference'
+@'
+from pathlib import Path
+import subprocess
+import sys
+
+target = Path(sys.argv[1])
+target.mkdir()
+commit = "faa787b3d15b2f54c99e61716a58bb05a8912e39"
+for name in ("reference.csv", "savings.csv"):
+    source = f"{commit}:tests/design_study/fixtures/rd72/{name}"
+    (target / name).write_bytes(subprocess.check_output(["git", "cat-file", "blob", source]))
+'@ | & $py -B - $referenceDir
+& $py -B -m tools.qa.rd72_compare --study $study --reference-dir $referenceDir
+```
+
+仓库 QA 命令单独读取已校验记录与参考字节，无需联网、求解或重放。JSON 的
+`qualification.status` 标明对照是否符合正式 RD72 的来源与完整性要求。退出 0 表示已生成
+对照或诊断，退出 2 表示命令失败。分别查看 `rankings`、`value_status` 和带单位的差量
+（原生减解析）。报告列出未舍入差异，排序一致时仍可能有数值差异。归因和对照均保留
+`unvalidated` 的科学状态。
+
 ## Durable replay 合同
 
 `replay_study(root, solver)` 返回 `replay_types.ReplayReceipt`，不改历史 execution.json、CSV
