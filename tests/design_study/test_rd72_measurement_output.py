@@ -193,6 +193,17 @@ class MeasurementOutputTests(unittest.TestCase):
         self.assertNotIn("delivered", stream.text)
         self.assertLessEqual(stream.text.count(reference), 1)
 
+    def _assert_receipt_bytes(self, data: bytes, reference: bytes, newline: bytes, digest: str) -> None:
+        # StringIO supplies the fixed LF document; only its final terminator
+        # is translated by the text stream. Never infer the newline from data.
+        self.assertIn(newline, (b"\n", b"\r\n"))
+        self.assertTrue(reference.endswith(b"\n"))
+        self.assertEqual(reference.count(b"\n"), 1)
+        self.assertNotIn(b"\r", reference)
+        self.assertEqual(_sha(reference), digest)
+        self.assertEqual(data, reference[:-1] + newline)
+        self.assertTrue(data.isascii())
+
     def test_short_writes_keep_the_original_success_bytes(self) -> None:
         for name, kind, args, status, digest, size in self._modes():
             with self.subTest(name=name):
@@ -438,19 +449,40 @@ class MeasurementOutputTests(unittest.TestCase):
                 self.assertNotIn("合成".encode("utf-8"), data)
 
     def test_platform_newlines_stay_on_the_text_stream(self) -> None:
-        _code, _err, text, *_rest = self._reference(*self.single)
-        for newline, expected in (("\n", text.encode("utf-8")), ("\r\n", text.replace("\n", "\r\n").encode("utf-8"))):
-            with self.subTest(newline=repr(newline)):
-                raw = io.BytesIO()
-                wrapper = io.TextIOWrapper(raw, encoding="utf-8", newline=newline)
-                code, err, identity, _opened, reads = self._call("single", self.single[1], wrapper)
-                self.assertFalse(wrapper.closed)
-                wrapper.flush()
-                data = raw.getvalue()
-                wrapper.close()
-                self.assertEqual((code, err, identity, reads), (0, "", True, ["a.json"]))
-                self.assertEqual(data, expected)
-                self.assertEqual(_sha(text.encode()), SINGLE_SHA)
+        for name, kind, args, status, digest, _size in self._modes():
+            _code, _err, text, _opened, expected_reads, _identity = self._reference(kind, args)
+            for newline in ("\n", "\r\n"):
+                for encoding in ("utf-8", "ascii", "gbk"):
+                    with self.subTest(name=name, newline=repr(newline), encoding=encoding):
+                        raw = io.BytesIO()
+                        wrapper = io.TextIOWrapper(raw, encoding=encoding, newline=newline)
+                        code, err, identity, _opened, reads = self._call(kind, args, wrapper)
+                        self.assertFalse(wrapper.closed)
+                        wrapper.flush()
+                        data = raw.getvalue()
+                        wrapper.close()
+                        self.assertEqual((code, err, identity, reads), (status, "", True, expected_reads))
+                        self._assert_receipt_bytes(data, text.encode("ascii"), newline.encode("ascii"), digest)
+
+    def test_receipt_bytes_reject_wrong_terminators_and_changed_content(self) -> None:
+        for name, kind, args, _status, digest, _size in self._modes():
+            _code, _err, text, *_rest = self._reference(kind, args)
+            reference = text.encode("ascii")
+            body = reference[:-1]
+            for newline in (b"\n", b"\r\n"):
+                other = b"\r\n" if newline == b"\n" else b"\n"
+                for label, data in (
+                    ("missing", body),
+                    ("double", body + newline + newline),
+                    ("wrong-platform", body + other),
+                    ("crcrlf", body + b"\r\r\n"),
+                    ("changed-body", body.replace(b'"ok": true', b'"ok": null', 1) + newline),
+                    ("interior-lf", body[:1] + b"\n" + body[1:] + newline),
+                    ("interior-cr", body[:1] + b"\r" + body[1:] + newline),
+                ):
+                    with self.subTest(name=name, newline=repr(newline), fault=label):
+                        with self.assertRaises(AssertionError):
+                            self._assert_receipt_bytes(data, reference, newline, digest)
 
     def test_subprocess_bytes_match_and_exit_fault_stays_off_the_host_fds(self) -> None:
         before = tuple(os.fstat(fd).st_ino for fd in (0, 1, 2))
@@ -460,6 +492,9 @@ class MeasurementOutputTests(unittest.TestCase):
             ("explain", [sys.executable, "-B", "-m", "tools.qa.rd72_measurement_split", "--explain-conditions", "--record", str(self.a), "--record", str(self.b)], 0, BATCH_SHA),
         )
         for name, cmd, status, digest in commands:
+            kind, args = {"single": self.single, "batch": self.batch, "explain": self.explain}[name]
+            code, err, text, *_rest = self._reference(kind, args)
+            self.assertEqual((code, err), (status, ""))
             for encoding in ("utf-8", "ascii", "gbk"):
                 with self.subTest(name=name, encoding=encoding):
                     env = os.environ.copy()
@@ -468,7 +503,7 @@ class MeasurementOutputTests(unittest.TestCase):
                     proc = subprocess.run(cmd, cwd=ROOT, capture_output=True, env=env, check=False, timeout=60)
                     self.assertEqual(proc.returncode, status)
                     self.assertEqual(proc.stderr, b"")
-                    self.assertEqual(_sha(proc.stdout), digest)
+                    self._assert_receipt_bytes(proc.stdout, text.encode("ascii"), os.linesep.encode("ascii"), digest)
                     self.assertTrue(proc.stdout.isascii())
         child = """
 import sys
