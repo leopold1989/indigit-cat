@@ -12,9 +12,11 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from collections.abc import Sequence
 from itertools import combinations
 from pathlib import Path
 
+import tools.qa.rd72_measurement_receipts as receipt_module
 from tools.qa.rd72_measurement_batches import build_plan
 from tools.qa.rd72_measurement_receipts import (
     MAX_STDOUT_BYTES,
@@ -31,6 +33,15 @@ ENV = os.environ.copy()
 ENV["PYTHONIOENCODING"] = "utf-8"
 EMPTY_SHA = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
 INTAKE = "rd72-measurement-intake-1"
+FIXED_ERROR_KEYS = {
+    "schema",
+    "ok",
+    "error",
+    "pilot_write_approved",
+    "scientific_validation",
+    "not_executed",
+    "cannot_prove_independence",
+}
 SUCCESS_KEYS = {
     "schema",
     "ok",
@@ -252,6 +263,16 @@ class ReceiptCoverageTests(unittest.TestCase):
             self.assertEqual(report["batch"], batch)
         if index is not None:
             self.assertEqual(report["index"], index)
+
+    def _assert_fixed(self, report: dict, code: str, batch: int | None = None, index: int | None = None):
+        self._assert_error(report, code, batch=batch, index=index)
+        keys = set(FIXED_ERROR_KEYS)
+        if batch is not None:
+            keys.add("batch")
+        if index is not None:
+            keys.add("index")
+        self.assertEqual(set(report), keys)
+        self.assertEqual(report["schema"], "rd72-measurement-receipts-1")
 
     def test_shared_schema_literal_and_no_cli(self):
         source = MODULE.read_text(encoding="utf-8")
@@ -635,9 +656,374 @@ class ReceiptCoverageTests(unittest.TestCase):
                 if count == 60:
                     self.assertEqual(report["pair_appearances"], 2940)
                     self.assertEqual(report["repeated_coverage"], 1170)
+                    tail = {"batch": 106, "exit_code": 0, "stdout": b"G116-TAIL"}
+                    surplus = _Probe(list(receipts) + [None, tail], limit=batch_count + 1)
+                    late_none = check_receipts(order, surplus)
+                    self.assertEqual(surplus.calls, batch_count + 1)
+                    self._assert_fixed(late_none, "extra_batch")
+                    encoded = json.dumps(late_none)
+                    self.assertNotIn("G116-TAIL", encoded)
+                    self.assertNotIn("106", encoded)
+                    for digest in order:
+                        self.assertNotIn(digest, encoded)
                 self.assertEqual(report["verdict_batch_counts"]["no_definite_reuse_detected"], batch_count)
                 self.assertEqual(report["reuse_warning_count"], 0)
                 self.assertEqual(report["multi_index_group_count"], 0)
+
+    def test_surplus_values_after_the_plan_are_extra_batch(self):
+        order, paths = self._write("g116extra", 2, _blob)
+        receipts, _batches = self._receipts(order, paths)
+        self.assertEqual(receipts[0]["exit_code"], 0)
+        valid = receipts[0]
+        tail = {"batch": 2, "exit_code": 0, "stdout": b"G116-TAIL-PAYLOAD"}
+        snapshot = list(order)
+        stdout = valid["stdout"]
+
+        def check_extra(extra, limit_reads: int = 2):
+            probe = _Probe([valid, extra, tail], limit=limit_reads)
+            report = check_receipts(order, probe)
+            self.assertEqual(probe.calls, limit_reads)
+            return report
+
+        for label, extra in (
+            ("none", None),
+            ("none-then-valid", None),
+            ("false", False),
+            ("empty-list", []),
+            ("empty-dict", {}),
+            ("empty-tuple", ()),
+        ):
+            with self.subTest(extra=label):
+                report = check_extra(extra)
+                self._assert_fixed(report, "extra_batch")
+                encoded = json.dumps(report)
+                self.assertNotIn("G116-TAIL-PAYLOAD", encoded)
+                self.assertNotIn(order[0], encoded)
+                self.assertNotIn(str(self.workdir), encoded)
+
+        for number in (0, -1, 100_001):
+            with self.subTest(batch=number):
+                report = check_extra({"batch": number, "exit_code": 0, "stdout": stdout})
+                self._assert_fixed(report, "extra_batch")
+                self.assertNotIn(f'"batch": {number}', json.dumps(report))
+
+        ranged = check_extra({"batch": 9, "exit_code": 0, "stdout": b"{}"})
+        self._assert_fixed(ranged, "extra_batch", batch=9)
+        self.assertEqual(order, snapshot)
+        self.assertEqual(valid["stdout"], stdout)
+
+    def test_finding_code_containers_are_unknown_findings(self):
+        shared = _blob(1, record_id="same-bytes", notes="same bytes")
+        order, paths = self._write("g116code", 2, lambda _index: shared)
+        self.assertEqual(order[0], order[1])
+        receipts, batches = self._receipts(order, paths)
+        self.assertEqual(receipts[0]["exit_code"], 1)
+        original = receipts[0]["stdout"]
+        body = json.loads(original.decode("utf-8"))
+        self.assertGreaterEqual(len(body["findings"]), 1)
+        legal = body["findings"][0]["code"]
+        self.assertIsInstance(legal, str)
+        clean = check_receipts(order, receipts)
+        self._assert_success(clean, 2, batches, order)
+        self.assertEqual(clean["finding_counts"]["identical_raw_bytes"], 1)
+        self.assertEqual(receipts[0]["stdout"], original)
+
+        def with_code(code):
+            cloned = json.loads(original.decode("utf-8"))
+            cloned["findings"][0]["code"] = code
+            payload = (json.dumps(cloned, ensure_ascii=True, sort_keys=True) + "\n").encode("ascii")
+            return {"batch": 1, "exit_code": 1, "stdout": payload}
+
+        accepted = check_receipts(order, [with_code(legal)])
+        self._assert_success(accepted, 2, batches, order)
+        self.assertEqual(accepted["finding_counts"]["identical_raw_bytes"], 1)
+
+        containers = (
+            ("array", ["G116-ARRAY-PAYLOAD", {"nested": True}]),
+            ("object", {"G116-OBJECT-PAYLOAD": "secret"}),
+            ("null", None),
+            ("true", True),
+            ("false", False),
+        )
+        for label, code in containers:
+            with self.subTest(code=label):
+                report = check_receipts(order, [with_code(code)])
+                self._assert_fixed(report, "unknown_finding", batch=1)
+                encoded = json.dumps(report)
+                self.assertNotIn("G116-ARRAY-PAYLOAD", encoded)
+                self.assertNotIn("G116-OBJECT-PAYLOAD", encoded)
+                self.assertNotIn("secret", encoded)
+                self.assertNotIn(order[0], encoded)
+                self.assertNotIn(str(self.workdir), encoded)
+                self.assertNotIn("same-bytes", encoded)
+
+        class RaisingMap(dict):
+            def get(self, key, default=None):
+                raise RuntimeError("unrelated-lookup")
+
+        saved = receipt_module._FINDING_CONFIDENCE
+        try:
+            receipt_module._FINDING_CONFIDENCE = RaisingMap(saved)
+            with self.assertRaises(RuntimeError) as caught:
+                check_receipts(order, receipts)
+            self.assertEqual(str(caught.exception), "unrelated-lookup")
+        finally:
+            receipt_module._FINDING_CONFIDENCE = saved
+        self.assertTrue(check_receipts(order, receipts)["ok"])
+
+        def blob_for(index: int) -> bytes:
+            if index in (8, 9):
+                return shared
+            return _blob(index)
+
+        late_order, late_paths = self._write("g116late", 9, blob_for)
+        late_receipts, late_batches = self._receipts(late_order, late_paths)
+        host = None
+        for number, indices in enumerate(late_batches, start=1):
+            if number > len(late_batches) / 2 and all(index in indices for index in (8, 9)):
+                host = number
+                break
+        self.assertIsNotNone(host)
+        self.assertGreater(host, len(late_batches) / 2)
+        late_clean = check_receipts(tuple(late_order), iter(late_receipts))
+        self._assert_success(late_clean, 9, late_batches, late_order)
+        self.assertGreaterEqual(late_clean["finding_counts"].get("identical_raw_bytes", 0), 1)
+        kept_stdout = late_receipts[host - 1]["stdout"]
+        late_body = json.loads(kept_stdout.decode("utf-8"))
+        self.assertGreaterEqual(len(late_body["findings"]), 1)
+        late_body["findings"][0]["code"] = {"G116-LATE-PAYLOAD": ["path"]}
+        changed = [dict(item) for item in late_receipts]
+        changed[host - 1]["stdout"] = (
+            json.dumps(late_body, ensure_ascii=True, sort_keys=True) + "\n"
+        ).encode("ascii")
+        probe = _Probe(changed, limit=host)
+        late = check_receipts(late_order, probe)
+        self.assertEqual(probe.calls, host)
+        self._assert_fixed(late, "unknown_finding", batch=host)
+        encoded = json.dumps(late)
+        self.assertNotIn("G116-LATE-PAYLOAD", encoded)
+        self.assertNotIn(late_order[0], encoded)
+        self.assertNotIn(str(self.workdir), encoded)
+        self.assertEqual(late_receipts[host - 1]["stdout"], kept_stdout)
+
+    def test_sequence_length_is_fixed_before_receipts_are_read(self):
+        first, second, third, fourth = ("ab" * 32, "cd" * 32, "ef" * 32, "12" * 32)
+        huge = "Z" * 10000
+
+        class Explode:
+            def __init__(self):
+                self.calls = 0
+
+            def __iter__(self):
+                return self
+
+            def __next__(self):
+                self.calls += 1
+                raise AssertionError("receipts were read")
+
+        def refuse(order, fetches: int | None = None, len_calls: int | None = None):
+            boom = Explode()
+            report = check_receipts(order, boom)
+            self._assert_fixed(report, "invalid_order")
+            self.assertEqual(boom.calls, 0)
+            encoded = json.dumps(report)
+            self.assertNotIn(first, encoded)
+            self.assertNotIn(huge, encoded)
+            self.assertLess(len(encoded), 400)
+            if fetches is not None:
+                self.assertEqual(order.fetches, fetches)
+            if len_calls is not None:
+                self.assertEqual(order.len_calls, len_calls)
+            return report
+
+        class Shrink(Sequence):
+            def __init__(self):
+                self.fetches = 0
+                self.len_calls = 0
+
+            def __len__(self):
+                self.len_calls += 1
+                if self.len_calls > 2:
+                    raise AssertionError("unbounded len")
+                return 3 if self.len_calls == 1 else 2
+
+            def __getitem__(self, index):
+                if type(index) is not int:
+                    raise AssertionError(type(index).__name__)
+                self.fetches += 1
+                if self.fetches > 4:
+                    raise AssertionError("unbounded fetch")
+                if index >= 2:
+                    raise IndexError(index)
+                return (first, second, third)[index]
+
+        class ShortProduce(Sequence):
+            def __init__(self):
+                self.fetches = 0
+                self.yields = 0
+
+            def __len__(self):
+                return 3
+
+            def __getitem__(self, index):
+                if index >= 3:
+                    raise IndexError(index)
+                return (first, second, third)[index]
+
+            def __iter__(self):
+                for index in range(2):
+                    self.yields += 1
+                    if self.yields > 4:
+                        raise AssertionError("unbounded yield")
+                    self.fetches += 1
+                    yield (first, second)[index]
+
+        class ReportedShrink(Sequence):
+            def __init__(self):
+                self.fetches = 0
+                self.len_calls = 0
+
+            def __len__(self):
+                self.len_calls += 1
+                if self.len_calls > 2:
+                    raise AssertionError("unbounded len")
+                return 3 if self.len_calls == 1 else 2
+
+            def __getitem__(self, index):
+                if type(index) is not int:
+                    raise AssertionError(type(index).__name__)
+                self.fetches += 1
+                if self.fetches > 4:
+                    raise AssertionError("unbounded fetch")
+                if index >= 3:
+                    raise IndexError(index)
+                return (first, second, third)[index]
+
+        class ExtraItem(Sequence):
+            def __init__(self):
+                self.fetches = 0
+                self.len_calls = 0
+
+            def __len__(self):
+                self.len_calls += 1
+                if self.len_calls > 2:
+                    raise AssertionError("unbounded len")
+                return 3
+
+            def __getitem__(self, index):
+                if type(index) is not int:
+                    raise AssertionError(type(index).__name__)
+                self.fetches += 1
+                if self.fetches > 4:
+                    raise AssertionError("unbounded fetch")
+                if index >= 4:
+                    raise IndexError(index)
+                return (first, second, third, fourth)[index]
+
+        class ReportedGrow(Sequence):
+            def __init__(self):
+                self.fetches = 0
+                self.len_calls = 0
+
+            def __len__(self):
+                self.len_calls += 1
+                if self.len_calls > 2:
+                    raise AssertionError("unbounded len")
+                return 3 if self.len_calls == 1 else 4
+
+            def __getitem__(self, index):
+                if type(index) is not int:
+                    raise AssertionError(type(index).__name__)
+                self.fetches += 1
+                if self.fetches > 4:
+                    raise AssertionError("unbounded fetch")
+                if index >= 3:
+                    raise IndexError(index)
+                return (first, second, third)[index]
+
+        class Forever(Sequence):
+            def __init__(self):
+                self.fetches = 0
+                self.len_calls = 0
+
+            def __len__(self):
+                self.len_calls += 1
+                if self.len_calls > 2:
+                    raise AssertionError("unbounded len")
+                return 3
+
+            def __getitem__(self, index):
+                if type(index) is not int:
+                    raise AssertionError(type(index).__name__)
+                self.fetches += 1
+                if self.fetches > 4:
+                    raise AssertionError("unbounded fetch")
+                return first
+
+        class HugeExtra(Sequence):
+            def __init__(self):
+                self.fetches = 0
+
+            def __len__(self):
+                return 2
+
+            def __getitem__(self, index):
+                if type(index) is not int:
+                    raise AssertionError(type(index).__name__)
+                self.fetches += 1
+                if self.fetches > 3:
+                    raise AssertionError("unbounded fetch")
+                if index >= 3:
+                    raise IndexError(index)
+                if index == 2:
+                    return huge
+                return (first, second)[index]
+
+        refuse(Shrink(), fetches=3, len_calls=1)
+        short = ShortProduce()
+        refuse(short, fetches=2)
+        self.assertEqual(short.yields, 2)
+        refuse(ReportedShrink(), fetches=4, len_calls=2)
+        refuse(ExtraItem(), fetches=4, len_calls=1)
+        refuse(ReportedGrow(), fetches=4, len_calls=2)
+        refuse(Forever(), fetches=4, len_calls=1)
+        refuse(HugeExtra(), fetches=3)
+
+        order, paths = self._write("g116stable", 2, _blob)
+        receipts, batches = self._receipts(order, paths)
+        snapshot = list(order)
+        stdout = receipts[0]["stdout"]
+
+        class Stable(Sequence):
+            def __init__(self, items):
+                self._items = items
+                self.fetches = 0
+                self.len_calls = 0
+
+            def __len__(self):
+                self.len_calls += 1
+                if self.len_calls > 2:
+                    raise AssertionError("unbounded len")
+                return len(self._items)
+
+            def __getitem__(self, index):
+                if type(index) is not int:
+                    raise AssertionError(type(index).__name__)
+                self.fetches += 1
+                if self.fetches > len(self._items) + 1:
+                    raise AssertionError("unbounded fetch")
+                return self._items[index]
+
+        stable = Stable(order)
+        probe = _Probe(receipts, limit=2)
+        report = check_receipts(stable, probe)
+        self.assertEqual(probe.calls, 2)
+        self.assertEqual(stable.fetches, 3)
+        self.assertEqual(stable.len_calls, 2)
+        self._assert_success(report, 2, batches, order)
+        self.assertEqual(order, snapshot)
+        self.assertEqual(receipts[0]["stdout"], stdout)
+        self.assertEqual(report["reuse_warning_count"], 0)
 
     def test_git_status_unchanged(self):
         after = subprocess.run(

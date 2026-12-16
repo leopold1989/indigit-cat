@@ -114,6 +114,8 @@ _FINDING_KEYS = frozenset({"code", "confidence", "indices", "reason"})
 _ERROR_KEYS = frozenset({"ok", "error", "pilot_write_approved", "record_index"})
 _REUSE_CONFIDENCE = frozenset({"definite", "high"})
 _PENDING_CONFIDENCE = frozenset({"blocking_gap", "possible"})
+# Distinct from a yielded None. Only StopIteration means the iterator ended.
+_NOT_YIELDED = object()
 
 
 class _Fail(Exception):
@@ -213,14 +215,29 @@ def _public_index(value: int) -> int | None:
 def _require_order(order: object) -> tuple:
     if isinstance(order, (str, bytes, bytearray)) or not isinstance(order, Sequence):
         raise _Fail("invalid_order")
-    count = len(order)
-    if type(count) is not int or count < 2 or count > COUNT_LIMIT:
+    declared = len(order)
+    if type(declared) is not int or declared < 2 or declared > COUNT_LIMIT:
         raise _Fail("invalid_order")
+    # The first len() is the whole contract. Read that many items, then at
+    # most one more. A shorter or longer sequence is not a 2..64 order.
+    stream = iter(order)
     held = []
-    for position, digest in enumerate(order, start=1):
+    for position in range(1, declared + 1):
+        try:
+            digest = next(stream)
+        except StopIteration:
+            raise _Fail("invalid_order") from None
         if not _digest_ok(digest):
             raise _Fail("invalid_order", index=position)
         held.append(digest)
+    try:
+        next(stream)
+    except StopIteration:
+        pass
+    else:
+        raise _Fail("invalid_order")
+    if len(order) != declared:
+        raise _Fail("invalid_order")
     return tuple(held)
 
 
@@ -301,6 +318,8 @@ def _check_findings(findings: object, batch: int, record_count: int) -> tuple:
         if type(finding) is not dict or set(finding) != _FINDING_KEYS:
             raise _Fail("unknown_finding", batch)
         code = finding["code"]
+        if type(code) is not str:
+            raise _Fail("unknown_finding", batch)
         confidence = _FINDING_CONFIDENCE.get(code)
         if confidence is None or finding["confidence"] != confidence:
             raise _Fail("unknown_finding", batch)
@@ -515,8 +534,8 @@ def _check(order: object, receipts: object) -> dict:
     try:
         extra = next(stream)
     except StopIteration:
-        extra = None
-    if extra is not None:
+        extra = _NOT_YIELDED
+    if extra is not _NOT_YIELDED:
         raise _Fail("extra_batch", _peek_batch(extra))
     unique = len(seen)
     expected_unique = len(digests) * (len(digests) - 1) // 2
@@ -549,10 +568,14 @@ def check_receipts(order: object, receipts: object) -> dict:
     """Return coverage of ``order`` by ``receipts``, or a fixed error object.
 
     ``order`` is the operator's original sequence of 2..64 lowercase SHA-256
-    digests. The same digest may appear at more than one index. ``receipts``
-    is read one item at a time in batch-number order. After the plan is
-    consumed, at most one further item is read to detect an extra batch.
-    The order sequence and the stdout bytes are not modified.
+    digests. Its length is taken once, from the first ``len`` call. Exactly
+    that many items are read, plus at most one further item. A shorter or
+    longer sequence is ``invalid_order`` and no receipt is read. The same
+    digest may appear at more than one index. ``receipts`` is read one item
+    at a time in batch-number order. After the plan is consumed, at most one
+    further item is read. Any value there, including ``None``, is an extra
+    batch. Only ``StopIteration`` ends the receipt iterator. The order
+    sequence and the stdout bytes are not modified.
     """
     try:
         return _check(order, receipts)
