@@ -294,7 +294,6 @@ def _emit(document: str, *, html: bool = False) -> int:
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     output_format = "json"
-    candidate_mode = False
     try:
         args = parser.parse_args(argv)
     except _DuplicateOption as error:
@@ -305,7 +304,6 @@ def main(argv: list[str] | None = None) -> int:
         return EXIT_FAIL if error.code else EXIT_OK
     else:
         output_format = args.format
-        candidate_mode = args.candidate_crr_bound is not None
         if args.candidate_crr_bound is not None:
             if args.crr_min is not None or args.crr_max is not None:
                 result = _fail("$arguments", "--candidate-crr-bound is mutually exclusive with --crr-min/--crr-max")
@@ -324,17 +322,8 @@ def main(argv: list[str] | None = None) -> int:
             document = render_html(result)
         return _emit(document, html=True)
     document = json.dumps(result, allow_nan=False, sort_keys=True) + "\n"
-    if candidate_mode:
-        if _emit(document):
-            return 1
-    else:
-        # Preserve the original JSON text-stream protocol (including newline
-        # translation and file-like callers whose write return is unspecified).
-        try:
-            print(document, end="", file=sys.stdout)
-            sys.stdout.flush()
-        except (OSError, UnicodeError, ValueError):
-            return 1
+    if _emit(document):
+        return 1
     return EXIT_OK if success else EXIT_FAIL
 
 

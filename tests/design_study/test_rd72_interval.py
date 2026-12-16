@@ -4,13 +4,16 @@ from __future__ import annotations
 
 import copy
 import errno
+import hashlib
 import json
 import math
+import subprocess
+import sys
 import tempfile
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from fractions import Fraction
-from io import StringIO
+from io import BytesIO, StringIO, TextIOWrapper
 from pathlib import Path
 from unittest.mock import patch
 
@@ -191,19 +194,46 @@ class Rd72IntervalCliTests(unittest.TestCase):
         )
 
     def test_cli_exit_codes(self) -> None:
-        with patch("sys.stdout"):
+        ok_out, ok_err = StringIO(), StringIO()
+        bad_out, bad_err = StringIO(), StringIO()
+        oor_out, oor_err = StringIO(), StringIO()
+        with patch("sys.stdout", new=ok_out), patch("sys.stderr", new=ok_err):
             code_ok = interval.main(
                 ["--input", str(self.pilot), "--crr-min", "0.010", "--crr-max", "0.012"]
             )
+        with patch("sys.stdout", new=bad_out), patch("sys.stderr", new=bad_err):
             code_bad = interval.main(
                 ["--input", str(self.pilot), "--crr-min", "0.012", "--crr-max", "0.010"]
             )
+        with patch("sys.stdout", new=oor_out), patch("sys.stderr", new=oor_err):
             code_oor = interval.main(
                 ["--input", str(self.pilot), "--crr-min", "0.0", "--crr-max", "0.03"]
             )
         self.assertEqual(code_ok, 0)
         self.assertEqual(code_bad, 2)
         self.assertEqual(code_oor, 2)
+        self.assertEqual(ok_err.getvalue(), "")
+        self.assertEqual(bad_err.getvalue(), "")
+        self.assertEqual(oor_err.getvalue(), "")
+        ok_text = ok_out.getvalue()
+        bad_text = bad_out.getvalue()
+        oor_text = oor_out.getvalue()
+        self.assertEqual(
+            ok_text,
+            json.dumps(interval.analyze(self.pilot, "0.010", "0.012"), allow_nan=False, sort_keys=True) + "\n",
+        )
+        self.assertEqual(
+            bad_text,
+            json.dumps(interval.analyze(self.pilot, "0.012", "0.010"), allow_nan=False, sort_keys=True) + "\n",
+        )
+        self.assertEqual(
+            oor_text,
+            json.dumps(interval.analyze(self.pilot, "0.0", "0.03"), allow_nan=False, sort_keys=True) + "\n",
+        )
+        self.assertEqual(json.loads(ok_text)["command_status"], "ok")
+        self.assertEqual(json.loads(bad_text)["command_status"], "failed")
+        self.assertEqual(json.loads(oor_text)["command_status"], "failed")
+        self.assertFalse(hasattr(ok_out, "buffer"))
 
     def test_cli_precision_cross_reverse_and_ood_literals(self) -> None:
         """G15: float collapse must not merge distinct literals around critical / OOD."""
@@ -344,6 +374,370 @@ class Rd72IntervalCliTests(unittest.TestCase):
                 self.assertIn("--input", result["error"]["reason"])
                 self.assertNotIn("PRIVATE_CLI_MARKER", stdout.getvalue())
                 self.assertEqual(stderr.getvalue(), "")
+
+
+PUBLIC_PILOT = ROOT / "tools" / "qa" / "rd72" / "pilot.json"
+_NO_BAD = object()
+_SHARED_JSON_SHA256 = "5c8bfd70e8fee8ac540b940b6b5fe2019dd91b51bd033c6659830ef9ca408f6c"
+_CANDIDATE_JSON_SHA256 = "303466c583be0266cecf4aef05b3417df53e987845464f114b89723c158e3fef"
+_DEFAULT_JSON_SHA256 = "a7705dedab0b1bebde5d6c02006570c3e744f8704a4ebd9fc42787599c071d51"
+_REVERSED_JSON_SHA256 = "68885cfb57bc02b79ffec949b92cb7cde43fdc0726bc7aa1bf6d1ac91ad7b79f"
+_HTML_SHA256 = "bf8c0766e432f36b75afd6c5d798ad7cb2fe8da97727ce88a7980ae6c4a6e503"
+_HELP_SHA256 = "689ce6e0597179b980ba1cea196ab303f48d2f08a77be110e1b257f4a4f8e4cb"
+
+
+def _canonical(payload: dict) -> str:
+    return json.dumps(payload, allow_nan=False, sort_keys=True) + "\n"
+
+
+def _sha256(payload: str | bytes) -> str:
+    raw = payload.encode("utf-8") if isinstance(payload, str) else payload
+    return hashlib.sha256(raw).hexdigest()
+
+
+class _TextSink:
+    """Borrowed text stream. Honest short writes advance; bad returns do not store a prefix."""
+
+    def __init__(self, step: int | None = None, bad=_NO_BAD, bad_at: int = 1,
+                 flush_error: bool = False, explode: bool = False) -> None:
+        self.step = step
+        self.bad = bad
+        self.bad_at = bad_at
+        self.flush_error = flush_error
+        self.explode = explode
+        self.text = ""
+        self.chunks: list[str] = []
+        self.writes = 0
+        self.closed = False
+        self.flushed = False
+        self.accept = False
+
+    def write(self, data: str):
+        if not isinstance(data, str):
+            raise AssertionError("JSON path wrote non-text")
+        self.writes += 1
+        self.chunks.append(data)
+        if self.writes > 100000:
+            raise RuntimeError("write did not advance to completion")
+        if self.accept:
+            self.text += data
+            return len(data)
+        if self.explode:
+            raise OSError("write failed")
+        if self.bad is not _NO_BAD and self.writes >= self.bad_at:
+            return self.bad
+        if self.step is None:
+            self.text += data
+            return len(data)
+        count = min(self.step, len(data))
+        if count <= 0:
+            raise RuntimeError("non-advancing write")
+        self.text += data[:count]
+        return count
+
+    def flush(self) -> None:
+        self.flushed = True
+        if self.flush_error:
+            raise OSError("flush failed")
+
+    def close(self) -> None:
+        self.closed = True
+
+
+class _ByteSink:
+    def __init__(self, step: int = 1) -> None:
+        self.step = step
+        self.data = b""
+        self.writes = 0
+        self.closed = False
+
+    def write(self, payload):
+        if not isinstance(payload, (bytes, bytearray)):
+            raise AssertionError("HTML buffer received non-bytes")
+        self.writes += 1
+        if self.writes > 200000:
+            raise RuntimeError("write did not advance to completion")
+        count = min(self.step, len(payload))
+        if count <= 0:
+            raise RuntimeError("non-advancing write")
+        self.data += bytes(payload[:count])
+        return count
+
+    def flush(self) -> None:
+        return None
+
+    def close(self) -> None:
+        self.closed = True
+
+
+class _TextWithBuffer:
+    def __init__(self) -> None:
+        self.text = ""
+        self.buffer = _ByteSink()
+        self.closed = False
+
+    def write(self, data: str):
+        if not isinstance(data, str):
+            raise AssertionError("JSON path wrote non-text")
+        self.text += data
+        return len(data)
+
+    def flush(self) -> None:
+        return None
+
+    def close(self) -> None:
+        self.closed = True
+
+
+class _HtmlHost:
+    def __init__(self, step: int = 1) -> None:
+        self.buffer = _ByteSink(step)
+        self.closed = False
+
+    def write(self, data):
+        raise AssertionError("HTML success used the text stream")
+
+    def flush(self) -> None:
+        raise AssertionError("HTML success flushed the text stream")
+
+    def close(self) -> None:
+        self.closed = True
+
+
+class Rd72IntervalJsonWriteTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.shared_args = ["--input", str(PUBLIC_PILOT), "--crr-min", "0.010", "--crr-max", "0.012"]
+        cls.candidate_args = ["--input", str(PUBLIC_PILOT), "--candidate-crr-bound", "0.00001"]
+        cls.reversed_args = ["--input", str(PUBLIC_PILOT), "--crr-min", "0.012", "--crr-max", "0.010"]
+        cls.exclusive_args = ["--input", str(PUBLIC_PILOT), "--candidate-crr-bound", "0.00001", "--crr-min", "0.010"]
+        cls.default_args = ["--input", str(PUBLIC_PILOT)]
+        cls.shared = _canonical(interval.analyze(PUBLIC_PILOT, "0.010", "0.012"))
+        cls.reversed_text = _canonical(interval.analyze(PUBLIC_PILOT, "0.012", "0.010"))
+        cls.default = _canonical(interval.analyze(PUBLIC_PILOT, None, None))
+        cls.candidate_code, cls.candidate = cls._capture(cls.candidate_args)
+        cls.exclusive_code, cls.exclusive = cls._capture(cls.exclusive_args)
+
+    @staticmethod
+    def _capture(args: list[str]) -> tuple[int, str]:
+        stdout, stderr = StringIO(), StringIO()
+        with patch("sys.stdout", new=stdout), patch("sys.stderr", new=stderr):
+            code = interval.main(args)
+        if stderr.getvalue():
+            raise AssertionError(stderr.getvalue())
+        return code, stdout.getvalue()
+
+    def _call(self, args: list[str], stdout) -> tuple[int, str, bool]:
+        stderr = StringIO()
+        with patch("sys.stdout", new=stdout), patch("sys.stderr", new=stderr):
+            code = interval.main(args)
+            identity = sys.stdout is stdout
+        return code, stderr.getvalue(), identity
+
+    def test_public_documents_keep_the_original_bytes(self) -> None:
+        self.assertEqual(self.candidate_code, 0)
+        self.assertEqual(self.exclusive_code, 2)
+        self.assertEqual((_sha256(self.shared), len(self.shared.encode())), (_SHARED_JSON_SHA256, 3646))
+        self.assertEqual((_sha256(self.candidate), len(self.candidate.encode())), (_CANDIDATE_JSON_SHA256, 5659))
+        self.assertEqual((_sha256(self.default), len(self.default.encode())), (_DEFAULT_JSON_SHA256, 2609))
+        self.assertEqual((_sha256(self.reversed_text), len(self.reversed_text.encode())), (_REVERSED_JSON_SHA256, 438))
+        self.assertEqual(json.loads(self.shared)["command_status"], "ok")
+        self.assertEqual(json.loads(self.candidate)["schema"], "rd72-candidate-crr-sensitivity-1")
+        self.assertEqual(json.loads(self.reversed_text)["command_status"], "failed")
+        self.assertEqual(json.loads(self.exclusive)["command_status"], "failed")
+        self.assertEqual(json.loads(self.default)["scientific_validation"], "unvalidated")
+
+    def test_stringio_and_unused_buffer_receive_the_whole_text(self) -> None:
+        cases = (
+            ("shared", self.shared_args, self.shared, 0),
+            ("candidate", self.candidate_args, self.candidate, 0),
+            ("reversed", self.reversed_args, self.reversed_text, 2),
+            ("exclusive", self.exclusive_args, self.exclusive, 2),
+            ("default", self.default_args, self.default, 0),
+        )
+        for name, args, expected, status in cases:
+            with self.subTest(name=name, stream="StringIO"):
+                stdout = StringIO()
+                self.assertFalse(hasattr(stdout, "buffer"))
+                code, err, identity = self._call(args, stdout)
+                self.assertEqual(code, status)
+                self.assertEqual(err, "")
+                self.assertTrue(identity)
+                self.assertFalse(stdout.closed)
+                self.assertEqual(stdout.getvalue(), expected)
+            with self.subTest(name=name, stream="buffer-ignored"):
+                host = _TextWithBuffer()
+                code, err, identity = self._call(args, host)
+                self.assertEqual((code, err, identity, host.closed), (status, "", True, False))
+                self.assertEqual(host.text, expected)
+                self.assertEqual(host.buffer.writes, 0)
+                self.assertEqual(host.buffer.data, b"")
+
+    def test_one_character_and_thirteen_character_writes_complete(self) -> None:
+        cases = (
+            ("shared", self.shared_args, self.shared, 0),
+            ("candidate", self.candidate_args, self.candidate, 0),
+            ("reversed", self.reversed_args, self.reversed_text, 2),
+            ("exclusive", self.exclusive_args, self.exclusive, 2),
+        )
+        for name, args, expected, status in cases:
+            for step in (1, 13):
+                with self.subTest(name=name, step=step):
+                    stream = _TextSink(step=step)
+                    code, err, identity = self._call(args, stream)
+                    self.assertEqual(code, status)
+                    self.assertEqual(err, "")
+                    self.assertTrue(identity)
+                    self.assertFalse(stream.closed)
+                    self.assertTrue(stream.flushed)
+                    self.assertEqual(stream.text, expected)
+                    self.assertGreater(stream.writes, 1)
+                    self.assertEqual(stream.writes, -(-len(expected) // step))
+
+    def test_short_write_then_zero_keeps_one_prefix(self) -> None:
+        cases = (
+            ("shared", self.shared_args, self.shared),
+            ("candidate", self.candidate_args, self.candidate),
+            ("reversed", self.reversed_args, self.reversed_text),
+            ("exclusive", self.exclusive_args, self.exclusive),
+        )
+        for name, args, expected in cases:
+            with self.subTest(name=name):
+                stream = _TextSink(step=13, bad=0, bad_at=2)
+                code, err, identity = self._call(args, stream)
+                self.assertEqual(code, 1)
+                self.assertEqual(err, "")
+                self.assertTrue(identity)
+                self.assertFalse(stream.closed)
+                self.assertEqual(stream.writes, 2)
+                self.assertEqual(stream.chunks[0], expected)
+                self.assertEqual(stream.chunks[1], expected[13:])
+                self.assertEqual(stream.text, expected[:13])
+
+    def test_invalid_returns_exceptions_and_flush_do_not_append_another_object(self) -> None:
+        cases = (
+            ("shared", self.shared_args, self.shared),
+            ("candidate", self.candidate_args, self.candidate),
+            ("reversed", self.reversed_args, self.reversed_text),
+            ("exclusive", self.exclusive_args, self.exclusive),
+        )
+        invalid = (0, None, True, False, -1, 10**9, 1.5)
+        for name, args, expected in cases:
+            for bad in invalid:
+                with self.subTest(name=name, bad=bad):
+                    stream = _TextSink(bad=bad)
+                    code, err, identity = self._call(args, stream)
+                    self.assertEqual(code, 1)
+                    self.assertEqual(stream.writes, 1)
+                    self.assertEqual(stream.text, "")
+                    self.assertEqual(stream.chunks, [expected])
+                    self.assertFalse(stream.closed)
+                    self.assertTrue(identity)
+                    self.assertEqual(err, "")
+            with self.subTest(name=name, bad="exception"):
+                stream = _TextSink(explode=True)
+                code, err, identity = self._call(args, stream)
+                self.assertEqual((code, stream.writes, stream.text, stream.closed, identity, err),
+                                 (1, 1, "", False, True, ""))
+            with self.subTest(name=name, bad="flush"):
+                stream = _TextSink(flush_error=True)
+                code, err, identity = self._call(args, stream)
+                self.assertEqual(code, 1)
+                self.assertEqual(stream.writes, 1)
+                self.assertEqual(stream.text, expected)
+                self.assertEqual(stream.text.count(expected.strip()), 1)
+                self.assertFalse(stream.closed)
+                self.assertTrue(identity)
+                self.assertEqual(err, "")
+
+    def test_caller_keeps_the_same_open_stream_and_a_later_call_still_completes(self) -> None:
+        cases = (
+            ("shared", self.shared_args, self.shared, 0),
+            ("candidate", self.candidate_args, self.candidate, 0),
+            ("reversed", self.reversed_args, self.reversed_text, 2),
+        )
+        for name, args, expected, status in cases:
+            with self.subTest(name=name):
+                stream = _TextSink(step=13, bad=0, bad_at=2)
+                stderr = StringIO()
+                with patch("sys.stdout", new=stream), patch("sys.stderr", new=stderr):
+                    code = interval.main(args)
+                    self.assertIs(sys.stdout, stream)
+                    self.assertFalse(stream.closed)
+                    stream.accept = True
+                    self.assertEqual(stream.write("NEXT"), 4)
+                self.assertEqual(code, 1)
+                self.assertEqual(stderr.getvalue(), "")
+                self.assertEqual(stream.text, expected[:13] + "NEXT")
+                follow = StringIO()
+                again, err, identity = self._call(args, follow)
+                self.assertEqual((again, err, identity, follow.closed), (status, "", True, False))
+                self.assertEqual(follow.getvalue(), expected)
+
+    def test_platform_newlines_use_the_text_stream(self) -> None:
+        lf = self.shared.encode("utf-8")
+        translated = (
+            ("\n", lf),
+            ("\r\n", self.shared.replace("\n", "\r\n").encode("utf-8")),
+            (None, lf),
+        )
+        for newline, expected in translated:
+            with self.subTest(newline=repr(newline)):
+                raw = BytesIO()
+                wrapper = TextIOWrapper(raw, encoding="utf-8", newline=newline)
+                code, err, identity = self._call(self.shared_args, wrapper)
+                self.assertFalse(wrapper.closed)
+                wrapper.flush()
+                data = raw.getvalue()
+                wrapper.detach()
+                self.assertEqual(code, 0)
+                self.assertEqual(err, "")
+                self.assertTrue(identity)
+                self.assertEqual(data, expected)
+                self.assertEqual(_sha256(lf), _SHARED_JSON_SHA256)
+
+    def test_html_one_byte_writes_match_the_original_document(self) -> None:
+        from tools.qa.rd72_interval_report import render_html
+
+        expected = render_html(interval.analyze(PUBLIC_PILOT, "0.010", "0.012")).encode("utf-8")
+        self.assertEqual((_sha256(expected), len(expected)), (_HTML_SHA256, 11440))
+        host = _HtmlHost(step=1)
+        code, err, identity = self._call(self.shared_args + ["--format", "html"], host)
+        self.assertEqual(code, 0)
+        self.assertEqual(err, "")
+        self.assertTrue(identity)
+        self.assertFalse(host.closed)
+        self.assertFalse(host.buffer.closed)
+        self.assertEqual(host.buffer.data, expected)
+        self.assertEqual(host.buffer.writes, len(expected))
+
+    def test_subprocess_stdout_matches_the_original_bytes(self) -> None:
+        from tools.qa.rd72_interval_report import render_html
+
+        html = render_html(interval.analyze(PUBLIC_PILOT, "0.010", "0.012")).encode("utf-8")
+        cases = (
+            ("shared", self.shared_args, 0, self.shared.encode("utf-8"), _SHARED_JSON_SHA256),
+            ("explicit-json", self.shared_args + ["--format", "json"], 0, self.shared.encode("utf-8"), _SHARED_JSON_SHA256),
+            ("default", self.default_args, 0, self.default.encode("utf-8"), _DEFAULT_JSON_SHA256),
+            ("reversed", self.reversed_args, 2, self.reversed_text.encode("utf-8"), _REVERSED_JSON_SHA256),
+            ("candidate", self.candidate_args, 0, self.candidate.encode("utf-8"), _CANDIDATE_JSON_SHA256),
+            ("html", self.shared_args + ["--format", "html"], 0, html, _HTML_SHA256),
+            ("help", ["--help"], 0, None, _HELP_SHA256),
+        )
+        for name, args, status, expected, digest in cases:
+            with self.subTest(name=name):
+                process = subprocess.run(
+                    [sys.executable, "-B", "-m", "tools.qa.rd72_interval", *args],
+                    cwd=ROOT,
+                    capture_output=True,
+                    timeout=60,
+                    check=False,
+                )
+                self.assertEqual(process.returncode, status)
+                self.assertEqual(process.stderr, b"")
+                self.assertEqual(_sha256(process.stdout), digest)
+                if expected is not None:
+                    self.assertEqual(process.stdout, expected)
 
 
 if __name__ == "__main__":
