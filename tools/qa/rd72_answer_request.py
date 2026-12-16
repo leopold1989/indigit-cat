@@ -25,9 +25,18 @@ class _Parser(argparse.ArgumentParser):
 
 
 def make_request(study: Path, scenario_id: str) -> dict:
+    _check_scenario_id(scenario_id)
+    summary, archive = read_evidence(study)
+    return _request_from_evidence(summary, archive, scenario_id)
+
+
+def _check_scenario_id(scenario_id: str) -> None:
     if not isinstance(scenario_id, str) or re.fullmatch(r"[A-Za-z0-9_-]{1,64}", scenario_id) is None:
         raise RequestError("invalid_scenario_id", 2)
-    summary, archive = read_evidence(study)
+
+
+def _request_from_evidence(summary: dict, archive, scenario_id: str) -> dict:
+    """Project only the trusted reader's checked inputs, never a caller brief."""
     comparisons = [row for row in summary["comparisons"] if row["scenario_id"] == scenario_id]
     if not comparisons:
         raise RequestError("unknown_scenario", 3)

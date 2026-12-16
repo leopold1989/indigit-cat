@@ -7,7 +7,7 @@
 C:/Python312/python.exe -B -m tools.qa.rd72_answer_review --study STUDY_DIR --scenario-id v60_rr10 --answer filled-answer.json
 ```
 
-`--answer` 是文件路径，不接受内联 JSON 或 `@FILE`。先复用 `make_request` 检查
+`--answer` 是文件路径，不接受内联 JSON 或 `@FILE`。先复用请求的既有读取器和投影检查
 研究及工况可出题，再从文件单次读取至多 16385 字节，以原有
 `parse_answer_bytes` 校验至多 16384 字节的 UTF-8 JSON。重复对象键、重复断言 ID、
 NaN/Inf、超数值范围、空白、空模板及未知字段均拒绝。BOM、UTF-16 和无效 UTF-8
@@ -20,10 +20,30 @@ NaN/Inf、超数值范围、空白、空模板及未知字段均拒绝。BOM、U
 显式 `display_decimals` 也拒绝，瓦数必须保留请求所述 binary64 运算顺序及可往返表示，
 不能依靠舍入掩盖差异或改变优胜者。没有新增评分或瓦数计算逻辑。
 
-范围通过后才调用原 `rd72_answer_check.evaluate`。请求身份先约束答卷，原 checker
-再约束其读取的 study/index，最终返回的两身份还须与请求一致。只有三项全部
+范围通过后才调用原 `rd72_answer_check` 的内部判定函数。请求身份先约束答卷，原 checker
+再约束同次读取的 study/index，最终返回的两身份还须与请求一致。只有三项全部
 `supported` 才退出 0。#166 请求及原通用 checker 保持原用法；通用 checker 可以
 核对单条断言及显示精度，本入口用于要求完整作答的调用方。
+
+### 同次复用已核验输入（C17 / #192）
+
+每次 review 仅调用一次 `read_evidence`，完整执行既有定义、计划、执行、原生记录、
+封存索引及 replay 账本/收据校验，再从同一份内部 summary/archive 纯投影出请求和 brief。
+brief 仍经过原 JSON 数值编码、有界 UTF-8 检查和 `parse_float=Decimal`，随后使用原
+`check_assertion` 逐条判定。没有接收外部 brief/summary 的命令选项、跨调用缓存或第二套判定。
+`make_request(study, scenario_id)`、`evaluate(study, answer)` 和 `print_road_load_brief`
+仍各自重新读取本地档案，保留原公开协议。
+
+为覆盖答卷读取和判定期间的文件漂移，review 在读取校验输入之前、返回判定之后，
+按定义冻结的总磁盘字节预算检查全树目录/文件集合、大小和原始字节 SHA-256；文件以
+至多 1 MiB 的分块读取。原有路径、链接/重解析、条目数与文件数限制继续适用。
+CSV/manifest、元数据、封存索引、replay 文件和其他研究内文件的增删或字节变化均拒绝，
+不发布判定；不以 size/mtime 相同代替字节校验。所有旧读取器的内部前后检查仍保留。
+所选答卷位于树内普通独立位置时，仅由原有界答卷读取负责其字节身份，不额外打开它
+计算研究摘要；按规范化完整绝对路径比较，Windows 大小写等价，不按 basename 排除。
+固定根元数据及 `cases/`、`indexes/`、`replays/` 内的文件始终保留证据摘要检查，
+不能把必需证据路径选作答卷来绕过保护；无可配置排除列表。树集合/大小改变仍拒绝。
+这些内容身份检查不能阻止并发写入后恢复相同字节，仍要求调用方保证档案只读。
 
 ## 输出和退出码
 
@@ -64,6 +84,7 @@ $env:RD72_REVIEW_REAL_STUDY = 'READ_ONLY_117_STUDY'
 $env:RD72_REVIEW_EVIDENCE = 'NEW_PRIVATE_EVIDENCE_DIR'
 C:/Python312/python.exe -B -m unittest tests.design_study.test_rd72_answer_review -v
 C:/Python312/python.exe -B -m unittest tests.design_study.test_rd72_answer_request tests.design_study.test_rd72_answer_check -v
+C:/Python312/python.exe -B -m unittest tests.design_study.test_rd72_review_snapshot tests.design_study.test_road_load_brief tests.design_study.test_rd72_brief_contract -v
 ```
 
 测试复用既有合成夹具（mock 原生进程），真实子进程调用 Python 请求、通用 checker
@@ -71,6 +92,9 @@ C:/Python312/python.exe -B -m unittest tests.design_study.test_rd72_answer_reque
 检查四工况与旧接口曾通过的漏答/换题反例，并比较真实档案前后目录和文件 SHA-256。
 设置证据目录时保留各测试独占夹具、答卷、argv、退出码和 stdout/stderr 原件；
 否则使用临时目录。测试不为 Python 子进程设置超时。
+快照回归另检查每次调用仅读取一份受检输入、下一调用重新发现损坏，以及真实修改
+CSV（同大小并恢复 mtime）、定义身份、manifest、封存索引和 replay 树时拒绝发布。
+旧身份漂移 mock 随读取点改为内部投影/判定点；身份错配断言保留，并增加上述文件反例。
 
 实现没有子进程、网络、求解、重放、封存、研究写入或替答动作；科学状态保持
 `unvalidated`。身份是内容哈希，非签名。身份连续检查不代替对抗并发恶意写入的

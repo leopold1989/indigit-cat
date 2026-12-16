@@ -37,7 +37,13 @@ def _load_brief(study: Path) -> dict:
         raise AnswerInputError("cannot read study evidence; check the path and permissions") from error
     if not chunks:
         raise AnswerInputError("brief produced no stdout payload")
-    return json.loads(chunks[0], parse_float=Decimal)
+    return _parse_brief(chunks[0])
+
+
+def _parse_brief(text: str) -> dict:
+    if len(text.encode("utf-8")) > MAX_METADATA_BYTES:
+        raise AnswerInputError("study brief exceeds the metadata output budget")
+    return json.loads(text, parse_float=Decimal)
 
 
 def _round_display(value: Decimal, decimals: int) -> Decimal:
@@ -172,7 +178,11 @@ def check_assertion(brief: dict, assertion: dict) -> dict:
 
 
 def evaluate(study: Path, answer: dict) -> tuple[dict, int]:
-    brief = _load_brief(study)
+    return _evaluate_brief(_load_brief(study), answer)
+
+
+def _evaluate_brief(brief: dict, answer: dict) -> tuple[dict, int]:
+    """Apply the original assertion checks to an internally verified projection."""
     if brief.get("study_identity") != answer["study_identity"]:
         raise AnswerInputError("study_identity does not match brief")
     if answer["index_sha256"] != brief.get("index_sha256"):
