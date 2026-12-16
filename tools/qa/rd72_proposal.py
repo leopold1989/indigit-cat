@@ -244,6 +244,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--input", required=True, type=Path, action=_Once)
     parser.add_argument("--mass-kg", default=None, action=_Once)
     parser.add_argument("--drag-area-m2", default=None, action=_Once)
+    parser.add_argument("--format", choices=("json", "html"), default=None, action=_Once)
     return parser
 
 
@@ -253,7 +254,14 @@ def main(argv: list[str] | None = None) -> int:
     try:
         args = parser.parse_args(argv)
         source = args.input
-        print(_dump(propose(source, mass_kg=args.mass_kg, drag_area_m2=args.drag_area_m2)))
+        proposal = propose(source, mass_kg=args.mass_kg, drag_area_m2=args.drag_area_m2)
+        if args.format == "html":
+            from tools.qa.rd72_proposal_report import render_html
+
+            sys.stdout.buffer.write(render_html(proposal).encode("utf-8"))
+            sys.stdout.buffer.flush()
+        else:
+            print(_dump(proposal))
         return 0
     except StudyError as error:
         print(_dump(_fail(error.path, scrub(error.reason, source), code=str(error.code))), file=sys.stderr)
