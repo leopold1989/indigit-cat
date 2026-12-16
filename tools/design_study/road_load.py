@@ -150,7 +150,7 @@ def _controlled_findings(rows, group_id) -> Iterator[_MeasurementFinding]:
         if {row["preferred"] for row in strict} == set(VARIANTS):
             yield _finding("strict_reversal", "只改变滚阻系数时，两项方案的排序反转。", strict, group_id)
         else:
-            yield _finding("same_direction", "这些已测滚阻系数下，同一方案节省更多。", strict, group_id)
+            yield _finding("same_direction", "在本研究给定的滚阻系数下，同一方案节省的初始阻力功率更多。", strict, group_id)
     elif strict and not ties:
         yield _finding("insufficient_evidence", "相同控制变量下只有一个可用的滚阻系数。", strict, group_id)
 
