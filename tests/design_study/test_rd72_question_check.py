@@ -4,9 +4,12 @@ from __future__ import annotations
 
 import hashlib
 import json
+import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from tools.qa.rd72_question_check import export_card, main, score_sheet
 from tools.qa.rd72_question_facts import expected_response_mode, load_questions
@@ -148,6 +151,78 @@ class QuestionCheckTests(unittest.TestCase):
                     "evidence_ref_ids": ["E-G1-SAVINGS"],
                 }],
             }))
+
+
+class QuestionCliSyntaxTests(unittest.TestCase):
+    def cli(self, args):
+        return subprocess.run(
+            [sys.executable, "-B", "-m", "tools.qa.rd72_question_check", *args],
+            cwd=ROOT, capture_output=True, text=True, encoding="utf-8", timeout=10,
+        )
+
+    def test_syntax_errors_do_not_echo_arguments(self):
+        private = "synthetic-private-argument"
+        private_path = r"C:\synthetic-private-argument\sheet.json"
+        cases = (
+            [], [private], [private + " expected one argument"],
+            ["--" + private], ["--" + private, private_path],
+            ["--fixture"], ["--fixture", private_path],
+            ["--fixture", private_path, private],
+            ["export-cards", private_path],
+            ["export-cards", private + " expected one argument"],
+            ["export-cards", "--extra", private_path],
+            ["export-cards", "--" + private],
+            ["export-cards", "--ids", "--" + private],
+            ["check"], ["check", "--answers"],
+            ["check", "--answers", "--" + private],
+            ["check", "--answers", private_path, private],
+            ["check", "--answers", private_path, "--" + private],
+            ["--fixture", private_path, "check"],
+            ["--fixture", private_path, "export-cards", private_path],
+        )
+        for args in cases:
+            with self.subTest(args=args):
+                result = self.cli(args)
+                self.assertEqual(result.returncode, 2)
+                self.assertEqual(result.stderr, "")
+                body = json.loads(result.stdout)
+                self.assertEqual(set(body), {"ok", "error", "hint"})
+                self.assertIs(body["ok"], False)
+                self.assertEqual(body["error"], "invalid_arguments")
+                self.assertIn("python -B -m tools.qa.rd72_question_check --help", body["hint"])
+                self.assertNotIn(private, result.stdout + result.stderr)
+                self.assertNotIn(private_path, result.stdout + result.stderr)
+
+    def test_help_and_accepted_calls_still_work(self):
+        for args in (["--help"], ["export-cards", "--help"], ["check", "--help"]):
+            with self.subTest(args=args):
+                result = self.cli(args)
+                self.assertEqual(result.returncode, 0)
+                self.assertEqual(result.stderr, "")
+                self.assertIn("usage:", result.stdout)
+                self.assertIn("--help", result.stdout)
+        questions = load_questions(FIXTURE)
+        result = self.cli(["export-cards"])
+        self.assertEqual(result.returncode, 0)
+        self.assertEqual(result.stderr, "")
+        self.assertEqual(json.loads(result.stdout)["cards"], [export_card(q) for q in questions])
+        with tempfile.TemporaryDirectory() as tmp:
+            answers = Path(tmp) / "sheet.json"
+            answers.write_text(json.dumps(_perfect_sheet(questions)), encoding="utf-8")
+            result = self.cli(["check", "--answers", str(answers)])
+        self.assertEqual(result.returncode, 0)
+        self.assertEqual(result.stderr, "")
+        report = json.loads(result.stdout)["report"]
+        self.assertEqual(report["summary"]["supported"], 18)
+        self.assertTrue(report["complete"])
+        self.assertEqual(report["model_score_claim"], "NOT_RUN")
+
+    def test_non_syntax_failures_propagate(self):
+        for failure in (RuntimeError("internal failure"), KeyboardInterrupt()):
+            with self.subTest(failure=type(failure).__name__):
+                with patch("tools.qa.rd72_question_check.load_questions", side_effect=failure):
+                    with self.assertRaises(type(failure)):
+                        main(["export-cards"])
 
 
 if __name__ == "__main__":

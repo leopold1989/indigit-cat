@@ -83,6 +83,17 @@ def _fail(error: str, code: int) -> int:
     return code
 
 
+class _ArgumentParser(argparse.ArgumentParser):
+    def error(self, message: str) -> None:
+        _emit({
+            "ok": False,
+            "error": "invalid_arguments",
+            "hint": "Run python -B -m tools.qa.rd72_question_check --help; "
+                    "use export-cards [--ids ID ...] or check --answers FILE.",
+        })
+        self.exit(2)
+
+
 def _exit_code(report: dict) -> int:
     summary = report["summary"]
     if summary["contradicted"] or summary["unknown"]:
@@ -106,7 +117,7 @@ def main(argv: list[str] | None = None) -> int:
 
 
 def _main(argv: list[str] | None) -> int:
-    parser = argparse.ArgumentParser(description="RD72 question card export / answer check")
+    parser = _ArgumentParser(description="RD72 question card export / answer check")
     parser.add_argument("--fixture", default=str(DEFAULT_FIXTURE))
     sub = parser.add_subparsers(dest="cmd", required=True)
     export_p = sub.add_parser("export-cards")
