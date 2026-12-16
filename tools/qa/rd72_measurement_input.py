@@ -4,12 +4,15 @@ from __future__ import annotations
 
 import json
 import math
+import re
+from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import Any
 
 from tools.qa.rd72_measurement_fields import (
     INFLATION_CONTROL,
     INTENDED_USE,
+    LEGACY_INTENDED_USE,
     MAX_NOTES,
     MAX_RECORD_BYTES,
     MAX_STRING,
@@ -27,6 +30,7 @@ from tools.qa.rd72_measurement_fields import (
 
 ROOT_KEY_SET = frozenset(ROOT_KEYS)
 SCALAR_OBSERVED = OBSERVED_UNITS - {"ABC_tuple"}
+_DIGITS_LIMIT = re.compile(r"(?i)digits|limit")
 
 
 class MeasurementInputError(ValueError):
@@ -44,16 +48,25 @@ def _reject_dup_keys(pairs: list[tuple[str, Any]]) -> dict:
     return out
 
 
-def _finite_number(value: Any, label: str) -> float:
-    if isinstance(value, bool) or not isinstance(value, (int, float)):
+def _finite_number(value: Any, label: str) -> Decimal:
+    if isinstance(value, bool) or not isinstance(value, (int, float, Decimal, str)):
         raise MeasurementInputError(f"{label}: finite number required (bool rejected)")
     try:
-        if isinstance(value, int) and abs(value) >= 10**100:
-            raise MeasurementInputError(f"{label}: integer magnitude exceeds bound")
-        number = float(value)
-    except (OverflowError, ValueError) as error:
+        if isinstance(value, str):
+            number = Decimal(value)
+        elif isinstance(value, Decimal):
+            number = value
+        elif isinstance(value, int):
+            if abs(value) >= 10**100:
+                raise MeasurementInputError(f"{label}: integer magnitude exceeds bound")
+            number = Decimal(value)
+        else:
+            if not math.isfinite(value):
+                raise MeasurementInputError(f"{label}: non-finite or overflowing magnitude")
+            number = Decimal(str(value))
+    except (InvalidOperation, OverflowError, ValueError) as error:
         raise MeasurementInputError(f"{label}: non-finite or overflowing magnitude") from error
-    if not math.isfinite(number) or abs(number) >= 1e100:
+    if not number.is_finite() or abs(number) >= Decimal("1e100"):
         raise MeasurementInputError(f"{label}: non-finite or overflowing magnitude")
     return number
 
@@ -77,7 +90,13 @@ def _filled_str(value: Any, label: str) -> str | None:
 
 def _opt_enum(value: Any, label: str, allowed: frozenset[str]) -> str | None:
     text = _opt_str(value, label)
-    if text is not None and text not in allowed:
+    if text is None:
+        return None
+    if label == "intended_use" and text in LEGACY_INTENDED_USE:
+        raise MeasurementInputError(
+            "intended_use: ambiguous legacy value rejected; use calibration or holdout"
+        )
+    if text not in allowed:
         raise MeasurementInputError(f"{label}: value not in allowed set")
     return text
 
@@ -117,11 +136,21 @@ def parse_record_text(raw: str) -> dict:
     if len(raw.encode("utf-8")) > MAX_RECORD_BYTES:
         raise MeasurementInputError("record exceeds byte budget")
     try:
-        payload = json.loads(raw, object_pairs_hook=_reject_dup_keys)
+        # Decimal keeps exact JSON number literals (no binary float crush).
+        payload = json.loads(
+            raw,
+            object_pairs_hook=_reject_dup_keys,
+            parse_float=Decimal,
+            parse_int=Decimal,
+        )
     except json.JSONDecodeError as error:
         raise MeasurementInputError(f"invalid JSON: {error.msg}") from error
     except RecursionError as error:
         raise MeasurementInputError("record structure too deep") from error
+    except ValueError as error:
+        if _DIGITS_LIMIT.search(str(error)):
+            raise MeasurementInputError("integer magnitude exceeds bound") from error
+        raise MeasurementInputError("invalid numeric literal") from error
     if not isinstance(payload, dict):
         raise MeasurementInputError("record root must be an object")
     extras = set(payload) - ROOT_KEY_SET

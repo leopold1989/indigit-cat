@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+from decimal import Decimal
 from pathlib import Path
 
 from tools.qa.rd72_measurement_fields import (
@@ -13,6 +14,8 @@ from tools.qa.rd72_measurement_fields import (
     PILOT_SPEED_KMH,
     REQUIRED_ALWAYS,
     SCHEMA,
+    abc_detail_documents_units,
+    looks_private_identifier,
 )
 from tools.qa.rd72_measurement_input import (
     MeasurementInputError,
@@ -21,17 +24,24 @@ from tools.qa.rd72_measurement_input import (
 )
 
 
-def _speed_kmh(record: dict) -> float | None:
+def _speed_kmh(record: dict) -> Decimal | None:
     speed, unit = record.get("test_speed"), record.get("test_speed_unit")
     if speed is None or unit is None:
         return None
+    value = speed if isinstance(speed, Decimal) else Decimal(str(speed))
     if unit == "km/h":
-        return speed
+        return value
     if unit == "m/s":
-        return speed * 3.6
+        return value * Decimal("3.6")
     if unit == "mph":
-        return speed * 1.609344
+        return value * Decimal("1.609344")
     return None
+
+
+def _speed_literal(speed) -> str:
+    if isinstance(speed, Decimal):
+        return format(speed, "f")
+    return str(speed)
 
 
 def _absent(value) -> bool:
@@ -61,14 +71,20 @@ def diagnose(record: dict) -> dict:
         contradictions.append("coastdown_poly_ABC requires observed_unit ABC_tuple")
     if unit == "ABC_tuple" and not isinstance(record.get("observed_quantity"), list):
         contradictions.append("ABC_tuple requires observed_quantity array of three finite numbers")
-    if unit == "ABC_tuple" and not record.get("observed_detail"):
-        contradictions.append("ABC_tuple requires observed_detail naming A/B/C units and speed independent-variable unit")
+    if unit == "ABC_tuple" and not abc_detail_documents_units(record.get("observed_detail")):
+        contradictions.append(
+            "ABC_tuple requires observed_detail naming A/B/C coefficient units and speed independent-variable unit"
+        )
     if unit in {"N/kN", "1"} and isinstance(record.get("observed_quantity"), list):
         contradictions.append("scalar RRC/Crr unit cannot use ABC_tuple quantity")
     if unit == "N/kN" and category == "road_measurement":
         condition_gaps.append("N/kN road_measurement is report-type RRC; not project dimensionless Crr")
     if unit == "1" and category == "tire_bench":
         condition_gaps.append("dimensionless 1 on tire_bench needs documented conversion; not UN R117 N/kN")
+    if test_type == "steady_force" and unit == "W":
+        condition_gaps.append(
+            "steady_force with observed_unit W is power, not a direct force/RRC match; pending method review"
+        )
     if surface == "drum":
         condition_gaps.append("drum result is not automatically a flat-road target; curvature/method differences remain")
     if surface == "flat_road" and category == "tire_bench":
@@ -83,7 +99,6 @@ def diagnose(record: dict) -> dict:
         contradictions.append("inflation_pressure requires inflation_pressure_unit")
     if record.get("test_speed") is not None and not record.get("test_speed_unit"):
         contradictions.append("test_speed requires test_speed_unit")
-    # Physical sign: load/pressure/speed magnitudes must be non-negative / positive.
     vf = record.get("vertical_force_per_tire")
     if vf is not None and vf < 0:
         contradictions.append("vertical_force_per_tire must be non-negative under load semantics")
@@ -98,17 +113,19 @@ def diagnose(record: dict) -> dict:
         uncertainties.append("inflation_control is unknown")
     if record.get("thermal_steady_state") == "unknown":
         uncertainties.append("thermal_steady_state is unknown")
-    # intended_use is a single enum — mutually exclusive by structure; notes cannot override.
-    if record.get("intended_use") == "calibration_holdout":
+    use = record.get("intended_use")
+    if use in {"calibration", "holdout"}:
         condition_gaps.append(
-            "intended_use=calibration_holdout is mutually exclusive with engineering_review; notes cannot override"
+            f"intended_use={use} is exclusive of the other; single-record precheck cannot confirm cross-batch dual use"
         )
 
     speed_kmh = _speed_kmh(record)
-    if speed_kmh is not None and speed_kmh != PILOT_SPEED_KMH:
+    pilot = Decimal(PILOT_SPEED_KMH)
+    if speed_kmh is not None and speed_kmh != pilot:
         condition_gaps.append(
-            f"test_speed recorded as {record.get('test_speed')} {record.get('test_speed_unit')} "
-            f"(≈{speed_kmh} km/h) differs from pilot 60 km/h; no silent rescale or correction"
+            f"test_speed recorded as {_speed_literal(record.get('test_speed'))} "
+            f"{record.get('test_speed_unit')} (literal ≠ pilot {PILOT_SPEED_KMH} km/h); "
+            "no silent rescale or correction"
         )
     if not record.get("uncertainty_note"):
         condition_gaps.append("measurement uncertainty not stated")
@@ -137,6 +154,7 @@ def diagnose(record: dict) -> dict:
     else:
         completeness, verdict = "complete_for_review", "pending_engineer_review"
 
+    record_id = record.get("record_id")
     return {
         "schema": SCHEMA,
         "verdict": verdict,
@@ -147,10 +165,10 @@ def diagnose(record: dict) -> dict:
         "condition_gaps": condition_gaps,
         "uncertainties": uncertainties,
         "next_checks": next_checks,
-        "record_id": record.get("record_id"),
+        "record_id": None if looks_private_identifier(record_id) else record_id,
         "source_category": category,
         "observed_unit": unit,
-        "intended_use": record.get("intended_use"),
+        "intended_use": use,
     }
 
 

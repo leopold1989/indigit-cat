@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import re
+
 SCHEMA = "rd72-measurement-intake-1"
 MAX_RECORD_BYTES = 65_536
 MAX_STRING = 512
@@ -52,7 +54,10 @@ TEST_TYPES = frozenset({
 })
 SURFACE_KINDS = frozenset({"drum", "flat_road", "other", "unknown"})
 INFLATION_CONTROL = frozenset({"capped", "regulated", "unknown", "not_applicable"})
-INTENDED_USE = frozenset({"engineering_review", "calibration_holdout", "archive_only"})
+# calibration and holdout are mutually exclusive single-record choices (no combined enum).
+INTENDED_USE = frozenset({"engineering_review", "calibration", "holdout", "archive_only"})
+# Ambiguous legacy token — never silently mapped.
+LEGACY_INTENDED_USE = frozenset({"calibration_holdout"})
 THERMAL_STATES = frozenset({"steady", "not_steady", "unknown"})
 
 VERTICAL_FORCE_UNITS = frozenset({"N", "kN", "kgf"})
@@ -106,8 +111,39 @@ COMPLETE_FIELDS = frozenset({
     "intended_use",
 })
 
-PILOT_SPEED_KMH = 60.0
+PILOT_SPEED_KMH = "60"
 PILOT_GAP_NOTES = (
     "Pilot #111 still lacks matching tire identity, load, pressure, temperature, "
     "and 60 km/h flat-road conditions; no record may auto-approve write-in."
 )
+
+# observed_detail must name A/B/C coefficient units and the speed independent-variable unit.
+_ABC_COEFF = re.compile(r"(?i)\b([ABC])\s*:\s*(\S+)")
+_ABC_SPEED_IV = re.compile(
+    r"(?i)(?:speed\s*(?:unit|自变量)?|速度\s*(?:单位|自变量)?|自变量)\s*[:=]?\s*(km/h|m/s|mph)"
+)
+_PRIVATE_TEXT = re.compile(
+    r"(?i)([A-Z]:\\|\\\\|/(?:home|Users|tmp|var|data|private|root)/|~/)"
+)
+
+
+def abc_detail_documents_units(detail: str | None) -> bool:
+    """True when detail names A, B, C units and a speed IV unit (no conversion)."""
+    if not detail:
+        return False
+    found = {m.group(1).upper(): m.group(2) for m in _ABC_COEFF.finditer(detail)}
+    if set(found) != {"A", "B", "C"}:
+        return False
+    if any(not token.strip(" ,;") for token in found.values()):
+        return False
+    return _ABC_SPEED_IV.search(detail) is not None
+
+
+def looks_private_identifier(text: str | None) -> bool:
+    if not text:
+        return False
+    if _PRIVATE_TEXT.search(text):
+        return True
+    if text.startswith("/") or "\\" in text:
+        return True
+    return False

@@ -1,10 +1,15 @@
-"""Offline tests for RD72-G25 measurement intake hardenings."""
+"""Offline CLI + parser tests for RD72-G29 measurement provenance hardenings."""
 
 from __future__ import annotations
 
+import io
 import json
+import subprocess
+import sys
 import tempfile
 import unittest
+from contextlib import redirect_stderr, redirect_stdout
+from decimal import Decimal
 from pathlib import Path
 
 from tools.qa.rd72_measurement_check import diagnose, main
@@ -13,6 +18,8 @@ from tools.qa.rd72_measurement_input import MeasurementInputError, parse_record_
 
 ROOT = Path(__file__).resolve().parents[2]
 BLANK = ROOT / "tools" / "qa" / "rd72" / "measurement.blank.json"
+CLI = [sys.executable, "-B", "-m", "tools.qa.rd72_measurement_check"]
+ABC_DETAIL = "A:N B:N/(m/s) C:N/(m/s)^2; speed unit m/s"
 
 
 def _base(**overrides):
@@ -48,6 +55,39 @@ def _base(**overrides):
     return record
 
 
+def _control(**overrides):
+    """Issue #156 Windows minimal control (synthetic self-test only)."""
+    return _base(
+        source_category="road_measurement",
+        surface_or_drum="flat_road",
+        observed_unit="1",
+        observed_quantity=0.011,
+        surface_description="synthetic",
+        test_speed=60,
+        **overrides,
+    )
+
+
+def _run_cli(path: Path) -> tuple[int, str, str]:
+    proc = subprocess.run(
+        CLI + ["--input", str(path)],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    return proc.returncode, proc.stdout, proc.stderr
+
+
+def _write(tmp: Path, name: str, payload) -> Path:
+    path = tmp / name
+    if isinstance(payload, (dict, list)):
+        path.write_text(json.dumps(payload), encoding="utf-8")
+    else:
+        path.write_text(payload, encoding="utf-8")
+    return path
+
+
 class MeasurementCheckTests(unittest.TestCase):
     def test_blank_and_whitespace_identity_not_complete(self):
         blank = parse_record_text(BLANK.read_text(encoding="utf-8"))
@@ -68,9 +108,23 @@ class MeasurementCheckTests(unittest.TestCase):
             surface_description="track",
             observed_quantity=[100.0, 0.5, 0.3],
             observed_unit="ABC_tuple",
-            observed_detail="A:N B:N/(m/s) C:N/(m/s)^2; speed unit m/s",
+            observed_detail=ABC_DETAIL,
         ))
         self.assertFalse(ok["pilot_write_approved"])
+        self.assertNotEqual(ok["verdict"], "reject_structure")
+
+    def test_coastdown_without_abc_speed_units_rejected(self):
+        report = diagnose(_base(
+            source_category="vehicle_coastdown_poly",
+            test_type="coastdown_poly_ABC",
+            surface_or_drum="flat_road",
+            surface_description="synthetic",
+            observed_quantity=[100, 0.5, 0.3],
+            observed_unit="ABC_tuple",
+            observed_detail="x",
+        ))
+        self.assertEqual(report["verdict"], "reject_structure")
+        self.assertTrue(any("A/B/C" in c and "speed" in c for c in report["contradictions"]))
 
     def test_negative_load_pressure_speed(self):
         for kwargs, needle in (
@@ -83,19 +137,38 @@ class MeasurementCheckTests(unittest.TestCase):
             self.assertTrue(any(needle in c for c in report["contradictions"]))
 
     def test_speed_any_difference_visible(self):
-        report = diagnose(_base(test_speed=60.04, test_speed_unit="km/h"))
+        report = diagnose(_base(test_speed=Decimal("60.04"), test_speed_unit="km/h"))
         self.assertTrue(any("60.04" in g and "60 km/h" in g for g in report["condition_gaps"]))
         self.assertEqual(report["verdict"], "condition_gaps_for_review")
+
+    def test_speed_literal_not_float_crushed(self):
+        raw = json.dumps(_control())
+        raw = raw.replace('"test_speed": 60', '"test_speed": 60.00000000000000000001')
+        rec = parse_record_text(raw)
+        self.assertEqual(rec["test_speed"], Decimal("60.00000000000000000001"))
+        report = diagnose(rec)
+        self.assertTrue(any("60.00000000000000000001" in g for g in report["condition_gaps"]))
+        self.assertNotEqual(report["verdict"], "pending_engineer_review")
 
     def test_unknown_control_visible(self):
         report = diagnose(_base(inflation_control="unknown", thermal_steady_state="unknown"))
         self.assertIn("inflation_control is unknown", report["uncertainties"])
         self.assertIn("thermal_steady_state is unknown", report["uncertainties"])
 
-    def test_intended_use_structured_mutex(self):
-        report = diagnose(_base(intended_use="calibration_holdout"))
-        self.assertTrue(any("mutually exclusive" in g for g in report["condition_gaps"]))
-        self.assertEqual(report["intended_use"], "calibration_holdout")
+    def test_intended_use_calibration_and_holdout_separate(self):
+        for use in ("calibration", "holdout"):
+            report = diagnose(_control(intended_use=use))
+            self.assertEqual(report["intended_use"], use)
+            self.assertTrue(any("exclusive" in g for g in report["condition_gaps"]))
+        with self.assertRaises(MeasurementInputError) as ctx:
+            parse_record_text(json.dumps(_control(intended_use="calibration_holdout")))
+        self.assertIn("ambiguous legacy", str(ctx.exception))
+        self.assertNotIn("mapped", str(ctx.exception).lower())
+
+    def test_steady_force_watt_not_direct_match(self):
+        report = diagnose(_base(test_type="steady_force", observed_unit="W", observed_quantity=120.0))
+        self.assertTrue(any("power" in g.lower() for g in report["condition_gaps"]))
+        self.assertNotEqual(report["verdict"], "reject_structure")
 
     def test_bounded_read_cli_bytes_and_oversize(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -114,12 +187,90 @@ class MeasurementCheckTests(unittest.TestCase):
         with self.assertRaises(MeasurementInputError) as ctx:
             parse_record_text(json.dumps(_base() | {"evil_key": 1}))
         self.assertNotIn("evil_key", str(ctx.exception))
+        huge_digits = json.dumps(_base(test_speed=0)).replace(
+            '"test_speed": 0', '"test_speed": ' + ("9" * 4501)
+        )
+        with self.assertRaises(MeasurementInputError) as big:
+            parse_record_text(huge_digits)
+        msg = str(big.exception).lower()
+        self.assertTrue("bound" in msg or "overflow" in msg, msg)
 
     def test_cli_blank_exit(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "blank.json"
             path.write_text(BLANK.read_text(encoding="utf-8"), encoding="utf-8")
             self.assertEqual(main(["--input", str(path)]), 1)
+
+    def test_cli_subprocess_control_blank_counterexamples_privacy(self):
+        with tempfile.TemporaryDirectory() as tmp_name:
+            tmp = Path(tmp_name)
+            control = _write(tmp, "control.json", _control())
+            code, out, err = _run_cli(control)
+            self.assertEqual(code, 0, out + err)
+            payload = json.loads(out)
+            self.assertTrue(payload["ok"])
+            self.assertFalse(payload["report"]["pilot_write_approved"])
+            self.assertEqual(payload["report"]["verdict"], "pending_engineer_review")
+            self.assertNotIn(str(control), out + err)
+
+            blank = _write(tmp, "blank.json", BLANK.read_text(encoding="utf-8"))
+            code, out, err = _run_cli(blank)
+            self.assertEqual(code, 1, out + err)
+
+            poly = _write(tmp, "poly.json", _base(
+                source_category="vehicle_coastdown_poly",
+                test_type="coastdown_poly_ABC",
+                surface_or_drum="flat_road",
+                surface_description="synthetic",
+                observed_quantity=[100, 0.5, 0.3],
+                observed_unit="ABC_tuple",
+                observed_detail="x",
+            ))
+            code, out, err = _run_cli(poly)
+            self.assertEqual(code, 1, out + err)
+            self.assertIn("A/B/C", out)
+
+            private = "/home/secret/private/rec-id"
+            path_rec = _write(tmp, "private.json", _control(record_id=private))
+            code, out, err = _run_cli(path_rec)
+            self.assertEqual(code, 0, out + err)
+            self.assertNotIn(private, out)
+            self.assertNotIn("/home/secret", out + err)
+            self.assertNotIn(str(path_rec.resolve()), out + err)
+            self.assertFalse(json.loads(out)["report"]["pilot_write_approved"])
+
+            literal = json.dumps(_control()).replace(
+                '"test_speed": 60', '"test_speed": 60.00000000000000000001'
+            )
+            lit_path = _write(tmp, "literal.json", literal)
+            code, out, err = _run_cli(lit_path)
+            self.assertEqual(code, 3, out + err)
+            self.assertIn("60.00000000000000000001", out)
+
+            legacy = _write(tmp, "legacy.json", _control(intended_use="calibration_holdout"))
+            code, out, err = _run_cli(legacy)
+            self.assertEqual(code, 1, out + err)
+            self.assertIn("ambiguous legacy", out)
+
+            for use in ("calibration", "holdout"):
+                path = _write(tmp, f"{use}.json", _control(intended_use=use))
+                code, out, err = _run_cli(path)
+                self.assertEqual(code, 3, out + err)
+                self.assertIn(use, out)
+                self.assertFalse(json.loads(out)["report"]["pilot_write_approved"])
+
+    def test_main_stdout_redacts_without_subprocess(self):
+        with tempfile.TemporaryDirectory() as tmp_name:
+            path = Path(tmp_name) / "rec.json"
+            secret = "/var/private/abs-path-id"
+            path.write_text(json.dumps(_control(record_id=secret)), encoding="utf-8")
+            buf, err = io.StringIO(), io.StringIO()
+            with redirect_stdout(buf), redirect_stderr(err):
+                code = main(["--input", str(path)])
+            text = buf.getvalue() + err.getvalue()
+            self.assertEqual(code, 0)
+            self.assertNotIn(secret, text)
+            self.assertIsNone(json.loads(buf.getvalue())["report"]["record_id"])
 
 
 if __name__ == "__main__":
