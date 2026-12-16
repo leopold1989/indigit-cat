@@ -1,0 +1,16 @@
+RD72-G75 parent failure preserved. This note does not change the parent tree.
+
+Parent: 6b6472ed0ca57fbd347a013f3e5a595ccfc33bde
+Test: tests.design_study.test_rd72_measurement_split.MeasurementUnresolvedIdentityTests.test_flat_belt_and_lbf_stay_in_comparison_layer
+Re-run on a detached worktree of that commit: exit 1
+AssertionError: MeasurementInputError not raised
+File tests/design_study/test_rd72_measurement_split.py line 990
+The parser accepts legal flat_belt; the parent test still requires MeasurementInputError.
+
+git diff --check 2b431013bc18a12ca311cd5a3429691094a59bcb 6b6472ed0ca57fbd347a013f3e5a595ccfc33bde
+exit 2
+tests/design_study/test_rd72_measurement_split.py:1058: new blank line at EOF.
+
+Delivery 0bcd2c6171f9beef725a4934521d7d9b79ba53fe changes only the test file.
+git diff --check HEAD^ HEAD exits 0.
+git diff --check 2b431013bc18a12ca311cd5a3429691094a59bcb HEAD exits 0.
