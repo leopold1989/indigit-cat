@@ -6,6 +6,8 @@
 
 题卡导出与明文 `fact_id` 协议见 [QUESTION_CHECK.md](QUESTION_CHECK.md)。本格式可选；评分侧仍持有题库中的内部编号与判定键。
 
+全局作答术语见 [ANSWER_TERMS.md](ANSWER_TERMS.md)。该页写明哪些只能确定拼法，哪些仍缺公开原件或精确字面量。空白槽位和工件目录见 [BLANK_SHEET.md](BLANK_SHEET.md#artifact-index)。
+
 ## 回答者可见信息
 
 - 题卡：`id`、`question`、公开 `evidence_refs`（`ref_id` / `kind` / commit / 相对路径 / locator）

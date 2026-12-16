@@ -2,6 +2,7 @@
 
 面向**只拿到公开题卡**（`export-cards`）的回答者：本说明与可选机器表 [`question_form.json`](question_form.json) 列出全部 **18** 题、**58** 个 `slot-N` 的填写含义。
 转换与评分仍用既有 `rd72_question_submission` / `rd72_question_check`（见 [SUBMISSION.md](SUBMISSION.md)、[QUESTION_CHECK.md](QUESTION_CHECK.md)）。
+全局术语见 [ANSWER_TERMS.md](ANSWER_TERMS.md)。该页写明哪些只能确定拼法，哪些仍缺公开原件或精确字面量；它不补本表没有的标识。
 
 **本材料不含**预期数值、正确选项方向、内部 `fact_id`、题库隐藏注释、判分键或完整答卷。空表不得分。`response_mode` 由作答者自选；本说明不预指定任一题号的模式。
 
@@ -91,6 +92,8 @@
 - `quantity_name`、`not_supported`、`label`、`forbidden_label`、`replay_status`、`sha256`。精确短语或摘要未列出。`sha256` 不能凭空编写；只有题卡时这个槽填不了。
 - 题卡 fact 上除 `crosses_critical` 以外的区间几何拼写。见上一节。
 
+上列没有精确字面量的类别，比较方式和来源限制见 [ANSWER_TERMS.md](ANSWER_TERMS.md)。
+
 ### 数组顺序
 
 两类分开，语义与 `question_form.json` 的对应英文字段相同。
@@ -102,6 +105,8 @@ The checker compares a label_set as an exact set of unique strings. Array order 
 `missing_artifact` 以及其他不是 `label_set` 的数组按数组顺序比较，顺序不同就是不一致。缺失工件从下面的全局目录取标识，并按目录顺序书写。目录不按题、不按槽分组，不给出某题要几个、要哪一组、真假或已填答案。
 
 The checker compares a missing_artifact list in list order. Every array that is not a label_set stays ordered the same way. Write identifiers in artifact_index order. This entry does not name the identifiers a question needs. Prose, repository paths, and synthetic locators are not aliases of an identifier.
+
+<a id="artifact-index"></a>
 
 ### 工件标识（`artifact_index`）
 

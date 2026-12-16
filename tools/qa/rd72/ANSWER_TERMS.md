@@ -4,7 +4,9 @@
 
 判定器对非数值 `value` 做精确字符串比较。大小写、空格、下划线和连字符都是不同字符。转换端不改写 `value`。候选词表不是有效性检查，也不是枚举强校验。写进本页不表示内容正确。
 
-工件标识，以及 `label_set` 以外仍按顺序比较的数组，归 #235。本页不改那份空白表、机器表或它们的测试。两处以后再统一交叉引用。
+工件标识，以及 `label_set` 以外仍按顺序比较的数组，在公开空白表的工件目录。填写说明是 [BLANK_SHEET.md](BLANK_SHEET.md)，工件目录是 [工件标识](BLANK_SHEET.md#artifact-index)，提交说明是 [SUBMISSION.md](SUBMISSION.md)。#235 的题表、判定规则、字段和原件仍以那些文件为准。
+
+只能确定拼法、不能当成答案的有：`replay_status` 的生成格式，单位 `W`，科学状态拼写 `unvalidated`，未执行声明拼写 `NOT_RUN`，列名 `saving_W`。仍缺公开原件或精确字面量、因此继续待补的有：`policy` 的机器标识，`status` 里尚未印出的那条，`quantity_name` 的评分名称，`not_supported` 的主张标识，以及会还原标签组合的 `label`、`label_set`、`forbidden_label`。不猜测别名，不给出可恢复的正确集合。
 
 ## 来源
 

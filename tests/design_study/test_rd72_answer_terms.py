@@ -1,12 +1,16 @@
 """Lexical checks for the neutral RD72 answer terminology page.
 
 No question ids, no filled sheet, and no vocabulary generated from the bank.
+Ordinary text must be its LF bytes or one uniform CRLF checkout of those bytes.
+The question-bank JSONL stays byte-exact. Git is not consulted.
 """
 
 from __future__ import annotations
 
 import hashlib
 import json
+import re
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -33,8 +37,30 @@ EXPECTED_ROLE_FACTS = frozenset({
     "not_preferred_single_followup", "incorrect",
 })
 
-# Parent bytes. A change here means the grader, the bank, or a #235 file moved.
-LOCKED = {
+# Canonical LF SHA-256. Seven files still match the pre-#235 bytes locked by
+# G86 (34206478, parent #224 9dc6bb38). #235 authorized three replacements;
+# those bytes are 844238dd and were already in #266 (88d66c01):
+#
+#   tools/qa/rd72/question_form.json
+#     old 190a4a8eb60c831d83e8dae80f8d81f116d510ebcc5aa074bb92bdf52c2170f8
+#     new 2710df96178ca2f5ab56e4106ff082be6e0ed7006c2451ee76514408f6f13291
+#     source 844238dd. This task does not edit that file.
+#   tests/design_study/test_rd72_public_sheet.py
+#     old d364c27b7b554431dc3bf0283db95d7c0ae4fd503c53948c5615c81cd9d19872
+#     new ec2a2cc91487e4623d0b6b12e10d5afe22f62b0722f86884702cfb02ef75faf0
+#     source 844238dd. This task does not edit that file.
+#   tools/qa/rd72/BLANK_SHEET.md
+#     old e8aa3b2d0b2e449c84b711c470cf2cf46a14542099e89d73deae5044de1e2501
+#     #235 6fca9bb8695abe841e37a065e0a618f5661bcb5fa9c4df07f18409e5118da78c
+#     new 301bf8bf0b1aa9f2ffe51d67f2e41629abaa19881f6425d8933b34bbdcf00003
+#     source this commit: local links to ANSWER_TERMS.md and id="artifact-index".
+#
+# The nine TEXT_LF paths are ordinary Git text. A checkout may be the LF bytes
+# or the same bytes with every LF written as CRLF and no other change.
+# questions.jsonl is -text in
+# tests/design_study/fixtures/rd72_agent/.gitattributes and must match exactly.
+# This module does not read Git config, attributes, or the index.
+TEXT_LF = {
     "tools/qa/rd72_question_score.py":
         "1c2fe590c4b41df0b06d5c65b039ff792b67b79ff388d24ecb233f1013d055e2",
     "tools/qa/rd72_question_facts.py":
@@ -45,21 +71,78 @@ LOCKED = {
         "d2dc13c86cb415d50783889e688f96cf74910eb7ff8c8b0ae1442512e4f6c5b3",
     "tools/qa/rd72_question_slots.py":
         "9aabbcae4882ef691bf9d11af29857f52abe400f6a842464c43bcf5b6417da45",
-    "tests/design_study/fixtures/rd72_agent/questions.jsonl":
-        "c753af4ca00352084f5708acaf38561b8afb07eaff6698894ce002fd1fca3de6",
     "tools/qa/rd72/BLANK_SHEET.md":
-        "e8aa3b2d0b2e449c84b711c470cf2cf46a14542099e89d73deae5044de1e2501",
+        "301bf8bf0b1aa9f2ffe51d67f2e41629abaa19881f6425d8933b34bbdcf00003",
     "tools/qa/rd72/question_form.json":
-        "190a4a8eb60c831d83e8dae80f8d81f116d510ebcc5aa074bb92bdf52c2170f8",
+        "2710df96178ca2f5ab56e4106ff082be6e0ed7006c2451ee76514408f6f13291",
     "tests/design_study/test_rd72_public_sheet.py":
-        "d364c27b7b554431dc3bf0283db95d7c0ae4fd503c53948c5615c81cd9d19872",
+        "ec2a2cc91487e4623d0b6b12e10d5afe22f62b0722f86884702cfb02ef75faf0",
     "tools/qa/rd72/QUESTION_CHECK.md":
         "d497d399c2b7d206a58e0cbe634a08f7a48ed77abf9d0646dfd649aa771ed9f8",
 }
+EXACT_LF = {
+    "tests/design_study/fixtures/rd72_agent/questions.jsonl":
+        "c753af4ca00352084f5708acaf38561b8afb07eaff6698894ce002fd1fca3de6",
+}
+_MARKDOWN_HREF = re.compile(r"\[[^\]]*\]\(([^)\s]+)\)")
+_STALE_JOIN = (
+    "另一分支",
+    "以后再统一交叉引用",
+    "等另一分支再接入",
+    "本页不改那份空白表",
+)
 
 
-def _sha256(path: Path) -> str:
-    return hashlib.sha256(path.read_bytes()).hexdigest()
+def _sha256(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+
+def _is_uniform_crlf(data: bytes) -> bool:
+    """True when every newline is CRLF. A bare CR or a bare LF is false."""
+    if b"\n" not in data:
+        return False
+    index = 0
+    size = len(data)
+    while index < size:
+        byte = data[index]
+        if byte == 0x0D:
+            if index + 1 >= size or data[index + 1] != 0x0A:
+                return False
+            index += 2
+            continue
+        if byte == 0x0A:
+            return False
+        index += 1
+    return True
+
+
+def canonical_lf_bytes(data: bytes) -> bytes | None:
+    """LF bytes for a pure LF file or a uniform CRLF checkout of that file.
+
+    Mixed CR, a BOM, or any other translation returns None. CR bytes are not
+    stripped, and CRLF pairs are not replaced, unless the whole file is uniform.
+    """
+    if data.startswith(b"\xef\xbb\xbf"):
+        return None
+    if b"\r" not in data:
+        return data
+    if not _is_uniform_crlf(data):
+        return None
+    restored = data.replace(b"\r\n", b"\n")
+    if b"\r" in restored or restored.count(b"\n") != data.count(b"\n"):
+        return None
+    return restored
+
+
+def text_checkout_matches(data: bytes, lf_digest: str) -> bool:
+    view = canonical_lf_bytes(data)
+    if view is None:
+        return False
+    return _sha256(view) == lf_digest
+
+
+def exact_checkout_matches(data: bytes, digest: str) -> bool:
+    return _sha256(data) == digest
 
 
 def replay_status_token(reproduced: object, scheduled: object) -> str | None:
@@ -156,9 +239,9 @@ class Rd72AnswerTermsTests(unittest.TestCase):
             self.assertNotIn(banned, text)
 
     def test_bank_shape_roles_and_locked_bytes(self) -> None:
-        self.assertEqual(FIXED_FIXTURE_SHA256, LOCKED[
-            "tests/design_study/fixtures/rd72_agent/questions.jsonl"
-        ])
+        bank = "tests/design_study/fixtures/rd72_agent/questions.jsonl"
+        self.assertEqual(FIXED_FIXTURE_SHA256, EXACT_LF[bank])
+        self.assertEqual(len(TEXT_LF) + len(EXACT_LF), 10)
         self.assertEqual(len(self.questions), EXPECTED_QUESTIONS)
         slots = sum(len(question["required_facts"]) for question in self.questions)
         self.assertEqual(slots, EXPECTED_SLOTS)
@@ -182,6 +265,153 @@ class Rd72AnswerTermsTests(unittest.TestCase):
         self.assertIn("def _label_set", score)
         self.assertIn("set(got) != set(expected)", score)
         self.assertIn("Exact string sets", score)
-        for relative, digest in LOCKED.items():
-            self.assertEqual(_sha256(ROOT / relative), digest, relative)
-        self.assertEqual(_sha256(FACTS), LOCKED["tools/qa/rd72_question_facts.py"])
+        for relative, digest in TEXT_LF.items():
+            data = (ROOT / relative).read_bytes()
+            self.assertTrue(text_checkout_matches(data, digest), relative)
+            view = canonical_lf_bytes(data)
+            self.assertIsNotNone(view, relative)
+            assert view is not None
+            self.assertEqual(_sha256(view), digest, relative)
+        for relative, digest in EXACT_LF.items():
+            data = (ROOT / relative).read_bytes()
+            self.assertTrue(exact_checkout_matches(data, digest), relative)
+            self.assertNotIn(b"\r", data, relative)
+        self.assertTrue(text_checkout_matches(
+            FACTS.read_bytes(), TEXT_LF["tools/qa/rd72_question_facts.py"],
+        ))
+
+    def test_checkout_counterexamples_on_copies_outside_the_tree(self) -> None:
+        """Byte copies only. This is not a Windows checkout and does not touch Git."""
+        with tempfile.TemporaryDirectory(prefix="rd72-g96-checkout-bytes-") as tmp:
+            temp = Path(tmp).resolve()
+            self.assertFalse(temp.is_relative_to(ROOT.resolve()))
+            for relative, digest in TEXT_LF.items():
+                source = ROOT / relative
+                original = source.read_bytes()
+                self.assertTrue(original.endswith(b"\n"), relative)
+                dest = temp / relative
+                dest.parent.mkdir(parents=True, exist_ok=True)
+                dest.write_bytes(original)
+                self.assertTrue(text_checkout_matches(dest.read_bytes(), digest), relative)
+                crlf = original.replace(b"\n", b"\r\n")
+                dest.write_bytes(crlf)
+                self.assertNotEqual(_sha256(crlf), digest, relative)
+                self.assertTrue(text_checkout_matches(dest.read_bytes(), digest), relative)
+                mixed = crlf.replace(b"\r\n", b"\n", 1)
+                dest.write_bytes(mixed)
+                self.assertEqual(_sha256(mixed.replace(b"\r\n", b"\n")), digest, relative)
+                self.assertFalse(text_checkout_matches(dest.read_bytes(), digest), relative)
+                doubled = crlf.replace(b"\r\n", b"\r\r\n", 1)
+                dest.write_bytes(doubled)
+                self.assertEqual(_sha256(doubled.replace(b"\r", b"")), digest, relative)
+                self.assertFalse(text_checkout_matches(dest.read_bytes(), digest), relative)
+                dropped = original[:-1]
+                dest.write_bytes(dropped)
+                self.assertFalse(text_checkout_matches(dest.read_bytes(), digest), relative)
+                for bom in (b"\xef\xbb\xbf" + original, b"\xef\xbb\xbf" + crlf):
+                    dest.write_bytes(bom)
+                    self.assertFalse(text_checkout_matches(dest.read_bytes(), digest), relative)
+                changed = bytearray(crlf)
+                flipped = False
+                for index, byte in enumerate(changed):
+                    if 65 <= byte <= 90 or 97 <= byte <= 122:
+                        changed[index] = byte ^ 1
+                        flipped = True
+                        break
+                self.assertTrue(flipped, relative)
+                changed_bytes = bytes(changed)
+                self.assertEqual(len(changed_bytes), len(crlf), relative)
+                dest.write_bytes(changed_bytes)
+                self.assertFalse(text_checkout_matches(dest.read_bytes(), digest), relative)
+                self.assertEqual(_sha256(source.read_bytes()), _sha256(original), relative)
+            bank = "tests/design_study/fixtures/rd72_agent/questions.jsonl"
+            digest = EXACT_LF[bank]
+            source = ROOT / bank
+            original = source.read_bytes()
+            dest = temp / bank
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            dest.write_bytes(original)
+            self.assertTrue(exact_checkout_matches(dest.read_bytes(), digest))
+            crlf = original.replace(b"\n", b"\r\n")
+            dest.write_bytes(crlf)
+            self.assertTrue(text_checkout_matches(crlf, digest))
+            self.assertFalse(exact_checkout_matches(dest.read_bytes(), digest))
+            mixed = crlf.replace(b"\r\n", b"\n", 1)
+            dest.write_bytes(mixed)
+            self.assertFalse(exact_checkout_matches(dest.read_bytes(), digest))
+            dropped = original[:-1]
+            dest.write_bytes(dropped)
+            self.assertFalse(exact_checkout_matches(dest.read_bytes(), digest))
+            dest.write_bytes(b"\xef\xbb\xbf" + original)
+            self.assertFalse(exact_checkout_matches(dest.read_bytes(), digest))
+            changed = bytearray(original)
+            flipped = False
+            for index, byte in enumerate(changed):
+                if 65 <= byte <= 90 or 97 <= byte <= 122:
+                    changed[index] = byte ^ 1
+                    flipped = True
+                    break
+            self.assertTrue(flipped)
+            changed_bytes = bytes(changed)
+            self.assertEqual(len(changed_bytes), len(original))
+            dest.write_bytes(changed_bytes)
+            self.assertFalse(exact_checkout_matches(dest.read_bytes(), digest))
+            self.assertEqual(_sha256(source.read_bytes()), digest)
+
+    def test_public_fill_path_reaches_terms(self) -> None:
+        blank_path = ROOT / "tools" / "qa" / "rd72" / "BLANK_SHEET.md"
+        sub_path = ROOT / "tools" / "qa" / "rd72" / "SUBMISSION.md"
+        blank = blank_path.read_text(encoding="utf-8")
+        submission = sub_path.read_text(encoding="utf-8")
+        for stale in _STALE_JOIN:
+            self.assertNotIn(stale, self.page)
+            self.assertNotIn(stale, blank)
+            self.assertNotIn(stale, submission)
+        self.assertIn("只能确定拼法", self.page)
+        self.assertIn("仍缺公开原件或精确字面量", self.page)
+        self.assertIn("不猜测别名", self.page)
+        terms_from_blank = self._linked_file(blank_path, blank, "ANSWER_TERMS.md")
+        terms_from_sub = self._linked_file(sub_path, submission, "ANSWER_TERMS.md")
+        self.assertEqual(terms_from_blank, PAGE.resolve())
+        self.assertEqual(terms_from_sub, PAGE.resolve())
+        opened = terms_from_blank.read_text(encoding="utf-8")
+        self.assertIn("# RD72 全局作答术语", opened)
+        self.assertIn("只能确定拼法", opened)
+        self.assertIn("仍缺公开原件或精确字面量", opened)
+        sheet = self._linked_file(PAGE, self.page, "BLANK_SHEET.md")
+        self.assertEqual(sheet, blank_path.resolve())
+        artifact = self._linked_file(
+            PAGE, self.page, "BLANK_SHEET.md", fragment="artifact-index",
+        )
+        self.assertEqual(artifact, blank_path.resolve())
+        self.assertIn('id="artifact-index"', blank)
+        self.assertIn("### 工件标识", blank)
+        from_submission = self._linked_file(
+            sub_path, submission, "BLANK_SHEET.md", fragment="artifact-index",
+        )
+        self.assertEqual(from_submission, blank_path.resolve())
+        self._linked_file(PAGE, self.page, "SUBMISSION.md")
+
+    def _linked_file(
+        self,
+        source: Path,
+        text: str,
+        name: str,
+        fragment: str | None = None,
+    ) -> Path:
+        found: list[Path] = []
+        for href in _MARKDOWN_HREF.findall(text):
+            if "://" in href or href.startswith(("/", "\\")):
+                continue
+            path_part, _, frag = href.partition("#")
+            if fragment is not None and frag != fragment:
+                continue
+            if path_part == "":
+                continue
+            target = (source.parent / path_part).resolve()
+            self.assertTrue(target.is_file(), href)
+            self.assertTrue(target.is_relative_to(ROOT.resolve()), href)
+            if target.name == name:
+                found.append(target)
+        self.assertTrue(found, (source.name, name, fragment))
+        return found[0]
