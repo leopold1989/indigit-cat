@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 import math
 import re
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal, DivisionByZero, InvalidOperation, Overflow, Underflow
 from pathlib import Path
 from typing import Any
 
@@ -31,6 +31,10 @@ from tools.qa.rd72_measurement_fields import (
 ROOT_KEY_SET = frozenset(ROOT_KEYS)
 SCALAR_OBSERVED = OBSERVED_UNITS - {"ABC_tuple"}
 _DIGITS_LIMIT = re.compile(r"(?i)digits|limit")
+# JSON number, not Python literals: no quotes, underscores, spaces, or leading zeros.
+_JSON_NUMBER = re.compile(r"-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?\Z")
+_NUMERIC_FAILURES = (InvalidOperation, Overflow, DivisionByZero, Underflow, OverflowError)
+_ABS_LIMIT = 100  # reject |n| >= 10**100; compare the adjusted exponent, not Decimal ops
 
 
 class MeasurementInputError(ValueError):
@@ -48,25 +52,95 @@ def _reject_dup_keys(pairs: list[tuple[str, Any]]) -> dict:
     return out
 
 
+def _adjusted_exponent(digits: tuple[int, ...], exp: int) -> int | None:
+    """floor(log10(|n|)) from a coefficient, or None when the coefficient is zero."""
+    if not digits or all(digit == 0 for digit in digits):
+        return None
+    return exp + len(digits) - 1
+
+
+def _over_abs_limit(number: Decimal) -> bool:
+    """|n| >= 1e100, or n is not finite. Uses the tuple only, never context rounding."""
+    _sign, digits, exp = number.as_tuple()
+    if not isinstance(exp, int):
+        return True
+    adjusted = _adjusted_exponent(digits, exp)
+    return adjusted is not None and adjusted >= _ABS_LIMIT
+
+
+def _decimal_from_parts(sign: int, digits: tuple[int, ...], exp: int) -> Decimal:
+    try:
+        number = Decimal((sign, digits, exp))
+    except _NUMERIC_FAILURES as error:
+        raise MeasurementInputError("non-finite or overflowing magnitude") from error
+    if _over_abs_limit(number):
+        raise MeasurementInputError("non-finite or overflowing magnitude")
+    return number
+
+
+def _json_number(token: str) -> Decimal:
+    """Exact JSON number. Does not read or change the ambient Decimal context."""
+    if not isinstance(token, str) or _JSON_NUMBER.fullmatch(token) is None:
+        raise MeasurementInputError("invalid numeric literal")
+    sign = 1 if token.startswith("-") else 0
+    body = token[1:] if sign else token
+    exp_at = body.find("e")
+    if exp_at < 0:
+        exp_at = body.find("E")
+    if exp_at >= 0:
+        mantissa, exp_text = body[:exp_at], body[exp_at + 1 :]
+        try:
+            power = int(exp_text)
+        except ValueError as error:
+            raise MeasurementInputError("invalid numeric literal") from error
+    else:
+        mantissa, power = body, 0
+    dot = mantissa.find(".")
+    if dot >= 0:
+        digits_text = mantissa[:dot] + mantissa[dot + 1 :]
+        power -= len(mantissa) - dot - 1
+    else:
+        digits_text = mantissa
+    trimmed = digits_text.lstrip("0")
+    if not trimmed:
+        return Decimal((sign, (0,), 0))
+    # adjusted = power + width - 1 >= 100. Reject before any Decimal operation.
+    if power + len(trimmed) > _ABS_LIMIT:
+        raise MeasurementInputError("non-finite or overflowing magnitude")
+    return _decimal_from_parts(sign, tuple(int(ch) for ch in trimmed), power)
+
+
+def _reject_nonfinite(_token: str) -> None:
+    raise MeasurementInputError("non-finite or overflowing magnitude")
+
+
 def _finite_number(value: Any, label: str) -> Decimal:
-    if isinstance(value, bool) or not isinstance(value, (int, float, Decimal, str)):
+    # Quoted text is not a measurement. Intake records require a JSON number.
+    if isinstance(value, bool) or not isinstance(value, (int, float, Decimal)):
         raise MeasurementInputError(f"{label}: finite number required (bool rejected)")
     try:
-        if isinstance(value, str):
-            number = Decimal(value)
-        elif isinstance(value, Decimal):
+        if isinstance(value, Decimal):
             number = value
         elif isinstance(value, int):
-            if abs(value) >= 10**100:
-                raise MeasurementInputError(f"{label}: integer magnitude exceeds bound")
-            number = Decimal(value)
+            if value == 0:
+                number = Decimal((0, (0,), 0))
+            else:
+                text = str(abs(value))
+                if len(text) > _ABS_LIMIT:
+                    raise MeasurementInputError(f"{label}: integer magnitude exceeds bound")
+                number = _decimal_from_parts(1 if value < 0 else 0, tuple(int(ch) for ch in text), 0)
         else:
             if not math.isfinite(value):
                 raise MeasurementInputError(f"{label}: non-finite or overflowing magnitude")
-            number = Decimal(str(value))
-    except (InvalidOperation, OverflowError, ValueError) as error:
+            number = _json_number(str(value))
+    except MeasurementInputError as error:
+        message = str(error)
+        if message.startswith(f"{label}:"):
+            raise
+        raise MeasurementInputError(f"{label}: {message}") from error
+    except _NUMERIC_FAILURES as error:
         raise MeasurementInputError(f"{label}: non-finite or overflowing magnitude") from error
-    if not number.is_finite() or abs(number) >= Decimal("1e100"):
+    if _over_abs_limit(number):
         raise MeasurementInputError(f"{label}: non-finite or overflowing magnitude")
     return number
 
@@ -136,17 +210,22 @@ def parse_record_text(raw: str) -> dict:
     if len(raw.encode("utf-8")) > MAX_RECORD_BYTES:
         raise MeasurementInputError("record exceeds byte budget")
     try:
-        # Decimal keeps exact JSON number literals (no binary float crush).
+        # Exact JSON literals. Do not use the ambient Decimal context or float().
         payload = json.loads(
             raw,
             object_pairs_hook=_reject_dup_keys,
-            parse_float=Decimal,
-            parse_int=Decimal,
+            parse_float=_json_number,
+            parse_int=_json_number,
+            parse_constant=_reject_nonfinite,
         )
+    except MeasurementInputError:
+        raise
     except json.JSONDecodeError as error:
         raise MeasurementInputError(f"invalid JSON: {error.msg}") from error
     except RecursionError as error:
         raise MeasurementInputError("record structure too deep") from error
+    except _NUMERIC_FAILURES as error:
+        raise MeasurementInputError("non-finite or overflowing magnitude") from error
     except ValueError as error:
         if _DIGITS_LIMIT.search(str(error)):
             raise MeasurementInputError("integer magnitude exceeds bound") from error
