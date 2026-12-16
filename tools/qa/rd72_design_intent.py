@@ -10,6 +10,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 import re
 import sys
 from pathlib import Path
@@ -176,9 +177,30 @@ def _write(stream, text: str) -> None:
     data = text.encode("ascii")
     buffer = stream.buffer
     written = buffer.write(data)
-    buffer.flush()
-    if written not in (None, len(data)):
+    # None means a non-blocking device accepted no bytes. A short count is not success.
+    if written != len(data):
         raise OSError("short write")
+    buffer.flush()
+
+
+def _sink_failed_stdio() -> None:
+    # python -m only. Shutdown flushes the failed buffer, ignores OSError, and exits 120.
+    try:
+        null = os.open(os.devnull, os.O_WRONLY)
+        try:
+            if null < 3:
+                spare = os.dup(null)
+                os.close(null)
+                null = spare
+            for number in (1, 2):
+                try:
+                    os.dup2(null, number)
+                except OSError:
+                    pass
+        finally:
+            os.close(null)
+    except OSError:
+        return
 
 
 def _fail(code: str) -> int:
@@ -215,4 +237,7 @@ def main(argv: list[str] | None = None) -> int:
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    status = main()
+    if status == 1:
+        _sink_failed_stdio()
+    raise SystemExit(status)
