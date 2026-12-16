@@ -13,6 +13,7 @@ import unittest
 from itertools import combinations
 from pathlib import Path
 
+import tools.qa.rd72_measurement_batches as batch_mod
 from tools.qa.rd72_measurement_batches import (
     COUNT_LIMIT,
     CoverageError,
@@ -29,6 +30,9 @@ SPLIT = [sys.executable, "-B", "-m", "tools.qa.rd72_measurement_split"]
 EMPTY_SHA = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
 MODULE = ROOT / "tools" / "qa" / "rd72_measurement_batches.py"
 SPLIT_SOURCE = ROOT / "tools" / "qa" / "rd72_measurement_split.py"
+# Ordinary long tokens stay inside a CreateProcess command line. 32767 is the
+# whole-line limit; these cases use at most 8192 characters in one argument.
+_ORDINARY_ARGUMENT_LIMIT = 8192
 
 
 def _sha(data: bytes) -> str:
@@ -44,6 +48,98 @@ def _run(argv: list[str], *, stdout=subprocess.PIPE, timeout: float = 30):
         timeout=timeout,
         check=False,
     )
+
+
+def _assert_shared_rejection(case, code: int, stdout: bytes, stderr: bytes, reference: bytes, argv: list[str]) -> None:
+    case.assertEqual(code, 2, stderr)
+    case.assertEqual(stderr, b"")
+    case.assertEqual(_sha(stderr), EMPTY_SHA)
+    case.assertNotEqual(stdout, b"")
+    case.assertEqual(len(stdout), len(reference))
+    case.assertEqual(stdout, reference)
+    body = json.loads(stdout.decode("ascii"))
+    case.assertEqual(body["ok"], False)
+    case.assertEqual(body["error"], "invalid_arguments")
+    case.assertFalse(body["pilot_write_approved"])
+    case.assertEqual(body["scientific_validation"], "unvalidated")
+    case.assertTrue(body["not_executed"])
+    case.assertTrue(body["cannot_prove_independence"])
+    case.assertNotIn("count", body)
+    case.assertNotIn("batches", body)
+    case.assertNotIn("unique_pairs", body)
+    case.assertNotIn("pair_appearances", body)
+    case.assertNotIn("repeated_coverage", body)
+    case.assertNotIn("record_batch_counts", body)
+    for token in argv:
+        if len(token) > 2:
+            encoded = token.encode("utf-8")
+            case.assertNotIn(encoded, stdout)
+            case.assertNotIn(encoded, stderr)
+
+
+def _rejection_cases() -> list[tuple[str, list[str]]]:
+    """Illegal argv values that stay short enough for CreateProcess on Windows."""
+    return [
+        ("missing", []),
+        ("missing-value", ["--count"]),
+        ("duplicate", ["--count", "60", "--count", "60"]),
+        ("duplicate-different", ["--count", "60", "--count", "61"]),
+        ("duplicate-equals", ["--count=60", "--count=60"]),
+        ("abbrev-cou", ["--cou", "60"]),
+        ("abbrev-c", ["--c", "60"]),
+        ("short-c", ["-c", "60"]),
+        ("help", ["--help"]),
+        ("leading-zero", ["--count", "060"]),
+        ("leading-zero-short", ["--count", "08"]),
+        ("zeros", ["--count", "00"]),
+        ("zero", ["--count", "0"]),
+        ("one", ["--count", "1"]),
+        ("sixty-five", ["--count", "65"]),
+        ("ninety-nine", ["--count", "99"]),
+        ("three-digits", ["--count", "100"]),
+        ("float", ["--count", "1.5"]),
+        ("exponent", ["--count", "6e1"]),
+        ("plus", ["--count", "+60"]),
+        ("minus", ["--count", "-1"]),
+        ("space-before", ["--count", " 60"]),
+        ("space-after", ["--count", "60 "]),
+        ("newline", ["--count", "60\n"]),
+        ("tab", ["--count", "60\t"]),
+        ("empty", ["--count", ""]),
+        ("fullwidth", ["--count", "６０"]),
+        ("bool-word", ["--count", "True"]),
+        ("hex", ["--count", "0x10"]),
+        ("long-4096", ["--count", "9" * 4096]),
+        ("long-8192", ["--count", "9" * 8192]),
+        ("long-zeros", ["--count", "0" * 80 + "2"]),
+        ("record-option", ["--count", "60", "--record", "x.json"]),
+        ("file-option", ["--file", "pilot.json"]),
+        ("positional", ["--count", "60", "extra"]),
+        ("input-option", ["--count", "60", "--input", "tools/qa/rd72/pilot.json"]),
+    ]
+
+
+def _main_isolated(argv: list[str]) -> tuple[int, bytes, bytes, list[object]]:
+    """Run main(argv) on private streams and record the token that reached the count gate."""
+    seen: list[object] = []
+    original = batch_mod._count_token
+
+    def observe(token: object) -> int:
+        seen.append(token)
+        return original(token)
+
+    out = io.StringIO()
+    err = io.StringIO()
+    old_out, old_err = sys.stdout, sys.stderr
+    batch_mod._count_token = observe
+    try:
+        sys.stdout = out
+        sys.stderr = err
+        code = main(list(argv))
+    finally:
+        batch_mod._count_token = original
+        sys.stdout, sys.stderr = old_out, old_err
+    return code, out.getvalue().encode("ascii"), err.getvalue().encode("ascii"), seen
 
 
 def _expected_batches(count: int) -> list[list[int]]:
@@ -227,70 +323,44 @@ class PlanCoverageTests(unittest.TestCase):
 class RejectionTests(unittest.TestCase):
     def test_illegal_inputs_share_one_fixed_rejection(self):
         long_token = "9" * 100_000
-        cases = [
-            ("missing", []),
-            ("missing-value", ["--count"]),
-            ("duplicate", ["--count", "60", "--count", "60"]),
-            ("duplicate-different", ["--count", "60", "--count", "61"]),
-            ("duplicate-equals", ["--count=60", "--count=60"]),
-            ("abbrev-cou", ["--cou", "60"]),
-            ("abbrev-c", ["--c", "60"]),
-            ("short-c", ["-c", "60"]),
-            ("help", ["--help"]),
-            ("leading-zero", ["--count", "060"]),
-            ("leading-zero-short", ["--count", "08"]),
-            ("zeros", ["--count", "00"]),
-            ("zero", ["--count", "0"]),
-            ("one", ["--count", "1"]),
-            ("sixty-five", ["--count", "65"]),
-            ("ninety-nine", ["--count", "99"]),
-            ("three-digits", ["--count", "100"]),
-            ("float", ["--count", "1.5"]),
-            ("exponent", ["--count", "6e1"]),
-            ("plus", ["--count", "+60"]),
-            ("minus", ["--count", "-1"]),
-            ("space-before", ["--count", " 60"]),
-            ("space-after", ["--count", "60 "]),
-            ("newline", ["--count", "60\n"]),
-            ("tab", ["--count", "60\t"]),
-            ("empty", ["--count", ""]),
-            ("fullwidth", ["--count", "６０"]),
-            ("bool-word", ["--count", "True"]),
-            ("hex", ["--count", "0x10"]),
-            ("long", ["--count", long_token]),
-            ("long-zeros", ["--count", "0" * 80 + "2"]),
-            ("record-option", ["--count", "60", "--record", "x.json"]),
-            ("file-option", ["--file", "pilot.json"]),
-            ("positional", ["--count", "60", "extra"]),
-            ("input-option", ["--count", "60", "--input", "tools/qa/rd72/pilot.json"]),
-        ]
+        self.assertEqual(len(long_token), 100_000)
+        self.assertEqual(set(long_token), {"9"})
+        cases = _rejection_cases()
         reference = None
         for label, argv in cases:
-            with self.subTest(label=label):
+            with self.subTest(label=label, mode="subprocess"):
+                for token in argv:
+                    self.assertLessEqual(len(token), _ORDINARY_ARGUMENT_LIMIT)
                 result = _run(argv, timeout=15)
-                self.assertEqual(result.returncode, 2, result.stderr)
-                self.assertEqual(result.stderr, b"")
-                self.assertEqual(_sha(result.stderr), EMPTY_SHA)
-                body = json.loads(result.stdout.decode("ascii"))
-                self.assertEqual(body["ok"], False)
-                self.assertEqual(body["error"], "invalid_arguments")
-                self.assertFalse(body["pilot_write_approved"])
-                self.assertEqual(body["scientific_validation"], "unvalidated")
-                self.assertTrue(body["not_executed"])
-                self.assertTrue(body["cannot_prove_independence"])
-                self.assertNotIn("count", body)
-                self.assertNotIn("batches", body)
                 if reference is None:
                     reference = result.stdout
-                self.assertEqual(result.stdout, reference)
-                for token in argv:
-                    if len(token) > 2:
-                        self.assertNotIn(token.encode("utf-8"), result.stdout)
-                        self.assertNotIn(token.encode("utf-8"), result.stderr)
+                _assert_shared_rejection(self, result.returncode, result.stdout, result.stderr, reference, argv)
+        self.assertIsNotNone(reference)
+        self.assertNotEqual(reference, b"")
         self.assertNotIn(long_token.encode("ascii"), reference or b"")
         self.assertNotIn(b"060", reference or b"")
         self.assertNotIn(b"pilot.json", reference or b"")
         self.assertNotIn(b"x.json", reference or b"")
+        hundred = ["--count", long_token]
+        host_out, host_err = sys.stdout, sys.stderr
+        with self.subTest(label="long-100000-main", mode="in-process"):
+            self.assertIs(main, batch_mod.main)
+            code, stdout, stderr, seen = _main_isolated(hundred)
+            self.assertIs(sys.stdout, host_out)
+            self.assertIs(sys.stderr, host_err)
+            self.assertEqual(batch_mod._count_token.__name__, "_count_token")
+            self.assertEqual(len(seen), 1)
+            self.assertEqual(seen[0], long_token)
+            self.assertEqual(len(seen[0]), 100_000)
+            _assert_shared_rejection(self, code, stdout, stderr, reference, hundred)
+        # The 100000-character argument stays off CreateProcess. Windows returns
+        # WinError 206 before the module starts. Platforms that can exec it still
+        # pass the original long command, and a failed start is not caught here.
+        if os.name != "nt":
+            with self.subTest(label="long-100000-argv", mode="subprocess"):
+                self.assertEqual(len(hundred[1]), 100_000)
+                result = _run(hundred, timeout=30)
+                _assert_shared_rejection(self, result.returncode, result.stdout, result.stderr, reference, hundred)
 
 
 class ExistingLimitTests(unittest.TestCase):
