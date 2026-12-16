@@ -87,6 +87,19 @@ class InstalledWorkflowTests(unittest.TestCase):
         self.assertEqual(json.loads(result.stderr)["error"]["path"], str(path))
         self.assertFalse(path.exists())
 
+    def test_installed_road_load_brief_reads_a_study_outside_source(self) -> None:
+        from tests.design_study.test_road_load import create_study
+
+        with tempfile.TemporaryDirectory(prefix="brief-study-", dir=self.work) as temporary:
+            study = create_study(Path(temporary))
+            result = self.invoke("road-load", "--study", str(study), "--format", "brief")
+            self.assertEqual((result.returncode, result.stderr), (0, ""))
+            brief = json.loads(result.stdout)
+            self.assertEqual(brief["schema"], "longitudinal-road-load-brief-1")
+            self.assertEqual((len(brief["comparisons"]), len(brief["case_evidence"])), (4, 12))
+            self.assertEqual((brief["index_numerical_reproduction"], brief["replay"]["status"]), ("not_checked", "not_checked"))
+            self.assertFalse((study / "replays").exists())
+
     def test_wrong_external_solver_is_rejected_by_installed_replay(self) -> None:
         fixture = json.loads((ROOT / "tests/design_study/fixtures/native_legacy.json").read_text(encoding="utf-8"))
         with tempfile.TemporaryDirectory(prefix="wrong-solver-", dir=self.work) as temporary:

@@ -243,7 +243,7 @@ set(VEHICLE_DESIGN_STUDY_MODULES
     errors execution execution_evidence integrity json_input metrics native_contracts parameters paths
     planning process record_io record_types records replay replay_ledger replay_output replay_types
     report report_analysis report_data report_primitives report_render report_sections report_snapshot
-    report_style result_types road_load road_load_report schema sensitivity sensitivity_definition sensitivity_ranking
+    report_style result_types road_load road_load_brief road_load_report schema sensitivity sensitivity_definition sensitivity_ranking
     sensitivity_response sensitivity_schema sensitivity_types target_types targets templates)
 set(VEHICLE_DESIGN_STUDY_FILES README.md DESIGN.md
     examples/legacy-ice.json examples/legacy-ev.json examples/extended-ice.json examples/extended-ev.json
