@@ -66,10 +66,15 @@ class ContractDocError(ValueError):
 
 # PowerShell 5.1 drops quotes when this example is placed in -c / -Command text.
 # The audited command is therefore the fixed token "-": the reviewed example
-# bytes move on stdin, and paths move only through the environment.
+# bytes move on stdin, and paths move only through the environment. Command -
+# needs a blank input line to submit the here-string statement; explicit exit
+# preserves Python's exit code rather than PowerShell's boolean success code.
 _AUDITED_POWERSHELL_COMMAND = "-"
 _POWERSHELL_ARGV_TAIL = ("-NoProfile", "-NonInteractive", "-Command", _AUDITED_POWERSHELL_COMMAND)
 _POWERSHELL_EXAMPLE_SHA256 = "6ae46c60673457c2bb51de838250399e873c31dd912fb2cef87a10519208310a"
+_POWERSHELL_TRANSPORT_SUFFIX = b"\n\nexit $LASTEXITCODE\n"
+_POWERSHELL_PAYLOAD_SHA256 = "6037a885fd4e035c81ef07562ba177a9f165e2da9680247b12d609a15b08262c"
+_LEGAL_PATH_TAG = "证据 甲乙'丙 $;&()[]{}!`%^#=,+" + ('"丁' if sys.platform != "win32" else "")
 _TRUSTED_POWERSHELL_SUFFIX = "\\System32\\WindowsPowerShell\\v1.0\\powershell.exe"
 _REJECTED_POWERSHELL_ARGV = frozenset({
     "-executionpolicy",
@@ -122,6 +127,11 @@ def _reject_relaxed_policy(argv: list[str]) -> None:
             raise ContractDocError("refusing relaxed or unsigned PowerShell launch")
 
 
+def _audit_powershell_payload(payload: bytes) -> None:
+    if hashlib.sha256(payload).hexdigest() != _POWERSHELL_PAYLOAD_SHA256:
+        raise ContractDocError("PowerShell payload is not the audited transport")
+
+
 def _powershell_launch_plan(
     script: str,
     system_root: str,
@@ -131,7 +141,8 @@ def _powershell_launch_plan(
     input_path: str,
     intent_bytes: bytes,
 ) -> tuple[list[str], bytes, dict[str, str]]:
-    payload = _audit_powershell_example(script)
+    payload = _audit_powershell_example(script) + _POWERSHELL_TRANSPORT_SUFFIX
+    _audit_powershell_payload(payload)
     if type(intent_bytes) is not bytes:
         raise ContractDocError("intent bytes are not a byte channel")
     argv = [_trusted_powershell_executable(system_root), *_POWERSHELL_ARGV_TAIL]
@@ -148,7 +159,7 @@ def _powershell_launch_plan(
             if value in part:
                 raise ContractDocError("handoff path was spliced into the command")
     encoded_argv = [part.encode("utf-8") for part in argv]
-    if any(intent_bytes in part for part in encoded_argv) or intent_bytes in payload:
+    if intent_bytes and (any(intent_bytes in part for part in encoded_argv) or intent_bytes in payload):
         raise ContractDocError("intent bytes were spliced into the command")
     return argv, payload, channels
 
@@ -605,46 +616,37 @@ class DesignIntentContractTests(unittest.TestCase):
             "-Command",
             "-",
         ]
-        tag = "证据 甲\"乙'丙"
+        # These characters are deliberately not filesystem names on Windows.
+        # A pure launch plan must still keep them entirely in the path channel.
+        tag = "证据 甲\"乙'丙<>|?* $;&()[]{}!`%^"
         recorded = []
         sent_seen = []
-
-        def capture(argv, **kwargs):
-            recorded.append((list(argv), kwargs))
-            out = Path(kwargs["env"]["OUT_DIR"])
-            out.mkdir(parents=True, exist_ok=True)
-            (out / "review.stdout").write_bytes(b"")
-            (out / "review.stderr").write_bytes(b"")
-            return subprocess.CompletedProcess(argv, 0, b"", b"")
-
-        with tempfile.TemporaryDirectory() as tmp:
-            base = Path(tmp)
-            for index, (_, raw) in enumerate(self._public_targets()):
-                for suffix_index, suffix in enumerate((b"", b"\n", b"\r\n")):
-                    sent = raw + suffix
-                    folder = base / f"case-{index}-{suffix_index}" / tag
-                    folder.mkdir(parents=True)
-                    with patch("subprocess.run", capture):
-                        self._run_powershell_handoff(script, sent, r"C:\Windows", directory=folder)
-                    self.assertEqual((folder / "intent.json").read_bytes(), sent)
-                    self.assertEqual(list(folder.rglob("*.ps1")), [])
-                    sent_seen.append(sent)
+        for index, (_, raw) in enumerate(self._public_targets()):
+            for suffix_index, suffix in enumerate((b"", b"\n", b"\r\n")):
+                sent = raw + suffix
+                folder = f"C:\\case-{index}-{suffix_index}\\{tag}"
+                recorded.append(_powershell_launch_plan(
+                    script,
+                    r"C:\Windows",
+                    out_dir=folder + "\\out",
+                    intent_file=folder + "\\intent.json",
+                    input_path=folder + "\\pilot.json",
+                    intent_bytes=sent,
+                ))
+                sent_seen.append(sent)
         self.assertEqual(len(recorded), 6)
-        for (argv, kwargs), sent in zip(recorded, sent_seen, strict=True):
+        for (argv, actual_payload, channels), sent in zip(recorded, sent_seen, strict=True):
             self.assertEqual(argv, expected)
-            self.assertIs(kwargs["shell"], False)
-            self.assertNotIn("text", kwargs)
-            self.assertEqual(kwargs["input"], payload)
-            self.assertEqual(kwargs["cwd"], ROOT)
+            self.assertEqual(actual_payload, payload + b"\n\nexit $LASTEXITCODE\n")
+            self.assertEqual(hashlib.sha256(actual_payload).hexdigest(), _POWERSHELL_PAYLOAD_SHA256)
             for key in ("OUT_DIR", "INTENT_FILE", "INPUT_PATH"):
-                value = kwargs["env"][key]
+                value = channels[key]
                 self.assertNotEqual(value, "")
                 for part in argv:
                     self.assertNotIn(value, part)
-            self.assertIn(tag, kwargs["env"]["OUT_DIR"])
-            self.assertIn(tag, kwargs["env"]["INTENT_FILE"])
-            self.assertEqual(kwargs["env"]["INPUT_PATH"], str(PILOT))
-            self.assertNotIn(sent, kwargs["input"])
+                self.assertIn(tag, value)
+                self.assertNotIn(value.encode("utf-8"), actual_payload)
+            self.assertNotIn(sent, actual_payload)
             for part in argv:
                 self.assertNotIn(sent, part.encode("utf-8"))
                 self.assertNotIn("证据", part)
@@ -684,9 +686,33 @@ class DesignIntentContractTests(unittest.TestCase):
                     self._run_powershell_handoff(bad, channels["intent_bytes"], r"C:\Windows")
         self.assertEqual(started, [])
 
+    def test_powershell_transport_drift_fails_closed(self) -> None:
+        raw = _audit_powershell_example(_one_fence(self.doc, "powershell"))
+        payload = raw + _POWERSHELL_TRANSPORT_SUFFIX
+        _audit_powershell_payload(payload)
+        for bad in (
+            raw,
+            raw + b"\n",
+            raw + b"\n\n",
+            payload[:-1],
+            payload + b"\nGet-Date\n",
+            payload.replace(b"exit $LASTEXITCODE", b"exit 0"),
+            payload.replace(b"\n", b"\r\n"),
+        ):
+            with self.assertRaises(ContractDocError):
+                _audit_powershell_payload(bad)
+        for suffix in (b"\n\n", b"\n\nexit 0\n", _POWERSHELL_TRANSPORT_SUFFIX + b"Get-Date\n"):
+            with patch(__name__ + "._POWERSHELL_TRANSPORT_SUFFIX", suffix):
+                with self.assertRaises(ContractDocError):
+                    _powershell_launch_plan(
+                        _one_fence(self.doc, "powershell"), r"C:\Windows",
+                        out_dir="C:\\out", intent_file="C:\\intent.json",
+                        input_path="C:\\pilot.json", intent_bytes=b"{}",
+                    )
+
     def test_special_paths_and_evidence_reuse_do_not_overwrite(self) -> None:
         body = _between(_one_fence(self.doc, "sh"), "<<'PY'\n", "\nPY")
-        tag = "证据 甲\"乙'丙"
+        tag = _LEGAL_PATH_TAG
         good = self.schema["x-rd72"]["example_bytes"][0].encode("ascii")
         code, calls, created = self._run_body(body, good, path_tag=tag, input_name="pilot.json")
         self.assertEqual(code, 0)
@@ -753,9 +779,35 @@ class DesignIntentContractTests(unittest.TestCase):
         for item, raw in self._public_targets():
             for suffix in (b"", b"\n", b"\r\n"):
                 sent = raw + suffix
-                code, stdout, stderr = self._run_powershell_handoff(script, sent, system_root)
+                with tempfile.TemporaryDirectory() as tmp:
+                    directory = Path(tmp) / _LEGAL_PATH_TAG
+                    directory.mkdir()
+                    code, stdout, stderr = self._run_powershell_handoff(
+                        script, sent, system_root, directory=directory, input_name="pilot.json",
+                    )
                 self.assertEqual(code, 0, stderr)
                 self._assert_entry_stdout(stdout, stderr, sent, item)
+                direct = self._run_entry(sent)
+                self.assertEqual(direct.returncode, code)
+                self.assertEqual(stdout, direct.stdout)
+                self.assertEqual(stderr, direct.stderr)
+        raw = self._public_targets()[0][1]
+        invalid = raw.replace(b'"target":"1540"', b'"target":"1540\\n"')
+        code, stdout, stderr = self._run_powershell_handoff(script, invalid, system_root)
+        direct = self._run_entry(invalid)
+        self.assertEqual(code, 2)
+        self.assertEqual(code, direct.returncode)
+        self.assertEqual(stdout, direct.stdout)
+        self.assertEqual(stderr, direct.stderr)
+        self.assertEqual(stdout, b"")
+        self.assertEqual(stderr, _INVALID_INTENT)
+        for bad in (b"", b"\xef\xbb\xbf" + raw, b"{" + b" " * 4096):
+            code, stdout, stderr = self._run_powershell_handoff(
+                script, bad, system_root, expect_output=False,
+            )
+            self.assertEqual(code, 2)
+            self.assertEqual(stdout, b"")
+            self.assertEqual(stderr, b"")
         kept = b"kept-review-stdout"
         code, stdout, stderr = self._run_powershell_handoff(
             script,
@@ -766,6 +818,22 @@ class DesignIntentContractTests(unittest.TestCase):
         self.assertEqual(code, 2)
         self.assertEqual(stdout, kept)
         self.assertEqual(stderr, b"keep-stderr")
+
+    def test_missing_handoff_outputs_are_readable_failures_even_on_exit_zero(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            proc = subprocess.CompletedProcess([], 0, b"outer-stdout", b"outer-stderr")
+            for name in (None, "review.stdout", "review.stderr"):
+                with self.subTest(present=name):
+                    if name is not None:
+                        (out / name).write_bytes(b"")
+                    with self.assertRaises(AssertionError) as raised:
+                        self._read_handoff_streams(proc, out)
+                    message = str(raised.exception)
+                    for expected in ("missing handoff output", "wrapper exit 0", "outer-stdout", "outer-stderr"):
+                        self.assertIn(expected, message)
+                    if name is not None:
+                        (out / name).unlink()
 
     def test_example_narrative_matches_propose(self) -> None:
         check = self.check
@@ -943,13 +1011,17 @@ class DesignIntentContractTests(unittest.TestCase):
                 timeout=60,
             )
             self.assertEqual(intent.read_bytes(), sent)
-            stdout_path = out / "review.stdout"
-            stderr_path = out / "review.stderr"
-            if proc.returncode != 0 and not stdout_path.is_file():
-                self.fail(f"wrapper exit {proc.returncode}\nstdout={proc.stdout!r}\nstderr={proc.stderr!r}")
-            stdout = stdout_path.read_bytes()
-            stderr = stderr_path.read_bytes()
+            stdout, stderr = self._read_handoff_streams(proc, out)
             return proc.returncode, stdout, stderr
+
+    def _read_handoff_streams(self, proc: subprocess.CompletedProcess[bytes], out: Path):
+        missing = [name for name in ("review.stdout", "review.stderr") if not (out / name).is_file()]
+        self.assertFalse(
+            missing,
+            f"missing handoff output: {missing}; wrapper exit {proc.returncode}\n"
+            f"stdout={proc.stdout!r}\nstderr={proc.stderr!r}",
+        )
+        return (out / "review.stdout").read_bytes(), (out / "review.stderr").read_bytes()
 
     def _run_powershell_handoff(
         self,
@@ -959,6 +1031,8 @@ class DesignIntentContractTests(unittest.TestCase):
         *,
         directory: Path | None = None,
         reuse_stdout: bytes | None = None,
+        input_name: str | None = None,
+        expect_output: bool = True,
     ):
         _audit_powershell_example(script)
 
@@ -966,6 +1040,10 @@ class DesignIntentContractTests(unittest.TestCase):
             intent = root / "intent.json"
             intent.write_bytes(sent)
             out = root / "out"
+            input_path = PILOT
+            if input_name is not None:
+                input_path = root / input_name
+                input_path.write_bytes(self.pilot_bytes)
             if reuse_stdout is not None:
                 out.mkdir()
                 (out / "review.stdout").write_bytes(reuse_stdout)
@@ -975,7 +1053,7 @@ class DesignIntentContractTests(unittest.TestCase):
                 system_root,
                 out_dir=str(out),
                 intent_file=str(intent),
-                input_path=str(PILOT),
+                input_path=str(input_path),
                 intent_bytes=sent,
             )
             env = os.environ.copy()
@@ -992,20 +1070,21 @@ class DesignIntentContractTests(unittest.TestCase):
                 timeout=60,
             )
             self.assertEqual(intent.read_bytes(), sent)
+            self.assertEqual(input_path.read_bytes(), self.pilot_bytes)
             self.assertEqual(list(root.rglob("*.ps1")), [])
-            stdout_path = out / "review.stdout"
-            stderr_path = out / "review.stderr"
             if reuse_stdout is not None:
-                self.assertEqual(stdout_path.read_bytes(), reuse_stdout)
-                self.assertEqual(stderr_path.read_bytes(), b"keep-stderr")
+                stdout, stderr = self._read_handoff_streams(proc, out)
+                self.assertEqual(stdout, reuse_stdout)
+                self.assertEqual(stderr, b"keep-stderr")
                 self.assertEqual(proc.returncode, 2)
-                return proc.returncode, stdout_path.read_bytes(), stderr_path.read_bytes()
-            if proc.returncode != 0 and not stdout_path.is_file():
-                self.fail(
-                    "wrapper exit "
-                    f"{proc.returncode}\nstdout={proc.stdout!r}\nstderr={proc.stderr!r}"
-                )
-            return proc.returncode, stdout_path.read_bytes(), stderr_path.read_bytes()
+            elif not expect_output:
+                self.assertFalse(out.exists(), "rejected preflight created an output directory")
+                return proc.returncode, proc.stdout, proc.stderr
+            else:
+                stdout, stderr = self._read_handoff_streams(proc, out)
+            self.assertEqual(proc.stdout, b"")
+            self.assertEqual(proc.stderr, b"")
+            return proc.returncode, stdout, stderr
 
         if directory is None:
             with tempfile.TemporaryDirectory() as tmp:
