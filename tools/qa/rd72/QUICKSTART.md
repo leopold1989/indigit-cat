@@ -1,5 +1,22 @@
 # RD72 工程师入口：公开设计与本地档案
 
+<a id="current-paths"></a>
+
+## 本检出先选页
+
+本节是本检出的选页目录。后文仍是历史固定命令基线，命令、身份、预算和链接都不改。`tools.qa` 只在含 `tools` 的源码工作树里，不是已安装组件。这里不授予运行、写回或调用模型。`scientific_validation` 保持 `unvalidated`。初始阻力功率可先离线判断；行程能耗须另有真实车辆或轮胎记录，不能直接声称。
+
+| 我要做什么 | 手边已有的输入 | 先打开哪页 | 停止条件 |
+|---|---|---|---|
+| 交绝对质量或风阻 | 公开 [pilot.json](pilot.json) 加四字符串意图 | [DESIGN_INTENT.md](DESIGN_INTENT.md) | 无绝对数字、相对变化或单位混用则停，不生成调用 |
+| 看四工况初始阻力功率 | 公开 pilot，一次只改质量或风阻 | [PROPOSAL_SCREEN.md](PROPOSAL_SCREEN.md) | 不是行程能耗。不要把多行筛选例贴进 Windows |
+| 看越过临界是否换选型 | 公开 pilot 上的一个绝对目标 | [PROPOSAL_THRESHOLDS.md](PROPOSAL_THRESHOLDS.md) | 显示舍入不是精确等号 |
+| 看滚阻区间或两载荷独立偏差 | 公开 pilot；区间和独立界是假设 | [INTERVAL.md](INTERVAL.md) | 假设不是测量，不能声称行程能耗 |
+| 复核已有研究档案 | 操作者已核实的本机目录 | [MODEL_HANDOFF.md](MODEL_HANDOFF.md) | 没有目录就停，记 NOT_RUN。不读取、不上传、不调用模型 |
+| 使用真实车辆或轮胎数据 | 试验人员自己的一条记录 | [MEASUREMENT_INTAKE.md](MEASUREMENT_INTAKE.md) | 预检不批准写入；没有记录就不能声称行程能耗 |
+
+已核步骤：`python -B -m tools.qa.rd72_design_intent --input tools/qa/rd72/pilot.json`（意图只走 stdin），`python -B -m tools.qa.rd72_proposal_screen --input tools/qa/rd72/pilot.json --mass-kg 1540`，`python -B -m tools.qa.rd72_proposal_screen --input tools/qa/rd72/pilot.json --drag-area-m2 0.61`。路径不存在时停：`python -B -m tools.qa.rd72_answer_request --study <verified-study> --scenario-id v60_rr10`。
+
 命令只针对提交 [`ccb86eb6`](https://github.com/leopold1989/indigit-cat/commit/ccb86eb6bb90909e4bbdf2cf546a4bd8c4c7502c)。在包含 `tools` 的源码根运行，使用已有标准库。本页示例不要求安装。
 
 ## 两条路
