@@ -6,6 +6,11 @@ real interpreter. That is the failure Windows Python 3.12.6 reported as exit
 120 and a shutdown OSError [Errno 9]. Non-blocking pipes are used when this
 host can create them; otherwise the test records the OS error and does not
 substitute a fake buffer.
+
+The fd 1 sentinel file is opened in binary mode where the platform provides
+that flag, so Windows text translation cannot turn the LF into CRLF. The two
+cases that replace fd 1 run in one fresh interpreter. This process does not
+replace its own standard descriptors or assign os.environ.
 """
 
 from __future__ import annotations
@@ -38,6 +43,8 @@ _REJECT = {
     "input_io": b'{"schema":"rd72-design-intent-review-1","status":"rejected","error":"input_io"}\n',
 }
 _RECLAIM = (b"Exception ignored", b"Traceback", b"OSError", b"BrokenPipeError", b"BlockingIOError")
+_FD1_CHILD = "RD72_G93_ISOLATED_FD1"
+_FD1_CASES = frozenset({"host-live", "raw-nonblocking"})
 
 
 class IntentStreamTests(unittest.TestCase):
@@ -162,16 +169,117 @@ class IntentStreamTests(unittest.TestCase):
         self.assertEqual(result.stderr, b"")
         self._assert_proposed(result.stdout, payload, kwargs)
 
+    def _set_binary(self, fd: int) -> None:
+        if not hasattr(os, "O_BINARY"):
+            return
+        import msvcrt
+
+        msvcrt.setmode(fd, os.O_BINARY)
+
+    def _open_probe(self, path: Path) -> int:
+        flags = os.O_RDWR | os.O_CREAT | os.O_TRUNC
+        if hasattr(os, "O_BINARY"):
+            flags |= os.O_BINARY
+        fd = os.open(path, flags, 0o600)
+        self._set_binary(fd)
+        return fd
+
+    def _assert_probe_keeps_lf(self) -> None:
+        probe = self.dir / "probe-open-mode.bin"
+        fd = self._open_probe(probe)
+        try:
+            written = os.write(fd, b"PROBE-OK\n")
+        finally:
+            self._close(fd)
+        self.assertEqual(written, len(b"PROBE-OK\n"))
+        self.assertEqual(probe.read_bytes(), b"PROBE-OK\n")
+
+    def _enter_fd1_case(self, case: str, test_name: str) -> bool:
+        token = os.environ.get(_FD1_CHILD)
+        if token == case:
+            return True
+        if token is not None:
+            self.fail(f"isolated fd1 child {token!r} entered {test_name}")
+        self._run_fd1_child(case, test_name)
+        return False
+
+    def _run_fd1_child(self, case: str, test_name: str) -> None:
+        if os.environ.get(_FD1_CHILD):
+            self.fail("isolated fd1 child tried to start another child")
+        self._assert_probe_keeps_lf()
+        env = os.environ.copy()
+        env[_FD1_CHILD] = case
+        command = [
+            sys.executable,
+            "-W",
+            "error::ResourceWarning",
+            "-B",
+            "-m",
+            "unittest",
+            "-v",
+            f"tests.design_study.test_rd72_intent_streams.IntentStreamTests.{test_name}",
+        ]
+        saved = os.dup(1)
+        stdout, stderr = sys.stdout, sys.stderr
+        try:
+            same = (os.fstat(saved).st_dev, os.fstat(saved).st_ino)
+            completed = subprocess.run(
+                command,
+                cwd=ROOT,
+                env=env,
+                stdin=subprocess.DEVNULL,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                check=False,
+                timeout=120,
+            )
+            fd_same = (os.fstat(1).st_dev, os.fstat(1).st_ino) == same
+            host_same = (
+                sys.stdout is stdout
+                and sys.stderr is stderr
+                and not stdout.closed
+                and not stderr.closed
+                and _FD1_CHILD not in os.environ
+            )
+        finally:
+            self._close(saved)
+        out = completed.stdout
+        err = completed.stderr
+        shown = (
+            "STDOUT:\n"
+            + out.decode("utf-8", "backslashreplace")
+            + "\nSTDERR:\n"
+            + err.decode("utf-8", "backslashreplace")
+        )
+        if not fd_same or not host_same:
+            self.fail(f"parent fd 1 or host streams changed during {test_name}\n{shown}")
+        if completed.returncode != 0:
+            self.fail(f"isolated {test_name} exit {completed.returncode}\n{shown}")
+        if b"skipped" in err.lower():
+            if b"non-blocking pipe unavailable" not in err:
+                self.fail(f"isolated {test_name} skipped without a measured pipe limit\n{shown}")
+            reason = "measured: non-blocking pipe unavailable"
+            for line in err.decode("utf-8", "backslashreplace").splitlines():
+                if "non-blocking pipe unavailable" in line:
+                    reason = line.strip()
+                    break
+            self.skipTest(reason)
+        if not err.rstrip().endswith(b"OK"):
+            self.fail(f"isolated {test_name} did not report OK\n{shown}")
+
     def _guard_host(self, fn) -> None:
+        if os.environ.get(_FD1_CHILD) not in _FD1_CASES:
+            self.fail("fd 1 replacement is only allowed in an isolated child")
         host = (sys.stdin, sys.stdout, sys.stderr)
         probe = self.dir / "fd1-probe.bin"
-        probe_fd = os.open(probe, os.O_RDWR | os.O_CREAT | os.O_TRUNC, 0o600)
+        probe_fd = self._open_probe(probe)
         saved_out, saved_err = os.dup(1), os.dup(2)
         try:
             sys.stdout.flush()
         except (OSError, ValueError, AttributeError):
             pass
         os.dup2(probe_fd, 1)
+        self._set_binary(1)
         try:
             fn()
             os.write(1, b"PROBE-OK\n")
@@ -346,6 +454,10 @@ class IntentStreamTests(unittest.TestCase):
         self._assert_no_reclaim(result.stderr)
 
     def test_raw_nonblocking_missing_count_returns_1(self) -> None:
+        if self._enter_fd1_case("raw-nonblocking", "test_raw_nonblocking_missing_count_returns_1"):
+            self._raw_nonblocking_missing_count_body()
+
+    def _raw_nonblocking_missing_count_body(self) -> None:
         try:
             read_fd, write_fd, filled = self._rejected_pipe()
         except OSError as exc:
@@ -405,6 +517,10 @@ class IntentStreamTests(unittest.TestCase):
             self._quiet_close(stream)
 
     def test_host_streams_live_across_direct_calls(self) -> None:
+        if self._enter_fd1_case("host-live", "test_host_streams_live_across_direct_calls"):
+            self._host_streams_live_body()
+
+    def _host_streams_live_body(self) -> None:
         expected = self._spawn(_MASS, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
         self._assert_success(expected, _MASS, {"mass_kg": "1540"})
         ro_path, held = self._readonly_fd("life-out.bin")
