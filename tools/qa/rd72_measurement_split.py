@@ -6,18 +6,19 @@ import argparse
 import hashlib
 import json
 import sys
-from decimal import Decimal
 from pathlib import Path
-from typing import Any
 
 from tools.qa.rd72_measurement_check import diagnose
 from tools.qa.rd72_measurement_fields import MAX_RECORD_BYTES
 from tools.qa.rd72_measurement_input import MeasurementInputError, parse_record_bytes, read_bounded_file
+from tools.qa.rd72_measurement_match import observation_fingerprint
 
 MAX_RECORDS = 8
 MAX_TOTAL_BYTES = MAX_RECORD_BYTES * MAX_RECORDS
 SCHEMA = "rd72-measurement-split-1"
 CROSS = frozenset({("calibration", "holdout"), ("holdout", "calibration")})
+REJECT = "reject_structure"
+PENDING = frozenset({"gaps_for_review", "condition_gaps_for_review"})
 
 
 def _emit(payload: dict) -> None:
@@ -34,40 +35,10 @@ def _fail(error: str, code: int) -> int:
     return code
 
 
-def _norm(value: Any) -> Any:
-    if isinstance(value, Decimal):
-        return format(value, "f")
-    if isinstance(value, list):
-        return [_norm(v) for v in value]
-    return value
-
-
 def _token(text: str | None) -> str | None:
-    if text is None:
-        return None
-    if not isinstance(text, str) or not text.strip():
+    if text is None or not isinstance(text, str) or not text.strip():
         return None
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
-
-
-def _obs_key(record: dict) -> tuple | None:
-    qty, unit = record.get("observed_quantity"), record.get("observed_unit")
-    speed, sunit = record.get("test_speed"), record.get("test_speed_unit")
-    if qty is None or unit is None or speed is None or sunit is None:
-        return None
-    return (
-        _norm(qty),
-        unit,
-        _norm(speed),
-        sunit,
-        _norm(record.get("vertical_force_per_tire")),
-        record.get("vertical_force_unit"),
-        _norm(record.get("inflation_pressure")),
-        record.get("inflation_pressure_unit"),
-        record.get("surface_or_drum"),
-        record.get("test_type"),
-        record.get("source_category"),
-    )
 
 
 def _load(path: Path, index: int) -> dict:
@@ -78,20 +49,30 @@ def _load(path: Path, index: int) -> dict:
     rid_ok = isinstance(rid, str) and bool(rid.strip())
     src = record.get("source_locator")
     src_ok = isinstance(src, str) and bool(src.strip())
+    verdict = report["verdict"]
+    # Rejected records must not feed similarity evidence; pending may still match.
+    usable = verdict != REJECT
+    fp = observation_fingerprint(record) if usable else None
     return {
         "index": index,
         "bytes_read": nbytes,
         "sha256": hashlib.sha256(data).hexdigest(),
         "intended_use": record.get("intended_use"),
-        "single_verdict": report["verdict"],
+        "single_verdict": verdict,
         "record_id_present": rid_ok,
         "source_locator_present": src_ok,
         "record_id_token": _token(rid) if rid_ok else None,
         "source_token": _token(src) if src_ok else None,
         "tire_token": _token(record.get("tire_identity")),
-        "obs_key": _obs_key(record),
+        "obs_key": fp,
+        "usable_for_similarity": usable and fp is not None,
         "unit_clear": record.get("observed_unit") is not None and record.get("test_speed_unit") is not None,
-        "condition_clear": record.get("test_speed") is not None and record.get("surface_or_drum") is not None,
+        "condition_clear": (
+            record.get("test_speed") is not None
+            and record.get("surface_or_drum") is not None
+            and record.get("ambient_temperature_C") is not None
+            and record.get("surface_description") is not None
+        ),
     }
 
 
@@ -110,6 +91,20 @@ def screen(entries: list[dict]) -> dict:
         by_sha.setdefault(e["sha256"], []).append(e["index"])
         if e["record_id_token"]:
             by_id.setdefault(e["record_id_token"], []).append(e["index"])
+        if e["single_verdict"] == REJECT:
+            findings.append({
+                "code": "single_record_reject_structure",
+                "confidence": "definite",
+                "indices": [e["index"]],
+                "reason": "single-record precheck rejected structure; batch inherits reject",
+            })
+        elif e["single_verdict"] in PENDING:
+            findings.append({
+                "code": "single_record_pending_review",
+                "confidence": "blocking_gap",
+                "indices": [e["index"]],
+                "reason": "single-record gaps or condition pending; cannot affirm independence",
+            })
 
     for sha, idxs in by_sha.items():
         if len(idxs) > 1:
@@ -154,20 +149,16 @@ def screen(entries: list[dict]) -> dict:
                         "same source locator token within batch"
                     ),
                 })
-            if (
-                cross
-                and a["obs_key"] is not None
-                and a["obs_key"] == b["obs_key"]
-                and a["tire_token"]
-                and a["tire_token"] == b["tire_token"]
-            ):
+            if not (a["usable_for_similarity"] and b["usable_for_similarity"]):
+                continue
+            if cross and a["obs_key"] == b["obs_key"] and a["tire_token"] and a["tire_token"] == b["tire_token"]:
                 findings.append({
                     "code": "highly_similar_observation_cross_use",
                     "confidence": "high",
                     "indices": [a["index"], b["index"]],
                     "reason": "calibration/holdout share tire and observation+condition fingerprint",
                 })
-            elif cross and a["obs_key"] is not None and a["obs_key"] == b["obs_key"]:
+            elif cross and a["obs_key"] == b["obs_key"]:
                 findings.append({
                     "code": "same_observation_values_cross_use",
                     "confidence": "possible",

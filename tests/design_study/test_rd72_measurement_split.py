@@ -73,9 +73,11 @@ class MeasurementSplitTests(unittest.TestCase):
         doc = (ROOT / "tools" / "qa" / "rd72" / "MEASUREMENT_SPLIT.md").read_text(encoding="utf-8")
         self.assertIn("rd72_measurement_split", doc)
         self.assertIn("pilot_write_approved", doc)
-        src = (ROOT / "tools" / "qa" / "rd72_measurement_split.py").read_text(encoding="utf-8")
-        effective = [ln for ln in src.splitlines() if ln.strip() and not ln.strip().startswith("#")]
-        self.assertLessEqual(len(effective), 250)
+        self.assertIn("rd72_measurement_match", doc)
+        for name in ("rd72_measurement_split.py", "rd72_measurement_match.py"):
+            src = (ROOT / "tools" / "qa" / name).read_text(encoding="utf-8")
+            effective = [ln for ln in src.splitlines() if ln.strip() and not ln.strip().startswith("#")]
+            self.assertLessEqual(len(effective), 250, name)
 
     def test_cross_use_record_id_reuse(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -218,12 +220,15 @@ class MeasurementSplitTests(unittest.TestCase):
                 tire_identity="OTHER-TIRE",
             ))
             result = _run([a, b])
-            self.assertEqual(result.returncode, 3)
+            # blank record_id → single reject_structure → batch definite (exit 1)
+            self.assertEqual(result.returncode, 1)
             body = json.loads(result.stdout.decode("utf-8"))
             codes = {f["code"] for f in body["findings"]}
             self.assertIn("missing_record_id", codes)
             self.assertIn("missing_source_locator", codes)
-            self.assertEqual(body["verdict"], "insufficient_to_claim_independence")
+            self.assertIn("single_record_reject_structure", codes)
+            self.assertEqual(body["verdict"], "reuse_or_conflict_for_review")
+            self.assertEqual(body["records"][0]["single_verdict"], "reject_structure")
             missing = subprocess.run(
                 CLI + ["--record", str(tmp_path / f"{marker}.json"), "--record", str(b)],
                 cwd=ROOT, capture_output=True,
@@ -287,6 +292,7 @@ class MeasurementSplitTests(unittest.TestCase):
                 "source_token": "s1",
                 "tire_token": "tire",
                 "obs_key": None,
+                "usable_for_similarity": False,
                 "unit_clear": False,
                 "condition_clear": True,
             },
@@ -302,6 +308,7 @@ class MeasurementSplitTests(unittest.TestCase):
                 "source_token": "s2",
                 "tire_token": "tire",
                 "obs_key": None,
+                "usable_for_similarity": False,
                 "unit_clear": True,
                 "condition_clear": True,
             },
@@ -310,6 +317,160 @@ class MeasurementSplitTests(unittest.TestCase):
         self.assertEqual(report["verdict"], "insufficient_to_claim_independence")
         self.assertFalse(report["pilot_write_approved"])
 
+    def test_g44_trailing_zero_and_sci_literal_match(self):
+        """0.011 vs 0.0110 / 1.1e-2 must still flag highly similar; SHA stays independent."""
+        from tests.design_study.test_rd72_measurement_check import _control
+
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            a_obj = _control(intended_use="calibration", record_id="id-a", source_locator="src-a")
+            b_obj = _control(intended_use="holdout", record_id="id-b", source_locator="src-b")
+            a = _write(tmp_path, "a.json", a_obj)
+            raw_b = json.dumps(b_obj).replace("0.011", "0.0110")
+            b = tmp_path / "b.json"
+            b.write_text(raw_b, encoding="utf-8")
+            result = _run([a, b])
+            self.assertEqual(result.returncode, 1, result.stdout)
+            body = json.loads(result.stdout.decode("utf-8"))
+            self.assertIn("highly_similar_observation_cross_use", {f["code"] for f in body["findings"]})
+            self.assertNotEqual(body["records"][0]["sha256"], body["records"][1]["sha256"])
+            # scientific notation
+            raw_sci = json.dumps(b_obj).replace("0.011", "1.1e-2")
+            b2 = tmp_path / "b_sci.json"
+            b2.write_text(raw_sci, encoding="utf-8")
+            sci = _run([a, b2])
+            self.assertEqual(sci.returncode, 1)
+            self.assertIn(
+                "highly_similar_observation_cross_use",
+                {f["code"] for f in json.loads(sci.stdout.decode("utf-8"))["findings"]},
+            )
+
+    def test_g44_reject_structure_propagates_no_similarity(self):
+        from tests.design_study.test_rd72_measurement_check import _control
+
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            a = _write(tmp_path, "a.json", _control(
+                intended_use="calibration", record_id="id-a", source_locator="src-a",
+            ))
+            bad = _control(intended_use="holdout", record_id="id-b", source_locator="src-b")
+            bad["observed_unit"] = "ABC_tuple"
+            bad["observed_quantity"] = [100, 0.5, 0.3]
+            bad["observed_detail"] = "x"
+            bad["source_category"] = "vehicle_coastdown_poly"
+            bad["test_type"] = "coastdown_poly_ABC"
+            b = _write(tmp_path, "b.json", bad)
+            single = subprocess.run(CHECK + ["--input", str(b)], cwd=ROOT, capture_output=True)
+            self.assertEqual(single.returncode, 1)
+            self.assertEqual(json.loads(single.stdout)["report"]["verdict"], "reject_structure")
+            result = _run([a, b])
+            self.assertEqual(result.returncode, 1)
+            body = json.loads(result.stdout.decode("utf-8"))
+            codes = {f["code"] for f in body["findings"]}
+            self.assertIn("single_record_reject_structure", codes)
+            self.assertNotIn("highly_similar_observation_cross_use", codes)
+            self.assertEqual(body["records"][1]["single_verdict"], "reject_structure")
+
+    def test_g44_different_temp_or_surface_not_same_condition(self):
+        from tests.design_study.test_rd72_measurement_check import _control
+
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            a = _write(tmp_path, "a.json", _control(
+                intended_use="calibration", record_id="id-a", source_locator="src-a",
+            ))
+            b_temp = _write(tmp_path, "b_temp.json", _control(
+                intended_use="holdout", record_id="id-b", source_locator="src-b",
+                ambient_temperature_C=60.0,
+            ))
+            r1 = _run([a, b_temp])
+            codes1 = {f["code"] for f in json.loads(r1.stdout.decode("utf-8"))["findings"]}
+            self.assertNotIn("highly_similar_observation_cross_use", codes1)
+            b_surf = _control(intended_use="holdout", record_id="id-c", source_locator="src-c")
+            b_surf["surface_description"] = "another road entirely"
+            b2 = _write(tmp_path, "b_surf.json", b_surf)
+            r2 = _run([a, b2])
+            codes2 = {f["code"] for f in json.loads(r2.stdout.decode("utf-8"))["findings"]}
+            self.assertNotIn("highly_similar_observation_cross_use", codes2)
+
+    def test_g44_near_but_not_equal_and_abc_match(self):
+        from tests.design_study.test_rd72_measurement_check import _control, _base
+
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            a = _write(tmp_path, "a.json", _control(
+                intended_use="calibration", record_id="id-a", source_locator="src-a",
+            ))
+            raw_near = json.dumps(_control(
+                intended_use="holdout", record_id="id-b", source_locator="src-b",
+            )).replace("0.011", "0.0110001")
+            b = tmp_path / "b.json"
+            b.write_text(raw_near, encoding="utf-8")
+            near = _run([a, b])
+            self.assertNotIn(
+                "highly_similar_observation_cross_use",
+                {f["code"] for f in json.loads(near.stdout.decode("utf-8"))["findings"]},
+            )
+            detail = "A: N B: N/(km/h) C: N/(km/h)^2 speed unit: km/h"
+            common = dict(
+                source_category="vehicle_coastdown_poly",
+                test_type="coastdown_poly_ABC",
+                observed_unit="ABC_tuple",
+                observed_quantity=[100, 0.5, 0.3],
+                observed_detail=detail,
+                tire_identity="DOT-ABC",
+                surface_or_drum="flat_road",
+                ambient_temperature_C=25.0,
+                surface_description="track-A",
+                correction_applied=False,
+                correction_method=None,
+            )
+            ca = _write(tmp_path, "ca.json", _base(
+                intended_use="calibration", record_id="ca", source_locator="sa", **common,
+            ))
+            # trailing zero on one coefficient
+            raw_cb = json.dumps(_base(
+                intended_use="holdout", record_id="cb", source_locator="sb", **common,
+            )).replace("0.5", "0.50")
+            cb = tmp_path / "cb.json"
+            cb.write_text(raw_cb, encoding="utf-8")
+            abc = _run([ca, cb])
+            self.assertEqual(abc.returncode, 1)
+            self.assertIn(
+                "highly_similar_observation_cross_use",
+                {f["code"] for f in json.loads(abc.stdout.decode("utf-8"))["findings"]},
+            )
+
+    def test_g44_input_swap_and_long_literal(self):
+        from tests.design_study.test_rd72_measurement_check import _control
+
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            a = _write(tmp_path, "a.json", _control(
+                intended_use="calibration", record_id="id-a", source_locator="src-a",
+            ))
+            b = _write(tmp_path, "b.json", _control(
+                intended_use="holdout", record_id="id-b", source_locator="src-b",
+            ))
+            forward = _run([a, b])
+            swapped = _run([b, a])
+            self.assertEqual(forward.returncode, swapped.returncode)
+            self.assertIn(
+                "highly_similar_observation_cross_use",
+                {f["code"] for f in json.loads(forward.stdout.decode("utf-8"))["findings"]},
+            )
+            obj = _control(intended_use="holdout", record_id="id-long", source_locator="src-long")
+            raw = json.dumps(obj).replace("0.011", "1.1000000000000000000E-2")
+            long_path = tmp_path / "long.json"
+            long_path.write_text(raw, encoding="utf-8")
+            long_run = _run([a, long_path])
+            self.assertEqual(long_run.returncode, 1)
+            self.assertIn(
+                "highly_similar_observation_cross_use",
+                {f["code"] for f in json.loads(long_run.stdout.decode("utf-8"))["findings"]},
+            )
+
 
 if __name__ == "__main__":
     unittest.main()
+
