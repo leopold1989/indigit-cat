@@ -1,61 +1,70 @@
-# RD72 answer check (G14)
+# RD72-G14 结构化回答核对
 
-Offline checker for a small set of structured assertions against a live
-`road-load --format brief` snapshot. Does not score free text or call models.
-
-## Call
+离线核对少量版本化断言。证据只来自本进程调用的只读入口
+`tools.design_study.road_load_brief.print_road_load_brief`
+（[#124](https://github.com/leopold1989/indigit-cat/commit/35e6a8530534ecdb0b90705a1e19c706d95425a4)，
+树 `a74d3d96b5eb149d09f6251ef7d151e7e115cba1`）。回答里自带的简报、路径、命令和表达式都不会被执行或采信。
 
 ```text
-python -B -m tools.qa.rd72_answer_check --study <verified-study-dir> --answer '<json>'
-python -B -m tools.qa.rd72_answer_check --study <verified-study-dir> --answer @answer.json
+python -B -m tools.qa.rd72_answer_check --study <已有研究目录> --answer <有限 JSON>
+python -B -m tools.qa.rd72_answer_check --study <已有研究目录> --answer @answer.json
 ```
 
-Answer schema id: `rd72-answer-check-1`. Result schema id: `rd72-answer-check-result-1`.
+回答模式 `rd72-answer-check-1`。结果模式 `rd72-answer-check-result-1`。
+`study_identity` 与 `index_sha256` 必须与刚取到的简报一致，否则退出 2，不产生判定。
 
-## Assertion types
+## 断言
 
-| type | Fields | Meaning |
+| type | 必填 | 含义 |
 |---|---|---|
-| `preferred` | `scenario_id`, `value` | Brief comparison preferred choice |
-| `saving_W` | `scenario_id`, `candidate_id`, `value`, optional `display_decimals` | Initial resistance power saving vs baseline in **W** |
-| `index_numerical_reproduction` | `value` | Static index field on the brief |
-| `replay_receipt_state` | `value`, optional `receipt_index` (default 0) | One archived receipt's `state` |
+| `preferred` | `scenario_id`, `value` | 该工况未舍入优先选择：`lighter`、`lower_drag`、`tie`、`unknown` |
+| `saving_W` | `scenario_id`, `candidate_id`, `value` | 候选相对同工况基准的初始阻力功率节省量，单位 W。`candidate_id` 仅为 `lighter` 或 `lower_drag`。`value` 可为 JSON `null` |
+| `index_numerical_reproduction` | `value` | 静态索引状态，不读取重放回执 |
+| `replay_receipt_state` | `value` | 单张回执的 `state`。多张回执时必须给出 `receipt_index` 或 `receipt_sha256` |
 
-Each result is `supported`, `contradicted`, or `insufficient` with refs and reason.
-No fuel/range/vehicle-validation inferences. Ties / unknown / missing / partial
-replay never invent `supported`.
+可选 `unit` 只能是 `W`。可选 `display_decimals` 为 0 到 12 的整数。未知字段、未知类型、重复键、布尔冒充数值、非有限数、过长输入和身份不符都拒绝。
 
-## Display rounding
+每条结果含 `verdict`（`supported`、`contradicted` 或 `insufficient`）、`scenario_id`、`assertion_id`、`fields`、`cases`、`receipts` 和 `reason`。科学状态原样转述，保持 `unvalidated`。不推断燃油、电耗、续航或实车验证。工况不在简报中时拒绝外推。并列只有声称 `tie` 才可支持；未知、缺失和部分重放不能把赢家、瓦数或 `reproduced` 说成支持。
 
-When `display_decimals` is set, both claimed and brief unrounded values are
-quantized with `decimal.ROUND_HALF_EVEN` at that many fractional digits. Unrounded
-values remain in `refs.saving_W_unrounded`. Display rounding is never used to
-reorder winners; preferred checks use the brief's unrounded decision only.
+## 显示舍入
 
-## Exit codes
+只在 `saving_W` 带 `display_decimals` 时比较显示值。精度就是该整数所给的小数位数。未舍入证据先用 `json.dumps` 得到往返十进制，再按 `decimal.ROUND_HALF_EVEN` 量化到这些位，用定点数比较，不用科学计数，也不加相对或绝对容差。结果里的 `refs.saving_W_display` 是量化后的定点文本，`refs.saving_W_unrounded` 仍是未舍入值。优先选择只看简报里的未舍入 `preferred`。显示值相同不能把优胜者改成并列。
 
-| Code | Meaning |
+## 退出码
+
+| 码 | 含义 |
 |---:|---|
-| 0 | Every assertion `supported` |
-| 1 | Any `contradicted` or `insufficient` |
-| 2 | Input / identity / study-read error (stderr JSON `error`) |
+| 0 | 每条都是 `supported` |
+| 1 | 至少一条 `contradicted` 或 `insufficient` |
+| 2 | 输入、身份或证据读取错误。stdout 为空，stderr 为 JSON `error` |
 
-## Supported example
+stdout 和 stderr 不写本机绝对路径。
 
-Frozen identity + preferred matching the synthetic fixture scenario:
+## 可支持例
+
+合成夹具工况 `s10-10` 的未舍入选择是 `lighter`，静态索引是 `not_checked`。与简报中的 `study_identity`、`index_sha256` 和 `savings_W.lighter` 一致时全部支持，退出 0：
 
 ```json
 {
   "schema": "rd72-answer-check-1",
-  "study_identity": "<from brief>",
+  "study_identity": "<brief.study_identity>",
+  "index_sha256": "<brief.index_sha256>",
   "assertions": [
-    {"id": "a1", "type": "preferred", "scenario_id": "s10-10", "value": "lighter"}
+    {"id": "p", "type": "preferred", "scenario_id": "s10-10", "value": "lighter"},
+    {"id": "s", "type": "saving_W", "scenario_id": "s10-10", "candidate_id": "lighter", "unit": "W", "value": 20.0},
+    {"id": "i", "type": "index_numerical_reproduction", "value": "not_checked"}
   ]
 }
 ```
 
-## Counterexample
+`tests/design_study/test_rd72_answer_check.py` 的 `test_supported_choice_watts_and_static_index` 用临时研究复现该结果。
 
-Wrong scenario, wrong unit story, or missing receipt → `insufficient` /
-`contradicted` / exit 1 or 2. Example: claim `saving_W` in kW is rejected at
-input; claiming a receipt state with empty `replay.receipts` yields `insufficient`.
+## 反例
+
+错单位在读证据前拒绝，退出 2：
+
+```json
+{"id": "s", "type": "saving_W", "scenario_id": "s10-10", "candidate_id": "lighter", "unit": "kW", "value": 20.0}
+```
+
+错工况 `v200_rr20` 的节省量断言为 `insufficient`（不外推），退出 1。无重放回执时声称 `reproduced` 同样是 `insufficient`。`s20-10` 两项节省量在 3 位小数下都显示为 `20.000`，但未舍入优先选择仍是 `lower_drag`；把优先选择说成 `tie` 为 `contradicted`。
