@@ -1,0 +1,451 @@
+"""Handoff contract against the real strict review. Not a JSON Schema validator."""
+
+import ast
+from copy import deepcopy
+from itertools import permutations
+import json
+import os
+from pathlib import Path
+import platform
+import re
+import shutil
+import subprocess
+import sys
+from tempfile import TemporaryDirectory, mkdtemp
+import unittest
+
+from tests.design_study.test_rd72_answer_request import fill_request
+from tests.design_study.test_road_load import create_study
+from tools.qa import rd72_answer_request as request
+from tools.qa.rd72_answer_input import (
+    ALLOWED_PREFERRED,
+    ALLOWED_TYPES,
+    MAX_ANSWER_BYTES,
+    MAX_ASSERTIONS,
+    MAX_SAVING_MAGNITUDE,
+    ROOT_KEYS,
+)
+
+ROOT = Path(__file__).resolve().parents[2]
+DOC = ROOT / "tools/qa/rd72/MODEL_HANDOFF.md"
+SCHEMA_PATH = ROOT / "tools/qa/rd72/strict-answer.schema.json"
+GAPS = (
+    "request_binding",
+    "identity",
+    "duplicate_json_keys",
+    "decimal_precision",
+    "numeric_correctness",
+    "byte_limit",
+)
+EXPECTED = {
+    "reordered_three": {"exit": 0, "status": "supported"},
+    "legitimate_tie": {"exit": 0, "status": "supported"},
+    "unfilled_template": {"exit": 2, "classification": "invalid_structure"},
+    "wrong_scenario": {"exit": 4, "classification": "scope_mismatch"},
+    "missing_assertion": {"exit": 4, "classification": "scope_mismatch", "generic_checker_may_exit": 0},
+    "low_precision_saving": {"exit": 1, "status": "content_mismatch"},
+    "extra_attribute": {"exit": 2, "classification": "invalid_structure"},
+    "content_error": {"exit": 1, "status": "content_mismatch"},
+    "false_tie": {"exit": 1, "status": "content_mismatch"},
+    "display_decimals": {"exit": 4, "classification": "scope_mismatch", "generic_checker_may_exit": 0},
+    "abstain_is_not_supported": {"exit": 2, "classification": "invalid_structure"},
+    "byte_limit_exceeded": {"exit": 2, "classification": "invalid_structure"},
+    "duplicate_key": {"exit": 2, "classification": "invalid_structure"},
+    "identity_mismatch": {"exit": 3, "classification": "identity_mismatch"},
+    "bom": {"exit": 2, "classification": "invalid_structure"},
+}
+INSTRUCTION_BITS = (
+    "只处理", "请求 JSON", "原始", "求解器", "数据", "命令", "只返回", "answer_template",
+    "三个", "null", "display_decimals", "任意顺序", "tie", "舍入", "伪造", "放弃",
+    "rd72-answer-abstain-1", "supported", "不要预先指定方向",
+)
+
+
+def schema_keys(node):
+    found = set()
+    if isinstance(node, dict):
+        found.update(node)
+        for value in node.values():
+            found.update(schema_keys(value))
+    elif isinstance(node, list):
+        for value in node:
+            found.update(schema_keys(value))
+    return found
+
+
+def property_names(node):
+    found = set()
+    if isinstance(node, dict):
+        props = node.get("properties")
+        if isinstance(props, dict):
+            found.update(props)
+        for value in node.values():
+            found.update(property_names(value))
+    elif isinstance(node, list):
+        for value in node:
+            found.update(property_names(value))
+    return found
+
+
+def fences(text):
+    return [(lang.strip(), body) for lang, body in re.findall(r"```([^\n]*)\n(.*?)```", text, re.S)]
+
+
+class ModelHandoffTests(unittest.TestCase):
+    def setUp(self):
+        evidence = os.environ.get("RD72_HANDOFF_EVIDENCE")
+        if evidence:
+            directory = Path(evidence)
+            directory.mkdir(parents=True, exist_ok=True)
+            self.root = Path(mkdtemp(prefix=self._testMethodName + "-", dir=directory))
+        else:
+            temp = TemporaryDirectory()
+            self.addCleanup(temp.cleanup)
+            self.root = Path(temp.name)
+        self.study = create_study(self.root)
+        self.counter = 0
+        self.trace = []
+        self.schema = json.loads(SCHEMA_PATH.read_text(encoding="utf-8"))
+
+    def cli(self, module, *args):
+        self.counter += 1
+        argv = [sys.executable, "-B", "-m", module, *map(str, args)]
+        env = os.environ.copy()
+        env["PYTHONDONTWRITEBYTECODE"] = "1"
+        result = subprocess.run(argv, cwd=ROOT, capture_output=True, env=env)
+        row = {"module": module, "argv": argv[1:], "cwd": str(ROOT), "exit": result.returncode,
+               "stdout_bytes": len(result.stdout), "stderr_bytes": len(result.stderr)}
+        self.trace.append(row)
+        if os.environ.get("RD72_HANDOFF_EVIDENCE"):
+            stem = self.root / f"cli-{self.counter:03d}"
+            stem.with_suffix(".stdout").write_bytes(result.stdout)
+            stem.with_suffix(".stderr").write_bytes(result.stderr)
+            stem.with_suffix(".command.json").write_text(json.dumps(row, indent=2), encoding="utf-8")
+        self.assertNotIn(b"Traceback", result.stderr)
+        self.assertNotIn(str(self.study).encode(), result.stdout + result.stderr)
+        return result
+
+    def issue(self, scenario):
+        result = self.cli("tools.qa.rd72_answer_request", "--study", self.study, "--scenario-id", scenario)
+        self.assertEqual((result.returncode, result.stderr), (0, b""), scenario)
+        payload = json.loads(result.stdout)
+        self.trace.append({"action": "local_fill_from_request_only", "model_score": "NOT_RUN",
+                           "scientific_validation": "NOT_RUN"})
+        return payload
+
+    def write_payload(self, payload, name=None):
+        data = payload if isinstance(payload, bytes) else json.dumps(
+            payload, ensure_ascii=True, separators=(",", ":")).encode("ascii")
+        if not isinstance(payload, bytes):
+            self.assertFalse(data.startswith(b"\xef\xbb\xbf"))
+        path = self.root / (name or f"answer-{self.counter:03d}.json")
+        path.write_bytes(data)
+        return path, data
+
+    def review(self, payload, scenario):
+        path, _data = self.write_payload(payload)
+        return self.cli("tools.qa.rd72_answer_review", "--study", self.study,
+                        "--scenario-id", scenario, "--answer", path)
+
+    def generic(self, payload):
+        text = payload if isinstance(payload, str) else json.dumps(payload, ensure_ascii=True, separators=(",", ":"))
+        return self.cli("tools.qa.rd72_answer_check", "--study", self.study, "--answer", text)
+
+    def assert_outcome(self, result, key):
+        expected = EXPECTED[key]
+        claim = self.schema["x-rd72"]["real_review_not_checked_by_this_schema"][key]
+        self.assertEqual(result.returncode, expected["exit"], key)
+        self.assertEqual(claim["exit"], expected["exit"], key)
+        if "classification" in expected:
+            self.assertEqual(result.stdout, b"", key)
+            body = json.loads(result.stderr)
+            self.assertEqual(body["schema"], "rd72-answer-review-1")
+            self.assertEqual(body["status"], "rejected")
+            self.assertEqual(body["error"]["classification"], expected["classification"])
+            self.assertEqual(claim["classification"], expected["classification"])
+            self.assertNotEqual(body["status"], "supported")
+        else:
+            self.assertEqual(result.stderr, b"", key)
+            body = json.loads(result.stdout)
+            self.assertEqual(body["status"], expected["status"])
+            self.assertEqual(claim["status"], expected["status"])
+            self.assertEqual(body["scientific_validation"], "unvalidated")
+            self.assertEqual(body["schema"], "rd72-answer-review-1")
+        if "generic_checker_may_exit" in expected:
+            self.assertEqual(claim["generic_checker_may_exit"], expected["generic_checker_may_exit"])
+        return json.loads(result.stdout or result.stderr)
+
+    def test_schema_static_contract_matches_parser_and_request(self):
+        source = Path(__file__).read_text(encoding="utf-8")
+        self.assertIsNone(re.search(r"(?m)^\s*(?:import jsonschema|from jsonschema)\b", source))
+        defined = [node.name for node in ast.walk(ast.parse(source)) if isinstance(node, ast.FunctionDef)]
+        self.assertFalse(any(name.startswith("validate") for name in defined))
+        raw = SCHEMA_PATH.read_bytes()
+        self.assertFalse(raw.startswith(b"\xef\xbb\xbf"))
+        self.assertNotIn(b"\r\n", raw)
+        self.assertEqual(self.schema["$schema"], "https://json-schema.org/draft/2020-12/schema")
+        meta = self.schema["x-rd72"]
+        self.assertTrue(meta["source_tree_only"])
+        self.assertEqual(meta["package_not_used"], "jsonschema")
+        self.assertEqual(meta["validator_in_tree"], "none")
+        self.assertEqual(meta["do_not_install"], ["jsonschema"])
+        self.assertEqual(meta["baseline_commit"], "77747af2d33ad663a185af576ca4429497bcf8e4")
+        self.assertEqual(meta["baseline_tree"], "3aefde0a2cbdb1ff51695b5646397f75caf9ed19")
+        self.assertNotIn("prefixItems", schema_keys(self.schema))
+        assertions = self.schema["properties"]["assertions"]
+        self.assertNotIn("items", assertions)
+        self.assertEqual((assertions["minItems"], assertions["maxItems"]), (3, 3))
+        for clause in assertions["allOf"]:
+            self.assertEqual((clause["minContains"], clause["maxContains"]), (1, 1))
+            self.assertIn("$ref", clause["contains"])
+        self.assertEqual(set(self.schema["required"]), set(ROOT_KEYS))
+        self.assertFalse(self.schema["additionalProperties"])
+        self.assertEqual(set(self.schema["$defs"]["preferredChoice"]["properties"]["value"]["enum"]),
+                         set(ALLOWED_PREFERRED))
+        self.assertIn("tie", self.schema["$defs"]["preferredChoice"]["properties"]["value"]["enum"])
+        self.assertEqual(meta["roles"]["request"], list(request.ROLES))
+        candidates = {
+            self.schema["$defs"]["lighterSaving"]["properties"]["candidate_id"]["const"],
+            self.schema["$defs"]["lowerDragSaving"]["properties"]["candidate_id"]["const"],
+        }
+        self.assertEqual(candidates, {"lighter", "lower_drag"})
+        self.assertNotIn("baseline", candidates)
+        self.assertNotIn("candidate_id", self.schema["$defs"]["preferredChoice"]["properties"])
+        self.assertEqual(meta["counts"]["parser_max"], MAX_ASSERTIONS)
+        self.assertEqual(meta["counts"]["strict_assertions"], 3)
+        saving = self.schema["$defs"]["savingValue"]
+        self.assertEqual(saving["type"], "number")
+        self.assertEqual(saving["exclusiveMaximum"], 1e100)
+        self.assertEqual(MAX_SAVING_MAGNITUDE, 10**100)
+        self.assertEqual(set(meta["cannot_express"]), set(GAPS))
+        self.assertEqual(meta["cannot_express"]["byte_limit"]["max_answer_bytes"], MAX_ANSWER_BYTES)
+        self.assertEqual(meta["cannot_express"]["byte_limit"]["read_limit"], MAX_ANSWER_BYTES + 1)
+        names = property_names(self.schema["$defs"])
+        for omitted in ("display_decimals", "unit", "receipt_index"):
+            self.assertNotIn(omitted, names)
+            self.assertIn(omitted, meta["strict_omissions"])
+        defs_text = json.dumps(self.schema["$defs"])
+        for kind in ALLOWED_TYPES - {"saving_W", "preferred"}:
+            self.assertNotIn(kind, defs_text)
+        payload = request.make_request(self.study, "s10-12")
+        self.assertEqual(meta["tie"]["rule"], payload["calculation"]["preferred_rule"])
+        self.assertTrue(meta["tie"]["schema_does_not_compare_numbers"])
+        self.assertEqual(set(EXPECTED), set(meta["real_review_not_checked_by_this_schema"]))
+
+    def test_request_to_strict_review_path_reorder_and_legitimate_tie(self):
+        before = {path.relative_to(self.study).as_posix(): path.read_bytes()
+                  for path in self.study.rglob("*") if path.is_file()}
+        doc = DOC.read_text(encoding="utf-8")
+        self.assertIn("任意顺序", doc)
+        self.assertNotIn("prefixItems", schema_keys(self.schema))
+        tie_answer = None
+        for scenario in ("s10-10", "s10-12", "s20-10", "s20-12"):
+            payload = self.issue(scenario)
+            self.assertEqual(payload["scientific_validation"], "unvalidated")
+            self.assertNotIn(str(self.study).encode(), json.dumps(payload).encode())
+            answer = fill_request(payload)
+            orders = permutations(range(3)) if scenario == "s10-12" else ((2, 1, 0),)
+            for order in orders:
+                trial = deepcopy(answer)
+                trial["assertions"] = [trial["assertions"][index] for index in order]
+                result = self.review(trial, scenario)
+                self.assert_outcome(result, "reordered_three")
+                body = json.loads(result.stdout)
+                self.assertEqual([row["verdict"] for row in body["results"]], ["supported", "supported", "supported"])
+                self.assertEqual([row["assertion_id"] for row in body["results"]],
+                                 [item["id"] for item in trial["assertions"]])
+            if scenario == "s10-12":
+                choice = next(item for item in answer["assertions"] if item["id"] == "choice")
+                self.assertEqual(choice["value"], "tie")
+                tie_answer = answer
+        self.assertIsNotNone(tie_answer)
+        self.assert_outcome(self.review(tie_answer, "s10-12"), "legitimate_tie")
+        self.assertEqual(self.trace[0]["module"], "tools.qa.rd72_answer_request")
+        self.assertEqual(self.trace[1]["action"], "local_fill_from_request_only")
+        self.assertEqual(self.trace[1]["model_score"], "NOT_RUN")
+        self.assertEqual(self.trace[1]["scientific_validation"], "NOT_RUN")
+        self.assertEqual(self.trace[2]["module"], "tools.qa.rd72_answer_review")
+        self.assertNotIn("Popen", (ROOT / "tools/qa/rd72_answer_request.py").read_text(encoding="utf-8"))
+        self.assertNotIn("Popen", (ROOT / "tools/qa/rd72_answer_review.py").read_text(encoding="utf-8"))
+        self.assertEqual(before, {path.relative_to(self.study).as_posix(): path.read_bytes()
+                                  for path in self.study.rglob("*") if path.is_file()})
+        if os.environ.get("RD72_HANDOFF_EVIDENCE"):
+            (self.root / "path.json").write_text(json.dumps({
+                "native_solver": "not_used",
+                "python": sys.version,
+                "platform": platform.platform(),
+                "verified_windows_python": "3.12.6",
+                "model_score": "NOT_RUN",
+                "scientific_validation": "NOT_RUN",
+                "steps": self.trace[:3],
+            }, indent=2), encoding="utf-8")
+
+    def test_real_reject_status_streams_and_exit_codes(self):
+        base_scenario = "s10-10"
+        other_scenario = "s20-10"
+        base = fill_request(self.issue(base_scenario))
+        other = fill_request(self.issue(other_scenario))
+        template = request.make_request(self.study, base_scenario)["answer_template"]
+        self.assertTrue(all(item["value"] is None for item in template["assertions"]))
+        self.assert_outcome(self.review(template, base_scenario), "unfilled_template")
+        self.assert_outcome(self.review(other, base_scenario), "wrong_scenario")
+
+        missing = deepcopy(base)
+        missing["assertions"] = [item for item in missing["assertions"] if item["type"] == "preferred"]
+        self.assertEqual(self.generic(missing).returncode, EXPECTED["missing_assertion"]["generic_checker_may_exit"])
+        self.assert_outcome(self.review(missing, base_scenario), "missing_assertion")
+
+        coarse_source = deepcopy(other)
+        saving = next(item for item in coarse_source["assertions"] if item["id"] == "lighter_saving")
+        exact = saving["value"]
+        coarse = round(exact, 3)
+        self.assertNotEqual(coarse, exact)
+        bound = self.schema["$defs"]["savingValue"]["exclusiveMaximum"]
+        self.assertLess(abs(coarse), bound)
+        self.assertLess(abs(exact), bound)
+        self.assertIn("decimal_precision", self.schema["x-rd72"]["cannot_express"])
+        saving["value"] = coarse
+        low = self.review(coarse_source, other_scenario)
+        self.assert_outcome(low, "low_precision_saving")
+        self.assertIn("contradicted", {row["verdict"] for row in json.loads(low.stdout)["results"]})
+
+        extra = deepcopy(base)
+        extra["assertions"][0]["unit"] = "W"
+        self.assert_outcome(self.review(extra, base_scenario), "extra_attribute")
+
+        wrong = deepcopy(base)
+        watt = next(item for item in wrong["assertions"] if item["type"] == "saving_W")
+        watt["value"] = watt["value"] + 1
+        content = self.review(wrong, base_scenario)
+        self.assert_outcome(content, "content_error")
+        self.assertIn("contradicted", {row["verdict"] for row in json.loads(content.stdout)["results"]})
+
+        false_tie = deepcopy(other)
+        next(item for item in false_tie["assertions"] if item["id"] == "choice")["value"] = "tie"
+        self.assertNotEqual(next(item["value"] for item in other["assertions"] if item["id"] == "choice"), "tie")
+        self.assertIn("tie", self.schema["$defs"]["preferredChoice"]["properties"]["value"]["enum"])
+        self.assert_outcome(self.review(false_tie, other_scenario), "false_tie")
+
+        rounded = deepcopy(other)
+        row = next(item for item in rounded["assertions"] if item["id"] == "lighter_saving")
+        row["value"] = round(row["value"], 3)
+        row["display_decimals"] = 3
+        self.assertEqual(self.generic(rounded).returncode, EXPECTED["display_decimals"]["generic_checker_may_exit"])
+        self.assert_outcome(self.review(rounded, other_scenario), "display_decimals")
+
+        abstain = {"schema": "rd72-answer-abstain-1", "status": "abstain"}
+        self.assert_outcome(self.review(abstain, base_scenario), "abstain_is_not_supported")
+
+        raw = json.dumps(base, ensure_ascii=True, separators=(",", ":")).encode("ascii")
+        exact_limit = raw + b" " * (MAX_ANSWER_BYTES - len(raw))
+        self.assertEqual(len(exact_limit), MAX_ANSWER_BYTES)
+        self.assert_outcome(self.review(exact_limit, base_scenario), "reordered_three")
+        self.assert_outcome(self.review(exact_limit + b" ", base_scenario), "byte_limit_exceeded")
+        duplicate = raw.replace(b'"schema":"rd72-answer-check-1"',
+                                b'"schema":"rd72-answer-check-1","schema":"rd72-answer-check-1"', 1)
+        self.assert_outcome(self.review(duplicate, base_scenario), "duplicate_key")
+        self.assert_outcome(self.review(b"\xef\xbb\xbf" + raw, base_scenario), "bom")
+        shifted = deepcopy(base)
+        shifted["study_identity"] = "0" * 64
+        self.assert_outcome(self.review(shifted, base_scenario), "identity_mismatch")
+
+    def test_doc_examples_rerun_and_windows_not_run(self):
+        doc = DOC.read_text(encoding="utf-8")
+        self.assertFalse(DOC.read_bytes().startswith(b"\xef\xbb\xbf"))
+        self.assertIsNone(re.search(r"\b[0-9a-f]{64}\b", doc))
+        self.assertNotIn("19.999996", doc)
+        self.assertNotRegex(doc, r'"value"\s*:\s*-?\d')
+        for phrase in ("交给模型", "留在本机", "无 BOM", "UTF-8", "NOT_RUN", "unvalidated",
+                       "3.12.6", r"C:\Python312\python.exe", "strict-answer.schema.json",
+                       "tools.qa.rd72_answer_request", "tools.qa.rd72_answer_review",
+                       "tools.qa.rd72_answer_check", "jsonschema", "请求绑定", "身份",
+                       "重复 JSON 键", "十进制精度", "数值正确", "字节上限", "16384"):
+            self.assertIn(phrase, doc)
+        blocks = fences(doc)
+        instruction = [body for lang, body in blocks if lang == "text"]
+        shells = [body for lang, body in blocks if lang == "sh"]
+        windows = [body for lang, body in blocks if lang == "powershell"]
+        self.assertEqual(len(instruction), 1)
+        self.assertEqual(len(shells), 3)
+        self.assertEqual(len(windows), 2)
+        for bit in INSTRUCTION_BITS:
+            self.assertIn(bit, instruction[0])
+        self.assertLess(doc.index("tools.qa.rd72_answer_request"), doc.index("tools.qa.rd72_answer_review"))
+        for body in windows:
+            self.assertIn(r"C:\Python312\python.exe", body)
+            self.assertNotIn("Out-File", body)
+            self.assertNotIn(">", body)
+        self.assertIn("UTF8Encoding", windows[1])
+        self.assertIn("$false", windows[1])
+        for body in shells:
+            self.assertNotIn("rd72_answer_check", body)
+
+        not_run = []
+        if sys.platform != "win32":
+            for body in windows:
+                not_run.append({"status": "NOT_RUN", "reason": "host is not Windows", "command": "powershell"})
+                self.assertIn("python.exe", body)
+        else:
+            exe = shutil.which("powershell") or shutil.which("pwsh")
+            verified = Path(r"C:\Python312\python.exe")
+            if exe is None or not verified.is_file():
+                reason = "Windows PowerShell interpreter missing" if exe is None else "verified Python 3.12.6 is absent"
+                not_run.extend({"status": "NOT_RUN", "reason": reason, "command": "powershell"} for _body in windows)
+            else:
+                self.assertTrue(exe)
+        if sys.platform != "win32":
+            self.assertEqual(len(not_run), len(windows))
+            self.assertTrue(all(item["status"] == "NOT_RUN" for item in not_run))
+
+        out = self.root / "doc-out"
+        out.mkdir()
+        env = os.environ.copy()
+        env.update(STUDY_DIR=str(self.study), SCENARIO_ID="s10-12", OUT_DIR=str(out),
+                   PYTHONDONTWRITEBYTECODE="1")
+        ran = []
+        before = {path.relative_to(self.study).as_posix(): path.read_bytes()
+                  for path in self.study.rglob("*") if path.is_file()}
+        for index, body in enumerate(shells, start=1):
+            if "rd72_answer_review" in body:
+                request_bytes = (out / "request.json").read_bytes()
+                self.assertFalse(request_bytes.startswith(b"\xef\xbb\xbf"))
+                self.assertNotIn(str(self.study).encode(), request_bytes)
+                payload = json.loads(request_bytes)
+                self.assertTrue(all(item["value"] is None for item in payload["answer_template"]["assertions"]))
+                answer = fill_request(payload)
+                self.assertEqual(next(item["value"] for item in answer["assertions"] if item["id"] == "choice"), "tie")
+                data = json.dumps(answer, ensure_ascii=True, separators=(",", ":")).encode("ascii")
+                self.assertFalse(data.startswith(b"\xef\xbb\xbf"))
+                (out / "answer.json").write_bytes(data)
+                ran.append({"action": "local_fill_from_request_only", "model_score": "NOT_RUN",
+                            "scientific_validation": "NOT_RUN"})
+            script = out / f"example-{index}.sh"
+            script.write_text(body, encoding="utf-8")
+            result = subprocess.run(["bash", str(script)], cwd=ROOT, capture_output=True, env=env)
+            ran.append({"script": script.name, "exit": result.returncode})
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertNotIn(b"Traceback", result.stderr)
+            if "rd72_answer_review" in body:
+                self.assertEqual(result.stderr, b"")
+                reviewed = json.loads(result.stdout)
+                self.assertEqual(reviewed["status"], "supported")
+                self.assertEqual(reviewed["scientific_validation"], "unvalidated")
+                self.assertEqual([row["verdict"] for row in reviewed["results"]], ["supported"] * 3)
+        self.assertEqual(before, {path.relative_to(self.study).as_posix(): path.read_bytes()
+                                  for path in self.study.rglob("*") if path.is_file()})
+        record = {"model_score": "NOT_RUN", "scientific_validation": "NOT_RUN",
+                  "python": platform.python_version(), "platform": platform.platform(),
+                  "verified_windows_python": "3.12.6",
+                  "python_difference": None if platform.python_version() == "3.12.6" else platform.python_version(),
+                  "windows_commands": not_run, "doc_examples": ran}
+        if os.environ.get("RD72_HANDOFF_EVIDENCE"):
+            (self.root / "doc-rerun.json").write_text(json.dumps(record, indent=2), encoding="utf-8")
+        self.assertEqual(record["model_score"], "NOT_RUN")
+        self.assertEqual(record["scientific_validation"], "NOT_RUN")
+        if sys.platform != "win32":
+            self.assertEqual([item["status"] for item in record["windows_commands"]], ["NOT_RUN", "NOT_RUN"])
+        self.assertGreaterEqual(len([item for item in ran if item.get("exit") == 0]), 3)
+
+
+if __name__ == "__main__":
+    unittest.main()
