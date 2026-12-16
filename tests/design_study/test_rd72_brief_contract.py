@@ -1,17 +1,30 @@
-"""Offline contract tests for longitudinal-road-load-brief-1 (RD72-G13).
+"""Offline contract for longitudinal-road-load-brief-1 (RD72-G13).
 
-Uses stdlib only. There is no third-party JSON Schema validator in-tree; the
-recursive checker below covers required keys, types, enums, and selected
-semantic mutations. Cross-field identity still needs a trusted reader.
+The checker in this module is a stdlib subset of JSON Schema draft 2020-12.
+It implements only the keywords named in brief.schema.json under
+x-rd72.stdlib_validator.implemented_keywords. jsonschema is not imported
+and is not run. Keywords listed as not_implemented_here are unchecked.
+
+Cross-field chains (case id to CSV row, scenario to baseline plus two
+candidates, receipt file to replay budget) are read_brief(). A schema-valid
+document can still be contradictory evidence. Unknown schema versions stop
+before a preferred candidate is reported.
 """
 
 from __future__ import annotations
 
+import ast
+import csv
+import hashlib
+import json
+import os
 from contextlib import redirect_stderr, redirect_stdout
 from copy import deepcopy
+from dataclasses import dataclass, replace
 from io import StringIO
-import json
 from pathlib import Path
+import subprocess
+import sys
 from tempfile import TemporaryDirectory
 from threading import Event
 import unittest
@@ -21,131 +34,478 @@ from tests.design_study.test_replay import REPRODUCED
 from tests.design_study.test_road_load import create_study, fixture_definition
 from tests.design_study.test_road_load_report import physical_forces, sampled_definition
 from tools.design_study import replay
+from tools.design_study.bundle_replay import validate_replay_archive
 from tools.design_study.cli import main
+from tools.design_study.definition import load_definition
 from tools.design_study.integrity import inspect_study
+from tools.design_study.record_io import encoded_index
 from tools.design_study.result_types import ExecutionStatus, ProcessReceipt
 
 REPO = Path(__file__).resolve().parents[2]
 SCHEMA_PATH = REPO / "tools" / "qa" / "rd72" / "brief.schema.json"
 AGENT_TOOL = REPO / "tools" / "qa" / "rd72" / "AGENT_TOOL.md"
 SCHEMA_ID = "longitudinal-road-load-brief-1"
+SOURCE_COMMIT = "35e6a8530534ecdb0b90705a1e19c706d95425a4"
+ROLES = ("baseline", "lighter", "lower_drag")
+UNITS = {
+    "savings_W": "W",
+    "initial_speed_mps": "m/s",
+    "rolling_coefficient": "1",
+    "force": "N",
+    "time": "s",
+}
+
+DOC_KEYS = frozenset({
+    "$comment", "$defs", "$id", "$schema", "description", "title", "x-rd72",
+})
+VALID_KEYS = frozenset({
+    "$ref", "additionalProperties", "allOf", "anyOf", "const", "else", "enum",
+    "if", "items", "maxItems", "minItems", "minLength", "minProperties", "minimum",
+    "not", "oneOf", "pattern", "properties", "propertyNames", "required", "then", "type",
+})
 
 
-def _load_schema() -> dict:
-    return json.loads(SCHEMA_PATH.read_text(encoding="utf-8"))
+def _number(value) -> bool:
+    return isinstance(value, (int, float)) and not isinstance(value, bool)
 
 
 def _type_ok(value, declared) -> bool:
-    mapping = {
-        "object": dict,
-        "array": list,
-        "string": str,
-        "boolean": bool,
-        "integer": int,
-        "number": (int, float),
-        "null": type(None),
-    }
     if isinstance(declared, list):
         return any(_type_ok(value, item) for item in declared)
-    if declared == "number":
-        return isinstance(value, (int, float)) and not isinstance(value, bool)
+    if declared == "object":
+        return isinstance(value, dict)
+    if declared == "array":
+        return isinstance(value, list)
+    if declared == "string":
+        return isinstance(value, str)
+    if declared == "boolean":
+        return isinstance(value, bool)
     if declared == "integer":
         return isinstance(value, int) and not isinstance(value, bool)
-    return isinstance(value, mapping[declared])
+    if declared == "number":
+        return _number(value)
+    if declared == "null":
+        return value is None
+    return False
 
 
-def validate_against_schema(instance, schema: dict, *, defs: dict | None = None, path="$") -> list[str]:
-    """Minimal Draft-2020-12 subset: $ref, type, const, enum, required, properties, additionalProperties, pattern."""
-    errors: list[str] = []
-    defs = defs if defs is not None else schema.get("$defs", {})
-
+def validate_against_schema(instance, schema: dict, *, defs: dict | None = None, path: str = "$") -> list[str]:
+    """Return structural errors. Empty means this subset accepts the instance."""
+    if defs is None:
+        defs = schema.get("$defs", {})
+    unknown = set(schema) - DOC_KEYS - VALID_KEYS
+    if unknown:
+        return [f"{path}: unimplemented keyword {sorted(unknown)}"]
     if "$ref" in schema:
         ref = schema["$ref"]
-        if not ref.startswith("#/$defs/"):
+        prefix = "#/$defs/"
+        if not ref.startswith(prefix) or "/" in ref[len(prefix):]:
             return [f"{path}: unsupported $ref {ref}"]
-        return validate_against_schema(instance, defs[ref.split("/")[-1]], defs=defs, path=path)
+        name = ref[len(prefix):]
+        if name not in defs:
+            return [f"{path}: unknown $def {name}"]
+        errors = validate_against_schema(instance, defs[name], defs=defs, path=path)
+        siblings = {key: value for key, value in schema.items() if key != "$ref"}
+        if siblings:
+            errors.extend(validate_against_schema(instance, siblings, defs=defs, path=path))
+        return errors
 
-    if "oneOf" in schema:
-        nested = [validate_against_schema(instance, option, defs=defs, path=path) for option in schema["oneOf"]]
-        if any(not errs for errs in nested):
-            return []
-        return [f"{path}: no oneOf branch matched"] + [e for errs in nested for e in errs]
-
+    errors: list[str] = []
     if "const" in schema and instance != schema["const"]:
-        errors.append(f"{path}: expected const {schema['const']!r}")
+        errors.append(f"{path}: const {schema['const']!r}")
     if "enum" in schema and instance not in schema["enum"]:
-        errors.append(f"{path}: value not in enum")
+        errors.append(f"{path}: enum")
     if "type" in schema and not _type_ok(instance, schema["type"]):
-        errors.append(f"{path}: type mismatch for {schema['type']}")
+        errors.append(f"{path}: type {schema['type']!r}")
         return errors
     if "pattern" in schema and isinstance(instance, str):
         import re
-        if not re.fullmatch(schema["pattern"], instance):
-            errors.append(f"{path}: pattern mismatch")
-    if schema.get("type") == "object" and isinstance(instance, dict):
-        for key in schema.get("required", []):
-            if key not in instance:
-                errors.append(f"{path}: missing required {key}")
-        props = schema.get("properties", {})
-        add = schema.get("additionalProperties", True)
-        for key, value in instance.items():
-            if key in props:
-                errors.extend(validate_against_schema(value, props[key], defs=defs, path=f"{path}.{key}"))
-            elif add is False:
-                errors.append(f"{path}: unexpected property {key}")
-            elif isinstance(add, dict):
-                errors.extend(validate_against_schema(value, add, defs=defs, path=f"{path}.{key}"))
-        names = schema.get("propertyNames")
-        if names:
-            for key in instance:
-                errors.extend(validate_against_schema(key, names, defs=defs, path=f"{path}.propertyName"))
-    if schema.get("type") == "array" and isinstance(instance, list):
+        if re.fullmatch(schema["pattern"], instance) is None:
+            errors.append(f"{path}: pattern")
+    if "minLength" in schema and isinstance(instance, str) and len(instance) < schema["minLength"]:
+        errors.append(f"{path}: minLength")
+    if "minimum" in schema and _number(instance) and instance < schema["minimum"]:
+        errors.append(f"{path}: minimum")
+    if isinstance(instance, list):
+        if "minItems" in schema and len(instance) < schema["minItems"]:
+            errors.append(f"{path}: minItems")
+        if "maxItems" in schema and len(instance) > schema["maxItems"]:
+            errors.append(f"{path}: maxItems")
         item_schema = schema.get("items")
-        if item_schema:
+        if isinstance(item_schema, dict):
             for index, item in enumerate(instance):
                 errors.extend(validate_against_schema(item, item_schema, defs=defs, path=f"{path}[{index}]"))
+    if isinstance(instance, dict):
+        if "minProperties" in schema and len(instance) < schema["minProperties"]:
+            errors.append(f"{path}: minProperties")
+        for key in schema.get("required", []):
+            if key not in instance:
+                errors.append(f"{path}: missing {key}")
+        properties = schema.get("properties", {})
+        additional = schema.get("additionalProperties", True)
+        for key, value in instance.items():
+            if key in properties:
+                errors.extend(validate_against_schema(value, properties[key], defs=defs, path=f"{path}.{key}"))
+            elif additional is False:
+                errors.append(f"{path}: unexpected {key}")
+            elif isinstance(additional, dict):
+                errors.extend(validate_against_schema(value, additional, defs=defs, path=f"{path}.{key}"))
+        name_schema = schema.get("propertyNames")
+        if isinstance(name_schema, dict):
+            for key in instance:
+                errors.extend(validate_against_schema(key, name_schema, defs=defs, path=f"{path}.propertyName"))
+    if "allOf" in schema:
+        for index, branch in enumerate(schema["allOf"]):
+            errors.extend(validate_against_schema(instance, branch, defs=defs, path=f"{path}.allOf[{index}]"))
+    if "anyOf" in schema:
+        branches = [validate_against_schema(instance, branch, defs=defs, path=path) for branch in schema["anyOf"]]
+        if not any(not branch for branch in branches):
+            errors.append(f"{path}: anyOf")
+    if "oneOf" in schema:
+        branches = [validate_against_schema(instance, branch, defs=defs, path=path) for branch in schema["oneOf"]]
+        if sum(not branch for branch in branches) != 1:
+            errors.append(f"{path}: oneOf matched {sum(not branch for branch in branches)}")
+    if "not" in schema and not validate_against_schema(instance, schema["not"], defs=defs, path=path):
+        errors.append(f"{path}: not")
+    if "if" in schema:
+        matched = not validate_against_schema(instance, schema["if"], defs=defs, path=path)
+        branch = schema.get("then" if matched else "else")
+        if branch is not None:
+            errors.extend(validate_against_schema(instance, branch, defs=defs, path=path))
     return errors
+
+
+def _audit_schema(schema, path: str = "$") -> None:
+    if not isinstance(schema, dict):
+        return
+    unknown = set(schema) - DOC_KEYS - VALID_KEYS
+    if unknown:
+        raise AssertionError(f"{path} uses keywords this stdlib checker does not implement: {sorted(unknown)}")
+    for key, value in schema.items():
+        if key in {"properties", "$defs"} and isinstance(value, dict):
+            for name, child in value.items():
+                _audit_schema(child, f"{path}.{key}.{name}")
+        elif key in {"items", "additionalProperties", "propertyNames", "not", "if", "then", "else"} and isinstance(value, dict):
+            _audit_schema(value, f"{path}.{key}")
+        elif key in {"allOf", "anyOf", "oneOf"} and isinstance(value, list):
+            for index, child in enumerate(value):
+                _audit_schema(child, f"{path}.{key}[{index}]")
+
+
+def _data_table(payload: bytes) -> tuple[list[str], list[dict[str, str]]]:
+    header: list[str] | None = None
+    rows: list[dict[str, str]] = []
+    for line in payload.decode("utf-8").splitlines():
+        if not line or line.startswith("#"):
+            continue
+        cells = next(csv.reader([line]))
+        if header is None:
+            header = cells
+        else:
+            if len(cells) != len(header):
+                raise ValueError("CSV row width")
+            rows.append(dict(zip(header, cells)))
+    if header is None:
+        raise ValueError("CSV header")
+    return header, rows
+
+
+@dataclass(frozen=True)
+class Verdict:
+    action: str
+    reasons: tuple[str, ...]
+    full_replay_success: bool
+    scenario_preferences: tuple[tuple[str, str], ...] | None
+
+
+def full_replay_blockers(brief: dict) -> tuple[str, ...]:
+    """Why this brief does not authorize a full replay success claim."""
+    replay = brief["replay"]
+    receipts = replay["receipts"]
+    blockers: list[str] = []
+    if brief["index_numerical_reproduction"] != "reproduced":
+        blockers.append("index-not-reproduced")
+    if brief["scientific_validation"] != "validated":
+        blockers.append("not-scientifically-validated")
+    if replay["status"] != "receipt_verified":
+        blockers.append("replay-not-checked")
+    if len(receipts) != 1 or receipts[0]["state"] != "reproduced":
+        blockers.append("not-one-reproduced-receipt")
+    if replay["unreceipted_sequences"] or replay["missing_result_sequences"]:
+        blockers.append("open-slots")
+    return tuple(blockers)
+
+
+def _stop(reason: str) -> Verdict:
+    return Verdict("stop", (reason,), False, None)
+
+
+def read_brief(brief: dict, study: Path | None = None) -> Verdict:
+    """Trusted reader. Schema-invalid documents are not required to reach here.
+
+    An unknown version or a non-constant unit returns before any preferred
+    value is copied out. full_replay_success is false for every document this
+    producer can emit: the static index stays not_checked.
+    """
+    if not isinstance(brief, dict) or brief.get("schema") != SCHEMA_ID:
+        return _stop("unknown-version")
+    if brief.get("units") != UNITS:
+        return _stop("unit-mismatch")
+    reasons: list[str] = []
+    if brief.get("index_numerical_reproduction") != "not_checked":
+        reasons.append("index-not-not_checked")
+    if brief.get("scientific_validation") != "unvalidated":
+        reasons.append("science-not-unvalidated")
+
+    comparisons = brief.get("comparisons")
+    evidence = brief.get("case_evidence")
+    findings = brief.get("measurement_findings")
+    replay_body = brief.get("replay")
+    if not isinstance(comparisons, list) or not isinstance(evidence, dict) or not isinstance(replay_body, dict):
+        reasons.append("missing-structure")
+        return Verdict("stop", tuple(reasons), False, None)
+    scenario_ids = []
+    for row in comparisons:
+        if not isinstance(row, dict):
+            reasons.append("missing-structure")
+            continue
+        scenario_ids.append(row.get("scenario_id"))
+        case_ids = row.get("case_ids")
+        if not isinstance(case_ids, dict):
+            reasons.append("broken-case-ref")
+            continue
+        resolved = []
+        for role in ROLES:
+            case_id = case_ids.get(role)
+            if case_id is not None and case_id not in evidence:
+                reasons.append("broken-case-ref")
+            resolved.append(case_id)
+        present = [case_id for case_id in resolved if case_id is not None]
+        if len(present) != len(set(present)):
+            reasons.append("duplicate-role-case")
+        savings = row.get("savings_W")
+        if isinstance(savings, dict) and _number(savings.get("lighter")) and _number(savings.get("lower_drag")):
+            lighter, drag = savings["lighter"], savings["lower_drag"]
+            expected = "lighter" if lighter > drag else "lower_drag" if lighter < drag else "tie"
+            if row.get("preferred") != expected:
+                reasons.append("preferred-direction")
+    if len(scenario_ids) != len(set(scenario_ids)):
+        reasons.append("duplicate-scenario")
+    known_scenarios = set(scenario_ids)
+    if isinstance(findings, list):
+        for finding in findings:
+            if isinstance(finding, dict) and not set(finding.get("scenario_ids", [])).issubset(known_scenarios):
+                reasons.append("finding-scenario")
+
+    receipts = replay_body.get("receipts")
+    if not isinstance(receipts, list):
+        reasons.append("missing-structure")
+        receipts = []
+    covered: list[int] = []
+    consumed = replay_body.get("invocations_consumed")
+    for receipt in receipts:
+        if not isinstance(receipt, dict):
+            reasons.append("missing-structure")
+            continue
+        sequences = receipt.get("sequences")
+        consumed_at = receipt.get("invocations_consumed_at_receipt")
+        if not isinstance(sequences, list) or isinstance(consumed_at, bool) or not isinstance(consumed_at, int):
+            reasons.append("replay-sequence")
+            continue
+        contiguous = list(range(sequences[0], sequences[-1] + 1)) if sequences else []
+        if sequences != contiguous or (not sequences and consumed_at != 0):
+            reasons.append("replay-sequence")
+        if sequences and (sequences[-1] != consumed_at or sequences[0] != consumed_at - len(sequences) + 1):
+            reasons.append("replay-sequence")
+        if isinstance(consumed, int) and not isinstance(consumed, bool) and consumed_at > consumed:
+            reasons.append("replay-sequence")
+        name = receipt.get("sha256")
+        path = receipt.get("path")
+        if isinstance(name, str) and path != f"replays/receipt-{name}.json":
+            reasons.append("receipt-name")
+        covered.extend(sequences if isinstance(sequences, list) else [])
+    if len(covered) != len(set(covered)):
+        reasons.append("replay-overlap")
+    unreceipted = replay_body.get("unreceipted_sequences")
+    missing = replay_body.get("missing_result_sequences")
+    if isinstance(consumed, int) and not isinstance(consumed, bool) and isinstance(unreceipted, list) and isinstance(missing, list):
+        expected = set(range(1, consumed + 1))
+        if set(covered) & set(unreceipted) or set(covered) | set(unreceipted) != expected or not set(missing) <= expected:
+            reasons.append("replay-coverage")
+
+    if study is not None and not reasons:
+        reasons.extend(_bind_study(brief, study, comparisons, evidence, receipts))
+    if reasons:
+        return Verdict("stop", tuple(dict.fromkeys(reasons)), False, None)
+    preferences = tuple((row["scenario_id"], row["preferred"]) for row in comparisons)
+    return Verdict("use", (), False, preferences)
+
+
+def _bind_study(brief, study: Path, comparisons, evidence, receipts) -> list[str]:
+    reasons: list[str] = []
+    plan = json.loads((study / "plan.json").read_bytes())
+    execution = json.loads((study / "execution.json").read_bytes())
+    definition = json.loads((study / "definition.json").read_bytes())
+    if brief["study_identity"] != plan["study_identity"] or brief["study_identity"] != execution["study_identity"]:
+        reasons.append("execution-identity")
+    if hashlib.sha256((study / "execution.json").read_bytes()).hexdigest() != brief["execution"]["sha256"]:
+        reasons.append("execution-hash")
+    if execution["status"] != brief["execution"]["status"]:
+        reasons.append("execution-identity")
+    budget = execution["reservation"]["replay_invocations"]
+    replay_body = brief["replay"]
+    if replay_body["invocations_consumed"] + replay_body["invocations_remaining"] != budget:
+        reasons.append("execution-budget")
+    if (study / "replays" / "lock").is_dir() != replay_body["lock_present"]:
+        reasons.append("lock")
+    declared = {item["id"] for item in definition["scenarios"]}
+    if {row["scenario_id"] for row in comparisons} != declared:
+        reasons.append("scenario-set")
+    by_role = {(case["candidate_id"], case["scenario_id"]): case["case_id"] for case in plan["cases"]}
+    if set(evidence) != set(by_role.values()):
+        reasons.append("plan-case")
+    scope = brief["scope"]
+    for row in comparisons:
+        powers = {}
+        for role in ROLES:
+            case_id = by_role[(role, row["scenario_id"])]
+            if row["case_ids"][role] != case_id:
+                reasons.append("plan-case")
+                continue
+            case = evidence[case_id]
+            relative_csv = scope["case_csv_path"].format(case_id=case_id)
+            relative_manifest = scope["case_manifest_path"].format(case_id=case_id)
+            if isinstance(case["csv_sha256"], str):
+                blob = (study / relative_csv).read_bytes()
+                if hashlib.sha256(blob).hexdigest() != case["csv_sha256"]:
+                    reasons.append("case-csv-hash")
+                elif isinstance(case["row_index"], int):
+                    header, table = _data_table(blob)
+                    if case["row_index"] >= len(table) or any(column not in header for column in scope["csv_columns"]):
+                        reasons.append("csv-row")
+                    else:
+                        sampled = table[case["row_index"]]
+                        if row["initial_speed_mps"] is not None and float(sampled["speed_x_m_s"]) != row["initial_speed_mps"]:
+                            reasons.append("csv-speed")
+                        powers[role] = -(float(sampled["rolling_x_N"]) + float(sampled["aero_x_N"])) * float(sampled["speed_x_m_s"])
+            elif case["status"] == "available":
+                reasons.append("case-csv-hash")
+            if isinstance(case["manifest_sha256"], str):
+                digest = hashlib.sha256((study / relative_manifest).read_bytes()).hexdigest()
+                if digest != case["manifest_sha256"]:
+                    reasons.append("case-manifest-hash")
+        if set(powers) == set(ROLES) and _number(row["savings_W"]["lighter"]) and _number(row["savings_W"]["lower_drag"]):
+            if powers["baseline"] - powers["lighter"] != row["savings_W"]["lighter"]:
+                reasons.append("savings-vs-row")
+            if powers["baseline"] - powers["lower_drag"] != row["savings_W"]["lower_drag"]:
+                reasons.append("savings-vs-row")
+    disk = sorted(path.relative_to(study).as_posix() for path in (study / "replays").glob("receipt-*.json")) if (study / "replays").is_dir() else []
+    listed = sorted(receipt["path"] for receipt in receipts)
+    if disk != listed:
+        reasons.append("receipt-set")
+    for receipt in receipts:
+        file_path = study / receipt["path"]
+        if not file_path.is_file():
+            reasons.append("receipt-bytes")
+            continue
+        file_bytes = file_path.read_bytes()
+        if hashlib.sha256(file_bytes).hexdigest() != receipt["sha256"]:
+            reasons.append("receipt-bytes")
+            continue
+        payload = json.loads(file_bytes)
+        sequences = [attempt["sequence"] for attempt in payload["attempts"]]
+        if payload["state"] != receipt["state"] or sequences != receipt["sequences"]:
+            reasons.append("receipt-file-fields")
+        if payload["invocations_consumed"] != receipt["invocations_consumed_at_receipt"]:
+            reasons.append("receipt-file-fields")
+        if payload["study_identity"] != brief["study_identity"]:
+            reasons.append("receipt-file-fields")
+    return reasons
+
+
+def _command(study: Path, *, unbuffered: bool = False) -> list[str]:
+    command = [sys.executable]
+    if unbuffered:
+        command.append("-u")
+    command.extend(["-B", "-m", "tools.design_study", "road-load", "--study", str(study), "--format", "brief"])
+    return command
+
+
+def _environment() -> dict[str, str]:
+    env = os.environ.copy()
+    env["PYTHONPATH"] = str(REPO)
+    env["PYTHONDONTWRITEBYTECODE"] = "1"
+    return env
+
+
+def run_brief(study: Path, *, unbuffered: bool = False, stdout=subprocess.PIPE) -> subprocess.CompletedProcess:
+    return subprocess.run(
+        _command(study, unbuffered=unbuffered),
+        cwd=REPO,
+        env=_environment(),
+        stdout=stdout,
+        stderr=subprocess.PIPE,
+        check=False,
+    )
+
+
+def run_module(args: list[str]) -> subprocess.CompletedProcess:
+    return subprocess.run(
+        [sys.executable, "-B", "-m", "tools.design_study", *args],
+        cwd=REPO,
+        env=_environment(),
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        check=False,
+    )
+
+
+def _snapshot(study: Path) -> dict[str, bytes]:
+    return {path.relative_to(study).as_posix(): path.read_bytes() for path in study.rglob("*") if path.is_file()}
+
+
+def _close_forces(options):
+    """Synthetic near-tie used by test_road_load_brief to reach strict_reversal."""
+    delta = 1e-10 if float(options["rolling-coefficient"]) == 0.012 else -1e-10
+    rolling = -19 + delta if float(options["mass-kg"]) == 1550 else -20
+    aero = -19 if float(options["drag-area-m2"]) == 0.62 else -20
+    return rolling, aero
 
 
 class Rd72BriefContractTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
-        cls.schema = _load_schema()
-        if not SCHEMA_PATH.is_file():
-            raise AssertionError(f"missing schema at {SCHEMA_PATH}")
-        if not AGENT_TOOL.is_file():
-            raise AssertionError(f"missing AGENT_TOOL at {AGENT_TOOL}")
+        cls.schema = json.loads(SCHEMA_PATH.read_text(encoding="utf-8"))
+        _audit_schema(cls.schema)
+        documented = cls.schema["x-rd72"]["stdlib_validator"]
+        if documented["implemented_keywords"] != sorted(VALID_KEYS):
+            raise AssertionError("schema keyword list drifted from the stdlib checker")
+        if set(documented["ignored_documentation_keywords"]) != DOC_KEYS:
+            raise AssertionError("documentation keyword list drifted")
+        if documented["package_not_used"] != "jsonschema" or documented["third_party"] != "none":
+            raise AssertionError("schema must keep the no-third-party limitation")
         text = AGENT_TOOL.read_text(encoding="utf-8")
-        if "--format brief" not in text or "exit" not in text.lower():
-            raise AssertionError("AGENT_TOOL.md missing brief call / exit documentation")
-
-    def study(self, definition=None, *, forces=None):
-        temp = TemporaryDirectory()
-        self.addCleanup(temp.cleanup)
-        return create_study(Path(temp.name), definition, forces=forces)
-
-    def invoke_brief(self, study, expected_exit=0):
-        def snapshot():
-            return {path.relative_to(study): path.read_bytes() if path.is_file() else None for path in study.rglob("*")}
-
-        before = snapshot()
-        stdout, stderr = StringIO(), StringIO()
-        with (
-            patch("sys.argv", ["design-study", "road-load", "--study", str(study), "--format", "brief"]),
-            patch("subprocess.Popen", side_effect=AssertionError("unexpected process launch")),
-            redirect_stdout(stdout),
-            redirect_stderr(stderr),
+        for phrase in (
+            "python -B -m tools.design_study road-load --study <existing-study-dir> --format brief",
+            SOURCE_COMMIT,
+            "exit **120**",
+            "output_io",
+            "resource_budget",
+            "not_checked",
+            "receipt_verified",
         ):
-            status = main()
-        self.assertEqual(snapshot(), before)
-        self.assertEqual(status, expected_exit, stderr.getvalue())
-        if expected_exit == 2:
-            self.assertEqual(stdout.getvalue(), "")
-            return json.loads(stderr.getvalue())["error"]
-        self.assertEqual(stderr.getvalue(), "")
-        return json.loads(stdout.getvalue())
+            if phrase not in text:
+                raise AssertionError(f"AGENT_TOOL.md missing {phrase}")
 
-    def replay_fixture(self, study, *, stop_after=None, interrupt=False, mismatch=False):
+    def workspace(self) -> Path:
+        temporary = TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        return Path(temporary.name)
+
+    def study(self, definition=None, *, forces=None) -> Path:
+        return create_study(self.workspace(), definition, forces=forces)
+
+    def replay_fixture(self, study: Path, *, stop_after=None, interrupt: bool = False, mismatch: bool = False):
         cancel = Event()
         calls = 0
         solver = study.parent / "vehicle_cli.exe"
@@ -161,24 +521,14 @@ class Rd72BriefContractTests(unittest.TestCase):
                 cancel.set()
             stdout = REPRODUCED
             if mismatch:
-                stdout = stdout.replace("difference=0 ", "difference=0.5 (speed_x_m_s) ").replace(
-                    "REPRODUCED", "MISMATCH"
-                )
+                stdout = stdout.replace("difference=0 ", "difference=0.5 (speed_x_m_s) ").replace("REPRODUCED", "MISMATCH")
             (directory / "stdout.log").write_text(stdout, encoding="utf-8")
             (directory / "stderr.log").write_bytes(b"")
             state = ExecutionStatus.FAILED if mismatch else ExecutionStatus.COMPLETED
             return ProcessReceipt(
-                argv,
-                str(directory),
-                environment,
-                state,
-                123,
-                "2026-10-24T00:00:00+00:00",
-                "2026-10-24T00:00:00+00:00",
-                0.01,
-                int(mismatch),
-                True,
-                "",
+                argv, str(directory), environment, state, 123,
+                "2026-10-24T00:00:00+00:00", "2026-10-24T00:00:00+00:00",
+                0.01, int(mismatch), True, "",
             )
 
         with (
@@ -188,132 +538,439 @@ class Rd72BriefContractTests(unittest.TestCase):
         ):
             return replay.replay_study(study, solver, cancel=cancel)
 
-    def assert_schema(self, brief: dict) -> None:
-        errors = validate_against_schema(brief, self.schema)
-        self.assertEqual(errors, [], errors)
+    def assert_live(self, study: Path, expected_exit: int):
+        before = _snapshot(study)
+        first = run_brief(study)
+        self.assertEqual(first.returncode, expected_exit, first.stderr)
+        self.assertEqual(_snapshot(study), before)
+        self.assertNotIn(str(study).encode(), first.stdout + first.stderr)
+        self.assertFalse((b"argv" in first.stdout) or (b'"environment"' in first.stdout))
+        if expected_exit == 2:
+            self.assertEqual(first.stdout, b"")
+            self.assertTrue(first.stderr.isascii())
+            self.assertEqual(first.stderr.count(b"\n"), 1)
+            payload = json.loads(first.stderr.decode("ascii"))
+            self.assertEqual(set(payload), {"error"})
+            self.assertEqual(set(payload["error"]), {"code", "path", "reason"})
+            return payload["error"]
+        self.assertEqual(first.stderr, b"")
+        self.assertTrue(first.stdout.isascii())
+        self.assertEqual(first.stdout.count(b"\n"), 1)
+        second = run_brief(study)
+        self.assertEqual(second.stdout, first.stdout)
+        brief = json.loads(first.stdout.decode("ascii"))
+        self.assertEqual(validate_against_schema(brief, self.schema), [])
+        verdict = read_brief(brief, study)
+        self.assertEqual(verdict.action, "use", verdict.reasons)
+        self.assertFalse(verdict.full_replay_success)
+        self.assertEqual(
+            verdict.scenario_preferences,
+            tuple((row["scenario_id"], row["preferred"]) for row in brief["comparisons"]),
+        )
+        return brief
 
-    def assert_reader_refs(self, brief: dict) -> None:
+    def test_checker_covers_only_the_documented_keyword_subset(self) -> None:
+        tree = ast.parse(Path(__file__).read_text(encoding="utf-8"))
+        modules = []
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Import):
+                modules.extend(alias.name.split(".")[0] for alias in node.names)
+            elif isinstance(node, ast.ImportFrom) and node.module:
+                modules.append(node.module.split(".")[0])
+        self.assertNotIn("jsonschema", modules)
+        self.assertIn("no third-party", Path(__file__).read_text(encoding="utf-8").lower())
+        self.assertEqual(self.schema["properties"]["schema"]["const"], SCHEMA_ID)
+        self.assertIn("trusted_reader_must_verify", self.schema["x-rd72"])
+        self.assertIn("case_to_csv_row", self.schema["x-rd72"]["reference_chains"])
+        self.assertIn("scenario_to_baseline_and_two_candidates", self.schema["x-rd72"]["reference_chains"])
+        self.assertIn("receipt_to_budget", self.schema["x-rd72"]["reference_chains"])
+
+    def test_complete_no_receipt_brief_matches_plan_index_and_csv_rows(self) -> None:
+        study = self.study()
+        brief = self.assert_live(study, 0)
         self.assertEqual(brief["schema"], SCHEMA_ID)
-        self.assertEqual(brief["units"]["savings_W"], "W")
-        for row in brief["comparisons"]:
-            for case_id in row["case_ids"].values():
-                if case_id is None:
-                    continue
-                self.assertIn(case_id, brief["case_evidence"])
-                evidence = brief["case_evidence"][case_id]
-                self.assertIsInstance(evidence["row_index"], int)
-                relative = brief["scope"]["case_csv_path"].format(case_id=case_id)
-                self.assertTrue(relative.startswith("cases/"))
-
-    def test_complete_brief_matches_schema_and_docs(self):
-        brief = self.invoke_brief(self.study())
-        self.assert_schema(brief)
-        self.assert_reader_refs(brief)
+        self.assertEqual(brief["units"], UNITS)
+        self.assertEqual(brief["scientific_validation"], "unvalidated")
         self.assertEqual(brief["index_numerical_reproduction"], "not_checked")
         self.assertEqual(brief["replay"]["status"], "not_checked")
-        self.assertEqual(brief["scientific_validation"], "unvalidated")
+        self.assertEqual(brief["replay"]["receipts"], [])
+        self.assertFalse(brief["replay"]["lock_present"])
+        self.assertEqual(brief["study_identity"], load_definition(study / "definition.json").study_identity)
+        self.assertEqual(brief["index_sha256"], hashlib.sha256(encoded_index(inspect_study(study))).hexdigest())
+        self.assertTrue(brief["record_integrity_complete"])
+        self.assertEqual((len(brief["case_evidence"]), len(brief["comparisons"])), (12, 4))
+        self.assertTrue(all(row["preferred"] != "unknown" for row in brief["comparisons"]))
+        self.assertIn("index-not-reproduced", full_replay_blockers(brief))
+        self.assertIn("replay-not-checked", full_replay_blockers(brief))
+        self.assertTrue(any(ord(char) > 127 for finding in brief["measurement_findings"] for char in finding["reason"]))
+        self.assertFalse((study / "replays").exists())
 
-    def test_incomplete_evidence_exit_one_still_schemas(self):
-        study = self.study()
-        missing = next(case for case in inspect_study(study).cases if case.candidate_id == "baseline")
-        (study / missing.csv.path).unlink()
-        brief = self.invoke_brief(study, 1)
-        self.assert_schema(brief)
-        self.assertFalse(brief["record_integrity_complete"])
-        row = next(item for item in brief["comparisons"] if item["scenario_id"] == missing.scenario_id)
+    def test_missing_partial_inapplicable_and_undeclared_are_exit_one(self) -> None:
+        missing_study = self.study()
+        missing = next(case for case in inspect_study(missing_study).cases if case.candidate_id == "baseline")
+        (missing_study / missing.csv.path).unlink()
+        missing_brief = self.assert_live(missing_study, 1)
+        self.assertFalse(missing_brief["record_integrity_complete"])
+        missing_row = next(row for row in missing_brief["comparisons"] if row["scenario_id"] == missing.scenario_id)
+        self.assertEqual(missing_row["preferred"], "unknown")
+        self.assertIsInstance(missing_row["unavailable_savings"]["lighter"]["reason"], dict)
+        self.assertEqual(missing_brief["case_evidence"][missing.case_id]["record_status"], "missing")
+        self.assertEqual(missing_brief["case_evidence"][missing.case_id]["status"], "unknown")
+        self.assertIsNone(missing_brief["case_evidence"][missing.case_id]["row_index"])
+
+        partial_study = self.study()
+        partial = next(case for case in inspect_study(partial_study).cases if case.candidate_id == "lighter")
+        (partial_study / partial.manifest.path).unlink()
+        partial_brief = self.assert_live(partial_study, 1)
+        partial_case = partial_brief["case_evidence"][partial.case_id]
+        self.assertEqual((partial_case["record_status"], partial_case["status"]), ("partial", "partial"))
+        self.assertIn("reason", partial_case)
+        self.assertIsNone(partial_case["csv_sha256"])
+
+        definition = fixture_definition()
+        definition["scenarios"][0]["overrides"]["road-grade"] = definition["baseline"]["road-grade"] | {"value": 0.01}
+        grade = self.assert_live(self.study(definition), 1)
+        inapplicable = [case for case in grade["case_evidence"].values() if case["status"] == "inapplicable"]
+        self.assertTrue(inapplicable)
+        self.assertEqual(inapplicable[0]["record_status"], "complete")
+        self.assertIsNone(inapplicable[0]["row_index"])
+        self.assertEqual(len(inapplicable[0]["csv_sha256"]), 64)
+        self.assertIn("reason", inapplicable[0])
+
+        undeclared = fixture_definition()
+        undeclared["comparison_groups"][0]["scenario_ids"].remove("s10-10")
+        undeclared_brief = self.assert_live(self.study(undeclared), 1)
+        self.assertTrue(undeclared_brief["record_integrity_complete"])
+        row = next(item for item in undeclared_brief["comparisons"] if item["scenario_id"] == "s10-10")
         self.assertEqual(row["preferred"], "unknown")
-        self.assertIn("unavailable_savings", row)
+        self.assertIsInstance(row["unavailable_savings"]["lower_drag"]["reason"], str)
+        self.assertEqual(row["unavailable_savings"]["lower_drag"]["status"], "inapplicable")
+        self.assertIn("unknown", {preferred for _, preferred in read_brief(undeclared_brief, None).scenario_preferences})
 
-    def test_receipt_verified_coexists_with_static_not_checked(self):
+    def test_reproduced_receipt_coexists_with_static_not_checked(self) -> None:
         study = self.study()
         self.replay_fixture(study)
-        brief = self.invoke_brief(study)
-        self.assert_schema(brief)
+        brief = self.assert_live(study, 0)
+        receipt, = brief["replay"]["receipts"]
         self.assertEqual(brief["replay"]["status"], "receipt_verified")
         self.assertEqual(brief["index_numerical_reproduction"], "not_checked")
-        self.assertEqual(brief["replay"]["receipts"][0]["state"], "reproduced")
+        self.assertEqual(brief["scientific_validation"], "unvalidated")
+        self.assertEqual(receipt["state"], "reproduced")
+        self.assertEqual(receipt["sequences"], list(range(1, 13)))
+        self.assertEqual((brief["replay"]["invocations_consumed"], brief["replay"]["invocations_remaining"]), (12, 0))
+        blockers = full_replay_blockers(brief)
+        self.assertIn("index-not-reproduced", blockers)
+        self.assertNotIn("not-one-reproduced-receipt", blockers)
+        self.assertIn("not-scientifically-validated", blockers)
 
-    def test_split_receipts_and_interrupt_budget(self):
+    def test_mismatch_receipt_stays_verified_without_full_success(self) -> None:
+        study = self.study()
+        self.replay_fixture(study, mismatch=True)
+        brief = self.assert_live(study, 0)
+        self.assertEqual(brief["replay"]["status"], "receipt_verified")
+        self.assertEqual(brief["replay"]["receipts"][0]["state"], "mismatch")
+        self.assertEqual(brief["index_numerical_reproduction"], "not_checked")
+        self.assertIn("not-one-reproduced-receipt", full_replay_blockers(brief))
+
+    def test_split_batches_are_not_one_reproduced_receipt(self) -> None:
         study = self.study()
         self.replay_fixture(study, stop_after=2)
-        brief = self.invoke_brief(study)
-        self.assert_schema(brief)
-        self.assertEqual(brief["replay"]["invocations_consumed"], 2)
+        stopped = self.assert_live(study, 0)
+        self.assertEqual(stopped["replay"]["status"], "receipt_verified")
+        self.assertEqual(stopped["replay"]["receipts"][0]["state"], "unknown")
+        self.assertEqual(stopped["replay"]["receipts"][0]["sequences"], [1, 2])
+        self.assertEqual((stopped["replay"]["invocations_consumed"], stopped["replay"]["invocations_remaining"]), (2, 10))
         self.replay_fixture(study)
-        brief = self.invoke_brief(study)
+        brief = self.assert_live(study, 0)
         self.assertEqual(len(brief["replay"]["receipts"]), 2)
-        self.assert_schema(brief)
+        self.assertEqual({receipt["state"] for receipt in brief["replay"]["receipts"]}, {"unknown"})
+        self.assertEqual(
+            {tuple(receipt["sequences"]) for receipt in brief["replay"]["receipts"]},
+            {(1, 2), tuple(range(3, 13))},
+        )
+        self.assertEqual(validate_against_schema(brief, self.schema), [])
+        self.assertIn("not-one-reproduced-receipt", full_replay_blockers(brief))
+        self.assertEqual(brief["index_numerical_reproduction"], "not_checked")
 
+    def test_interrupt_consumes_a_slot_and_publishes_no_receipt(self) -> None:
         study = self.study()
         with self.assertRaises(KeyboardInterrupt):
             self.replay_fixture(study, interrupt=True)
-        brief = self.invoke_brief(study)
-        self.assertEqual(brief["replay"]["status"], "not_checked")
-        self.assertTrue(brief["replay"]["lock_present"])
-        self.assert_schema(brief)
+        brief = self.assert_live(study, 0)
+        replay_body = brief["replay"]
+        self.assertEqual(replay_body["status"], "not_checked")
+        self.assertEqual(replay_body["receipts"], [])
+        self.assertEqual((replay_body["invocations_consumed"], replay_body["invocations_remaining"]), (1, 11))
+        self.assertTrue(replay_body["lock_present"])
+        self.assertEqual(replay_body["unreceipted_sequences"], [1])
+        self.assertEqual(replay_body["missing_result_sequences"], [1])
+        self.assertIn("open-slots", full_replay_blockers(brief))
 
-    def test_corrupt_native_and_absent_study_are_exit_two(self):
+    def test_corrupt_csv_and_receipts_exit_two_with_empty_stdout(self) -> None:
         study = self.study()
         record = inspect_study(study).cases[0]
-        csv = study / record.csv.path
-        csv.write_bytes(csv.read_bytes() + b"\n")
-        error = self.invoke_brief(study, 2)
-        self.assertIn("CSV byte/hash mismatch", error["reason"])
+        csv_path = study / record.csv.path
+        csv_path.write_bytes(csv_path.read_bytes() + b"\n")
+        error = self.assert_live(study, 2)
+        self.assertEqual(error["code"], "invalid_input")
+        self.assertEqual(error["path"], record.case_id)
+        self.assertEqual(error["reason"], "CSV byte/hash mismatch; inspect the case CSV and manifest.")
+        self.assertNotIn(str(study), error["path"] + error["reason"])
 
-        error = self.invoke_brief(study / "PRIVATE_MACHINE", 2)
-        self.assertIn("Cannot read", error["reason"])
+        hashed = self.study()
+        self.replay_fixture(hashed, stop_after=1)
+        receipt = next((hashed / "replays").glob("receipt-*.json"))
+        receipt.write_bytes(receipt.read_bytes() + b"\n")
+        error = self.assert_live(hashed, 2)
+        self.assertEqual(error["reason"], "immutable replay receipt filename/hash mismatch")
+        self.assertTrue(error["path"].startswith("replays/receipt-"))
 
-    def test_mutations_rejected_by_schema_or_reader(self):
-        brief = self.invoke_brief(self.study())
-        cases = [
-            ("version", lambda b: b.__setitem__("schema", "longitudinal-road-load-brief-9")),
-            ("unit", lambda b: b["units"].__setitem__("savings_W", "kW")),
-            ("drop_required", lambda b: b.pop("comparisons")),
-            ("broken_case_ref", lambda b: b["comparisons"][0]["case_ids"].__setitem__("baseline", "0" * 64)),
-            ("bad_preferred", lambda b: b["comparisons"][0].__setitem__("preferred", "fuel")),
-            ("merge_incomplete_receipt_story", lambda b: (
-                b["replay"].__setitem__("status", "receipt_verified"),
-                b.__setitem__("index_numerical_reproduction", "reproduced"),
-                b["replay"].__setitem__("receipts", []),
-            )),
-        ]
-        for name, mutate in cases:
+        identity = self.study()
+        self.replay_fixture(identity, stop_after=1)
+        receipt = next((identity / "replays").glob("receipt-*.json"))
+        payload = json.loads(receipt.read_bytes())
+        payload["study_identity"] = "0" * 64
+        data = json.dumps(payload).encode()
+        receipt.with_name(f"receipt-{hashlib.sha256(data).hexdigest()}.json").write_bytes(data)
+        receipt.unlink()
+        error = self.assert_live(identity, 2)
+        self.assertEqual(error["reason"], "untrusted replay receipt identity or claim")
+        self.assertEqual(error["code"], "invalid_input")
+
+    def test_absent_empty_and_file_studies_are_read_errors(self) -> None:
+        study = self.study()
+        for label, target in (
+            ("missing", study / "NO_SUCH"),
+            ("empty", self.workspace() / "empty"),
+            ("file", study / "definition.json"),
+        ):
+            with self.subTest(label=label):
+                if label == "empty":
+                    target.mkdir()
+                error = self.assert_live(target, 2)
+                self.assertEqual(error["code"], "input_io")
+                self.assertEqual(error["path"], "definition.json")
+                self.assertIn("Cannot read", error["reason"])
+                self.assertNotIn(str(target), json.dumps(error))
+
+    def test_argument_errors_are_json_on_stderr(self) -> None:
+        samples = (
+            (["road-load", "--format", "brief"], "the following arguments are required: --study"),
+            (["road-load", "--study", "unused", "--format", "xml"], "invalid choice: 'xml'"),
+            (["road-load", "--study", "unused", "--format", "brief", "--extra"], "unrecognized arguments: --extra"),
+        )
+        for args, reason in samples:
+            with self.subTest(args=args):
+                proc = run_module(args)
+                self.assertEqual(proc.returncode, 2)
+                self.assertEqual(proc.stdout, b"")
+                self.assertNotIn(b"usage:", proc.stderr)
+                payload = json.loads(proc.stderr.decode("ascii"))
+                self.assertEqual(payload["error"]["code"], "invalid_input")
+                self.assertEqual(payload["error"]["path"], "$arguments")
+                self.assertIn(reason, payload["error"]["reason"])
+
+    def test_block_buffered_dev_full_exits_120_without_output_io(self) -> None:
+        study = self.study()
+        with open("/dev/full", "wb") as sink:
+            proc = run_brief(study, stdout=sink)
+        self.assertEqual(proc.returncode, 120)
+        self.assertIn(b"Exception ignored", proc.stderr)
+        self.assertIn(b"No space left on device", proc.stderr)
+        self.assertNotIn(b"output_io", proc.stderr)
+        self.assertNotIn(b"longitudinal-road-load-brief-1", proc.stderr)
+
+    def test_unbuffered_dev_full_is_output_io_exit_one(self) -> None:
+        study = self.study()
+        with open("/dev/full", "wb") as sink:
+            proc = run_brief(study, unbuffered=True, stdout=sink)
+        self.assertEqual(proc.returncode, 1)
+        self.assertNotIn("-u", _command(study))
+        payload = json.loads(proc.stderr.decode("ascii"))
+        self.assertEqual(payload["error"]["code"], "output_io")
+        self.assertEqual(payload["error"]["path"], "$stdout")
+        self.assertIn("No space left on device", payload["error"]["reason"])
+
+    def test_closed_stdout_pipe_exits_120(self) -> None:
+        study = self.study()
+        read_end, write_end = os.pipe()
+        os.close(read_end)
+        try:
+            proc = subprocess.run(
+                _command(study),
+                cwd=REPO,
+                env=_environment(),
+                stdout=write_end,
+                stderr=subprocess.PIPE,
+                check=False,
+            )
+        finally:
+            os.close(write_end)
+        self.assertEqual(proc.returncode, 120)
+        self.assertIn(b"Broken pipe", proc.stderr)
+        self.assertIn(b"Exception ignored", proc.stderr)
+        self.assertNotIn(b"output_io", proc.stderr)
+
+    def test_stdout_budget_exits_two_before_any_brief_byte(self) -> None:
+        study = self.study()
+        stdout, stderr = StringIO(), StringIO()
+        with (
+            patch("sys.argv", ["design-study", "road-load", "--study", str(study), "--format", "brief"]),
+            patch("tools.design_study.record_io.MAX_METADATA_BYTES", 100),
+            redirect_stdout(stdout),
+            redirect_stderr(stderr),
+        ):
+            status = main()
+        self.assertEqual(status, 2)
+        self.assertEqual(stdout.getvalue(), "")
+        payload = json.loads(stderr.getvalue())
+        self.assertEqual(payload["error"]["code"], "resource_budget")
+        self.assertEqual(payload["error"]["path"], "$stdout")
+        self.assertEqual(payload["error"]["reason"], "road-load exceeds bounded metadata output")
+
+    def test_index_disagreement_between_summary_and_archive_exits_two(self) -> None:
+        study = self.study()
+        stale = replace(validate_replay_archive(study), index_sha256="0" * 64)
+        stdout, stderr = StringIO(), StringIO()
+        with (
+            patch("sys.argv", ["design-study", "road-load", "--study", str(study), "--format", "brief"]),
+            patch("tools.design_study.road_load_brief.validate_replay_archive", return_value=stale),
+            redirect_stdout(stdout),
+            redirect_stderr(stderr),
+        ):
+            status = main()
+        self.assertEqual((status, stdout.getvalue()), (2, ""))
+        self.assertIn("identity changed", json.loads(stderr.getvalue())["error"]["reason"])
+
+    def test_schema_layer_rejects_version_units_required_fields_and_conditions(self) -> None:
+        brief = self.assert_live(self.study(), 0)
+        reversal = self.assert_live(
+            self.study(sampled_definition([("high", 0.012, 1.225), ("low", 0.010, 1.225)]), forces=_close_forces),
+            0,
+        )
+        self.assertEqual(
+            {(finding["status"], finding["recommended_parameter"]) for finding in reversal["measurement_findings"]},
+            {("strict_reversal", "rolling-coefficient")},
+        )
+
+        def rejected(name, mutate, source=brief) -> None:
+            clone = deepcopy(source)
+            mutate(clone)
+            self.assertTrue(validate_against_schema(clone, self.schema), name)
+
+        mutations = {
+            "version": lambda body: body.__setitem__("schema", "longitudinal-road-load-brief-9"),
+            "unit-watt": lambda body: body["units"].__setitem__("savings_W", "kW"),
+            "unit-dimensionless": lambda body: body["units"].__setitem__("rolling_coefficient", "dimensionless"),
+            "unit-speed": lambda body: body["units"].__setitem__("initial_speed_mps", "km/h"),
+            "extra-field": lambda body: body.__setitem__("note", "extra"),
+            "preferred-fuel": lambda body: body["comparisons"][0].__setitem__("preferred", "fuel"),
+            "verified-without-receipts": lambda body: (
+                body["replay"].__setitem__("receipts", []),
+                body["replay"].__setitem__("status", "receipt_verified"),
+            ),
+            "available-without-row": lambda body: body["case_evidence"][next(iter(body["case_evidence"]))].__setitem__("row_index", None),
+            "index-rewritten": lambda body: body.__setitem__("index_numerical_reproduction", "reproduced"),
+            "science-rewritten": lambda body: body.__setitem__("scientific_validation", "validated"),
+        }
+        for name, mutate in mutations.items():
             with self.subTest(name=name):
-                clone = deepcopy(brief)
-                mutate(clone)
-                if name == "broken_case_ref":
-                    # Structure may still schema-pass; trusted reader must fail.
-                    self.assert_schema(clone)
-                    with self.assertRaises(AssertionError):
-                        self.assert_reader_refs(clone)
-                elif name == "merge_incomplete_receipt_story":
-                    # Empty receipts with receipt_verified is structurally allowed by enum
-                    # but semantically unsafe — reader must not treat as full reproduction.
-                    self.assertEqual(clone["replay"]["status"], "receipt_verified")
-                    self.assertEqual(clone["replay"]["receipts"], [])
-                    self.assertNotEqual(clone["index_numerical_reproduction"], "not_checked")
-                    self.assertIn("receipt_verified", AGENT_TOOL.read_text(encoding="utf-8"))
-                else:
-                    self.assertTrue(validate_against_schema(clone, self.schema))
+                rejected(name, mutate)
+        for key in self.schema["required"]:
+            with self.subTest(required=key):
+                rejected(key, lambda body, key=key: body.pop(key))
+        with self.subTest(name="reversal-parameter-cleared"):
+            rejected(
+                "reversal",
+                lambda body: body["measurement_findings"][0].__setitem__("recommended_parameter", None),
+                reversal,
+            )
+        direction = self.assert_live(self.study(), 0)
+        direction["measurement_findings"] = [
+            finding | {"recommended_parameter": "rolling-coefficient"}
+            for finding in direction["measurement_findings"]
+            if finding["status"] != "strict_reversal"
+        ]
+        self.assertTrue(direction["measurement_findings"])
+        self.assertTrue(validate_against_schema(direction, self.schema))
 
-    def test_mixed_controls_finding_stays_in_contract(self):
+    def test_reader_layer_rejects_broken_refs_direction_and_merged_receipts(self) -> None:
+        study = self.study()
+        self.replay_fixture(study, stop_after=2)
+        self.replay_fixture(study)
+        brief = self.assert_live(study, 0)
+        self.assertEqual(validate_against_schema(brief, self.schema), [])
+
+        broken = deepcopy(brief)
+        broken["comparisons"][0]["case_ids"]["baseline"] = "0" * 64
+        self.assertEqual(validate_against_schema(broken, self.schema), [])
+        broken_verdict = read_brief(broken, study)
+        self.assertEqual(broken_verdict.action, "stop")
+        self.assertIn("broken-case-ref", broken_verdict.reasons)
+        self.assertIsNone(broken_verdict.scenario_preferences)
+
+        flipped = deepcopy(brief)
+        row = next(item for item in flipped["comparisons"] if item["savings_W"]["lighter"] != item["savings_W"]["lower_drag"])
+        row["preferred"] = "lower_drag" if row["preferred"] == "lighter" else "lighter"
+        self.assertEqual(validate_against_schema(flipped, self.schema), [])
+        self.assertIn("preferred-direction", read_brief(flipped, study).reasons)
+
+        overlap = deepcopy(brief)
+        for receipt in overlap["replay"]["receipts"]:
+            receipt["sequences"] = [1, 2]
+            receipt["invocations_consumed_at_receipt"] = 2
+        self.assertEqual(validate_against_schema(overlap, self.schema), [])
+        self.assertIn("replay-overlap", read_brief(overlap).reasons)
+
+        merged = deepcopy(brief)
+        digest = "ab" * 32
+        merged["replay"]["receipts"] = [{
+            "path": f"replays/receipt-{digest}.json",
+            "sha256": digest,
+            "state": "reproduced",
+            "sequences": list(range(1, 13)),
+            "invocations_consumed_at_receipt": 12,
+        }]
+        self.assertEqual(validate_against_schema(merged, self.schema), [])
+        merged_verdict = read_brief(merged, study)
+        self.assertEqual(merged_verdict.action, "stop")
+        self.assertIn("receipt-set", merged_verdict.reasons)
+        self.assertIn("index-not-reproduced", full_replay_blockers(merged))
+        self.assertNotIn("not-one-reproduced-receipt", full_replay_blockers(merged))
+
+        budget = deepcopy(brief)
+        budget["replay"]["invocations_remaining"] += 1
+        self.assertEqual(validate_against_schema(budget, self.schema), [])
+        self.assertIn("execution-budget", read_brief(budget, study).reasons)
+
+        orphan = deepcopy(brief)
+        orphan["measurement_findings"][0]["scenario_ids"] = ["not-a-scenario"]
+        self.assertEqual(validate_against_schema(orphan, self.schema), [])
+        self.assertIn("finding-scenario", read_brief(orphan).reasons)
+
+    def test_unknown_version_and_units_stop_before_preferences(self) -> None:
+        brief = self.assert_live(self.study(), 0)
+        renamed = deepcopy(brief)
+        renamed["schema"] = "longitudinal-road-load-brief-9"
+        self.assertTrue(validate_against_schema(renamed, self.schema))
+        verdict = read_brief(renamed, None)
+        self.assertEqual(verdict.action, "stop")
+        self.assertEqual(verdict.reasons, ("unknown-version",))
+        self.assertIsNone(verdict.scenario_preferences)
+        self.assertFalse(verdict.full_replay_success)
+        scaled = deepcopy(brief)
+        scaled["units"]["savings_W"] = "kW"
+        unit_verdict = read_brief(scaled, None)
+        self.assertEqual(unit_verdict.reasons, ("unit-mismatch",))
+        self.assertIsNone(unit_verdict.scenario_preferences)
+
+    def test_mixed_controls_keep_null_recommendation(self) -> None:
         points = [("air", 0.0101, 1.100), ("same", 0.0101, 1.225), ("low", 0.010, 1.225)]
-        brief = self.invoke_brief(self.study(sampled_definition(points), forces=physical_forces))
-        self.assert_schema(brief)
-        statuses = {f["status"] for f in brief["measurement_findings"]}
-        self.assertIn("mixed_inputs", statuses)
-
-    def test_contract_sources_do_not_import_jsonschema(self):
-        import ast
-
-        tree = ast.parse(Path(__file__).read_text(encoding="utf-8"))
-        for node in ast.walk(tree):
-            if isinstance(node, ast.Import):
-                self.assertTrue(all(alias.name.split(".")[0] != "jsonschema" for alias in node.names))
-            if isinstance(node, ast.ImportFrom) and node.module:
-                self.assertNotEqual(node.module.split(".")[0], "jsonschema")
-        for path in (SCHEMA_PATH, AGENT_TOOL):
-            self.assertNotRegex(path.read_text(encoding="utf-8"), r"(?m)^\s*(import|from)\s+jsonschema\b")
+        brief = self.assert_live(self.study(sampled_definition(points), forces=physical_forces), 0)
+        findings = {finding["status"]: finding for finding in brief["measurement_findings"]}
+        self.assertEqual(set(findings), {"mixed_inputs", "same_direction", "insufficient_evidence"})
+        self.assertTrue(all(finding["recommended_parameter"] is None for finding in findings.values()))
+        self.assertTrue(findings["mixed_inputs"]["differing_inputs"])
 
 
 if __name__ == "__main__":
