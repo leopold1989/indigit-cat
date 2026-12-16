@@ -8,7 +8,8 @@ import json
 import sys
 from pathlib import Path
 
-from tools.qa.rd72_measurement_check import diagnose
+from tools.qa.rd72_measurement_check import assess
+from tools.qa.rd72_measurement_conditions import batch_record, explain_flag
 from tools.qa.rd72_measurement_fields import MAX_RECORD_BYTES
 from tools.qa.rd72_measurement_input import MeasurementInputError, parse_record_bytes, read_bounded_file
 from tools.qa.rd72_measurement_match import observation_relation
@@ -47,7 +48,7 @@ def _token(text: str | None) -> str | None:
 def _load(path: Path, index: int) -> dict:
     data, nbytes = read_bounded_file(path)
     record = parse_record_bytes(data)
-    report = diagnose(record)
+    report, reasons = assess(record)
     rid = record.get("record_id")
     rid_ok = isinstance(rid, str) and bool(rid.strip())
     src = record.get("source_locator")
@@ -67,6 +68,7 @@ def _load(path: Path, index: int) -> dict:
         "source_token": _token(src) if src_ok else None,
         "tire_token": _token(record.get("tire_identity")),
         "match_record": record if usable else None,
+        "physical_reasons": reasons,
         "usable_for_similarity": usable,
         "unit_clear": record.get("observed_unit") is not None and record.get("test_speed_unit") is not None,
         "condition_clear": (
@@ -78,7 +80,7 @@ def _load(path: Path, index: int) -> dict:
     }
 
 
-def screen(entries: list[dict]) -> dict:
+def screen(entries: list[dict], *, explain: bool = False) -> dict:
     findings: list[dict] = []
     next_checks = [
         "Human review only; never auto-write into pilot or vehicle tables",
@@ -223,15 +225,7 @@ def screen(entries: list[dict]) -> dict:
         verdict = "no_definite_reuse_detected"
         next_checks.append("No definite reuse flag; still not scientific validation or independence proof")
 
-    records_out = [{
-        "index": e["index"],
-        "sha256": e["sha256"],
-        "bytes_read": e["bytes_read"],
-        "intended_use": e["intended_use"],
-        "single_verdict": e["single_verdict"],
-        "record_id_present": e["record_id_present"],
-        "source_locator_present": e["source_locator_present"],
-    } for e in entries]
+    records_out = [batch_record(e, explain) for e in entries]
 
     return {
         "schema": SCHEMA,
@@ -247,6 +241,11 @@ def screen(entries: list[dict]) -> dict:
 
 
 def main(argv: list[str] | None = None) -> int:
+    raw = list(sys.argv[1:] if argv is None else argv)
+    taken = explain_flag(raw)
+    if taken is None:
+        return _fail("repeated_explain_conditions", 1)
+    argv, explain = taken
     parser = argparse.ArgumentParser(description="RD72 calibration/holdout reuse screen (readonly)")
     parser.add_argument("--record", action="append", dest="records", required=True)
     args = parser.parse_args(argv)
@@ -265,7 +264,7 @@ def main(argv: list[str] | None = None) -> int:
     except MeasurementInputError as error:
         # First unreadable or unparsable input only. Later files stay unread.
         return _fail(str(error), 2 if str(error) == "cannot_read_input" else 1, i)
-    report = screen(entries)
+    report = screen(entries, explain=explain)
     _emit(report)
     if report["verdict"] == "reuse_or_conflict_for_review":
         return 1
