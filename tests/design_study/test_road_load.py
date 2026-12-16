@@ -1,4 +1,5 @@
 from dataclasses import replace
+from functools import partial
 import hashlib
 import json
 from pathlib import Path
@@ -49,7 +50,7 @@ def fixture_definition():
     return definition
 
 
-def synthetic_process(argv, directory, environment, budget, owned_root, **kwargs):
+def synthetic_process(argv, directory, environment, budget, owned_root, *, forces=None, **kwargs):
     args = dict(zip(argv[1::2], argv[2::2], strict=True))
     config = {name[2:]: value for name, value in args.items()}
     speed = float(config["initial-speed"])
@@ -63,6 +64,8 @@ def synthetic_process(argv, directory, environment, budget, owned_root, **kwargs
         rolling = -19.0000002 if speed == 20 else -19 if crr == 0.012 else -18
     if float(config["drag-area-m2"]) == 0.62:
         aero = -19
+    if forces is not None:
+        rolling, aero = forces(config)
     numeric_headers = [f"{key}={config[name]}" for key, name in BASE_HEADERS]
     if grade:
         numeric_headers.append(f"road_grade={config['road-grade']}")
@@ -93,7 +96,7 @@ def synthetic_process(argv, directory, environment, budget, owned_root, **kwargs
                           "2000-01-01T00:00:00Z", "2000-01-01T00:00:00Z", 0, 0, True, "synthetic")
 
 
-def create_study(root, definition=None):
+def create_study(root, definition=None, *, forces=None):
     input_path = root / "definition-input.json"
     write_json(input_path, fixture_definition() if definition is None else definition)
     receipt = {"schema": "vehicle-cli-build-receipt-1", "solver_sha256": "a" * 64,
@@ -104,7 +107,7 @@ def create_study(root, definition=None):
     study = root / "study"
     with (patch("tools.design_study.execution.load_build_receipt", return_value=build),
           patch("tools.design_study.execution.file_sha256", return_value=build.solver_sha256),
-          patch("tools.design_study.execution.run_process", side_effect=synthetic_process),
+          patch("tools.design_study.execution.run_process", side_effect=partial(synthetic_process, forces=forces)),
           patch("subprocess.Popen", side_effect=AssertionError("unexpected native launch"))):
         execution = run_study(input_path, root / "not-a-solver", study, root / "mock-receipt")
     if execution.status != "completed":
@@ -144,6 +147,7 @@ class RoadLoadTests(unittest.TestCase):
         summary, index = road_load_summary(study), inspect_study(study)
         with patch("tools.design_study.road_load.inspect_study", return_value=replace(index, cases=index.cases[::-1])):
             shuffled = road_load_summary(study)
+        self.assertEqual(shuffled["measurement_findings"], summary["measurement_findings"])
         self.assertEqual([shuffled[key] for key in ("cases", "savings", "comparisons")],
                          [summary[key] for key in ("cases", "savings", "comparisons")])
         for cases in (index.cases[:-1] + (index.cases[0],), index.cases[:-1]):
@@ -164,6 +168,7 @@ class RoadLoadTests(unittest.TestCase):
 
         for key in ("cases", "savings", "comparisons"):
             self.assertEqual(sorted(original[key], key=by_id), sorted(reordered[key], key=by_id))
+        self.assertEqual(original["measurement_findings"], reordered["measurement_findings"])
 
     def test_rejects_changed_identity_between_read_and_summary(self):
         study = create_study(self.workspace())
