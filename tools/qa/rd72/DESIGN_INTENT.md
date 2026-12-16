@@ -2,9 +2,9 @@
 
 模型只交一个绝对目标。计划、文件身份、范围、授权和是否允许计算都留在本机。本页是 REQ-039.1、REQ-039.2 与 REQ-039.10 的离线预览，不执行真实运行，不改变科学状态。`scientific_validation` 保持 `unvalidated`。
 
-静态形状在同目录 `design-intent.schema.json`（JSON Schema draft 2020-12）。它拒绝未知键、把目标写成 JSON 数字或布尔、单位与参数错配、目标串或文档里的尾随换行，以及非 ASCII 数字。字节数、重复键、冻结文件身份、精确小数、动态界限和计算许可仍交给本机。不安装 jsonschema，也不附带通用 Schema 解释器。本契约与答题协议、猜测功率、运行求解器分开。
+静态形状在同目录 `design-intent.schema.json`（JSON Schema draft 2020-12）。它拒绝未知键、把目标写成 JSON 数字或布尔、单位与参数错配、target 字符串内部的换行，以及非 ASCII 数字。pattern 不使用 `$`。ECMA-262 里 `$` 可以落在最后一个 LF 之前，不能把它当成词元已经完整匹配。target 的可移植约束是 `^[0-9]+(?:\.[0-9]+)?(?![\s\S])`：类型仍是 string，长度仍是 1 到 64，参数与单位仍只按 mass-kg/kg 与 drag-area-m2/m^2 成对。字节数、重复键、对象后的空白、冻结文件身份、精确小数、动态界限和计算许可仍交给本机。不安装 jsonschema，不联网，本页也不运行第三方 schema 校验，不附带通用 Schema 解释器。本契约与答题协议、猜测功率、运行求解器分开。
 
-共同约定的操作者命令是在仓库根执行 `python -B -m tools.qa.rd72_design_intent --input <本地输入>`。入口由相邻任务交付。本分支的测试不调用该模块。在合并候选之前，不能把下面的短例说成 CLI 联调已经通过。非 Windows 主机把 PowerShell 5.1 短例记为 NOT_RUN。已核实的 Windows 解释器是 `C:\Python312\python.exe` 3.12.6。
+共同约定的操作者命令是在仓库根执行 `python -B -m tools.qa.rd72_design_intent --input <本地输入>`。入口已经落地。契约测试用真实 subprocess 对两份公开目标核对命令、退出码、stdin 的 SHA-256 和影响摘要。PowerShell 5.1 短例只在原生 Windows 上执行；非 Windows 主机把它记为 NOT_RUN，不用 WSL 解释 Windows 路径。POSIX 短例只在原生 POSIX 宿主执行。已核实的 Windows 解释器是 `C:\Python312\python.exe` 3.12.6。未在本机执行的宿主记为 NOT_RUN，不写成通过。
 
 ## 交给模型的短指令
 
@@ -15,6 +15,8 @@
 
 能够给出时，只输出一个 JSON 对象，不要 Markdown，不要解释，不要结尾换行。对象只有四个字符串键：schema、parameter、target、unit。顺序可以交换，不能多、不能少。schema 固定为 rd72-design-intent-1。parameter 与 unit 只能是 mass-kg 配 kg，或 drag-area-m2 配 m^2，大小写必须一致。target 是绝对目标的十进制字符串，1 到 64 个 ASCII 字符，完整匹配 [0-9]+(?:\.[0-9]+)?，不要正负号、换行、指数、单位后缀。不要输出速度、功率、能量、路径、授权或结果。
 ```
+
+模型这一段要求对象后面不再输出换行，以便与下面的示例字节一致。这只约束模型输出的形状。入口并不因此拒绝对象后的空白。
 
 ## 可以交出的两份目标
 
@@ -30,7 +32,9 @@
 {"schema":"rd72-design-intent-1","parameter":"drag-area-m2","target":"0.61","unit":"m^2"}
 ```
 
-`1540.0` 与 `1540` 都能通过模式，但是两份不同的字节。是否被精度吞没由本机按 #205 决定，schema 不判断。输入文档本身不要带尾随换行。复核成功时的 stdout 反而要带结尾换行，二者不要混用。
+`1540.0` 与 `1540` 都能通过模式，但是两份不同的字节。是否被精度吞没由本机按 #205 决定，schema 不判断。
+
+字符串内部的换行和完整 JSON 外部的空白要分开看。`target` 值里的 LF、CR 或 CRLF 一律拒绝。完整 JSON 对象之后的合法空白，包括空格、单独的 LF 和 CRLF，不在任何一个字符串里面。入口接受这些外部空白：它们计入 4096 字节，也计入 stdin 的 SHA-256。下面两份示例本身没有尾随换行。保存的文件如果带了尾随空白，按原始字节原样送入，不能先改写成示例再送。成功复核的 stdout 另有一个结尾换行，那是输出，不是输入里的空白。
 
 ## 必须停下、不能生成调用
 
@@ -42,11 +46,11 @@
 
 ## 留在本机
 
-操作者自己选择本地输入。模型没有路径和命令。最多 4096 字节（含空白）、UTF-8 无 BOM、重复键、文档尾随换行、冻结 pilot 身份、范围、基准、当前覆盖、无变化和可回读性，都由本机处理。使用该输入前，先在仓库根执行 validate 和 plan。不要改执行策略、代码页、PYTHONIOENCODING 或 PYTHONUTF8。不要覆盖已有文件。不要把不可信 JSON 拼进命令。
+操作者自己选择本地输入。模型没有路径和命令。最多 4096 字节，对象后面的空格、LF 和 CRLF 都算在这 4096 里，也算进 stdin 的 SHA-256。UTF-8 无 BOM、重复键、冻结 pilot 身份、范围、基准、当前覆盖、无变化和可回读性，都由本机处理。使用该输入前，先在仓库根执行 validate 和 plan。不要改执行策略、代码页、PYTHONIOENCODING 或 PYTHONUTF8。不要覆盖已有文件。不要把不可信 JSON 拼进命令。
 
 ## 怎样核对真正变动
 
-成功时退出码 0，stderr 为空。stdout 是一份 ASCII、键已排序、有限的 JSON，带结尾换行，不超过 8192 字节。`schema` 为 `rd72-design-intent-review-1`，`status` 为 `proposed`，`intent_sha256` 是实际收到的 stdin 字节的 SHA-256。
+成功时退出码 0，stderr 为空。stdout 是一份 ASCII、键已排序、有限的 JSON，带结尾换行，不超过 8192 字节。`schema` 为 `rd72-design-intent-review-1`，`status` 为 `proposed`，`intent_sha256` 是实际收到的 stdin 原始字节的 SHA-256。
 
 其余字段只从 #205 `propose` 逐字段投影：`original`、`study_identity`、`parameter`、`affected_cases`、`affected_case_count`、`unchanged_case_count`、`case_count`、`estimated_rows`、`estimated_runs`、`estimated_replays`、`estimated_invocations`、`invocations_started`、`newly_started`、`old_batch_remainder`、`further_runs_authorized`、`results`、`scientific_validation`、`pilot_write_approved`。
 
@@ -223,7 +227,7 @@
 
 ## 短例
 
-操作者使用已经保存的意图文件。程序用标准库按原字节交给 stdin，不重新编码，不把 JSON 放进参数。`OUT_DIR` 已存在就停止，不覆盖旧文件。意图带 BOM、为空、超过 4096 字节或带尾随换行时，程序退出 2，不启动入口。
+操作者使用已经保存的意图文件。程序用标准库按原字节交给 stdin，不重新编码，不删尾随空白，不把 JSON 放进参数。`OUT_DIR` 已存在就停止，不覆盖旧文件。意图带 BOM、为空或超过 4096 字节时，程序退出 2，不启动入口。对象后的 LF 或 CRLF 留在原始字节里，随 4096 和 stdin SHA 一起交给入口，不在短例里先改写。
 
 PowerShell 5.1 把含双引号的多行代码放进 `-c` 时会丢掉引号。下面不要用 `-c`。把纯 ASCII 程序经标准输入交给 `python -B -`。不要用重定向或 Out-File，以免写成 UTF-16 或带 BOM。这段贴进交互式终端运行，不要存成脚本，也不要因此改执行策略。
 
@@ -241,7 +245,7 @@ if out.exists() or (not out.parent.is_dir()):
 if (not intent.is_file()) or (not pilot.is_file()):
     raise SystemExit(2)
 data = intent.read_bytes()
-if (not data) or 4096 < len(data) or data.startswith(b"\xef\xbb\xbf") or data.endswith((b"\n", b"\r")):
+if (not data) or 4096 < len(data) or data.startswith(b"\xef\xbb\xbf"):
     raise SystemExit(2)
 out.mkdir()
 proc = subprocess.run(
@@ -275,7 +279,7 @@ if out.exists() or (not out.parent.is_dir()):
 if (not intent.is_file()) or (not pilot.is_file()):
     raise SystemExit(2)
 data = intent.read_bytes()
-if (not data) or 4096 < len(data) or data.startswith(b"\xef\xbb\xbf") or data.endswith((b"\n", b"\r")):
+if (not data) or 4096 < len(data) or data.startswith(b"\xef\xbb\xbf"):
     raise SystemExit(2)
 out.mkdir()
 proc = subprocess.run(
