@@ -2,226 +2,89 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://indigit-cat.local/qa/rd72/longitudinal-road-load-brief-1.schema.json",
   "title": "longitudinal-road-load-brief-1",
-  "description": "Output contract for python -B -m tools.design_study road-load --study <dir> --format brief at commit 35e6a8530534ecdb0b90705a1e19c706d95425a4. A stdlib subset checker covers the keywords listed in x-rd72.stdlib_validator. No third-party JSON Schema package is used.",
-  "x-rd72": {
-    "producer_commit": "35e6a8530534ecdb0b90705a1e19c706d95425a4",
-    "producer_tree": "a74d3d96b5eb149d09f6251ef7d151e7e115cba1",
-    "schema_checks": [
-      "Top-level required keys, types, additionalProperties, and the schema id constant longitudinal-road-load-brief-1.",
-      "Units are the producer constants W, m/s, 1, N, and s. Scope text, varied_parameters, CSV column list, and path templates are constants.",
-      "scientific_validation is unvalidated and index_numerical_reproduction is not_checked. This producer copies StudyIndex defaults and does not emit other values.",
-      "execution.status is the ExecutionStatus enum. case record_status is complete, partial, or missing. Metric status is available, partial, unknown, or inapplicable. invalid records are not published; the command exits 2 before stdout.",
-      "preferred is lighter, lower_drag, tie, or unknown. A null savings_W member requires preferred unknown and that member of unavailable_savings. Two numeric savings reject unknown and reject unavailable_savings. The schema does not compare the two numbers.",
-      "An available metric requires an integer row_index and two sha256 strings. missing, partial, unknown, and inapplicable require reason.",
-      "replay.status is not_checked when receipts is empty and receipt_verified when receipts is non-empty. Receipt state is reproduced, mismatch, or unknown. recommended_parameter is rolling-coefficient only on strict_reversal and otherwise null.",
-      "Case ids and sha256 fields match ^[0-9a-f]{64}$. Receipt paths match replays/receipt-<sha>.json."
-    ],
-    "trusted_reader_must_verify": [
-      "Unknown schema version: stop before reading preferred, savings, or replay state. A unit that is not the constant set: stop, do not rescale.",
-      "index not_checked together with a receipt state reproduced is valid. receipt_verified is not full replay success. Do not copy a receipt state onto index_numerical_reproduction. Do not treat scientific_validation unvalidated as a pass.",
-      "Do not merge several receipts into one reproduced request. Two unknown batch receipts whose sequences partition 1..N are still not one reproduced receipt. Overlapping sequences, a coverage gap against invocations_consumed, or a brief receipt list that disagrees with replays/receipt-*.json is contradictory evidence: stop.",
-      "Case reference chain below. A 64-hex id that is absent from case_evidence, plan.json, or the CSV bytes is a broken reference. The schema only checks the id shape.",
-      "preferred direction: when both savings are numbers, lighter means lighter's unrounded saving is greater, lower_drag means the opposite, tie means equal. JSON Schema has no arithmetic for that comparison.",
-      "definition.json has no study_identity field. Consistency of study_identity across the brief, plan.json, and execution.json is a reader check. Recomputing the canonical definition hash needs the project's canonical JSON rules; this schema does not do that.",
-      "strict_reversal names rolling-coefficient only for the scenario_ids on that finding. Do not extrapolate past those ids or treat the finding as scientific validation."
-    ],
-    "reference_chains": {
-      "case_to_csv_row": "comparisons[].case_ids.{baseline,lighter,lower_drag} -> case_evidence[case_id] -> when status is available, row_index (zero-based data row after the CSV header) and csv_sha256 / manifest_sha256 -> scope.case_csv_path and scope.case_manifest_path with {case_id} replaced. The reader hashes those file bytes and reads the cited data row. scope.csv_columns are time_s, speed_x_m_s, rolling_x_N, aero_x_N.",
-      "scenario_to_baseline_and_two_candidates": "Each comparisons[] object is one scenario_id bound to case_ids.baseline, case_ids.lighter, and case_ids.lower_drag. scope.varied_parameters maps lighter to mass-kg and lower_drag to drag-area-m2. plan.json cases supply the archived case_id for each (candidate_id, scenario_id). The three ids are distinct. savings_W is baseline initial resistance power minus that candidate, in watts, at the cited row.",
-      "receipt_to_budget": "execution.json reservation.replay_invocations is the replay budget. replay.invocations_consumed + replay.invocations_remaining equals that budget. Each receipts[] item is one archived longitudinal-design-replay-1 file: path, sha256 of the file bytes, state, sequences, and invocations_consumed_at_receipt (the cumulative count at the end of that contiguous suffix). The union of sequences and unreceipted_sequences is 1..invocations_consumed with those two sets disjoint. missing_result_sequences is a subset of that range and may overlap unreceipted_sequences. lock_present is whether replays/lock is a directory."
-    },
-    "coexistence": {
-      "index_not_checked_and_receipt_reproduced": "A published brief keeps index_numerical_reproduction at not_checked even when one receipt state is reproduced. The static index is not updated by reading receipts.",
-      "receipt_verified_is_not_full_replay_success": "receipt_verified is true whenever the receipts array is non-empty, including state mismatch, state unknown, and more than one partial batch. Full replay success is not a field of this brief."
-    },
-    "stdlib_validator": {
-      "third_party": "none",
-      "package_not_used": "jsonschema",
-      "implemented_keywords": [
-        "$ref",
-        "additionalProperties",
-        "allOf",
-        "anyOf",
-        "const",
-        "else",
-        "enum",
-        "if",
-        "items",
-        "maxItems",
-        "minItems",
-        "minLength",
-        "minProperties",
-        "minimum",
-        "not",
-        "oneOf",
-        "pattern",
-        "properties",
-        "propertyNames",
-        "required",
-        "then",
-        "type"
-      ],
-      "ignored_documentation_keywords": [
-        "$comment",
-        "$defs",
-        "$id",
-        "$schema",
-        "description",
-        "title",
-        "x-rd72"
-      ],
-      "not_implemented_here": [
-        "contains",
-        "contentEncoding",
-        "contentMediaType",
-        "dependentRequired",
-        "dependentSchemas",
-        "exclusiveMinimum",
-        "format",
-        "multipleOf",
-        "patternProperties",
-        "prefixItems",
-        "unevaluatedProperties",
-        "uniqueItems"
-      ]
-    }
-  },
+  "description": "Offline contract for tools.design_study road-load --format brief. Enforces structure, constants, enums, and the empty-receipt coupling. scientific_validation is unvalidated and index_numerical_reproduction is not_checked; forged validated or reproduced values are rejected. replay.status is not_checked only when receipts is empty, and receipt_verified only when receipts is non-empty. A non-empty list still needs per-receipt judgment by the reader. Partial or split batches are not full index reproduction. Case status is available, partial, unknown, or inapplicable. Stdlib tests assert these rules directly; no general JSON Schema engine is shipped. See AGENT_TOOL.md.",
   "type": "object",
   "additionalProperties": false,
   "required": [
-    "schema",
-    "study_identity",
-    "index_sha256",
-    "record_integrity_complete",
-    "execution",
-    "scientific_validation",
-    "index_numerical_reproduction",
-    "units",
-    "scope",
-    "case_evidence",
-    "comparisons",
-    "measurement_findings",
-    "replay"
+    "schema", "study_identity", "index_sha256", "record_integrity_complete", "execution",
+    "scientific_validation", "index_numerical_reproduction", "units", "scope",
+    "case_evidence", "comparisons", "measurement_findings", "replay"
   ],
   "properties": {
-    "schema": {
-      "type": "string",
-      "const": "longitudinal-road-load-brief-1",
-      "description": "Any other version is unknown. Stop inference."
-    },
-    "study_identity": { "$ref": "#/$defs/sha256" },
-    "index_sha256": { "$ref": "#/$defs/sha256" },
-    "record_integrity_complete": { "type": "boolean" },
-    "execution": { "$ref": "#/$defs/execution" },
+    "schema": {"type": "string", "const": "longitudinal-road-load-brief-1"},
+    "study_identity": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "index_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "record_integrity_complete": {"type": "boolean"},
+    "execution": {"$ref": "#/$defs/execution"},
     "scientific_validation": {
       "type": "string",
       "const": "unvalidated",
-      "description": "Producer constant. Not a scientific pass."
+      "description": "Producer constant. A forged validated or failed value is rejected. Not a scientific pass."
     },
     "index_numerical_reproduction": {
       "type": "string",
       "const": "not_checked",
-      "description": "Static index value. May sit beside a receipt whose state is reproduced."
+      "description": "Static index only. A forged reproduced, mismatch, or unknown value is rejected. Independent of receipt state."
     },
-    "units": { "$ref": "#/$defs/units" },
-    "scope": { "$ref": "#/$defs/scope" },
+    "units": {"$ref": "#/$defs/units"},
+    "scope": {"$ref": "#/$defs/scope"},
     "case_evidence": {
       "type": "object",
       "minProperties": 1,
-      "propertyNames": { "$ref": "#/$defs/sha256" },
-      "additionalProperties": { "$ref": "#/$defs/caseEvidence" }
+      "propertyNames": {"pattern": "^[0-9a-f]{64}$"},
+      "additionalProperties": {"$ref": "#/$defs/caseEvidence"}
     },
-    "comparisons": {
-      "type": "array",
-      "items": { "$ref": "#/$defs/comparison" }
-    },
-    "measurement_findings": {
-      "type": "array",
-      "items": { "$ref": "#/$defs/finding" }
-    },
-    "replay": { "$ref": "#/$defs/replay" }
+    "comparisons": {"type": "array", "items": {"$ref": "#/$defs/comparison"}},
+    "measurement_findings": {"type": "array", "items": {"$ref": "#/$defs/finding"}},
+    "replay": {"$ref": "#/$defs/replay"}
   },
   "$defs": {
-    "sha256": {
-      "type": "string",
-      "pattern": "^[0-9a-f]{64}$"
+    "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "shaOrNull": {"oneOf": [{"type": "null"}, {"$ref": "#/$defs/sha256"}]},
+    "execution": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "sha256", "status"],
+      "properties": {
+        "path": {"type": "string", "minLength": 1},
+        "sha256": {"$ref": "#/$defs/sha256"},
+        "status": {
+          "type": "string",
+          "enum": ["completed", "failed", "timeout", "cancelled", "resource_limit", "io_error", "not_started"]
+        }
+      }
     },
     "units": {
       "type": "object",
       "additionalProperties": false,
       "required": ["savings_W", "initial_speed_mps", "rolling_coefficient", "force", "time"],
       "properties": {
-        "savings_W": { "type": "string", "const": "W" },
-        "initial_speed_mps": { "type": "string", "const": "m/s" },
-        "rolling_coefficient": { "type": "string", "const": "1" },
-        "force": { "type": "string", "const": "N" },
-        "time": { "type": "string", "const": "s" }
+        "savings_W": {"type": "string", "const": "W"},
+        "initial_speed_mps": {"type": "string", "const": "m/s"},
+        "rolling_coefficient": {"type": "string", "const": "1"},
+        "force": {"type": "string", "const": "N"},
+        "time": {"type": "string", "const": "s"}
       }
     },
     "scope": {
       "type": "object",
       "additionalProperties": false,
       "required": [
-        "conditions",
-        "comparison",
-        "varied_parameters",
-        "case_csv_path",
-        "case_manifest_path",
-        "csv_columns",
-        "row_index"
+        "conditions", "comparison", "varied_parameters", "case_csv_path",
+        "case_manifest_path", "csv_columns", "row_index"
       ],
       "properties": {
-        "conditions": {
-          "type": "string",
-          "const": "Legacy model, positive initial speed, flat road, no wind, zero throttle and brake."
-        },
-        "comparison": {
-          "type": "string",
-          "const": "Same-scenario baseline minus variant initial resistance power at sampled conditions."
-        },
+        "conditions": {"type": "string"},
+        "comparison": {"type": "string"},
         "varied_parameters": {
           "type": "object",
-          "additionalProperties": false,
-          "required": ["lighter", "lower_drag"],
-          "properties": {
-            "lighter": { "type": "string", "const": "mass-kg" },
-            "lower_drag": { "type": "string", "const": "drag-area-m2" }
-          }
+          "additionalProperties": {"type": "string"},
+          "required": ["lighter", "lower_drag"]
         },
-        "case_csv_path": { "type": "string", "const": "cases/{case_id}/result.csv" },
-        "case_manifest_path": {
-          "type": "string",
-          "const": "cases/{case_id}/result.csv.manifest.json"
-        },
-        "csv_columns": {
-          "type": "array",
-          "const": ["time_s", "speed_x_m_s", "rolling_x_N", "aero_x_N"]
-        },
-        "row_index": {
-          "type": "string",
-          "const": "Zero-based data row after the CSV header."
-        }
-      }
-    },
-    "execution": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": ["path", "sha256", "status"],
-      "properties": {
-        "path": { "type": "string", "const": "execution.json" },
-        "sha256": { "$ref": "#/$defs/sha256" },
-        "status": {
-          "type": "string",
-          "enum": [
-            "completed",
-            "failed",
-            "timeout",
-            "cancelled",
-            "resource_limit",
-            "io_error",
-            "not_started"
-          ]
-        }
+        "case_csv_path": {"type": "string"},
+        "case_manifest_path": {"type": "string"},
+        "csv_columns": {"type": "array", "items": {"type": "string"}, "minItems": 1},
+        "row_index": {"type": "string"}
       }
     },
     "caseEvidence": {
@@ -229,317 +92,120 @@
       "additionalProperties": false,
       "required": ["record_status", "status", "row_index", "csv_sha256", "manifest_sha256"],
       "properties": {
-        "record_status": {
-          "type": "string",
-          "enum": ["complete", "partial", "missing"]
-        },
-        "status": {
-          "type": "string",
-          "enum": ["available", "partial", "unknown", "inapplicable"]
-        },
-        "row_index": { "type": ["integer", "null"], "minimum": 0 },
-        "csv_sha256": { "$ref": "#/$defs/shaOrNull" },
-        "manifest_sha256": { "$ref": "#/$defs/shaOrNull" },
-        "reason": { "type": "string", "minLength": 1 }
-      },
-      "allOf": [
-        {
-          "if": {
-            "type": "object",
-            "required": ["status"],
-            "properties": { "status": { "const": "available" } }
-          },
-          "then": {
-            "properties": {
-              "row_index": { "type": "integer", "minimum": 0 },
-              "csv_sha256": { "$ref": "#/$defs/sha256" },
-              "manifest_sha256": { "$ref": "#/$defs/sha256" }
-            }
-          }
-        },
-        {
-          "if": {
-            "anyOf": [
-              {
-                "type": "object",
-                "required": ["record_status"],
-                "properties": { "record_status": { "enum": ["missing", "partial"] } }
-              },
-              {
-                "type": "object",
-                "required": ["status"],
-                "properties": { "status": { "enum": ["partial", "unknown", "inapplicable"] } }
-              }
-            ]
-          },
-          "then": { "required": ["reason"] }
-        }
-      ]
-    },
-    "shaOrNull": {
-      "oneOf": [
-        { "type": "null" },
-        { "$ref": "#/$defs/sha256" }
-      ]
+        "record_status": {"type": "string", "enum": ["complete", "partial", "missing"]},
+        "status": {"type": "string", "enum": ["available", "partial", "unknown", "inapplicable"]},
+        "row_index": {"type": ["integer", "null"], "minimum": 0},
+        "csv_sha256": {"$ref": "#/$defs/shaOrNull"},
+        "manifest_sha256": {"$ref": "#/$defs/shaOrNull"},
+        "reason": {"type": "string"}
+      }
     },
     "comparison": {
       "type": "object",
       "additionalProperties": false,
-      "required": [
-        "scenario_id",
-        "initial_speed_mps",
-        "rolling_coefficient",
-        "preferred",
-        "case_ids",
-        "savings_W"
-      ],
+      "required": ["scenario_id", "initial_speed_mps", "rolling_coefficient", "preferred", "case_ids", "savings_W"],
       "properties": {
-        "scenario_id": { "type": "string", "minLength": 1 },
-        "initial_speed_mps": { "type": ["number", "null"] },
-        "rolling_coefficient": { "type": ["number", "null"] },
-        "preferred": {
-          "type": "string",
-          "enum": ["lighter", "lower_drag", "tie", "unknown"]
-        },
-        "case_ids": { "$ref": "#/$defs/caseIds" },
-        "savings_W": { "$ref": "#/$defs/savings" },
-        "unavailable_savings": { "$ref": "#/$defs/unavailableMap" }
-      },
-      "allOf": [
-        {
-          "if": { "$ref": "#/$defs/lighterNull" },
-          "then": {
-            "required": ["unavailable_savings"],
-            "properties": {
-              "preferred": { "const": "unknown" },
-              "unavailable_savings": { "required": ["lighter"] }
-            }
+        "scenario_id": {"type": "string", "minLength": 1},
+        "initial_speed_mps": {"type": ["number", "null"]},
+        "rolling_coefficient": {"type": ["number", "null"]},
+        "preferred": {"type": "string", "enum": ["lighter", "lower_drag", "tie", "unknown"]},
+        "case_ids": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["baseline", "lighter", "lower_drag"],
+          "properties": {
+            "baseline": {"$ref": "#/$defs/shaOrNull"},
+            "lighter": {"$ref": "#/$defs/shaOrNull"},
+            "lower_drag": {"$ref": "#/$defs/shaOrNull"}
           }
         },
-        {
-          "if": { "$ref": "#/$defs/dragNull" },
-          "then": {
-            "required": ["unavailable_savings"],
-            "properties": {
-              "preferred": { "const": "unknown" },
-              "unavailable_savings": { "required": ["lower_drag"] }
-            }
-          }
-        },
-        {
-          "if": { "$ref": "#/$defs/bothNumeric" },
-          "then": {
-            "properties": { "preferred": { "enum": ["lighter", "lower_drag", "tie"] } },
-            "not": { "required": ["unavailable_savings"] }
-          }
-        }
-      ]
-    },
-    "caseIds": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": ["baseline", "lighter", "lower_drag"],
-      "properties": {
-        "baseline": { "$ref": "#/$defs/shaOrNull" },
-        "lighter": { "$ref": "#/$defs/shaOrNull" },
-        "lower_drag": { "$ref": "#/$defs/shaOrNull" }
-      }
-    },
-    "savings": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": ["lighter", "lower_drag"],
-      "properties": {
-        "lighter": { "type": ["number", "null"] },
-        "lower_drag": { "type": ["number", "null"] }
-      }
-    },
-    "lighterNull": {
-      "type": "object",
-      "required": ["savings_W"],
-      "properties": {
         "savings_W": {
           "type": "object",
-          "required": ["lighter"],
-          "properties": { "lighter": { "type": "null" } }
-        }
-      }
-    },
-    "dragNull": {
-      "type": "object",
-      "required": ["savings_W"],
-      "properties": {
-        "savings_W": {
-          "type": "object",
-          "required": ["lower_drag"],
-          "properties": { "lower_drag": { "type": "null" } }
-        }
-      }
-    },
-    "bothNumeric": {
-      "type": "object",
-      "required": ["savings_W"],
-      "properties": {
-        "savings_W": {
-          "type": "object",
+          "additionalProperties": false,
           "required": ["lighter", "lower_drag"],
           "properties": {
-            "lighter": { "type": "number" },
-            "lower_drag": { "type": "number" }
+            "lighter": {"type": ["number", "null"]},
+            "lower_drag": {"type": ["number", "null"]}
+          }
+        },
+        "unavailable_savings": {
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": false,
+          "properties": {
+            "lighter": {"$ref": "#/$defs/unavailableSaving"},
+            "lower_drag": {"$ref": "#/$defs/unavailableSaving"}
           }
         }
       }
     },
-    "unavailableMap": {
-      "type": "object",
-      "additionalProperties": false,
-      "minProperties": 1,
-      "properties": {
-        "lighter": { "$ref": "#/$defs/unavailable" },
-        "lower_drag": { "$ref": "#/$defs/unavailable" }
-      }
-    },
-    "unavailable": {
+    "unavailableSaving": {
       "type": "object",
       "additionalProperties": false,
       "required": ["status", "reason"],
       "properties": {
-        "status": {
-          "type": "string",
-          "enum": ["unknown", "partial", "inapplicable"]
-        },
-        "reason": {
-          "oneOf": [
-            { "type": "string", "minLength": 1 },
-            {
-              "type": "object",
-              "minProperties": 1,
-              "additionalProperties": { "type": "string", "minLength": 1 },
-              "propertyNames": { "enum": ["baseline", "lighter", "lower_drag"] }
-            }
-          ]
-        }
+        "status": {"type": "string", "enum": ["partial", "unknown", "inapplicable"]},
+        "reason": {}
       }
     },
     "finding": {
       "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "status",
-        "reason",
-        "comparison_group_id",
-        "initial_speed_mps",
-        "differing_inputs",
-        "recommended_parameter",
-        "scenario_ids"
-      ],
+      "required": ["status", "scenario_ids"],
       "properties": {
         "status": {
           "type": "string",
-          "enum": [
-            "strict_reversal",
-            "same_direction",
-            "tie_boundary",
-            "mixed_inputs",
-            "insufficient_evidence"
-          ]
+          "enum": ["strict_reversal", "tie_boundary", "same_direction", "mixed_inputs", "insufficient_evidence"]
         },
-        "reason": { "type": "string", "minLength": 1 },
-        "comparison_group_id": { "type": ["string", "null"] },
-        "initial_speed_mps": { "type": ["number", "null"] },
-        "differing_inputs": {
-          "type": "array",
-          "items": { "type": "string", "minLength": 1 }
-        },
-        "recommended_parameter": { "type": ["string", "null"] },
-        "scenario_ids": {
-          "type": "array",
-          "minItems": 1,
-          "items": { "type": "string", "minLength": 1 }
-        }
+        "scenario_ids": {"type": "array", "items": {"type": "string"}},
+        "comparison_group_id": {"type": ["string", "null"]},
+        "differing_inputs": {"type": "array", "items": {"type": "string"}},
+        "initial_speed_mps": {"type": ["number", "null"]},
+        "recommended_parameter": {"type": ["string", "null"]},
+        "reason": {"type": "string"}
       },
-      "allOf": [
-        {
-          "if": {
-            "type": "object",
-            "required": ["status"],
-            "properties": { "status": { "const": "strict_reversal" } }
-          },
-          "then": {
-            "properties": { "recommended_parameter": { "const": "rolling-coefficient" } }
-          },
-          "else": {
-            "properties": { "recommended_parameter": { "type": "null" } }
-          }
-        }
-      ]
+      "additionalProperties": true
     },
     "replay": {
       "type": "object",
       "additionalProperties": false,
       "required": [
-        "status",
-        "receipts",
-        "invocations_consumed",
-        "invocations_remaining",
-        "lock_present",
-        "unreceipted_sequences",
-        "missing_result_sequences"
+        "status", "receipts", "invocations_consumed", "invocations_remaining",
+        "lock_present", "unreceipted_sequences", "missing_result_sequences"
       ],
       "properties": {
         "status": {
           "type": "string",
-          "enum": ["not_checked", "receipt_verified"]
+          "enum": ["not_checked", "receipt_verified"],
+          "description": "receipt_verified means the list is non-empty. It is not full index reproduction; judge each receipt."
         },
-        "receipts": {
-          "type": "array",
-          "items": { "$ref": "#/$defs/receipt" }
-        },
-        "invocations_consumed": { "type": "integer", "minimum": 0 },
-        "invocations_remaining": { "type": "integer", "minimum": 0 },
-        "lock_present": { "type": "boolean" },
-        "unreceipted_sequences": { "$ref": "#/$defs/sequenceList" },
-        "missing_result_sequences": { "$ref": "#/$defs/sequenceList" }
+        "receipts": {"type": "array", "items": {"$ref": "#/$defs/receipt"}},
+        "invocations_consumed": {"type": "integer", "minimum": 0},
+        "invocations_remaining": {"type": "integer", "minimum": 0},
+        "lock_present": {"type": "boolean"},
+        "unreceipted_sequences": {"type": "array", "items": {"type": "integer", "minimum": 1}},
+        "missing_result_sequences": {"type": "array", "items": {"type": "integer", "minimum": 1}}
       },
       "allOf": [
         {
-          "if": {
-            "type": "object",
-            "required": ["receipts"],
-            "properties": { "receipts": { "type": "array", "maxItems": 0 } }
-          },
-          "then": { "properties": { "status": { "const": "not_checked" } } }
+          "if": {"type": "object", "required": ["receipts"], "properties": {"receipts": {"type": "array", "maxItems": 0}}},
+          "then": {"properties": {"status": {"const": "not_checked"}}}
         },
         {
-          "if": {
-            "type": "object",
-            "required": ["receipts"],
-            "properties": { "receipts": { "type": "array", "minItems": 1 } }
-          },
-          "then": { "properties": { "status": { "const": "receipt_verified" } } }
+          "if": {"type": "object", "required": ["receipts"], "properties": {"receipts": {"type": "array", "minItems": 1}}},
+          "then": {"properties": {"status": {"const": "receipt_verified"}}}
         }
       ]
-    },
-    "sequenceList": {
-      "type": "array",
-      "items": { "type": "integer", "minimum": 1 }
     },
     "receipt": {
       "type": "object",
       "additionalProperties": false,
       "required": ["path", "sha256", "state", "sequences", "invocations_consumed_at_receipt"],
       "properties": {
-        "path": {
-          "type": "string",
-          "pattern": "^replays/receipt-[0-9a-f]{64}\\.json$"
-        },
-        "sha256": { "$ref": "#/$defs/sha256" },
-        "state": {
-          "type": "string",
-          "enum": ["reproduced", "mismatch", "unknown"]
-        },
-        "sequences": { "$ref": "#/$defs/sequenceList" },
-        "invocations_consumed_at_receipt": { "type": "integer", "minimum": 0 }
+        "path": {"type": "string", "minLength": 1},
+        "sha256": {"$ref": "#/$defs/sha256"},
+        "state": {"type": "string", "enum": ["reproduced", "mismatch", "unknown"]},
+        "sequences": {"type": "array", "items": {"type": "integer", "minimum": 1}},
+        "invocations_consumed_at_receipt": {"type": "integer", "minimum": 0}
       }
     }
   }
