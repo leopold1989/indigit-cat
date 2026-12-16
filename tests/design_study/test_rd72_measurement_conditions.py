@@ -6,7 +6,10 @@ Stdlib only. No pilot write, native run, or private original.
 
 from __future__ import annotations
 
+import hashlib
 import json
+import subprocess
+import sys
 import tempfile
 import unittest
 from decimal import Decimal, localcontext
@@ -49,12 +52,31 @@ def _control_json(replacements: dict[str, str] | None = None, **overrides) -> st
     return raw
 
 
-def _cli(raw: str) -> tuple[int, str, str, bytes, bytes]:
+def _cli(raw: str, *, hostile: bool = False) -> tuple[int, str, str, bytes, bytes]:
     with tempfile.TemporaryDirectory() as tmp:
         path = Path(tmp) / "record.json"
         path.write_text(raw, encoding="utf-8")
         before = path.read_bytes()
-        code, out, err = _run_cli(path)
+        if hostile:
+            # Same prec/Emax/Emin as the numbers receipt. Traps stay off: this is the CLI entry.
+            script = (
+                "import sys\n"
+                "from decimal import getcontext\n"
+                "getcontext().prec = 9\n"
+                "getcontext().Emax = 20\n"
+                "getcontext().Emin = -1\n"
+                "from tools.qa.rd72_measurement_check import main\n"
+                "raise SystemExit(main(['--input', sys.argv[1]]))\n"
+            )
+            proc = subprocess.run(
+                [sys.executable, "-B", "-c", script, str(path)],
+                cwd=ROOT,
+                capture_output=True,
+                check=False,
+            )
+            code, out, err = proc.returncode, proc.stdout.decode(), proc.stderr.decode()
+        else:
+            code, out, err = _run_cli(path)
         after = path.read_bytes()
     return code, out, err, before, after
 
@@ -69,6 +91,8 @@ class MeasurementConditionTests(unittest.TestCase):
         self.assertEqual(err, "")
         self.assertTrue(out.isascii())
         self.assertEqual(before, after)
+        self.assertEqual(before, raw.encode("utf-8"))
+        self.assertEqual(hashlib.sha256(before).hexdigest(), hashlib.sha256(after).hexdigest())
         body = json.loads(out)
         self.assertTrue(body["ok"])
         report = body["report"]
@@ -193,25 +217,51 @@ class MeasurementConditionTests(unittest.TestCase):
             self.assertEqual(report["contradictions"], [], literal)
             self.assertEqual(report["condition_gaps"], [], literal)
 
+    def _normalized_zero(self, key: str, literal: str, unit: str, phrase: str) -> None:
+        """File bytes keep the spelling. The parser normalizes a zero exponent and keeps the sign."""
+        raw = _control_json({key: literal})
+        self.assertIn(f'"{key}": {literal}', raw)
+        number = parse_record_text(raw)[key]
+        sign = 1 if literal.startswith("-") else 0
+        self.assertIsInstance(number, Decimal)
+        self.assertEqual(number.as_tuple().digits, (0,))
+        self.assertEqual(number.as_tuple().exponent, 0)
+        self.assertEqual(number.as_tuple().sign, sign)
+        report = self.assert_cli(raw, 3, "condition_gaps_for_review")
+        self._zero_text(report, key, unit, phrase, number, raw, literal)
+        code, out, err, before, after = _cli(raw, hostile=True)
+        self.assertEqual(err, "")
+        self.assertEqual(before, after)
+        self.assertEqual(before, raw.encode("utf-8"))
+        self.assertEqual(hashlib.sha256(before).hexdigest(), hashlib.sha256(after).hexdigest())
+        self.assertEqual(code, 3)
+        body = json.loads(out)
+        self.assertTrue(body["ok"])
+        self.assertEqual(body["report"]["verdict"], "condition_gaps_for_review")
+        self.assertFalse(body["report"]["pilot_write_approved"])
+        self._zero_text(body["report"], key, unit, phrase, number, raw, literal)
+
+    def _zero_text(self, report: dict, key: str, unit: str, phrase: str, number: Decimal, raw: str, literal: str) -> None:
+        text = _joined(report)
+        shown = str(number)
+        self.assertIn(key, text)
+        self.assertIn(unit, text)
+        self.assertIn(phrase, text)
+        self.assertIn(f"{key} {shown} {unit}", text)
+        self.assertNotIn("non-negative", text)
+        self.assertNotIn(raw, text)
+        if literal != shown:
+            self.assertNotIn(literal, text)
+
     def test_negative_zero_missing_and_tiny_positive(self):
-        load = self.assert_cli(
-            _control_json({"vertical_force_per_tire": "-0"}), 3, "condition_gaps_for_review",
+        self._normalized_zero("vertical_force_per_tire", "-0", "N", "cannot be a ratio denominator")
+        self._normalized_zero("vertical_force_per_tire", "0E-20", "N", "cannot be a ratio denominator")
+        self._normalized_zero(
+            "inflation_pressure", "-0.0", "kPa", "pressure basis is not stated and is not inferred",
         )
-        self.assertIn("vertical_force_per_tire -0 N is zero", _joined(load))
-        self.assertNotIn("non-negative", _joined(load))
-        spelled = self.assert_cli(
-            _control_json({"vertical_force_per_tire": "0E-20"}), 3, "condition_gaps_for_review",
+        self._normalized_zero(
+            "inflation_pressure", "0.000", "kPa", "pressure basis is not stated and is not inferred",
         )
-        self.assertIn("vertical_force_per_tire 0E-20 N is zero", _joined(spelled))
-        pressure = self.assert_cli(
-            _control_json({"inflation_pressure": "-0.0"}), 3, "condition_gaps_for_review",
-        )
-        self.assertIn("inflation_pressure -0.0 kPa is zero", _joined(pressure))
-        self.assertNotIn("non-negative", _joined(pressure))
-        trailed = self.assert_cli(
-            _control_json({"inflation_pressure": "0.000"}), 3, "condition_gaps_for_review",
-        )
-        self.assertIn("inflation_pressure 0.000 kPa is zero", _joined(trailed))
 
         for key, literal in (
             ("vertical_force_per_tire", "1E-30"),
@@ -220,35 +270,43 @@ class MeasurementConditionTests(unittest.TestCase):
             ("observed_quantity", "-0"),
             ("observed_quantity", "-0.0"),
         ):
-            report = self.assert_cli(_control_json({key: literal}), 0, "pending_engineer_review")
+            raw = _control_json({key: literal})
+            number = parse_record_text(raw)[key]
+            report = self.assert_cli(raw, 0, "pending_engineer_review")
             self.assertNotIn("ratio denominator", _joined(report), literal)
             self.assertNotIn("pressure basis", _joined(report), literal)
             self.assertNotIn("negative resistance ratio", _joined(report), literal)
+            self.assertIsInstance(number, Decimal)
+            if literal in {"-0", "-0.0"}:
+                self.assertEqual(number.as_tuple().sign, 1, literal)
+                self.assertEqual(number.as_tuple().digits, (0,), literal)
+                self.assertEqual(number.as_tuple().exponent, 0, literal)
+            else:
+                self.assertEqual(number.as_tuple().sign, 0, literal)
+                self.assertNotEqual(number.as_tuple().digits, (0,), literal)
+                self.assertGreater(number, 0, literal)
+            self.assertFalse(any(
+                key in item and "is zero" in item
+                for item in report["contradictions"] + report["condition_gaps"]
+            ), literal)
 
-        missing_temp = self.assert_cli(
-            _control_json({"ambient_temperature_C": "null"}), 3, "gaps_for_review",
-        )
-        self.assertIn("ambient_temperature_C", missing_temp["missing_fields"])
-        self.assertNotIn("below -273.15", _joined(missing_temp))
-        self.assertNotIn("equals -273.15", _joined(missing_temp))
-
-        missing_load = self.assert_cli(
-            _control_json({"vertical_force_per_tire": "null"}), 3, "gaps_for_review",
-        )
-        self.assertIn("vertical_force_per_tire", missing_load["missing_fields"])
-        self.assertNotIn("ratio denominator", _joined(missing_load))
-
-        missing_pressure = self.assert_cli(
-            _control_json({"inflation_pressure": "null"}), 3, "gaps_for_review",
-        )
-        self.assertIn("inflation_pressure", missing_pressure["missing_fields"])
-        self.assertNotIn("pressure basis", _joined(missing_pressure))
-
-        missing_quantity = self.assert_cli(
-            _control_json({"observed_quantity": "null"}), 3, "gaps_for_review",
-        )
-        self.assertIn("observed_quantity", missing_quantity["missing_fields"])
-        self.assertNotIn("negative resistance ratio", _joined(missing_quantity))
+        for key, banned in (
+            ("ambient_temperature_C", ("below -273.15", "equals -273.15", "is zero")),
+            ("vertical_force_per_tire", ("ratio denominator", "is zero")),
+            ("inflation_pressure", ("pressure basis", "is zero")),
+            ("observed_quantity", ("negative resistance ratio", "is zero")),
+        ):
+            raw = _control_json({key: "null"})
+            self.assertIsNone(parse_record_text(raw)[key])
+            report = self.assert_cli(raw, 3, "gaps_for_review")
+            self.assertIn(key, report["missing_fields"])
+            text = _joined(report)
+            for phrase in banned:
+                self.assertNotIn(phrase, text, key)
+            self.assertFalse(any(
+                key in item and "is zero" in item
+                for item in report["contradictions"] + report["condition_gaps"]
+            ), key)
 
     def test_signed_force_moment_deceleration_and_polynomial_not_ratio_errors(self):
         signed = (
