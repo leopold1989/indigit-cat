@@ -1,10 +1,9 @@
-"""Offline checks for RD72-G39 public blank fill guide (no answer key in public files)."""
+"""Offline checks for RD72 public blank fill guide (no answer key in public files)."""
 
 from __future__ import annotations
 
 import hashlib
 import json
-import os
 import subprocess
 import sys
 import tempfile
@@ -13,7 +12,6 @@ from pathlib import Path
 
 from tools.qa.rd72_question_check import score_sheet
 from tools.qa.rd72_question_facts import expected_response_mode, load_questions
-from tools.qa.rd72_question_input import parse_answer_text
 from tools.qa.rd72_question_slots import convert_sheet
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -24,7 +22,7 @@ EXPECTED_SHA = "c753af4ca00352084f5708acaf38561b8afb07eaff6698894ce002fd1fca3de6
 EXPECTED_QUESTIONS = 18
 EXPECTED_SLOTS = 58
 
-# Public materials must not embed these (values / internals).
+# Public materials must not embed these (values / internals / answer-leaning cues).
 _BANNED_PUBLIC = (
     "F-q01-",
     "F-q09-",
@@ -32,9 +30,13 @@ _BANNED_PUBLIC = (
     "answer_mode",
     "required_facts",
     "forbidden_inferences",
-    # Watt answers from the bank (not present on export-cards question text).
     "81.722083",
     "393.840020",
+    "may be omitted",
+    "false claim",
+    "must be identified as incorrect",
+    "true winner",
+    "q11/q16/q18",
 )
 
 
@@ -51,6 +53,70 @@ def _fact_entry(fact: dict) -> dict:
     else:
         entry["value"] = fact.get("value")
     return entry
+
+
+def _perfect_native(questions: list[dict]) -> dict:
+    answers = []
+    for question in questions:
+        answers.append({
+            "question_id": question["id"],
+            "response_mode": expected_response_mode(question),
+            "facts": [_fact_entry(f) for f in question["required_facts"]],
+            "evidence_ref_ids": [r["ref_id"] for r in question["evidence_refs"] if "ref_id" in r],
+            "refusal": None,
+        })
+    return {"schema": "rd72-question-submission-1", "answers": answers}
+
+
+def _to_slot_answer_sheet(native: dict, *, drop_listed_roles: bool = False) -> dict:
+    """Build slot-N sheet. Optionally drop the five roles called out in #183."""
+    drop_keys = {
+        ("rd72-g9-q06", 1),
+        ("rd72-g9-q09", 1),
+        ("rd72-g9-q09", 2),
+        ("rd72-g9-q09", 3),
+        ("rd72-g9-q17", 1),
+    }
+    answers = []
+    for item in native["answers"]:
+        facts = []
+        for index, fact in enumerate(item["facts"], start=1):
+            row = {k: v for k, v in fact.items() if k != "fact_id"}
+            row["slot"] = f"slot-{index}"
+            if drop_listed_roles and (item["question_id"], index) in drop_keys and "role" in row:
+                del row["role"]
+            facts.append(row)
+        answers.append({**item, "facts": facts})
+    return {"schema": "rd72-question-submission-1", "answers": answers}
+
+
+def _sheet_from_public_form(form: dict, native_by_id: dict) -> dict:
+    """Fill only attributes the public form lists (plus response_mode/evidence from oracle)."""
+    answers = []
+    for row in form["questions"]:
+        qid = row["question_id"]
+        native = native_by_id[qid]
+        native_facts = native["facts"]
+        facts = []
+        for slot, native_fact in zip(row["slots"], native_facts):
+            entry = {"slot": slot["slot"], "kind": slot["kind"]}
+            for field in slot.get("fill_fields") or []:
+                # Include explicit nulls (e.g. unit:null) when listed as fill fields.
+                if field in native_fact:
+                    entry[field] = native_fact[field]
+                elif field == "unit" and slot.get("unit") is None:
+                    entry["unit"] = None
+                elif field == "role":
+                    entry["role"] = native_fact.get("role")
+            facts.append(entry)
+        answers.append({
+            "question_id": qid,
+            "response_mode": native["response_mode"],
+            "facts": facts,
+            "evidence_ref_ids": list(row.get("evidence_ref_ids") or native["evidence_ref_ids"]),
+            "refusal": None,
+        })
+    return {"schema": "rd72-question-submission-1", "answers": answers}
 
 
 class PublicBlankSheetTests(unittest.TestCase):
@@ -72,6 +138,7 @@ class PublicBlankSheetTests(unittest.TestCase):
         self.assertIn("BLANK_SHEET", self.blank_text)
         self.assertIn(EXPECTED_SHA, self.blank_text)
         self.assertIn(EXPECTED_SHA, self.form_text)
+        self.assertIn("role_vocabulary", self.form)
 
         seen_ids: list[str] = []
         slot_total = 0
@@ -95,10 +162,23 @@ class PublicBlankSheetTests(unittest.TestCase):
 
     def test_public_materials_have_no_answer_leaks(self):
         for blob_name, blob in (("BLANK", self.blank_text), ("FORM", self.form_text)):
+            lower = blob.lower()
             for token in _BANNED_PUBLIC:
-                self.assertNotIn(token, blob, f"{blob_name} leaked {token!r}")
-            # No internal fact_id pattern
+                self.assertNotIn(token.lower() if token.islower() or " " in token else token, lower if token.islower() or " " in token else blob, f"{blob_name} leaked {token!r}")
             self.assertNotIn("F-q", blob, blob_name)
+
+    def test_role_required_when_bank_requires_role(self):
+        for question, row in zip(self.questions, self.form["questions"]):
+            for fact, slot in zip(question.get("required_facts") or [], row["slots"]):
+                if fact.get("role") is None:
+                    continue
+                self.assertIn("role", slot.get("fill_fields") or [], (question["id"], slot["slot"]))
+                role_loc = (slot.get("locators") or {}).get("role")
+                self.assertIsInstance(role_loc, dict)
+                self.assertTrue(role_loc.get("required"))
+                self.assertNotIn("may be omitted", json.dumps(slot))
+                # Do not publish the exact bank role token as a fixed locator value.
+                self.assertNotEqual(role_loc.get("value"), fact.get("role"))
 
     def test_slots_align_with_bank_metadata_without_publishing_values(self):
         """Test-side required_facts order must match public slots (kind + public locators)."""
@@ -117,17 +197,44 @@ class PublicBlankSheetTests(unittest.TestCase):
                             (slot.get("locators") or {}).get(key),
                             (question["id"], slot["slot"], key),
                         )
-                # Public slot must not carry the expected value/display fields.
                 self.assertNotIn("value", slot)
                 self.assertNotIn("display", slot)
                 dumped = json.dumps(slot)
                 expected = fact.get("value")
-                # Only reject embedded numeric/long answers; short option tokens may
-                # appear in the public "asks" wording (lighter / lower_drag).
                 if expected is not None and not isinstance(expected, (list, dict)):
                     text = str(expected)
                     if any(ch.isdigit() for ch in text) and len(text) >= 6:
                         self.assertNotIn(text, dumped)
+
+    def test_omit_role_counterexample_insufficient(self):
+        native = _perfect_native(self.questions)
+        keep = score_sheet(self.questions, convert_sheet(self.questions, _to_slot_answer_sheet(native)))
+        self.assertEqual(keep["summary"]["supported"], 18)
+        dropped = _to_slot_answer_sheet(native, drop_listed_roles=True)
+        report = score_sheet(self.questions, convert_sheet(self.questions, dropped))
+        self.assertEqual(report["summary"]["supported"], 15)
+        self.assertEqual(report["summary"]["insufficient"], 3)
+        bad = {r["question_id"] for r in report["results"] if r["verdict"] != "supported"}
+        self.assertEqual(bad, {"rd72-g9-q06", "rd72-g9-q09", "rd72-g9-q17"})
+
+    def test_public_form_fields_sufficient_for_full_support(self):
+        native = _perfect_native(self.questions)
+        by_id = {a["question_id"]: a for a in native["answers"]}
+        sheet = _sheet_from_public_form(self.form, by_id)
+        # Every role-required slot must carry role in the synthesized sheet.
+        for answer, row in zip(sheet["answers"], self.form["questions"]):
+            for fact, slot in zip(answer["facts"], row["slots"]):
+                if "role" in (slot.get("fill_fields") or []):
+                    self.assertIsNotNone(fact.get("role"), (row["question_id"], slot["slot"]))
+        report = score_sheet(self.questions, convert_sheet(self.questions, sheet))
+        self.assertEqual(report["summary"]["supported"], 18)
+
+    def test_blank_and_form_agree_on_role_vocabulary(self):
+        for tokens in self.form["role_vocabulary"]["tokens"].values():
+            for token in tokens:
+                self.assertIn(f"`{token}`", self.blank_text)
+        self.assertIn("即使使用 `slot-N`", self.blank_text)
+        self.assertIn("fact.role", self.blank_text)
 
     def test_empty_and_blank_form_do_not_score(self):
         empty = {
@@ -144,7 +251,6 @@ class PublicBlankSheetTests(unittest.TestCase):
         report = score_sheet(self.questions, converted)
         self.assertEqual(report["summary"]["supported"], 0)
 
-        # Structurally complete empty slots (null values) must not become supported.
         q01 = self.form["questions"][0]
         facts = []
         for slot in q01["slots"]:
@@ -167,7 +273,6 @@ class PublicBlankSheetTests(unittest.TestCase):
         )
 
     def test_missing_or_duplicate_slot_in_form_would_fail_alignment(self):
-        # Guard: deleting a slot or duplicating one breaks the 58 count / alignment contract.
         broken = json.loads(json.dumps(self.form))
         broken["questions"][0]["slots"].pop()
         self.assertNotEqual(
@@ -180,12 +285,6 @@ class PublicBlankSheetTests(unittest.TestCase):
         self.assertNotEqual(len(slots), len(set(slots)))
 
     def test_subprocess_fill_numeric_and_qualitative_without_runtime_bank_read_by_answerer(self):
-        """
-        Answerer-side sheet is built from public slot ids + test-injected values only
-        inside this test process (simulating a human who read evidence). Convert via
-        real CLI; wrong unit still fails.
-        """
-        # Test-side oracle for two questions only (not written into public files).
         q01 = next(q for q in self.questions if q["id"] == "rd72-g9-q01")
         q07 = next(q for q in self.questions if q["id"] == "rd72-g9-q07")
         native_q01 = {
@@ -215,7 +314,6 @@ class PublicBlankSheetTests(unittest.TestCase):
             "schema": "rd72-question-submission-1",
             "answers": [to_slots(native_q01), to_slots(native_q07)],
         }
-        # Ensure public blobs do not contain the numeric tokens we are about to submit.
         for fact in native_q01["facts"]:
             if fact.get("kind") == "saving" and fact.get("value") is not None:
                 self.assertNotIn(str(fact["value"]), self.form_text)
@@ -244,7 +342,6 @@ class PublicBlankSheetTests(unittest.TestCase):
             self.assertEqual(by_q["rd72-g9-q01"], "supported")
             self.assertEqual(by_q["rd72-g9-q07"], "supported")
 
-            # Wrong unit on a saving slot → not supported for q01.
             bad = json.loads(json.dumps(sheet))
             for fact in bad["answers"][0]["facts"]:
                 if fact.get("kind") == "saving":
@@ -272,10 +369,8 @@ class PublicBlankSheetTests(unittest.TestCase):
             )
 
     def test_docs_do_not_import_scoring_modules_at_answerer_runtime(self):
-        # The public guide files are data/docs only; this test module may import scorers.
         self.assertTrue(BLANK.is_file())
         self.assertTrue(FORM.is_file())
-        # Answerer workflow named in the markdown.
         for needle in ("export-cards", "slot-", "rd72_question_submission", "convert"):
             self.assertIn(needle, self.blank_text)
 

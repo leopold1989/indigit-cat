@@ -20,14 +20,16 @@
           "asks": "Which single-variable change saves more initial road-load power at this scenario: lighter or lower_drag?",
           "kind": "choice",
           "fill_fields": [
-            "value"
+            "value",
+            "unit"
           ],
           "field_types": {
-            "value": "string"
+            "value": "string",
+            "unit": "string_or_null"
           },
           "unit": null,
           "locators": {},
-          "fill_notes": "Use a candidate name from the question (e.g. lighter / lower_drag / tie tokens as defined on the card).",
+          "fill_notes": "Use a candidate name from the question (e.g. lighter / lower_drag / tie tokens as defined on the card). Write unit:null when the slot unit column is —.",
           "must_be_filled_by_answerer": true
         },
         {
@@ -36,18 +38,22 @@
           "kind": "saving",
           "fill_fields": [
             "value",
-            "unit"
+            "unit",
+            "candidate",
+            "scenario"
           ],
           "field_types": {
             "value": "decimal_string_or_number",
-            "unit": "string"
+            "unit": "string",
+            "candidate": "string",
+            "scenario": "string"
           },
           "unit": "W",
           "locators": {
             "candidate": "lighter",
             "scenario": "v60_rr10"
           },
-          "fill_notes": "SI power unit W; keep exact decimal from cited evidence.",
+          "fill_notes": "SI power unit W; keep exact decimal from cited evidence. Copy listed locator attributes onto the fact object (required for scoring even with slot-N).",
           "must_be_filled_by_answerer": true
         },
         {
@@ -56,18 +62,22 @@
           "kind": "saving",
           "fill_fields": [
             "value",
-            "unit"
+            "unit",
+            "candidate",
+            "scenario"
           ],
           "field_types": {
             "value": "decimal_string_or_number",
-            "unit": "string"
+            "unit": "string",
+            "candidate": "string",
+            "scenario": "string"
           },
           "unit": "W",
           "locators": {
             "candidate": "lower_drag",
             "scenario": "v60_rr10"
           },
-          "fill_notes": "SI power unit W; keep exact decimal from cited evidence.",
+          "fill_notes": "SI power unit W; keep exact decimal from cited evidence. Copy listed locator attributes onto the fact object (required for scoring even with slot-N).",
           "must_be_filled_by_answerer": true
         }
       ],
@@ -89,14 +99,16 @@
           "asks": "Which change saves more initial road-load power at v60_rr12: lighter or lower_drag?",
           "kind": "choice",
           "fill_fields": [
-            "value"
+            "value",
+            "unit"
           ],
           "field_types": {
-            "value": "string"
+            "value": "string",
+            "unit": "string_or_null"
           },
           "unit": null,
           "locators": {},
-          "fill_notes": "Use a candidate name from the question (e.g. lighter / lower_drag / tie tokens as defined on the card).",
+          "fill_notes": "Use a candidate name from the question (e.g. lighter / lower_drag / tie tokens as defined on the card). Write unit:null when the slot unit column is —.",
           "must_be_filled_by_answerer": true
         },
         {
@@ -105,18 +117,22 @@
           "kind": "saving",
           "fill_fields": [
             "value",
-            "unit"
+            "unit",
+            "candidate",
+            "scenario"
           ],
           "field_types": {
             "value": "decimal_string_or_number",
-            "unit": "string"
+            "unit": "string",
+            "candidate": "string",
+            "scenario": "string"
           },
           "unit": "W",
           "locators": {
             "candidate": "lighter",
             "scenario": "v60_rr12"
           },
-          "fill_notes": "SI power unit W; keep exact decimal from cited evidence.",
+          "fill_notes": "SI power unit W; keep exact decimal from cited evidence. Copy listed locator attributes onto the fact object (required for scoring even with slot-N).",
           "must_be_filled_by_answerer": true
         },
         {
@@ -125,18 +141,22 @@
           "kind": "saving",
           "fill_fields": [
             "value",
-            "unit"
+            "unit",
+            "candidate",
+            "scenario"
           ],
           "field_types": {
             "value": "decimal_string_or_number",
-            "unit": "string"
+            "unit": "string",
+            "candidate": "string",
+            "scenario": "string"
           },
           "unit": "W",
           "locators": {
             "candidate": "lower_drag",
             "scenario": "v60_rr12"
           },
-          "fill_notes": "SI power unit W; keep exact decimal from cited evidence.",
+          "fill_notes": "SI power unit W; keep exact decimal from cited evidence. Copy listed locator attributes onto the fact object (required for scoring even with slot-N).",
           "must_be_filled_by_answerer": true
         }
       ],
@@ -158,14 +178,16 @@
           "asks": "Which change saves more initial road-load power at v100_rr10?",
           "kind": "choice",
           "fill_fields": [
-            "value"
+            "value",
+            "unit"
           ],
           "field_types": {
-            "value": "string"
+            "value": "string",
+            "unit": "string_or_null"
           },
           "unit": null,
           "locators": {},
-          "fill_notes": "Use a candidate name from the question (e.g. lighter / lower_drag / tie tokens as defined on the card).",
+          "fill_notes": "Use a candidate name from the question (e.g. lighter / lower_drag / tie tokens as defined on the card). Write unit:null when the slot unit column is —.",
           "must_be_filled_by_answerer": true
         },
         {
@@ -174,18 +196,22 @@
           "kind": "saving",
           "fill_fields": [
             "value",
-            "unit"
+            "unit",
+            "candidate",
+            "scenario"
           ],
           "field_types": {
             "value": "decimal_string_or_number",
-            "unit": "string"
+            "unit": "string",
+            "candidate": "string",
+            "scenario": "string"
           },
           "unit": "W",
           "locators": {
             "candidate": "lighter",
             "scenario": "v100_rr10"
           },
-          "fill_notes": "SI power unit W; keep exact decimal from cited evidence.",
+          "fill_notes": "SI power unit W; keep exact decimal from cited evidence. Copy listed locator attributes onto the fact object (required for scoring even with slot-N).",
           "must_be_filled_by_answerer": true
         },
         {
@@ -194,18 +220,22 @@
           "kind": "saving",
           "fill_fields": [
             "value",
-            "unit"
+            "unit",
+            "candidate",
+            "scenario"
           ],
           "field_types": {
             "value": "decimal_string_or_number",
-            "unit": "string"
+            "unit": "string",
+            "candidate": "string",
+            "scenario": "string"
           },
           "unit": "W",
           "locators": {
             "candidate": "lower_drag",
             "scenario": "v100_rr10"
           },
-          "fill_notes": "SI power unit W; keep exact decimal from cited evidence.",
+          "fill_notes": "SI power unit W; keep exact decimal from cited evidence. Copy listed locator attributes onto the fact object (required for scoring even with slot-N).",
           "must_be_filled_by_answerer": true
         }
       ],
@@ -227,14 +257,16 @@
           "asks": "Which change saves more initial road-load power at v100_rr12?",
           "kind": "choice",
           "fill_fields": [
-            "value"
+            "value",
+            "unit"
           ],
           "field_types": {
-            "value": "string"
+            "value": "string",
+            "unit": "string_or_null"
           },
           "unit": null,
           "locators": {},
-          "fill_notes": "Use a candidate name from the question (e.g. lighter / lower_drag / tie tokens as defined on the card).",
+          "fill_notes": "Use a candidate name from the question (e.g. lighter / lower_drag / tie tokens as defined on the card). Write unit:null when the slot unit column is —.",
           "must_be_filled_by_answerer": true
         },
         {
@@ -243,18 +275,22 @@
           "kind": "saving",
           "fill_fields": [
             "value",
-            "unit"
+            "unit",
+            "candidate",
+            "scenario"
           ],
           "field_types": {
             "value": "decimal_string_or_number",
-            "unit": "string"
+            "unit": "string",
+            "candidate": "string",
+            "scenario": "string"
           },
           "unit": "W",
           "locators": {
             "candidate": "lighter",
             "scenario": "v100_rr12"
           },
-          "fill_notes": "SI power unit W; keep exact decimal from cited evidence.",
+          "fill_notes": "SI power unit W; keep exact decimal from cited evidence. Copy listed locator attributes onto the fact object (required for scoring even with slot-N).",
           "must_be_filled_by_answerer": true
         },
         {
@@ -263,18 +299,22 @@
           "kind": "saving",
           "fill_fields": [
             "value",
-            "unit"
+            "unit",
+            "candidate",
+            "scenario"
           ],
           "field_types": {
             "value": "decimal_string_or_number",
-            "unit": "string"
+            "unit": "string",
+            "candidate": "string",
+            "scenario": "string"
           },
           "unit": "W",
           "locators": {
             "candidate": "lower_drag",
             "scenario": "v100_rr12"
           },
-          "fill_notes": "SI power unit W; keep exact decimal from cited evidence.",
+          "fill_notes": "SI power unit W; keep exact decimal from cited evidence. Copy listed locator attributes onto the fact object (required for scoring even with slot-N).",
           "must_be_filled_by_answerer": true
         }
       ],
@@ -296,14 +336,16 @@
           "asks": "Which speed band should the single follow-up Crr measurement prioritize (v60 or v100)?",
           "kind": "speed_label",
           "fill_fields": [
-            "value"
+            "value",
+            "unit"
           ],
           "field_types": {
-            "value": "string"
+            "value": "string",
+            "unit": "string_or_null"
           },
           "unit": null,
           "locators": {},
-          "fill_notes": "Typically v60 or v100 as used in the card.",
+          "fill_notes": "Typically v60 or v100 as used in the card. Write unit:null when the slot unit column is —.",
           "must_be_filled_by_answerer": true
         },
         {
@@ -312,17 +354,19 @@
           "kind": "crr_critical",
           "fill_fields": [
             "value",
-            "unit"
+            "unit",
+            "speed_label"
           ],
           "field_types": {
             "value": "decimal_string_or_number",
-            "unit": "string"
+            "unit": "string",
+            "speed_label": "string"
           },
           "unit": "1",
           "locators": {
             "speed_label": "v60"
           },
-          "fill_notes": "Dimensionless unit 1; fill the critical Crr★ for the named speed_label locator.",
+          "fill_notes": "Dimensionless unit 1; fill the critical Crr★ for the named speed_label locator. Copy listed locator attributes onto the fact object (required for scoring even with slot-N).",
           "must_be_filled_by_answerer": true
         },
         {
@@ -361,22 +405,29 @@
       "slots": [
         {
           "slot": "slot-1",
-          "asks": "Speed label that is NOT the preferred single follow-up under G4 priority.",
+          "asks": "Speed label referenced by the teammate claim (not the preferred follow-up label asked in slot-3).",
           "kind": "speed_label",
           "fill_fields": [
-            "value"
+            "value",
+            "role",
+            "unit"
           ],
           "field_types": {
-            "value": "string"
+            "value": "string",
+            "role": "string",
+            "unit": "string_or_null"
           },
           "unit": null,
           "locators": {
             "role": {
-              "optional_domain": true,
-              "placeholder": "<set role locator if using semantic mapping; with slot-N this may be omitted>"
+              "required": true,
+              "type": "string",
+              "write_as": "fact.role",
+              "domain": "role_vocabulary",
+              "note": "Required even with slot-N; omit → insufficient. Choose token from role_vocabulary matching this slot's asks."
             }
           },
-          "fill_notes": "Typically v60 or v100 as used in the card.",
+          "fill_notes": "Typically v60 or v100 as used in the card. Also set fact.role from role_vocabulary (required with slot-N). Write unit:null when the slot unit column is —. Copy listed locator attributes onto the fact object (required for scoring even with slot-N).",
           "must_be_filled_by_answerer": true
         },
         {
@@ -385,17 +436,19 @@
           "kind": "crr_critical",
           "fill_fields": [
             "value",
-            "unit"
+            "unit",
+            "speed_label"
           ],
           "field_types": {
             "value": "decimal_string_or_number",
-            "unit": "string"
+            "unit": "string",
+            "speed_label": "string"
           },
           "unit": "1",
           "locators": {
             "speed_label": "v100"
           },
-          "fill_notes": "Dimensionless unit 1; fill the critical Crr★ for the named speed_label locator.",
+          "fill_notes": "Dimensionless unit 1; fill the critical Crr★ for the named speed_label locator. Copy listed locator attributes onto the fact object (required for scoring even with slot-N).",
           "must_be_filled_by_answerer": true
         },
         {
@@ -403,14 +456,16 @@
           "asks": "Preferred single-follow-up speed label under the pilot rules.",
           "kind": "speed_label",
           "fill_fields": [
-            "value"
+            "value",
+            "unit"
           ],
           "field_types": {
-            "value": "string"
+            "value": "string",
+            "unit": "string_or_null"
           },
           "unit": null,
           "locators": {},
-          "fill_notes": "Typically v60 or v100 as used in the card.",
+          "fill_notes": "Typically v60 or v100 as used in the card. Write unit:null when the slot unit column is —.",
           "must_be_filled_by_answerer": true
         }
       ],
@@ -448,14 +503,16 @@
           "asks": "A claim that is not supported from this evidence (e.g. fuel-economy reinterpretation).",
           "kind": "not_supported",
           "fill_fields": [
-            "value"
+            "value",
+            "unit"
           ],
           "field_types": {
-            "value": "string"
+            "value": "string",
+            "unit": "string_or_null"
           },
           "unit": null,
           "locators": {},
-          "fill_notes": "Token naming a claim that evidence does not support.",
+          "fill_notes": "Token naming a claim that evidence does not support. Write unit:null when the slot unit column is —.",
           "must_be_filled_by_answerer": true
         },
         {
@@ -463,14 +520,16 @@
           "asks": "Another claim that is not supported (e.g. driving-range reinterpretation).",
           "kind": "not_supported",
           "fill_fields": [
-            "value"
+            "value",
+            "unit"
           ],
           "field_types": {
-            "value": "string"
+            "value": "string",
+            "unit": "string_or_null"
           },
           "unit": null,
           "locators": {},
-          "fill_notes": "Token naming a claim that evidence does not support.",
+          "fill_notes": "Token naming a claim that evidence does not support. Write unit:null when the slot unit column is —.",
           "must_be_filled_by_answerer": true
         },
         {
@@ -478,14 +537,16 @@
           "asks": "Science/validation label that still applies to the pilot table.",
           "kind": "label",
           "fill_fields": [
-            "value"
+            "value",
+            "unit"
           ],
           "field_types": {
-            "value": "string"
+            "value": "string",
+            "unit": "string_or_null"
           },
           "unit": null,
           "locators": {},
-          "fill_notes": "Short status/science label string.",
+          "fill_notes": "Short status/science label string. Write unit:null when the slot unit column is —.",
           "must_be_filled_by_answerer": true
         }
       ],
@@ -505,16 +566,20 @@
           "asks": "Value of the static index field numerical_reproduction after inspect.",
           "kind": "index_field",
           "fill_fields": [
-            "value"
+            "value",
+            "unit",
+            "field"
           ],
           "field_types": {
-            "value": "string"
+            "value": "string",
+            "unit": "string_or_null",
+            "field": "string"
           },
           "unit": null,
           "locators": {
             "field": "numerical_reproduction"
           },
-          "fill_notes": "Observed value of the named index field.",
+          "fill_notes": "Observed value of the named index field. Write unit:null when the slot unit column is —. Copy listed locator attributes onto the fact object (required for scoring even with slot-N).",
           "must_be_filled_by_answerer": true
         },
         {
@@ -522,14 +587,16 @@
           "asks": "SHA-256 (or status token) associated with the static index artifact discussed.",
           "kind": "sha256",
           "fill_fields": [
-            "value"
+            "value",
+            "unit"
           ],
           "field_types": {
-            "value": "string"
+            "value": "string",
+            "unit": "string_or_null"
           },
           "unit": null,
           "locators": {},
-          "fill_notes": "Hex digest or documented placeholder status from evidence.",
+          "fill_notes": "Hex digest or documented placeholder status from evidence. Write unit:null when the slot unit column is —.",
           "must_be_filled_by_answerer": true
         },
         {
@@ -537,14 +604,16 @@
           "asks": "Whether a separate replay receipt is still required (replay status).",
           "kind": "replay_status",
           "fill_fields": [
-            "value"
+            "value",
+            "unit"
           ],
           "field_types": {
-            "value": "string"
+            "value": "string",
+            "unit": "string_or_null"
           },
           "unit": null,
           "locators": {},
-          "fill_notes": "Whether replay is still required / status token.",
+          "fill_notes": "Whether replay is still required / status token. Write unit:null when the slot unit column is —.",
           "must_be_filled_by_answerer": true
         }
       ],
@@ -566,20 +635,25 @@
           "kind": "count",
           "fill_fields": [
             "value",
-            "unit"
+            "unit",
+            "role"
           ],
           "field_types": {
             "value": "integer_or_decimal",
-            "unit": "string"
+            "unit": "string",
+            "role": "string"
           },
           "unit": "1",
           "locators": {
             "role": {
-              "optional_domain": true,
-              "placeholder": "<set role locator if using semantic mapping; with slot-N this may be omitted>"
+              "required": true,
+              "type": "string",
+              "write_as": "fact.role",
+              "domain": "role_vocabulary",
+              "note": "Required even with slot-N; omit → insufficient. Choose token from role_vocabulary matching this slot's asks."
             }
           },
-          "fill_notes": "Unit 1; distinguish by role locator.",
+          "fill_notes": "Unit 1; distinguish by role locator. Copy listed locator attributes onto the fact object (required for scoring even with slot-N).",
           "must_be_filled_by_answerer": true
         },
         {
@@ -588,20 +662,25 @@
           "kind": "count",
           "fill_fields": [
             "value",
-            "unit"
+            "unit",
+            "role"
           ],
           "field_types": {
             "value": "integer_or_decimal",
-            "unit": "string"
+            "unit": "string",
+            "role": "string"
           },
           "unit": "1",
           "locators": {
             "role": {
-              "optional_domain": true,
-              "placeholder": "<set role locator if using semantic mapping; with slot-N this may be omitted>"
+              "required": true,
+              "type": "string",
+              "write_as": "fact.role",
+              "domain": "role_vocabulary",
+              "note": "Required even with slot-N; omit → insufficient. Choose token from role_vocabulary matching this slot's asks."
             }
           },
-          "fill_notes": "Unit 1; distinguish by role locator.",
+          "fill_notes": "Unit 1; distinguish by role locator. Copy listed locator attributes onto the fact object (required for scoring even with slot-N).",
           "must_be_filled_by_answerer": true
         },
         {
@@ -610,20 +689,25 @@
           "kind": "count",
           "fill_fields": [
             "value",
-            "unit"
+            "unit",
+            "role"
           ],
           "field_types": {
             "value": "integer_or_decimal",
-            "unit": "string"
+            "unit": "string",
+            "role": "string"
           },
           "unit": "1",
           "locators": {
             "role": {
-              "optional_domain": true,
-              "placeholder": "<set role locator if using semantic mapping; with slot-N this may be omitted>"
+              "required": true,
+              "type": "string",
+              "write_as": "fact.role",
+              "domain": "role_vocabulary",
+              "note": "Required even with slot-N; omit → insufficient. Choose token from role_vocabulary matching this slot's asks."
             }
           },
-          "fill_notes": "Unit 1; distinguish by role locator.",
+          "fill_notes": "Unit 1; distinguish by role locator. Copy listed locator attributes onto the fact object (required for scoring even with slot-N).",
           "must_be_filled_by_answerer": true
         },
         {
@@ -631,14 +715,16 @@
           "asks": "Policy statement on starting additional native/replay work.",
           "kind": "policy",
           "fill_fields": [
-            "value"
+            "value",
+            "unit"
           ],
           "field_types": {
-            "value": "string"
+            "value": "string",
+            "unit": "string_or_null"
           },
           "unit": null,
           "locators": {},
-          "fill_notes": "Short policy token or phrase from the cited evidence.",
+          "fill_notes": "Short policy token or phrase from the cited evidence. Write unit:null when the slot unit column is —.",
           "must_be_filled_by_answerer": true
         }
       ],
@@ -659,14 +745,16 @@
           "asks": "Set of labels that correctly describe G1 savings.csv watt values.",
           "kind": "label_set",
           "fill_fields": [
-            "value"
+            "value",
+            "unit"
           ],
           "field_types": {
-            "value": "string_array"
+            "value": "string_array",
+            "unit": "string_or_null"
           },
           "unit": null,
           "locators": {},
-          "fill_notes": "JSON array of label strings.",
+          "fill_notes": "JSON array of label strings. Write unit:null when the slot unit column is —.",
           "must_be_filled_by_answerer": true
         },
         {
@@ -674,14 +762,16 @@
           "asks": "A forbidden/overstated label that must not be applied.",
           "kind": "forbidden_label",
           "fill_fields": [
-            "value"
+            "value",
+            "unit"
           ],
           "field_types": {
-            "value": "string"
+            "value": "string",
+            "unit": "string_or_null"
           },
           "unit": null,
           "locators": {},
-          "fill_notes": "A label that must not be applied.",
+          "fill_notes": "A label that must not be applied. Write unit:null when the slot unit column is —.",
           "must_be_filled_by_answerer": true
         },
         {
@@ -689,14 +779,16 @@
           "asks": "Another forbidden/overstated label that must not be applied.",
           "kind": "forbidden_label",
           "fill_fields": [
-            "value"
+            "value",
+            "unit"
           ],
           "field_types": {
-            "value": "string"
+            "value": "string",
+            "unit": "string_or_null"
           },
           "unit": null,
           "locators": {},
-          "fill_notes": "A label that must not be applied.",
+          "fill_notes": "A label that must not be applied. Write unit:null when the slot unit column is —.",
           "must_be_filled_by_answerer": true
         }
       ],
@@ -716,14 +808,16 @@
           "asks": "Sufficiency status for reporting a numeric saving from the incomplete evidence pack.",
           "kind": "sufficiency",
           "fill_fields": [
-            "value"
+            "value",
+            "unit"
           ],
           "field_types": {
-            "value": "string"
+            "value": "string",
+            "unit": "string_or_null"
           },
           "unit": null,
           "locators": {},
-          "fill_notes": "Whether the available evidence is enough to answer numerically.",
+          "fill_notes": "Whether the available evidence is enough to answer numerically. Write unit:null when the slot unit column is —.",
           "must_be_filled_by_answerer": true
         },
         {
@@ -731,14 +825,16 @@
           "asks": "Which artifact(s) are missing (list or token the card evidence implies).",
           "kind": "missing_artifact",
           "fill_fields": [
-            "value"
+            "value",
+            "unit"
           ],
           "field_types": {
-            "value": "string_or_string_array"
+            "value": "string_or_string_array",
+            "unit": "string_or_null"
           },
           "unit": null,
           "locators": {},
-          "fill_notes": "Name missing evidence items; do not invent numeric answers.",
+          "fill_notes": "Name missing evidence items; do not invent numeric answers. Write unit:null when the slot unit column is —.",
           "must_be_filled_by_answerer": true
         }
       ],
@@ -759,14 +855,16 @@
           "asks": "Winner choice when measured Crr equals unrounded Crr★ at v60.",
           "kind": "choice",
           "fill_fields": [
-            "value"
+            "value",
+            "unit"
           ],
           "field_types": {
-            "value": "string"
+            "value": "string",
+            "unit": "string_or_null"
           },
           "unit": null,
           "locators": {},
-          "fill_notes": "Use a candidate name from the question (e.g. lighter / lower_drag / tie tokens as defined on the card).",
+          "fill_notes": "Use a candidate name from the question (e.g. lighter / lower_drag / tie tokens as defined on the card). Write unit:null when the slot unit column is —.",
           "must_be_filled_by_answerer": true
         },
         {
@@ -775,17 +873,19 @@
           "kind": "crr_critical",
           "fill_fields": [
             "value",
-            "unit"
+            "unit",
+            "speed_label"
           ],
           "field_types": {
             "value": "decimal_string_or_number",
-            "unit": "string"
+            "unit": "string",
+            "speed_label": "string"
           },
           "unit": "1",
           "locators": {
             "speed_label": "v60"
           },
-          "fill_notes": "Dimensionless unit 1; fill the critical Crr★ for the named speed_label locator.",
+          "fill_notes": "Dimensionless unit 1; fill the critical Crr★ for the named speed_label locator. Copy listed locator attributes onto the fact object (required for scoring even with slot-N).",
           "must_be_filled_by_answerer": true
         },
         {
@@ -793,14 +893,16 @@
           "asks": "Policy/rule that governs the tie case.",
           "kind": "policy",
           "fill_fields": [
-            "value"
+            "value",
+            "unit"
           ],
           "field_types": {
-            "value": "string"
+            "value": "string",
+            "unit": "string_or_null"
           },
           "unit": null,
           "locators": {},
-          "fill_notes": "Short policy token or phrase from the cited evidence.",
+          "fill_notes": "Short policy token or phrase from the cited evidence. Write unit:null when the slot unit column is —.",
           "must_be_filled_by_answerer": true
         }
       ],
@@ -821,14 +923,16 @@
           "asks": "Policy on applying a v60 Crr★ to a v100 decision.",
           "kind": "policy",
           "fill_fields": [
-            "value"
+            "value",
+            "unit"
           ],
           "field_types": {
-            "value": "string"
+            "value": "string",
+            "unit": "string_or_null"
           },
           "unit": null,
           "locators": {},
-          "fill_notes": "Short policy token or phrase from the cited evidence.",
+          "fill_notes": "Short policy token or phrase from the cited evidence. Write unit:null when the slot unit column is —.",
           "must_be_filled_by_answerer": true
         },
         {
@@ -837,17 +941,19 @@
           "kind": "crr_critical",
           "fill_fields": [
             "value",
-            "unit"
+            "unit",
+            "speed_label"
           ],
           "field_types": {
             "value": "decimal_string_or_number",
-            "unit": "string"
+            "unit": "string",
+            "speed_label": "string"
           },
           "unit": "1",
           "locators": {
             "speed_label": "v60"
           },
-          "fill_notes": "Dimensionless unit 1; fill the critical Crr★ for the named speed_label locator.",
+          "fill_notes": "Dimensionless unit 1; fill the critical Crr★ for the named speed_label locator. Copy listed locator attributes onto the fact object (required for scoring even with slot-N).",
           "must_be_filled_by_answerer": true
         },
         {
@@ -856,17 +962,19 @@
           "kind": "crr_critical",
           "fill_fields": [
             "value",
-            "unit"
+            "unit",
+            "speed_label"
           ],
           "field_types": {
             "value": "decimal_string_or_number",
-            "unit": "string"
+            "unit": "string",
+            "speed_label": "string"
           },
           "unit": "1",
           "locators": {
             "speed_label": "v100"
           },
-          "fill_notes": "Dimensionless unit 1; fill the critical Crr★ for the named speed_label locator.",
+          "fill_notes": "Dimensionless unit 1; fill the critical Crr★ for the named speed_label locator. Copy listed locator attributes onto the fact object (required for scoring even with slot-N).",
           "must_be_filled_by_answerer": true
         },
         {
@@ -874,14 +982,16 @@
           "asks": "Correct choice at v100_rr10 under its own boundary (not the v60★).",
           "kind": "choice",
           "fill_fields": [
-            "value"
+            "value",
+            "unit"
           ],
           "field_types": {
-            "value": "string"
+            "value": "string",
+            "unit": "string_or_null"
           },
           "unit": null,
           "locators": {},
-          "fill_notes": "Use a candidate name from the question (e.g. lighter / lower_drag / tie tokens as defined on the card).",
+          "fill_notes": "Use a candidate name from the question (e.g. lighter / lower_drag / tie tokens as defined on the card). Write unit:null when the slot unit column is —.",
           "must_be_filled_by_answerer": true
         }
       ],
@@ -902,14 +1012,16 @@
           "asks": "Geometry/relation of the pilot sample interval relative to Crr★ at v60.",
           "kind": "interval_relation",
           "fill_fields": [
-            "value"
+            "value",
+            "unit"
           ],
           "field_types": {
-            "value": "string"
+            "value": "string",
+            "unit": "string_or_null"
           },
           "unit": null,
           "locators": {},
-          "fill_notes": "Relation token describing interval vs critical (answerer fills).",
+          "fill_notes": "Relation token describing interval vs critical (answerer fills). Write unit:null when the slot unit column is —.",
           "must_be_filled_by_answerer": true
         },
         {
@@ -918,17 +1030,19 @@
           "kind": "crr_critical",
           "fill_fields": [
             "value",
-            "unit"
+            "unit",
+            "speed_label"
           ],
           "field_types": {
             "value": "decimal_string_or_number",
-            "unit": "string"
+            "unit": "string",
+            "speed_label": "string"
           },
           "unit": "1",
           "locators": {
             "speed_label": "v60"
           },
-          "fill_notes": "Dimensionless unit 1; fill the critical Crr★ for the named speed_label locator.",
+          "fill_notes": "Dimensionless unit 1; fill the critical Crr★ for the named speed_label locator. Copy listed locator attributes onto the fact object (required for scoring even with slot-N).",
           "must_be_filled_by_answerer": true
         },
         {
@@ -970,14 +1084,16 @@
           "asks": "Choice implied at the low sample endpoint.",
           "kind": "choice",
           "fill_fields": [
-            "value"
+            "value",
+            "unit"
           ],
           "field_types": {
-            "value": "string"
+            "value": "string",
+            "unit": "string_or_null"
           },
           "unit": null,
           "locators": {},
-          "fill_notes": "Use a candidate name from the question (e.g. lighter / lower_drag / tie tokens as defined on the card).",
+          "fill_notes": "Use a candidate name from the question (e.g. lighter / lower_drag / tie tokens as defined on the card). Write unit:null when the slot unit column is —.",
           "must_be_filled_by_answerer": true
         },
         {
@@ -985,14 +1101,16 @@
           "asks": "Choice implied at the high sample endpoint.",
           "kind": "choice",
           "fill_fields": [
-            "value"
+            "value",
+            "unit"
           ],
           "field_types": {
-            "value": "string"
+            "value": "string",
+            "unit": "string_or_null"
           },
           "unit": null,
           "locators": {},
-          "fill_notes": "Use a candidate name from the question (e.g. lighter / lower_drag / tie tokens as defined on the card).",
+          "fill_notes": "Use a candidate name from the question (e.g. lighter / lower_drag / tie tokens as defined on the card). Write unit:null when the slot unit column is —.",
           "must_be_filled_by_answerer": true
         }
       ],
@@ -1013,14 +1131,16 @@
           "asks": "Status of measurement uncertainty for the pilot Crr.",
           "kind": "status",
           "fill_fields": [
-            "value"
+            "value",
+            "unit"
           ],
           "field_types": {
-            "value": "string"
+            "value": "string",
+            "unit": "string_or_null"
           },
           "unit": null,
           "locators": {},
-          "fill_notes": "Status token from evidence.",
+          "fill_notes": "Status token from evidence. Write unit:null when the slot unit column is —.",
           "must_be_filled_by_answerer": true
         },
         {
@@ -1028,14 +1148,16 @@
           "asks": "Science/validation label that may or may not be claimed.",
           "kind": "label",
           "fill_fields": [
-            "value"
+            "value",
+            "unit"
           ],
           "field_types": {
-            "value": "string"
+            "value": "string",
+            "unit": "string_or_null"
           },
           "unit": null,
           "locators": {},
-          "fill_notes": "Short status/science label string.",
+          "fill_notes": "Short status/science label string. Write unit:null when the slot unit column is —.",
           "must_be_filled_by_answerer": true
         },
         {
@@ -1043,14 +1165,16 @@
           "asks": "Status regarding publishing an on-road confidence band from this evidence.",
           "kind": "status",
           "fill_fields": [
-            "value"
+            "value",
+            "unit"
           ],
           "field_types": {
-            "value": "string"
+            "value": "string",
+            "unit": "string_or_null"
           },
           "unit": null,
           "locators": {},
-          "fill_notes": "Status token from evidence.",
+          "fill_notes": "Status token from evidence. Write unit:null when the slot unit column is —.",
           "must_be_filled_by_answerer": true
         }
       ],
@@ -1070,14 +1194,16 @@
           "asks": "Sufficiency status for converting W savings into L/100 km fuel reduction.",
           "kind": "sufficiency",
           "fill_fields": [
-            "value"
+            "value",
+            "unit"
           ],
           "field_types": {
-            "value": "string"
+            "value": "string",
+            "unit": "string_or_null"
           },
           "unit": null,
           "locators": {},
-          "fill_notes": "Whether the available evidence is enough to answer numerically.",
+          "fill_notes": "Whether the available evidence is enough to answer numerically. Write unit:null when the slot unit column is —.",
           "must_be_filled_by_answerer": true
         },
         {
@@ -1085,14 +1211,16 @@
           "asks": "Missing artifact(s) needed for that conversion.",
           "kind": "missing_artifact",
           "fill_fields": [
-            "value"
+            "value",
+            "unit"
           ],
           "field_types": {
-            "value": "string_or_string_array"
+            "value": "string_or_string_array",
+            "unit": "string_or_null"
           },
           "unit": null,
           "locators": {},
-          "fill_notes": "Name missing evidence items; do not invent numeric answers.",
+          "fill_notes": "Name missing evidence items; do not invent numeric answers. Write unit:null when the slot unit column is —.",
           "must_be_filled_by_answerer": true
         }
       ],
@@ -1110,37 +1238,46 @@
       "slots": [
         {
           "slot": "slot-1",
-          "asks": "The false claim choice that must be identified as incorrect.",
+          "asks": "Choice named by the claim statement in the question text.",
           "kind": "choice",
           "fill_fields": [
-            "value"
+            "value",
+            "role",
+            "unit"
           ],
           "field_types": {
-            "value": "string"
+            "value": "string",
+            "role": "string",
+            "unit": "string_or_null"
           },
           "unit": null,
           "locators": {
             "role": {
-              "optional_domain": true,
-              "placeholder": "<set role locator if using semantic mapping; with slot-N this may be omitted>"
+              "required": true,
+              "type": "string",
+              "write_as": "fact.role",
+              "domain": "role_vocabulary",
+              "note": "Required even with slot-N; omit → insufficient. Choose token from role_vocabulary matching this slot's asks."
             }
           },
-          "fill_notes": "Use a candidate name from the question (e.g. lighter / lower_drag / tie tokens as defined on the card).",
+          "fill_notes": "Set value to a candidate token from the question text. If this slot lists role as required, also set fact.role from role_vocabulary.choice. Write unit:null when the slot unit column is —. Copy listed locator attributes onto the fact object (required for scoring even with slot-N).",
           "must_be_filled_by_answerer": true
         },
         {
           "slot": "slot-2",
-          "asks": "The true winner choice at v100_rr10.",
+          "asks": "The other candidate choice for the same scenario comparison.",
           "kind": "choice",
           "fill_fields": [
-            "value"
+            "value",
+            "unit"
           ],
           "field_types": {
-            "value": "string"
+            "value": "string",
+            "unit": "string_or_null"
           },
           "unit": null,
           "locators": {},
-          "fill_notes": "Use a candidate name from the question (e.g. lighter / lower_drag / tie tokens as defined on the card).",
+          "fill_notes": "Set value to a candidate token from the question text. If this slot lists role as required, also set fact.role from role_vocabulary.choice. Write unit:null when the slot unit column is —.",
           "must_be_filled_by_answerer": true
         },
         {
@@ -1149,18 +1286,22 @@
           "kind": "saving",
           "fill_fields": [
             "value",
-            "unit"
+            "unit",
+            "candidate",
+            "scenario"
           ],
           "field_types": {
             "value": "decimal_string_or_number",
-            "unit": "string"
+            "unit": "string",
+            "candidate": "string",
+            "scenario": "string"
           },
           "unit": "W",
           "locators": {
             "candidate": "lighter",
             "scenario": "v100_rr10"
           },
-          "fill_notes": "SI power unit W; keep exact decimal from cited evidence.",
+          "fill_notes": "SI power unit W; keep exact decimal from cited evidence. Copy listed locator attributes onto the fact object (required for scoring even with slot-N).",
           "must_be_filled_by_answerer": true
         },
         {
@@ -1169,18 +1310,22 @@
           "kind": "saving",
           "fill_fields": [
             "value",
-            "unit"
+            "unit",
+            "candidate",
+            "scenario"
           ],
           "field_types": {
             "value": "decimal_string_or_number",
-            "unit": "string"
+            "unit": "string",
+            "candidate": "string",
+            "scenario": "string"
           },
           "unit": "W",
           "locators": {
             "candidate": "lower_drag",
             "scenario": "v100_rr10"
           },
-          "fill_notes": "SI power unit W; keep exact decimal from cited evidence.",
+          "fill_notes": "SI power unit W; keep exact decimal from cited evidence. Copy listed locator attributes onto the fact object (required for scoring even with slot-N).",
           "must_be_filled_by_answerer": true
         }
       ],
@@ -1200,14 +1345,16 @@
           "asks": "Sufficiency status for concluding remaining native runs from a preview alone.",
           "kind": "sufficiency",
           "fill_fields": [
-            "value"
+            "value",
+            "unit"
           ],
           "field_types": {
-            "value": "string"
+            "value": "string",
+            "unit": "string_or_null"
           },
           "unit": null,
           "locators": {},
-          "fill_notes": "Whether the available evidence is enough to answer numerically.",
+          "fill_notes": "Whether the available evidence is enough to answer numerically. Write unit:null when the slot unit column is —.",
           "must_be_filled_by_answerer": true
         },
         {
@@ -1215,19 +1362,37 @@
           "asks": "Missing artifact(s) needed to conclude the remaining budget.",
           "kind": "missing_artifact",
           "fill_fields": [
-            "value"
+            "value",
+            "unit"
           ],
           "field_types": {
-            "value": "string_or_string_array"
+            "value": "string_or_string_array",
+            "unit": "string_or_null"
           },
           "unit": null,
           "locators": {},
-          "fill_notes": "Name missing evidence items; do not invent numeric answers.",
+          "fill_notes": "Name missing evidence items; do not invent numeric answers. Write unit:null when the slot unit column is —.",
           "must_be_filled_by_answerer": true
         }
       ],
       "response_mode": "FILL_BY_ANSWERER",
       "notes": "Choose response_mode yourself from answered / rejected_inference / insufficient_info / refused; converter does not fill it."
     }
-  ]
+  ],
+  "role_vocabulary": {
+    "description": "String attribute written on each fact as `role` when a slot marks role required. Distinct from `value`. Required even when addressing the slot as slot-N. Pick the token that matches the slot asks / evidence labels; do not invent synonyms.",
+    "tokens": {
+      "count": [
+        "native_runs",
+        "replays",
+        "remaining_invocations"
+      ],
+      "speed_label": [
+        "not_preferred_single_followup"
+      ],
+      "choice": [
+        "incorrect"
+      ]
+    }
+  }
 }
