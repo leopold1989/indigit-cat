@@ -976,83 +976,283 @@ class MeasurementUnresolvedIdentityTests(unittest.TestCase):
             self.assertEqual(base["observed_quantity"].as_tuple().exponent, -100_000)
 
     def test_flat_belt_and_lbf_stay_in_comparison_layer(self):
+        """Synthetic files pass through parse, diagnose, and the batch CLI."""
         from decimal import Decimal
 
         from tools.qa.rd72_measurement_input import MeasurementInputError, parse_record_text
         from tools.qa.rd72_measurement_match import observation_relation
 
+        secret_face = "synth-belt-face-g75-private"
+        secret_note = "synthetic flat belt g75; not a published trial"
+        secret_src_a = "synth-src-g75-belt-a"
+        secret_src_b = "synth-src-g75-belt-b"
+        public_fields = {
+            "index",
+            "sha256",
+            "bytes_read",
+            "intended_use",
+            "single_verdict",
+            "record_id_present",
+            "source_locator_present",
+        }
+
+        def belt(**overrides):
+            record = _base(
+                intended_use="calibration",
+                record_id="belt-cal-g75",
+                source_locator=secret_src_a,
+                tire_identity="DOT-SYNTH-BELT-G75",
+                tire_specification="205/55R16 synth belt",
+                surface_or_drum="flat_belt",
+                surface_description=secret_face,
+                vertical_force_per_tire=2500,
+                vertical_force_unit="lbf",
+                inflation_pressure=220,
+                inflation_pressure_unit="kPa",
+                observed_quantity=19,
+                observed_unit="lbf",
+                observed_detail=None,
+                notes=secret_note,
+            )
+            record.update(overrides)
+            return record
+
+        hold = dict(
+            intended_use="holdout",
+            record_id="belt-hold-g75",
+            source_locator=secret_src_b,
+        )
+
         with tempfile.TemporaryDirectory() as tmp:
             tmp_path = Path(tmp)
-            left = self._road(intended_use="calibration", record_id="id-a", source_locator="src-a")
-            right = self._road(intended_use="holdout", record_id="id-b", source_locator="src-b")
-            raw = json.dumps(left)
-            raw = raw.replace('"surface_or_drum": "flat_road"', '"surface_or_drum": "flat_belt"')
-            with self.assertRaises(MeasurementInputError):
-                parse_record_text(raw)
-            lbf = raw.replace('"vertical_force_unit": "N"', '"vertical_force_unit": "lbf"')
-            with self.assertRaises(MeasurementInputError):
-                parse_record_text(lbf)
-            # #200 parser rejects these enums, so the split CLI is not run for them.
-            parsed_l = parse_record_text(json.dumps(left))
-            parsed_r = parse_record_text(json.dumps(right))
-            belt_l = dict(parsed_l, surface_or_drum="flat_belt")
-            belt_r = dict(parsed_r, surface_or_drum="flat_belt")
-            single = diagnose(belt_l)
-            self.assertFalse(single["pilot_write_approved"])
-            self.assertNotEqual(single["verdict"], "reject_structure")
-            self.assertEqual(observation_relation(belt_l, belt_r), "equivalent")
-            drum = dict(belt_r, surface_or_drum="drum")
-            road = dict(belt_r, surface_or_drum="flat_road")
-            self.assertEqual(observation_relation(belt_l, drum), "different")
-            self.assertEqual(observation_relation(belt_l, road), "different")
-            unknown = dict(belt_r, surface_or_drum="unknown")
-            self.assertEqual(observation_relation(belt_l, unknown), "incomplete")
-            force = Decimal(4000)
-            lbf_l = dict(belt_l, vertical_force_per_tire=force, vertical_force_unit="lbf")
-            lbf_r = dict(belt_r, vertical_force_per_tire=force, vertical_force_unit="lbf")
-            self.assertEqual(observation_relation(lbf_l, lbf_r), "equivalent")
-            newtons = dict(lbf_r, vertical_force_unit="N")
-            self.assertEqual(observation_relation(lbf_l, newtons), "inconclusive")
-            coeff = dict(lbf_r, observed_quantity=Decimal("0.011"), observed_unit="1")
-            mixed = dict(
-                lbf_l, observed_quantity=force, observed_unit="lbf",
+            written: list[str] = []
+
+            def chain(name, left, right):
+                a = _write(tmp_path, f"{name}-a.json", left)
+                b = _write(tmp_path, f"{name}-b.json", right)
+                written.extend((a.name, b.name))
+                raw_a, raw_b = a.read_bytes(), b.read_bytes()
+                parsed_l = parse_record_text(raw_a.decode("utf-8"))
+                parsed_r = parse_record_text(raw_b.decode("utf-8"))
+                diag_l, diag_r = diagnose(parsed_l), diagnose(parsed_r)
+                single_l, report_l = self._single(a)
+                single_r, report_r = self._single(b)
+                self.assertEqual(single_l.returncode, 3, name)
+                self.assertEqual(single_r.returncode, 3, name)
+                self.assertEqual(single_l.stderr, b"", name)
+                self.assertEqual(single_r.stderr, b"", name)
+                self.assertEqual(report_l["verdict"], diag_l["verdict"], name)
+                self.assertEqual(report_r["verdict"], diag_r["verdict"], name)
+                self.assertFalse(report_l["pilot_write_approved"], name)
+                self.assertFalse(report_r["pilot_write_approved"], name)
+                for proc in (single_l, single_r):
+                    text = proc.stdout.decode("utf-8")
+                    for hidden in (secret_face, secret_note, secret_src_a, secret_src_b, str(tmp_path)):
+                        self.assertNotIn(hidden, text, name)
+                result = _run([a, b])
+                self.assertEqual(a.read_bytes(), raw_a, name)
+                self.assertEqual(b.read_bytes(), raw_b, name)
+                self.assertEqual(result.stderr, b"", name)
+                body, codes = _codes(result)
+                self.assertEqual(body["records"][0]["sha256"], hashlib.sha256(raw_a).hexdigest(), name)
+                self.assertEqual(body["records"][1]["sha256"], hashlib.sha256(raw_b).hexdigest(), name)
+                self.assertNotEqual(body["records"][0]["sha256"], body["records"][1]["sha256"], name)
+                self.assertEqual(body["records"][0]["bytes_read"], len(raw_a), name)
+                self.assertEqual(body["records"][1]["bytes_read"], len(raw_b), name)
+                self.assertEqual(body["records"][0]["single_verdict"], diag_l["verdict"], name)
+                self.assertEqual(body["records"][1]["single_verdict"], diag_r["verdict"], name)
+                self.assertEqual(body["records"][0]["index"], 1, name)
+                self.assertEqual(body["records"][1]["index"], 2, name)
+                self.assertEqual(body["records"][0]["intended_use"], left["intended_use"], name)
+                self.assertEqual(body["records"][1]["intended_use"], right["intended_use"], name)
+                self.assertTrue(body["records"][0]["record_id_present"], name)
+                self.assertTrue(body["records"][1]["record_id_present"], name)
+                self.assertTrue(body["records"][0]["source_locator_present"], name)
+                self.assertTrue(body["records"][1]["source_locator_present"], name)
+                self.assertEqual(set(body["records"][0]), public_fields, name)
+                self.assertEqual(set(body["records"][1]), public_fields, name)
+                blob = result.stdout.decode("utf-8")
+                for hidden in (
+                    secret_face, secret_note, secret_src_a, secret_src_b,
+                    str(tmp_path), a.name, b.name, "4.448",
+                ):
+                    self.assertNotIn(hidden, blob, name)
+                self.assertFalse(body["pilot_write_approved"], name)
+                self.assertEqual(body["scientific_validation"], "unvalidated", name)
+                self.assertNotEqual(result.returncode, 0, name)
+                return result, body, codes, parsed_l, parsed_r, diag_l
+
+            left = belt()
+            right = belt(**hold)
+            result, body, codes, parsed_l, parsed_r, diag_l = chain("same", left, right)
+            self.assertEqual(parsed_l["surface_or_drum"], "flat_belt")
+            self.assertEqual(parsed_r["surface_or_drum"], "flat_belt")
+            self.assertEqual(parsed_l["vertical_force_unit"], "lbf")
+            self.assertEqual(parsed_r["vertical_force_unit"], "lbf")
+            self.assertEqual(parsed_l["observed_unit"], "lbf")
+            self.assertEqual(parsed_r["observed_unit"], "lbf")
+            self.assertEqual(parsed_l["vertical_force_per_tire"], Decimal(2500))
+            self.assertEqual(parsed_r["vertical_force_per_tire"], Decimal(2500))
+            self.assertEqual(parsed_l["inflation_pressure"], Decimal(220))
+            self.assertEqual(parsed_r["inflation_pressure"], Decimal(220))
+            self.assertEqual(parsed_l["observed_quantity"], Decimal(19))
+            self.assertNotEqual(diag_l["verdict"], "reject_structure")
+            self.assertEqual(diag_l["verdict"], "condition_gaps_for_review")
+            gap_text = "\n".join(diag_l["condition_gaps"])
+            self.assertIn("flat_belt", gap_text)
+            self.assertIn("not a drum", gap_text)
+            self.assertIn("not flat_road", gap_text)
+            self.assertIn("no Crr conversion", gap_text)
+            self.assertEqual(observation_relation(parsed_l, parsed_r), "equivalent")
+            self.assertEqual(result.returncode, 1, result.stdout)
+            self.assertIn("highly_similar_observation_cross_use", codes)
+            self.assertEqual(body["verdict"], "reuse_or_conflict_for_review")
+            pending = [f["indices"] for f in body["findings"] if f["code"] == "single_record_pending_review"]
+            self.assertEqual(pending, [[1], [2]])
+            self.assertNotIn("identical_raw_bytes", codes)
+
+            drum_result, drum_body, drum_codes, drum_l, drum_r, _diag = chain(
+                "drum", left, belt(**hold, surface_or_drum="drum"),
             )
-            self.assertNotEqual(observation_relation(mixed, coeff), "equivalent")
-            entries = []
-            for index, use, record in ((1, "calibration", lbf_l), (2, "holdout", lbf_r)):
-                entries.append({
-                    "index": index,
-                    "bytes_read": 8,
-                    "sha256": f"{index:064x}",
-                    "intended_use": use,
-                    "single_verdict": "condition_gaps_for_review",
-                    "record_id_present": True,
-                    "source_locator_present": True,
-                    "record_id_token": f"id-{index}",
-                    "source_token": f"src-{index}",
-                    "tire_token": "same-tire",
-                    "match_record": record,
-                    "usable_for_similarity": True,
-                    "unit_clear": True,
-                    "condition_clear": True,
-                })
-            report = screen(entries)
-            self.assertIn(
-                "highly_similar_observation_cross_use",
-                {f["code"] for f in report["findings"]},
+            self.assertEqual(drum_r["surface_or_drum"], "drum")
+            self.assertEqual(observation_relation(drum_l, drum_r), "different")
+            self.assertNotIn("highly_similar_observation_cross_use", drum_codes)
+            self.assertNotIn("same_observation_values_cross_use", drum_codes)
+            self.assertNotIn("unsupported_unit_comparison", drum_codes)
+            self.assertEqual(drum_result.returncode, 3, drum_result.stdout)
+            self.assertEqual(drum_body["verdict"], "insufficient_to_claim_independence")
+
+            road = self._road(
+                intended_use="holdout",
+                record_id="road-hold-g75",
+                source_locator=secret_src_b,
+                tire_identity="DOT-SYNTH-BELT-G75",
+                tire_specification="205/55R16 synth belt",
             )
-            self.assertFalse(report["pilot_write_approved"])
-            self.assertEqual(report["scientific_validation"], "unvalidated")
-            entries[1]["match_record"] = drum
-            crossed = screen(entries)
-            self.assertNotIn(
-                "highly_similar_observation_cross_use",
-                {f["code"] for f in crossed["findings"]},
+            road_result, road_body, road_codes, road_l, road_r, _diag = chain("road", left, road)
+            self.assertEqual(road_r["surface_or_drum"], "flat_road")
+            self.assertEqual(road_r["source_category"], "road_measurement")
+            self.assertEqual(observation_relation(road_l, road_r), "different")
+            self.assertNotIn("highly_similar_observation_cross_use", road_codes)
+            self.assertNotIn("same_observation_values_cross_use", road_codes)
+            self.assertEqual(road_result.returncode, 3, road_result.stdout)
+            self.assertEqual(road_body["verdict"], "insufficient_to_claim_independence")
+
+            unk_result, unk_body, unk_codes, unk_l, unk_r, _diag = chain(
+                "unknown", left, belt(**hold, surface_or_drum="unknown"),
             )
-            self.assertEqual(crossed["verdict"], "insufficient_to_claim_independence")
+            self.assertEqual(observation_relation(unk_l, unk_r), "incomplete")
+            self.assertNotIn("highly_similar_observation_cross_use", unk_codes)
+            self.assertNotIn("unsupported_unit_comparison", unk_codes)
+            self.assertEqual(unk_result.returncode, 3, unk_result.stdout)
+            self.assertEqual(unk_body["verdict"], "insufficient_to_claim_independence")
+
+            def unlike(name, **overrides):
+                rel_result, rel_body, rel_codes, rel_l, rel_r, _diag = chain(
+                    name, left, belt(**hold, **overrides),
+                )
+                relation = observation_relation(rel_l, rel_r)
+                self.assertEqual(relation, "inconclusive", name)
+                self.assertNotEqual(relation, "equivalent", name)
+                self.assertNotIn("highly_similar_observation_cross_use", rel_codes, name)
+                self.assertNotIn("same_observation_values_cross_use", rel_codes, name)
+                self.assertIn("unsupported_unit_comparison", rel_codes, name)
+                self.assertEqual(rel_result.returncode, 3, rel_result.stdout)
+                self.assertEqual(rel_body["verdict"], "insufficient_to_claim_independence", name)
+
+            unlike("vf-n", vertical_force_unit="N")
+            unlike("obs-n", observed_unit="N")
+            unlike("obs-nkn", observed_unit="N/kN")
+            unlike("obs-1", observed_unit="1")
+
+            diff_result, diff_body, diff_codes, diff_l, diff_r, _diag = chain(
+                "value", left, belt(**hold, vertical_force_per_tire=2501, observed_quantity=20),
+            )
+            self.assertEqual(diff_l["vertical_force_unit"], "lbf")
+            self.assertEqual(diff_r["vertical_force_unit"], "lbf")
+            self.assertEqual(diff_l["observed_unit"], "lbf")
+            self.assertEqual(diff_r["observed_unit"], "lbf")
+            self.assertEqual(observation_relation(diff_l, diff_r), "different")
+            self.assertNotIn("highly_similar_observation_cross_use", diff_codes)
+            self.assertNotIn("unsupported_unit_comparison", diff_codes)
+            self.assertEqual(diff_result.returncode, 3, diff_result.stdout)
+            self.assertEqual(diff_body["verdict"], "insufficient_to_claim_independence")
+
+            partial_l = belt(inflation_pressure=None, inflation_pressure_unit=None)
+            partial_r = belt(**hold, inflation_pressure=None, inflation_pressure_unit=None)
+            part_result, part_body, part_codes, part_l, part_r, part_diag = chain(
+                "partial", partial_l, partial_r,
+            )
+            self.assertEqual(part_diag["verdict"], "gaps_for_review")
+            self.assertIn("inflation_pressure", part_diag["missing_fields"])
+            self.assertIn("inflation_pressure_unit", part_diag["missing_fields"])
+            self.assertEqual(part_l["surface_or_drum"], "flat_belt")
+            self.assertEqual(part_l["vertical_force_unit"], "lbf")
+            self.assertIsNone(part_l["inflation_pressure"])
+            self.assertEqual(observation_relation(part_l, part_r), "incomplete")
+            self.assertNotIn("highly_similar_observation_cross_use", part_codes)
+            self.assertEqual(part_result.returncode, 3, part_result.stdout)
+            self.assertEqual(part_body["verdict"], "insufficient_to_claim_independence")
+            self.assertEqual(
+                part_body["records"][0]["sha256"],
+                hashlib.sha256((tmp_path / "partial-a.json").read_bytes()).hexdigest(),
+            )
+
+            valid = _write(tmp_path, "valid-belt.json", left)
+            written.append(valid.name)
+            valid_raw = valid.read_bytes()
+            rejects = (
+                ("obs-lb", {"observed_unit": "lb"}, "observed_unit"),
+                ("obs-lbm", {"observed_unit": "lbm"}, "observed_unit"),
+                ("vf-lb", {"vertical_force_unit": "lb"}, "vertical_force_unit"),
+                ("vf-lbm", {"vertical_force_unit": "lbm"}, "vertical_force_unit"),
+                ("pseudo-contact", {"surface_or_drum": "pseudo_contact"}, "surface_or_drum"),
+            )
+            for name, overrides, label in rejects:
+                payload = belt(**hold, **overrides)
+                raw = json.dumps(payload)
+                with self.assertRaises(MeasurementInputError) as caught:
+                    parse_record_text(raw)
+                self.assertEqual(str(caught.exception), f"{label}: value not in allowed set", name)
+                path = _write(tmp_path, f"{name}.json", payload)
+                written.append(path.name)
+                before = path.read_bytes()
+                rejected = _run([valid, path])
+                self.assertEqual(path.read_bytes(), before, name)
+                self.assertEqual(valid.read_bytes(), valid_raw, name)
+                self.assertEqual(rejected.returncode, 1, rejected.stdout)
+                self.assertEqual(rejected.stderr, b"", name)
+                err_body = json.loads(rejected.stdout.decode("utf-8"))
+                self.assertEqual(set(err_body), {"ok", "error", "pilot_write_approved"}, name)
+                self.assertFalse(err_body["ok"], name)
+                self.assertFalse(err_body["pilot_write_approved"], name)
+                self.assertEqual(err_body["error"], f"{label}: value not in allowed set", name)
+                err_text = rejected.stdout.decode("utf-8")
+                self.assertNotIn("highly_similar_observation_cross_use", err_text, name)
+                self.assertNotIn("mapped", err_text.lower(), name)
+                self.assertNotIn(str(tmp_path), err_text, name)
+                self.assertNotIn(path.name, err_text, name)
+                checked = subprocess.run(
+                    CHECK + ["--input", str(path)], cwd=ROOT, capture_output=True,
+                )
+                self.assertEqual(checked.returncode, 1, checked.stdout)
+                self.assertEqual(checked.stderr, b"", name)
+                check_body = json.loads(checked.stdout.decode("utf-8"))
+                self.assertEqual(check_body["error"], f"{label}: value not in allowed set", name)
+                self.assertEqual(check_body["input"], path.name, name)
+                check_text = checked.stdout.decode("utf-8")
+                self.assertNotIn("mapped", check_text.lower(), name)
+                self.assertNotIn(str(tmp_path), check_text, name)
+                if label != "surface_or_drum":
+                    self.assertNotIn("lbf", err_text, name)
+                    self.assertNotIn("lbf", check_text, name)
+                else:
+                    self.assertNotIn("flat_belt", err_body["error"], name)
+                    self.assertNotIn("pseudo_contact", err_text, name)
+
             self.assertFalse((tmp_path / "flat_belt.json").exists())
+            self.assertEqual(sorted(p.name for p in tmp_path.iterdir()), sorted(set(written)))
 
 
 if __name__ == "__main__":
     unittest.main()
-
