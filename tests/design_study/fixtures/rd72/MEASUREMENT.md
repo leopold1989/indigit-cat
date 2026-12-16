@@ -19,7 +19,7 @@
 C_{rr}^{\star}(v) = \frac{\tfrac12\, \rho\, \Delta(C_dA)\, v^{2}}{\Delta m\, g}
 \]
 
-约定：\(C_{rr} < C_{rr}^{\star}\) 时 \(\Delta P_A\) 更大 → 选 `lower_drag`；\(C_{rr} > C_{rr}^{\star}\) 时选 `lighter`；相等为 `tie`。  
+约定：\(C_{rr} < C_{rr}^{\star}\) 时 \(\Delta P_A\) 更大 → 选 `lower_drag`；\(C_{rr} > C_{rr}^{\star}\) 时选 `lighter`；相等为 `tie`。<br>
 \(g = 9.80665\,\mathrm{m/s^2}\)，\(\rho = 1.225\,\mathrm{kg/m^3}\)。速度取 pilot 中写入的浮点字面量（与 #114 CSV 一致），并在测试中用有理数重算核对；这与精确 \(50/3\)、\(250/9\,\mathrm{m/s}\) 的数学点有可记录的二进制展开差，但不改工程排序结论。
 
 正式表仅两行速度，见 `boundaries.csv`。
@@ -33,7 +33,7 @@ C_{rr}^{\star}(v) = \frac{\tfrac12\, \rho\, \Delta(C_dA)\, v^{2}}{\Delta m\, g}
 
 由 #114 `savings.csv`（基准减候选，单位 W）。差值 \(\Delta = \Delta P_{\mathrm{lower\_drag}} - \Delta P_{\mathrm{lighter}}\)：正值表示降风阻更优。
 
-| 工况 | \(\Delta P_{\mathrm{lighter}}\) / W | \(\Delta P_{\mathrm{lower\_drag}}\) / W | \(\Delta\) / W | 未舍入选择 | \(|C_{rr}-C_{rr}^{\star}|\) | 相对临界 |
+| 工况 | \(\Delta P_{\mathrm{lighter}}\) / W | \(\Delta P_{\mathrm{lower\_drag}}\) / W | \(\Delta\) / W | 未舍入选择 | \(\lvert C_{rr}-C_{rr}^{\star}\rvert\) | 相对临界 |
 |---|---:|---:|---:|---|---:|---|
 | v60_rr10 | 81.7220833333331 | 85.06944444444434 | +3.34736111111124 | lower_drag | ≈ 0.0004096 | 在临界下方（取样低端） |
 | v60_rr12 | 98.0664999999999 | 85.06944444444525 | −12.99705555555465 | lighter | ≈ 0.0015904 | 在临界上方（取样高端） |
@@ -57,12 +57,12 @@ v100 的数学临界在声明上限 0.02 之外：在允许参数内，该速度
 
 若只能安排**一次**滚阻测量：
 
-1. **优先工况：60 km/h 附近（对应 v60）**  
+1. **优先工况：60 km/h 附近（对应 v60）**<br>
    理由：试点取样 \([0.01,0.012]\) **跨越** \(C_{rr}^{\star}\approx0.01041\)，测量结果最可能改变 `lighter` vs `lower_drag` 的工程选择。100 km/h 在声明范围内不跨越临界，单次测量更难改变选择。
 2. **应控制的变量**：车速（SI m/s，禁止把 km/h 当 m/s）、载荷/质量名义值、路面与轮胎状态保持与 assumed 叙述一致、零风零坡、记录空气密度来源；滚阻结果写明 `source` 类别与单位 `1`。
-3. **会改变选择的测量结果**（在 v60、其他量按 pilot）：  
-   - 测得 \(C_{rr} < C_{rr}^{\star}\) → 倾向 `lower_drag`；  
-   - 测得 \(C_{rr} > C_{rr}^{\star}\) → 倾向 `lighter`；  
+3. **会改变选择的测量结果**（在 v60、其他量按 pilot）：
+   - 测得 \(C_{rr} < C_{rr}^{\star}\) → 倾向 `lower_drag`；
+   - 测得 \(C_{rr} > C_{rr}^{\star}\) → 倾向 `lighter`；
    - 测得与 \(C_{rr}^{\star}\) 未舍入相等 → `tie`，需更高分辨或重复条件，不能用候选名打破。
 4. **不是**：输入上下限、认证门槛、或“已验证节油”。
 

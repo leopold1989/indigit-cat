@@ -240,24 +240,19 @@ for fmt in ("json", "html"):
 才建议优先补测滚阻系数。并列、同向、混杂和证据不足有各自状态。旧摘要缺少控制变量证据时，
 仍显示已有数值。解析临界点与补测条件见[推导](../../tests/design_study/fixtures/rd72/MEASUREMENT.md)。
 
-从仓库根目录运行 QA 对照，使用已取得的研究目录和本地 Git 对象。先把两张解析表的原始字节
-导出到新的树外目录。Windows 工作树的自动换行转换会改变 CSV 摘要。
+从当前提交的干净检出根目录运行 QA 对照。夹具目录中的三张具名 CSV 按原始字节检出，
+可直接使用：
 
 ```powershell
-$referenceDir = '../evidence/rd72-reference'
-@'
-from pathlib import Path
-import subprocess
-import sys
+& $py -B -m tools.qa.rd72_compare --study $study --reference-dir tests/design_study/fixtures/rd72
+```
 
-target = Path(sys.argv[1])
-target.mkdir()
-commit = "faa787b3d15b2f54c99e61716a58bb05a8912e39"
-for name in ("reference.csv", "savings.csv"):
-    source = f"{commit}:tests/design_study/fixtures/rd72/{name}"
-    (target / name).write_bytes(subprocess.check_output(["git", "cat-file", "blob", source]))
-'@ | & $py -B - $referenceDir
-& $py -B -m tools.qa.rd72_compare --study $study --reference-dir $referenceDir
+旧工作树可能仍保留转换过的 CSV。若有本地修改或摘要不匹配，可在已包含本节的提交上执行
+`git worktree add --detach ../rd72-clean HEAD`，进入新检出根目录，重新设置 `$study` 使其指向已有研究，
+再执行上面的对照命令。原工作树和研究目录均可保留。夹具字节可用下列只读测试独立核对：
+
+```powershell
+& $py -B -m unittest discover -s tests/design_study -p test_rd72_fixture_bytes.py -v
 ```
 
 仓库 QA 命令单独读取已校验记录与参考字节，无需联网、求解或重放。JSON 的
