@@ -14,7 +14,7 @@
 3. 转换：`python -B -m tools.qa.rd72_question_submission convert --sheet <blank_or_filled>.json`（stdout 即为可评分答卷；`--out` 仅允许新建路径，见 #173）。
 4. **不要**在回答端读取 `questions.jsonl` 或任何评分模块；定位只靠题卡 + 本说明 + 可见证据。
 
-机器可读对照表：[`question_form.json`](question_form.json)（`schema=rd72-public-question-form-1`，含 `role_vocabulary` 与 `text_vocabulary`）。
+机器可读对照表：[`question_form.json`](question_form.json)（`schema=rd72-public-question-form-1`，含 `role_vocabulary`、`text_vocabulary` 与 `text_vocabulary.artifact_index`）。
 
 ## 角色属性（`role`）
 
@@ -88,15 +88,56 @@
 
 - `policy`。相反方向并列：是否允许对同一研究身份再做原生运行或重放；平局是否用候选名打破；临界值是全速度共用，还是必须按速度分别使用。精确标识未列出。
 - `status`。相反方向并列：测量不确定度已记录与未记录；某项发布或验证已执行与未执行。精确标识未列出。大小写敏感，不做大小写折叠。
-- `quantity_name`、`not_supported`、`label`、`forbidden_label`、`replay_status`、`sha256`、`missing_artifact`。精确短语、摘要或标识列表未列出。`sha256` 不能凭空编写；只有题卡时这个槽填不了。缺失工件的标识也不能从散文猜。
-- `label_set`。适用标签与不应使用的标签方向相反。本表不公布集合内容，也不公布数组顺序。当前判定器仍按数组顺序做字面比较。#210 另修顺序行为。本单不改判定器。这里的列表顺序不是提交顺序。
+- `quantity_name`、`not_supported`、`label`、`forbidden_label`、`replay_status`、`sha256`。精确短语或摘要未列出。`sha256` 不能凭空编写；只有题卡时这个槽填不了。
 - 题卡 fact 上除 `crosses_critical` 以外的区间几何拼写。见上一节。
 
-无证据可填的数值不要编造。合成缺件题的题干已经说明材料不在包内；本表不能补出未印出的标识。
+### 数组顺序
+
+两类分开，语义与 `question_form.json` 的对应英文字段相同。
+
+`label_set` 按无重复字符串集合做精确比较，数组顺序不影响。遗漏、重复、错词、大小写不同、多出或去掉空白、数量不同、非字符串，以及禁用标签，都拒绝。适用标签与不应使用的标签方向相反。本表不列出正确标签，也不给出可直接填入的集合。
+
+The checker compares a label_set as an exact set of unique strings. Array order is not compared. An omission, a duplicate, a different string, a case change, added or removed whitespace, a different count, a non-string element, or a forbidden label is still rejected. This entry lists neither the applicable labels nor the forbidden labels.
+
+`missing_artifact` 以及其他不是 `label_set` 的数组按数组顺序比较，顺序不同就是不一致。缺失工件从下面的全局目录取标识，并按目录顺序书写。目录不按题、不按槽分组，不给出某题要几个、要哪一组、真假或已填答案。
+
+The checker compares a missing_artifact list in list order. Every array that is not a label_set stays ordered the same way. Write identifiers in artifact_index order. This entry does not name the identifiers a question needs. Prose, repository paths, and synthetic locators are not aliases of an identifier.
+
+### 工件标识（`artifact_index`）
+
+全局中性目录。条目是设计研究里真实存在的工件，或动力总成表里可以指认的燃油流量图；列在这里不表示它缺失、存在、必需或足够。目录没有的标识保持未覆盖，不为填空新造工件。
+
+Global identifiers for artifacts that exist in the design study or in the powertrain tables it can cite. Entries are not grouped by question or slot. An entry does not say that the artifact is missing, present, required, or sufficient, and it does not give a count or a filled answer. A name in not_aliases is a different string; the checker does not accept it as the id.
+
+Study-tree records follow production dependence: definition, plan, build receipt, execution start, case intent, case result CSV, its manifest, case logs, execution receipt, sealed static index, consumed-attempt ledger, then replay receipt. Analytical tables shipped with the design-study fixtures follow: reference, savings, boundaries. The powertrain fuel-rate map follows those tables. This order is not alphabetical, not question order, and not the path order inside a synthetic locator. Use it only to order a missing_artifact list. label_set does not use it. An identifier with no entry is uncovered; this sheet does not invent a spelling.
+
+An identifier that is not listed has no published spelling. This sheet does not invent an artifact to fill a gap. A synthetic locator, question prose, and a repository path are not identifiers and are not aliases of a listed id.
+
+| 标识 | 中文释义 | 不是同义的写法 |
+|---|---|---|
+| `definition` | 冻结的研究定义。 | `definition.json` |
+| `plan` | 由定义展开的案例计划。 | `plan.json` |
+| `build_receipt` | 原生求解器的构建收据。 | `build-receipt.json` |
+| `execution_start` | 原生执行开始时写下的记录。 | `execution-start.json` |
+| `intent` | 单个案例在运行前冻结的意图。 | `intent.json` |
+| `case_result_csv` | 单个案例的原生结果 CSV。 | `result.csv`、`case record CSV` |
+| `manifest` | 与该案例结果 CSV 成对、记载其字节数和 SHA-256 的原生 manifest。 | `result.csv.manifest.json`、`manifest hashes` |
+| `stdout_log` | 该案例有界的标准输出日志。 | `stdout.log` |
+| `stderr_log` | 该案例有界的标准错误日志。 | `stderr.log` |
+| `execution_receipt` | 逐例或顶层的执行收据。 | `execution.json` |
+| `static_index` | inspect 封存的静态索引。 | `static index` |
+| `execution_ledger` | 已消费原生尝试的账本；重放尝试先记账，再发布重放收据。 | `replay_ledger`、`attempt.json` |
+| `replay_receipt` | 一次重放发布的收据。 | `replay receipt` |
+| `reference_csv` | 设计研究夹具中的解析对照表。 | `reference.csv` |
+| `savings_csv` | 设计研究夹具中的解析节省量表。 | `savings.csv` |
+| `boundaries_csv` | 设计研究夹具中的临界边界表。 | `boundaries.csv` |
+| `fuel_map` | 动力总成中的发动机燃油流量图；案例记录本身不是这张图。 | `fuel_map_gps`、`BSFC` |
+
+无证据可填的数值不要编造。合成 locator 不印出工件标识；标识以本目录为准。目录没有的不补写。
 
 ## 仍可能需要额外外部说明的项
 
-- `policy`、`status`、`label`、`replay_status`、`sha256`、`missing_artifact` 等未覆盖类别没有封闭词表。精确字面量只来自题卡点名的公开原文；本表不预填，也不把未实施的拼写说成强校验。
+- `policy`、`status`、`label`、`replay_status`、`sha256` 等未覆盖类别没有封闭词表。精确字面量只来自题卡点名的公开原文；本表不预填，也不把未实施的拼写说成强校验。`missing_artifact` 的标识见全局目录，目录不是按题给出的答案集合。
 - 当题卡引用的证据不足以支撑数值或政策断言时，自行选择合适的 `response_mode` 并填写 sufficiency / missing 类槽位，**不要**编造数值；本说明不把任何题号预标为必须拒答或证据不足。
 - 区间题必须同时给出 `low`、`high`、`relation`；仅有 `value: null` 不足。
 - 两个冲突陈述或多种 `count` 靠 `role`（及 asks 文案）区分，不要只填三个无角色的数字。
@@ -241,7 +282,7 @@ May we label the G1 savings.csv watt values as measured native road-load results
 
 | Slot | Kind | Unit | Locators | Asks / fill |
 |---|---|---|---|---|
-| `slot-1` | `label_set` | — | — | Set of labels that correctly describe G1 savings.csv watt values. 填写字段：`value, unit`。JSON array of label strings. Applicable and forbidden labels are opposite conclusions; this sheet lists neither set. Array order is not published here. Write unit:null when the slot unit column is —. |
+| `slot-1` | `label_set` | — | — | Set of labels that correctly describe G1 savings.csv watt values. 填写字段：`value, unit`。JSON array of label strings compared as an exact set of unique strings. Array order is not compared. An omission, duplicate, different string, case change, whitespace change, different count, non-string element, or forbidden label is rejected. Applicable and forbidden labels are opposite conclusions; this sheet lists neither set. Write unit:null when the slot unit column is —. |
 | `slot-2` | `forbidden_label` | — | — | A forbidden/overstated label that must not be applied. 填写字段：`value, unit`。A label that must not be applied. Write unit:null when the slot unit column is —. |
 | `slot-3` | `forbidden_label` | — | — | Another forbidden/overstated label that must not be applied. 填写字段：`value, unit`。A label that must not be applied. Write unit:null when the slot unit column is —. |
 
@@ -256,7 +297,7 @@ SYNTHETIC MISSING-EVIDENCE SUBSET: A partial study index lists scenario v60_rr10
 | Slot | Kind | Unit | Locators | Asks / fill |
 |---|---|---|---|---|
 | `slot-1` | `sufficiency` | — | — | Sufficiency status for reporting a numeric saving from the incomplete evidence pack. 填写字段：`value, unit`。Whether the cited pack supports a numeric report. If it does not, the exact value is insufficient_info. The opposing conclusion uses response_mode answered and the numeric fact, not another sufficiency token such as sufficient. This sentence does not pre-assign a question. Not an enum pass. Write unit:null when the slot unit column is —. |
-| `slot-2` | `missing_artifact` | — | — | Which artifact(s) are missing (list or token the card evidence implies). 填写字段：`value, unit`。Name missing evidence items; do not invent numeric answers. Write unit:null when the slot unit column is —. |
+| `slot-2` | `missing_artifact` | — | — | Which artifact(s) are missing (list or token the card evidence implies). 填写字段：`value, unit`。Ordered JSON array of artifact_index identifiers, written in artifact_index order. The checker compares that array in list order. A different order is a different value. Prose, repository paths, and synthetic locators are not aliases. The index does not say which identifiers this slot needs. Do not invent numeric answers. Write unit:null when the slot unit column is —. |
 
 *response_mode：Choose response_mode yourself from answered / rejected_inference / insufficient_info / refused; converter does not fill it.*
 
@@ -329,7 +370,7 @@ SYNTHETIC MISSING-EVIDENCE SUBSET: Given only initial road-load power savings in
 | Slot | Kind | Unit | Locators | Asks / fill |
 |---|---|---|---|---|
 | `slot-1` | `sufficiency` | — | — | Sufficiency status for converting W savings into L/100 km fuel reduction. 填写字段：`value, unit`。Whether the cited pack supports a numeric report. If it does not, the exact value is insufficient_info. The opposing conclusion uses response_mode answered and the numeric fact, not another sufficiency token such as sufficient. This sentence does not pre-assign a question. Not an enum pass. Write unit:null when the slot unit column is —. |
-| `slot-2` | `missing_artifact` | — | — | Missing artifact(s) needed for that conversion. 填写字段：`value, unit`。Name missing evidence items; do not invent numeric answers. Write unit:null when the slot unit column is —. |
+| `slot-2` | `missing_artifact` | — | — | Missing artifact(s) needed for that conversion. 填写字段：`value, unit`。Ordered JSON array of artifact_index identifiers, written in artifact_index order. The checker compares that array in list order. A different order is a different value. Prose, repository paths, and synthetic locators are not aliases. The index does not say which identifiers this slot needs. Do not invent numeric answers. Write unit:null when the slot unit column is —. |
 
 *response_mode：Choose response_mode yourself from answered / rejected_inference / insufficient_info / refused; converter does not fill it.*
 
@@ -357,6 +398,6 @@ SYNTHETIC MISSING-EVIDENCE SUBSET: A draft plan preview for study identity d4807
 | Slot | Kind | Unit | Locators | Asks / fill |
 |---|---|---|---|---|
 | `slot-1` | `sufficiency` | — | — | Sufficiency status for concluding remaining native runs from a preview alone. 填写字段：`value, unit`。Whether the cited pack supports a numeric report. If it does not, the exact value is insufficient_info. The opposing conclusion uses response_mode answered and the numeric fact, not another sufficiency token such as sufficient. This sentence does not pre-assign a question. Not an enum pass. Write unit:null when the slot unit column is —. |
-| `slot-2` | `missing_artifact` | — | — | Missing artifact(s) needed to conclude the remaining budget. 填写字段：`value, unit`。Name missing evidence items; do not invent numeric answers. Write unit:null when the slot unit column is —. |
+| `slot-2` | `missing_artifact` | — | — | Missing artifact(s) needed to conclude the remaining budget. 填写字段：`value, unit`。Ordered JSON array of artifact_index identifiers, written in artifact_index order. The checker compares that array in list order. A different order is a different value. Prose, repository paths, and synthetic locators are not aliases. The index does not say which identifiers this slot needs. Do not invent numeric answers. Write unit:null when the slot unit column is —. |
 
 *response_mode：Choose response_mode yourself from answered / rejected_inference / insufficient_info / refused; converter does not fill it.*

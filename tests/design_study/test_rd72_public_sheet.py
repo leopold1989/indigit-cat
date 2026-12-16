@@ -154,6 +154,19 @@ def _convert_subprocess(sheet: dict) -> dict:
         return json.loads(converted.stdout.decode("utf-8"))
 
 
+def _edit_slot_value(sheet: dict, qid: str, slot: str, edit) -> dict:
+    """Return a copy with one slot value replaced. The sheet is not written."""
+    body = json.loads(json.dumps(sheet))
+    for answer in body["answers"]:
+        if answer["question_id"] != qid:
+            continue
+        for fact in answer["facts"]:
+            if fact.get("slot") == slot:
+                fact["value"] = edit(fact["value"])
+                return body
+    raise AssertionError(f"missing {qid} {slot}")
+
+
 def _set_fact_fields(sheet: dict, qid: str, slot: str, **fields: object) -> dict:
     body = json.loads(json.dumps(sheet))
     for answer in body["answers"]:
@@ -595,8 +608,15 @@ class PublicBlankSheetTests(unittest.TestCase):
         self.assertIn("不改写", self.blank_text)
         self.assertIn("私有研究目录", self.blank_text)
         self.assertIn("不把任何题号预标", self.blank_text)
-        self.assertIn("#210", self.blank_text)
-        self.assertIn("不改判定器", self.blank_text)
+        self.assertNotIn("#210", self.blank_text)
+        self.assertNotIn("#210", self.form_text)
+        self.assertNotIn("Issue 210", self.form_text)
+        self.assertNotIn("不改判定器", self.blank_text)
+        self.assertNotIn("按数组顺序做字面比较", self.blank_text)
+        self.assertIn("无重复字符串集合", self.blank_text)
+        self.assertIn("数组顺序不影响", self.blank_text)
+        self.assertIn(kinds["label_set"]["order"], self.blank_text)
+        self.assertIn(kinds["missing_artifact"]["order"], self.blank_text)
         self.assertNotIn("as defined on the card", self.blank_text)
         self.assertNotIn("as defined on the card", self.form_text)
 
@@ -700,8 +720,11 @@ class PublicBlankSheetTests(unittest.TestCase):
             self.assertGreaterEqual(len(meta["opposing_directions"]), 2, name)
             self.assertIn("evidence_refs", meta["acquisition"])
             self.assertIn("private study directory", meta["acquisition"])
-        self.assertIn("Issue 210", kinds["label_set"]["order"])
-        self.assertIn("does not change the checker", kinds["label_set"]["order"])
+        self.assertIn("exact set of unique strings", kinds["label_set"]["order"])
+        self.assertIn("Array order is not compared", kinds["label_set"]["order"])
+        self.assertIn("list order", kinds["missing_artifact"]["order"])
+        self.assertIn("artifact_index order", kinds["missing_artifact"]["order"])
+        self.assertNotIn("Issue 210", kinds["label_set"]["order"])
         self.assertEqual(kinds["index_field"]["tokens"], [])
 
         blank_plain = self.blank_text.replace("`", "")
@@ -710,9 +733,19 @@ class PublicBlankSheetTests(unittest.TestCase):
                 self.assertIn(slot["fill_notes"], blank_plain, (row["question_id"], slot["slot"]))
 
     def test_uncovered_exact_text_is_not_published(self):
+        index = self.form["text_vocabulary"]["artifact_index"]
+        index_ids = set(index["order"])
+        index_blob = json.dumps(index)
+        questions_blob = json.dumps(self.form["questions"])
+        for question in self.questions:
+            self.assertNotIn(question["id"], index_blob)
+        head, marker, slots = self.blank_text.partition("## 分题槽位")
+        self.assertEqual(marker, "## 分题槽位")
+        slots_residual = slots
         residual = self.blank_text + "\n" + self.form_text
         for question in self.questions:
             residual = residual.replace(question["question"], "")
+            slots_residual = slots_residual.replace(question["question"], "")
         published_kinds = {"choice", "speed_label", "sufficiency", "interval_relation"}
         for question in self.questions:
             for fact in question["required_facts"]:
@@ -723,6 +756,11 @@ class PublicBlankSheetTests(unittest.TestCase):
                 items = raw if isinstance(raw, list) else [raw]
                 for item in items:
                     if not isinstance(item, str) or item in {"unvalidated", "NOT_RUN"}:
+                        continue
+                    if kind == "missing_artifact" and item in index_ids:
+                        self.assertNotIn(json.dumps(item), questions_blob)
+                        self.assertNotIn(f"`{item}`", slots_residual)
+                        self.assertIn(f"`{item}`", head)
                         continue
                     quoted = f'"{item}"' in residual or f"`{item}`" in residual
                     distinctive = "_" in item or any(ch.isdigit() for ch in item) or len(item) >= 12
@@ -813,6 +851,126 @@ class PublicBlankSheetTests(unittest.TestCase):
             self.assertEqual(fact.get("value"), value, name)
             if role is not None:
                 self.assertEqual(fact.get("role"), role, name)
+
+    def test_artifact_index_is_global_and_matches_ordered_checker(self):
+        index = self.form["text_vocabulary"]["artifact_index"]
+        order = index["order"]
+        entries = index["entries"]
+        self.assertEqual(list(entries), order)
+        self.assertNotEqual(order, sorted(order))
+        self.assertIn(index["description"], self.blank_text)
+        self.assertIn(index["sort"], self.blank_text)
+        self.assertIn(index["uncovered"], self.blank_text)
+        head, marker, _slots = self.blank_text.partition("## 分题槽位")
+        self.assertEqual(marker, "## 分题槽位")
+        positions = []
+        for item in order:
+            positions.append(head.index(f"`{item}`"))
+            entry = entries[item]
+            self.assertIn(entry["gloss_zh"], head)
+            self.assertIn(entry["gloss_zh"], self.form_text)
+            self.assertGreaterEqual(len(entry["not_aliases"]), 1)
+            for alias in entry["not_aliases"]:
+                self.assertNotEqual(alias, item)
+                self.assertNotIn(alias, order)
+                self.assertIn(alias, head)
+                self.assertIn(json.dumps(alias), self.form_text)
+        self.assertEqual(positions, sorted(positions))
+        rank = {item: place for place, item in enumerate(order)}
+        saw_uncovered = False
+        for question in self.questions:
+            for fact in question["required_facts"]:
+                if fact.get("kind") != "missing_artifact" or not isinstance(fact.get("value"), list):
+                    continue
+                covered = [item for item in fact["value"] if item in rank]
+                self.assertEqual(covered, sorted(covered, key=rank.__getitem__))
+                for item in fact["value"]:
+                    if item in rank:
+                        continue
+                    saw_uncovered = True
+                    self.assertNotIn(item, self.blank_text)
+                    self.assertNotIn(item, self.form_text)
+        self.assertTrue(saw_uncovered)
+        for qid in (row["question_id"] for row in self.form["questions"]):
+            self.assertNotIn(qid, json.dumps(index))
+
+    def test_label_set_reorder_passes_and_ordered_artifact_reorder_fails(self):
+        native = _perfect_native(self.questions)
+        perfect = _to_slot_answer_sheet(native)
+
+        def locate(kind: str) -> tuple[str, str, list]:
+            for answer in perfect["answers"]:
+                for fact in answer["facts"]:
+                    value = fact.get("value")
+                    if fact.get("kind") == kind and isinstance(value, list) and len(value) >= 2:
+                        return answer["question_id"], fact["slot"], value
+            raise AssertionError(kind)
+
+        def grade(sheet: dict, qid: str, supported: int) -> None:
+            code, report = _grade_subprocess(sheet)
+            summary = report["summary"]
+            self.assertEqual(code, 0 if supported == 18 else 1)
+            self.assertEqual(summary["supported"], supported)
+            self.assertEqual(summary["contradicted"], 0 if supported == 18 else 1)
+            if supported != 18:
+                bad = {row["question_id"] for row in report["results"] if row["verdict"] == "contradicted"}
+                self.assertEqual(bad, {qid})
+
+        label_q, label_slot, labels = locate("label_set")
+        self.assertGreater(len(labels), 1)
+        self.assertTrue(any(labels[i] != labels[-1 - i] for i in range(len(labels))))
+        grade(_edit_slot_value(perfect, label_q, label_slot, lambda value: list(reversed(value))), label_q, 18)
+        grade(_edit_slot_value(perfect, label_q, label_slot, lambda value: [value[0], *value]), label_q, 17)
+        grade(_edit_slot_value(perfect, label_q, label_slot, lambda value: value[:-1]), label_q, 17)
+        grade(_edit_slot_value(perfect, label_q, label_slot, lambda value: ["not_a_label", *value[1:]]), label_q, 17)
+        grade(_edit_slot_value(perfect, label_q, label_slot, lambda value: [value[0] + " ", *value[1:]]), label_q, 17)
+        grade(_edit_slot_value(perfect, label_q, label_slot, lambda value: [1, *value[1:]]), label_q, 17)
+        first = labels[0]
+        flipped = (first[0].upper() if first[0].islower() else first[0].lower()) + first[1:]
+        self.assertNotEqual(flipped, first)
+        grade(
+            _edit_slot_value(perfect, label_q, label_slot, lambda value, new=flipped: [new, *value[1:]]),
+            label_q, 17,
+        )
+        forbidden = next(
+            fact.get("value")
+            for answer in perfect["answers"] if answer["question_id"] == label_q
+            for fact in answer["facts"]
+            if fact.get("kind") == "forbidden_label" and isinstance(fact.get("value"), str)
+        )
+        self.assertNotIn(forbidden, labels)
+        grade(
+            _edit_slot_value(
+                perfect, label_q, label_slot, lambda value, banned=forbidden: [banned, *value[1:]],
+            ),
+            label_q, 17,
+        )
+
+        prose = "case record CSV"
+        prose_q = next(question["id"] for question in self.questions if prose in question["question"])
+        prose_row = next(row for row in self.form["questions"] if row["question_id"] == prose_q)
+        prose_slot = next(slot["slot"] for slot in prose_row["slots"] if slot["kind"] == "missing_artifact")
+        prose_sheet = _edit_slot_value(perfect, prose_q, prose_slot, lambda value: [prose, *value[1:]])
+        converted = _convert_subprocess(prose_sheet)
+        got = next(answer for answer in converted["answers"] if answer["question_id"] == prose_q)
+        got_fact = got["facts"][int(prose_slot.split("-")[1]) - 1]
+        self.assertEqual(got_fact.get("value")[0], prose)
+        grade(prose_sheet, prose_q, 17)
+
+        artifact_q, artifact_slot, artifacts = locate("missing_artifact")
+        self.assertTrue(any(artifacts[i] != artifacts[-1 - i] for i in range(len(artifacts))))
+        grade(
+            _edit_slot_value(perfect, artifact_q, artifact_slot, lambda value: list(reversed(value))),
+            artifact_q, 17,
+        )
+        grade(
+            _edit_slot_value(perfect, artifact_q, artifact_slot, lambda value: [value[0], *value]),
+            artifact_q, 17,
+        )
+        grade(
+            _edit_slot_value(perfect, artifact_q, artifact_slot, lambda value: value[:-1]),
+            artifact_q, 17,
+        )
 
 
 if __name__ == "__main__":
