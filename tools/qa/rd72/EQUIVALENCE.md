@@ -91,6 +91,85 @@ CLI 只接受原冻结输入，不能借底层数学函数把其他研究点升�
 路径检查针对受信任本地存储，不声称抵御有权限者在检查与读取间替换文件。
 不创建输出文件或改写输入；仅 stdout 输出。`-B` 避免字节码缓存。
 
+## C18：公开 pilot 的离线等效设计比较页
+
+对应 #196、REQ-039.7/.8；只在上述源码 QA 入口增加展示选项，不改变计算器、
+安装组件、原生求解或重放流程。原命令默认输出 JSON，`--format json` 与默认输出字节相同；
+`--format html` 只将**一次已经成功校验的 `analyze` 结果**在内存转为中文单文件 HTML：
+
+```powershell
+C:/Python312/python.exe -B -m tools.qa.rd72_equivalence --input tools/qa/rd72/pilot.json --format json
+C:/Python312/python.exe -B -m tools.qa.rd72_equivalence --input tools/qa/rd72/pilot.json --format html
+C:/Python312/python.exe -B -m unittest discover -s tests/design_study -p test_rd72_equivalence_report.py -v
+```
+
+HTML 直接向 stdout 的二进制缓冲区写 UTF-8，无 BOM，不依赖宿主文本编码。
+`--format html` 的输入拒绝仍是退出 2 的受控 JSON 诊断，绝不生成正常报告；
+展示快照结构异常也返回受控 JSON，不回显异常文本或本机路径。stdout 写入失败仍退出 1。
+`--help` 仍是帮助文本。正常 JSON 的 schema、数值、精确有理数和标签不变。
+
+### 无二次转码、拒绝覆盖的保存方法
+
+Windows PowerShell 5.1 的 `>` 会把原生命令 stdout 解码后再按默认文本编码写文件，
+不能用它保存此 UTF-8 HTML 原始字节。以下只用已核实 Python 3.12.6 标准库，
+在同一个进程调用原 `main`，先在内存接收完整输出，成功后以 `xb` 新建文件。
+失败诊断保留为 stdout JSON，非零返回；不会将诊断保存为 HTML。已存在的文件保持原样。
+从包含 `tools` 的源码根运行，先选择自己独占的树外目录：
+
+```powershell
+$saveEquivalence = @'
+import contextlib, io, sys
+from tools.qa.rd72_equivalence import main
+buffer = io.BytesIO()
+with io.TextIOWrapper(buffer, encoding='utf-8', newline='', write_through=True) as stdout:
+    with contextlib.redirect_stdout(stdout):
+        code = main(sys.argv[2:])
+    data = buffer.getvalue()
+if code:
+    sys.stdout.buffer.write(data)
+    raise SystemExit(code)
+try:
+    with open(sys.argv[1], 'xb') as target:
+        target.write(data)
+except FileExistsError:
+    raise SystemExit('Output already exists; preserved unchanged')
+except OSError:
+    raise SystemExit('Output write failed; any partial file is retained')
+'@
+& C:/Python312/python.exe -B -c $saveEquivalence '../C18-evidence/native-pilot.html' --input tools/qa/rd72/pilot.json --format html
+if ($LASTEXITCODE -ne 0) { throw "Equivalence export failed: $LASTEXITCODE" }
+& C:/Python312/python.exe -B -c $saveEquivalence '../C18-evidence/pilot-equivalence.json' --input tools/qa/rd72/pilot.json --format json
+if ($LASTEXITCODE -ne 0) { throw "Equivalence export failed: $LASTEXITCODE" }
+```
+
+父目录须已存在；保存器不创建目录，不删文件，不调用子进程。文件名 `native-pilot.html`
+仅沿本任务约定表示本机导出，**不是原生求解、原生重放或 #117 的运行报告**。
+JSON 的跨系统换行沿原 CLI/宿主规则；字节摘要必须注明宿主，不能把 LF 与 CRLF 混为同一字节证据。
+
+### 阅读顺序与数值表达
+
+1. 原提案对照按实际速度从 60 到 100 km/h、同速度 Crr 从 0.010 到 0.012 排列。
+   共同功率尺度只比较 W；实条与虚框分别标出单独减重 50 kg、单独降 CdA 0.03 m²，
+   标签和文字方向不依赖颜色。条长只作阅读辅助；取舍文字沿计算器的精确 `extra_direction`。
+2. 每工况逐条列出“减重匹配降 CdA”和“降 CdA 匹配减重”。各条明确相同节省功率、固定的另一项、
+   总降幅、相对当前对应提案的追加量、绝对目标。正追加写“还需多减”，负追加写“可以少减”，
+   精确平局写“无需追加”；显示追加量绝对大小，展开区保留有符号原值。
+   不将两条路径叠为联合方案，不把 kg 和 m² 放在同一数轴。
+3. 正文功率与质量保留 3 位小数，CdA 保留 6 位。非零但显示舍入将为零时，用“小于最小显示单位”
+   表达其大小，方向仍由精确字段决定；不把舍入平局当计算平局。正文是显示精度，不是精度保证。
+4. 每工况可展开核对三个完整计划 case ID、研究内容身份、实际输入文件字节身份、模型/CSV 计划身份，
+   以及各总降幅、有符号追加量、绝对目标的 JSON 原值和精确有理数；逐项保留声明范围、范围来源、
+   精确范围关系和 `analytical_not_solved`。声明范围内不等于车辆可制造或实车可行。
+
+排版沿现有设计研究报告契约的系统字体、高对比正文、表格数字和留白；静态文档不依赖网络、
+字体下载、CDN、JS、图片、第三方包或私有研究数据。窄屏将换算三列改为逐行；长身份可断行，
+核对表拥有可键盘聚焦的横向滚动区。打印样式展开核对区并保留来源与限制。
+这些是实现约定，实际 320px、大屏、键盘与打印效果须另行在浏览器验证，不能由 HTML 解析测试代替。
+
+报告只读取传入的成功结果，不再次加载定义、不启动进程、不读写研究、不计算新的物理量。
+全部标签仍为 `assumed / analytical / unvalidated`；四工况八个等效设计点均未运行。
+既有公式与精确残差只证明解析一致性，不构成独立物理证据或科学验收。
+
 ## 验证解释
 
 专项回归覆盖四工况身份、精确同功率回代、追加符号与目标、v²/Crr/ρ 比例、

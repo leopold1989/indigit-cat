@@ -16,7 +16,6 @@ from unittest.mock import patch
 from tests.design_study.test_road_load import create_study, fixture_definition
 from tests.design_study.test_rd72_answer_request import fill_request, snapshot
 from tools.qa import rd72_answer_review as review
-from tools.qa.rd72_answer_check import evaluate
 from tools.qa.rd72_answer_input import MAX_ANSWER_BYTES, parse_answer_bytes
 from tools.qa.rd72_answer_request import make_request
 
@@ -122,7 +121,7 @@ class AnswerReviewTests(unittest.TestCase):
             self.assert_rejected(self.run_review(answer), 4, "scope_mismatch")
             path = self.root / "bound.json"
             path.write_text(json.dumps(answer), encoding="utf-8")
-            with patch.object(review, "evaluate", side_effect=AssertionError("must not grade wrong scope")):
+            with patch.object(review, "_evaluate_brief", side_effect=AssertionError("must not grade wrong scope")):
                 with self.assertRaises(review.ReviewError):
                     review.review(self.study, "s10-10", path)
 
@@ -238,26 +237,26 @@ class AnswerReviewTests(unittest.TestCase):
         self.assertEqual(caught.exception.classification, "scope_mismatch")
         path.write_text(json.dumps(self.answer), encoding="utf-8")
 
-        def changed(study, answer):
-            payload, code = evaluate(study, answer)
+        def changed(brief, answer):
+            payload, code = check._evaluate_brief(brief, answer)
             payload["index_sha256"] = "0" * 64
             return payload, code
 
-        with patch.object(review, "evaluate", side_effect=changed):
+        from tools.qa import rd72_answer_check as check
+        with patch.object(review, "_evaluate_brief", side_effect=changed):
             with self.assertRaises(review.ReviewError) as caught:
                 review.review(self.study, "s10-10", path)
         self.assertEqual((caught.exception.classification, caught.exception.code), ("identity_mismatch", 3))
-        from tools.qa import rd72_answer_check as check
         brief = check._load_brief(self.study)
         for key in ("study_identity", "index_sha256"):
             changed_brief = brief | {key: "0" * 64}
-            with patch.object(check, "_load_brief", return_value=changed_brief):
+            with patch.object(review, "_parse_brief", return_value=changed_brief):
                 with self.assertRaises(review.ReviewError) as caught:
                     review.review(self.study, "s10-10", path)
             self.assertEqual(caught.exception.classification, "identity_mismatch")
         insufficient = deepcopy(brief)
         insufficient["comparisons"][0]["preferred"] = "unknown"
-        with patch.object(check, "_load_brief", return_value=insufficient):
+        with patch.object(review, "_parse_brief", return_value=insufficient):
             payload, code = review.review(self.study, "s10-10", path)
         self.assertEqual((code, payload["status"]), (5, "insufficient_evidence"))
 
