@@ -6,7 +6,7 @@
 
 契约描述的复核行为属于基线 `77747af2d33ad663a185af576ca4429497bcf8e4`（树 `3aefde0a2cbdb1ff51695b5646397f75caf9ed19`）。本页不改请求、通用 checker 或严格复核。
 
-这些步骤贴进交互式终端运行。不要存成 `.ps1`：本机政策会拒绝未签名脚本，不要因此改执行策略。不要改主机代码页、`$OutputEncoding`、`PYTHONIOENCODING` 或 `PYTHONUTF8`。
+这些步骤贴进交互式终端运行。每个 Windows 围栏必须从 `& {` 到最后的 `}` 整块粘贴，等它返回提示符再读 `$LASTEXITCODE`。脚本块让检查、写入和后续调用处在同一个控制流；局部 `Stop` 只在块内生效，返回后恢复调用者的错误处理设置，不关闭终端。不要拆成顶层语句逐行运行：交互终端中的一个顶层 `throw` 不会阻止随后粘贴的语句，可能错误复核旧答案。不要存成 `.ps1`：本机政策会拒绝未签名脚本，不要因此改执行策略。不要改主机代码页、`$OutputEncoding`、`PYTHONIOENCODING` 或 `PYTHONUTF8`。
 
 ## 交给模型与留在本机
 
@@ -27,13 +27,16 @@
 3. 最后才读 stdout。提取要交给模型时，还必须同时满足：退出码 0、`request.stderr` 为空、`request.json` 已写好、以 `{` 开头、UTF-8 无 BOM。缺一就不交。
 4. 工具失败时目录里只有 `request.stdout` 和 `request.stderr`，没有 `request.json`。不要把空的 `request.stdout`、旧文件或残留交给模型。换一个新的 `OUT_DIR` 再试。目录已经存在时，示例在调用工具前退出 2，不覆盖已有的 `request.json`、`request.stderr` 和 `answer.json`。
 
-文件保护自己的退出码 2 表示还没调用工具。工具一旦运行，示例退出码就是工具原来的退出码，两路输出按原字节留下。
+目录保护的退出码 2 表示还没调用请求或严格复核工具。Windows 块内的检查、编码或写入异常以 `handoff_local_failure` 明确报告，并设置 `$LASTEXITCODE = 2`；该块立即停止，不进入后续严格复核。Python 预检只是路径和同名文件保护，不是严格复核。请求与严格复核一旦运行，保留工具原来的退出码和两路输出；内容不符的 1 与拒绝码都必须按失败解读。若写入中途失败，已有部分文件仍保留，不复核、不重用；换新目录排查。
 
 ## 提取一个请求
 
 Windows PowerShell 5.1 把含双引号的多行代码放进 `& $py -B -c $capture` 时会丢掉引号，Python 得到 SyntaxError，请求工具不会运行。下面改成把纯 ASCII 程序从标准输入送给 `python -B -`。不要用 `-c`。PowerShell 5.1 的管道不是 UTF-8，所以进管道的程序必须保持纯 ASCII；中文说明不要进这条管道。`>` 与 `Out-File -Encoding utf8` 会写成 UTF-16 或带 BOM，示例不用它们。
 
 ```powershell
+& {
+try {
+$ErrorActionPreference = 'Stop'
 $py = 'C:\Python312\python.exe'
 $capture = @'
 import os, subprocess, sys
@@ -68,6 +71,11 @@ if publish:
 raise SystemExit(proc.returncode)
 '@
 $capture | & $py -B -
+} catch {
+  $global:LASTEXITCODE = 2
+  Write-Error ('handoff_local_failure: ' + $_.Exception.Message) -ErrorAction Continue
+}
+}
 ```
 
 POSIX 在仓库根目录执行。程序与上面同一段，同样先保护文件，再保留双流和原退出码。成功时退出码 0，`request.stderr` 为空，`request.json` 以 `{` 开头且无 BOM。
@@ -115,6 +123,9 @@ PY
 提取退出码为 0 之后再跑。检查失败就不把文件交给模型。
 
 ```powershell
+& {
+try {
+$ErrorActionPreference = 'Stop'
 $py = 'C:\Python312\python.exe'
 $capture = @'
 import os, sys
@@ -130,6 +141,11 @@ ok = errors == b"" and data.startswith(b"{") and not data.startswith(b"\xef\xbb\
 raise SystemExit(0 if ok else 1)
 '@
 $capture | & $py -B -
+} catch {
+  $global:LASTEXITCODE = 2
+  Write-Error ('handoff_local_failure: ' + $_.Exception.Message) -ErrorAction Continue
+}
+}
 ```
 
 ```sh
@@ -175,9 +191,12 @@ PY
 
 把模型返回的那一个 JSON 对象放进 `ANSWER_TEXT`，另有中文说明就放进 `NOTE_TEXT`。两者都只当数据：用明确的 UTF-8 无 BOM 编码写入新文件，不进 PowerShell 管道，不进 `-c`，不拼接、不执行。`answer.json` 已存在就停止，旧字节保持不动。严格复核的 `--answer` 是文件路径，不接受内联 JSON。
 
-先设置 `ANSWER_TEXT`。需要留下中文说明时再设置 `NOTE_TEXT`。然后运行保存和复核。
+先设置 `ANSWER_TEXT`。需要留下中文说明时再设置 `NOTE_TEXT`。然后整块运行下面的 Windows 保存和复核片段。编码器拒绝不能表示为 UTF-8 的文本；任一步失败都不继续复核已有文件。保存成功才调用真正的严格复核，复核原退出码保存在 `$LASTEXITCODE`。
 
 ```powershell
+& {
+try {
+$ErrorActionPreference = 'Stop'
 $py = 'C:\Python312\python.exe'
 $capture = @'
 import os, sys
@@ -199,10 +218,10 @@ if (out / "answer.json").exists() or (out / "note.txt").exists():
 raise SystemExit(0)
 '@
 $capture | & $py -B -
-if ($LASTEXITCODE -ne 0) { throw 'out_dir_refused' }
+if ($LASTEXITCODE -ne 0) { throw ('out_dir_refused; precheck_exit=' + $LASTEXITCODE) }
 $answerPath = Join-Path $env:OUT_DIR 'answer.json'
 if (Test-Path -LiteralPath $answerPath) { throw 'answer_exists' }
-$utf8 = New-Object System.Text.UTF8Encoding $false
+$utf8 = New-Object System.Text.UTF8Encoding ($false, $true)
 $bytes = $utf8.GetBytes($env:ANSWER_TEXT)
 if ($bytes.Length -ge 3 -and $bytes[0] -eq 239 -and $bytes[1] -eq 187 -and $bytes[2] -eq 191) { throw 'bom' }
 if ($bytes.Length -lt 1 -or $bytes[0] -ne 123) { throw 'not_json_object' }
@@ -232,6 +251,11 @@ sys.stderr.buffer.write(proc.stderr)
 raise SystemExit(proc.returncode)
 '@
 $review | & $py -B -
+} catch {
+  $global:LASTEXITCODE = 2
+  Write-Error ('handoff_local_failure: ' + $_.Exception.Message) -ErrorAction Continue
+}
+}
 ```
 
 ```sh
