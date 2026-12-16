@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -75,6 +76,57 @@ def _dup_key(payload: dict, secret: str) -> str:
     return raw[:-1] + ', "notes": ' + json.dumps(secret) + "}"
 
 
+def _platform_newline() -> bytes:
+    ending = os.linesep.encode("ascii")
+    if ending not in (b"\n", b"\r\n"):
+        raise AssertionError(f"unsupported platform newline {ending!r}")
+    return ending
+
+
+def _one_json_line(raw: bytes) -> dict:
+    """One canonical JSON object plus exactly one platform newline.
+
+    Does not strip, split lines, or treat CR, LF, and CRLF as the same byte.
+    """
+    if type(raw) is not bytes:
+        raise AssertionError("JSON line must be raw bytes")
+    ending = _platform_newline()
+    if raw.count(b"\r") != ending.count(b"\r") or raw.count(b"\n") != ending.count(b"\n"):
+        raise AssertionError("JSON line does not contain exactly one platform newline")
+    if not raw.endswith(ending):
+        raise AssertionError("JSON line does not end with the platform newline")
+    body = raw[:-len(ending)]
+    if not body or body.endswith(b" ") or body.endswith(b"\t"):
+        raise AssertionError("JSON line is empty or has trailing space")
+    if b"\r" in body or b"\n" in body:
+        raise AssertionError("JSON line contains an extra newline")
+    try:
+        text = body.decode("utf-8")
+        parsed = json.loads(text)
+    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+        raise AssertionError("JSON line is not one UTF-8 object") from exc
+    if type(parsed) is not dict:
+        raise AssertionError("JSON line is not an object")
+    canonical = json.dumps(parsed, ensure_ascii=False, sort_keys=True)
+    if text != canonical:
+        raise AssertionError("JSON line is not the canonical object text")
+    return parsed
+
+
+def _assert_located_line(raw: bytes, error: str, index: int) -> dict:
+    body = _one_json_line(raw)
+    if set(body) != {"error", "ok", "pilot_write_approved", "record_index"}:
+        raise AssertionError(f"located rejection keys {sorted(body)}")
+    if body["error"] != error or body["ok"] is not False or body["pilot_write_approved"] is not False:
+        raise AssertionError("located rejection values differ")
+    value = body["record_index"]
+    if isinstance(value, bool) or type(value) is not int:
+        raise AssertionError(f"record_index type is {type(value).__name__}")
+    if value < 1 or value != index:
+        raise AssertionError(f"record_index {value!r} is not 1-based {index}")
+    return body
+
+
 class SplitInputLocationTests(unittest.TestCase):
     def _secrets(self, tmp: Path, *extra: str) -> tuple[str, ...]:
         return (str(tmp), "g76-secret", QUOTE_TEXT, *extra)
@@ -82,15 +134,7 @@ class SplitInputLocationTests(unittest.TestCase):
     def _expect_located(self, proc, error: str, code: int, index: int, secrets: tuple[str, ...]) -> None:
         self.assertEqual(proc.returncode, code, proc.stdout)
         self.assertEqual(proc.stderr, b"")
-        body = json.loads(proc.stdout.decode("utf-8"))
-        self.assertEqual(set(body), {"error", "ok", "pilot_write_approved", "record_index"})
-        self.assertEqual(body["error"], error)
-        self.assertIs(body["ok"], False)
-        self.assertIs(body["pilot_write_approved"], False)
-        self.assertIsInstance(body["record_index"], int)
-        self.assertEqual(body["record_index"], index)
-        rendered = json.dumps(body, ensure_ascii=False, sort_keys=True).encode("utf-8") + b"\n"
-        self.assertEqual(proc.stdout, rendered)
+        _assert_located_line(proc.stdout, error, index)
         blob = proc.stdout + proc.stderr
         for secret in secrets:
             self.assertNotIn(secret.encode("utf-8"), blob)
@@ -185,6 +229,57 @@ class SplitInputLocationTests(unittest.TestCase):
 
             unread_later = _run([fourth, first])
             self._expect_located(unread_later, UNREADABLE, 2, 1, self._secrets(tmp_path))
+
+    def test_line_assertion_rejects_wrong_newlines_and_types(self):
+        error = "observed_unit: value not in allowed set"
+        payload = {
+            "error": error,
+            "ok": False,
+            "pilot_write_approved": False,
+            "record_index": 2,
+        }
+        line = json.dumps(payload, ensure_ascii=False, sort_keys=True).encode("utf-8")
+        ending = _platform_newline()
+        self.assertEqual(_assert_located_line(line + ending, error, 2)["record_index"], 2)
+        other = b"\n" if ending == b"\r\n" else b"\r\n"
+        rejected_lines = (
+            line + other,
+            line + b"\r",
+            line + b"\n\n",
+            line + b"\r\n\r\n",
+            line + b" " + ending,
+            line + ending + b" ",
+            line + ending + b"{}",
+            line + ending + line + ending,
+            b"\r" + line + ending,
+            line + b"\n\r",
+        )
+        for number, raw in enumerate(rejected_lines, start=1):
+            if raw == line + ending:
+                continue
+            with self.subTest(newline=number):
+                with self.assertRaises(AssertionError):
+                    _assert_located_line(raw, error, 2)
+        no_index = json.dumps(
+            {"error": error, "ok": False, "pilot_write_approved": False},
+            ensure_ascii=False,
+            sort_keys=True,
+        ).encode("utf-8") + ending
+        with self.assertRaises(AssertionError):
+            _assert_located_line(no_index, error, 2)
+
+        def reject_index(index_value: object, expect: int) -> None:
+            body = dict(payload)
+            body["record_index"] = index_value
+            raw = json.dumps(body, ensure_ascii=False, sort_keys=True).encode("utf-8") + ending
+            with self.assertRaises(AssertionError):
+                _assert_located_line(raw, error, expect)
+
+        reject_index(True, 1)
+        reject_index(False, 0)
+        reject_index("2", 2)
+        reject_index(2.0, 2)
+        reject_index(0, 0)
 
     def test_command_level_errors_have_no_index(self):
         bare = subprocess.run(CLI, cwd=ROOT, capture_output=True)
@@ -395,6 +490,9 @@ class FlatBeltCliBoundaryTests(unittest.TestCase):
                 self.assertEqual(rejected.stderr, b"", token)
                 body = json.loads(rejected.stdout.decode("utf-8"))
                 self.assertEqual(body["error"], UNIT_REJECTED, token)
+                self.assertIs(type(body["record_index"]), int, token)
+                self.assertNotIsInstance(body["record_index"], bool, token)
+                self.assertGreaterEqual(body["record_index"], 1, token)
                 self.assertEqual(body["record_index"], 2, token)
                 self.assertIs(body["ok"], False, token)
                 self.assertIs(body["pilot_write_approved"], False, token)

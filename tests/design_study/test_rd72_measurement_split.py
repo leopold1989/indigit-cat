@@ -268,13 +268,27 @@ class MeasurementSplitTests(unittest.TestCase):
             self.assertTrue(result.stdout.isascii())
             too_few = subprocess.run(CLI + ["--record", str(a)], cwd=ROOT, capture_output=True)
             self.assertEqual(too_few.returncode, 1)
-            self.assertEqual(json.loads(too_few.stdout)["error"], "need_at_least_two_records")
+            self.assertEqual(too_few.stderr, b"")
+            few_body = json.loads(too_few.stdout)
+            self.assertEqual(set(few_body), {"error", "ok", "pilot_write_approved"})
+            self.assertNotIn("record_index", few_body)
+            self.assertNotIn(b"record_index", too_few.stdout)
+            self.assertIs(few_body["ok"], False)
+            self.assertIs(few_body["pilot_write_approved"], False)
+            self.assertEqual(few_body["error"], "need_at_least_two_records")
             many = []
             for i in range(MAX_RECORDS + 1):
                 many.append(_write(tmp_path, f"m{i}.json", _base(record_id=f"id-{i}", source_locator=f"s{i}")))
             too_many = _run(many)
             self.assertEqual(too_many.returncode, 1)
-            self.assertEqual(json.loads(too_many.stdout)["error"], "too_many_records")
+            self.assertEqual(too_many.stderr, b"")
+            many_body = json.loads(too_many.stdout)
+            self.assertEqual(set(many_body), {"error", "ok", "pilot_write_approved"})
+            self.assertNotIn("record_index", many_body)
+            self.assertNotIn(b"record_index", too_many.stdout)
+            self.assertIs(many_body["ok"], False)
+            self.assertIs(many_body["pilot_write_approved"], False)
+            self.assertEqual(many_body["error"], "too_many_records")
 
     def test_screen_helper_different_id_not_independence_claim(self):
         # Library-level: two distinct IDs with gaps still cannot claim independence via empty findings
@@ -1222,23 +1236,57 @@ class MeasurementUnresolvedIdentityTests(unittest.TestCase):
                 self.assertEqual(valid.read_bytes(), valid_raw, name)
                 self.assertEqual(rejected.returncode, 1, rejected.stdout)
                 self.assertEqual(rejected.stderr, b"", name)
-                err_body = json.loads(rejected.stdout.decode("utf-8"))
-                self.assertEqual(set(err_body), {"ok", "error", "pilot_write_approved"}, name)
-                self.assertFalse(err_body["ok"], name)
-                self.assertFalse(err_body["pilot_write_approved"], name)
-                self.assertEqual(err_body["error"], f"{label}: value not in allowed set", name)
+                ending = os.linesep.encode("ascii")
+                expected_error = f"{label}: value not in allowed set"
+                expected = {
+                    "error": expected_error,
+                    "ok": False,
+                    "pilot_write_approved": False,
+                    "record_index": 2,
+                }
+                raw_line = json.dumps(expected, ensure_ascii=False, sort_keys=True).encode("utf-8") + ending
+                self.assertEqual(rejected.stdout, raw_line, name)
+                self.assertEqual(rejected.stdout.count(b"\n"), ending.count(b"\n"), name)
+                self.assertEqual(rejected.stdout.count(b"\r"), ending.count(b"\r"), name)
+                err_body = json.loads(rejected.stdout[:-len(ending)].decode("utf-8"))
+                self.assertEqual(set(err_body), set(expected), name)
+                self.assertIs(err_body["ok"], False, name)
+                self.assertIs(err_body["pilot_write_approved"], False, name)
+                self.assertEqual(err_body["error"], expected_error, name)
+                self.assertIs(type(err_body["record_index"]), int, name)
+                self.assertNotIsInstance(err_body["record_index"], bool, name)
+                self.assertGreaterEqual(err_body["record_index"], 1, name)
+                self.assertEqual(err_body["record_index"], 2, name)
                 err_text = rejected.stdout.decode("utf-8")
+                bad_token = next(iter(overrides.values()))
+                self.assertIsInstance(bad_token, str, name)
+                for hidden in (
+                    bad_token,
+                    secret_src_a,
+                    secret_src_b,
+                    secret_face,
+                    secret_note,
+                    "belt-cal-g75",
+                    "belt-hold-g75",
+                    "DOT-SYNTH-BELT-G75",
+                    str(tmp_path),
+                    path.name,
+                    valid.name,
+                ):
+                    self.assertNotIn(hidden, err_text, name)
                 self.assertNotIn("highly_similar_observation_cross_use", err_text, name)
                 self.assertNotIn("mapped", err_text.lower(), name)
-                self.assertNotIn(str(tmp_path), err_text, name)
-                self.assertNotIn(path.name, err_text, name)
                 checked = subprocess.run(
                     CHECK + ["--input", str(path)], cwd=ROOT, capture_output=True,
                 )
                 self.assertEqual(checked.returncode, 1, checked.stdout)
                 self.assertEqual(checked.stderr, b"", name)
                 check_body = json.loads(checked.stdout.decode("utf-8"))
-                self.assertEqual(check_body["error"], f"{label}: value not in allowed set", name)
+                self.assertEqual(set(check_body), {"bytes_read", "error", "input", "ok"}, name)
+                self.assertNotIn("record_index", check_body, name)
+                self.assertIs(check_body["ok"], False, name)
+                self.assertIsNone(check_body["bytes_read"], name)
+                self.assertEqual(check_body["error"], expected_error, name)
                 self.assertEqual(check_body["input"], path.name, name)
                 check_text = checked.stdout.decode("utf-8")
                 self.assertNotIn("mapped", check_text.lower(), name)
