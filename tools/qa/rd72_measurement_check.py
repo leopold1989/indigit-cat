@@ -20,6 +20,7 @@ from tools.qa.rd72_measurement_fields import (
     looks_private_identifier,
     observed_role_findings,
 )
+from tools.qa.rd72_measurement_conditions import physical_condition_findings
 from tools.qa.rd72_measurement_input import (
     MeasurementInputError,
     parse_record_bytes,
@@ -155,6 +156,9 @@ def diagnose(record: dict) -> dict:
     speed = record.get("test_speed")
     if speed is not None and speed <= 0:
         contradictions.append("test_speed must be positive under speed-magnitude semantics")
+    extra_c, extra_g = physical_condition_findings(record)
+    contradictions.extend(extra_c)
+    condition_gaps.extend(extra_g)
 
     if record.get("inflation_control") == "unknown":
         uncertainties.append("inflation_control is unknown")
