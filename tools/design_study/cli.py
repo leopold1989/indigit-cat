@@ -38,7 +38,8 @@ def preview_document(study: StudyDefinition, plan: StudyPlan) -> str:
     units = {parameter.name: parameter.unit for parameter in study.baseline}
     comparisons = []
     for group in study.comparison_groups:
-        reference_id, *candidate_ids = group.candidate_ids
+        reference_id = "baseline" if "baseline" in group.candidate_ids else group.candidate_ids[0]
+        candidate_ids = [name for name in group.candidate_ids if name != reference_id]
         for scenario_id in group.scenario_ids:
             reference = cases[reference_id, scenario_id]
             reference_options = dict(reference.options)
@@ -78,7 +79,7 @@ def preview_document(study: StudyDefinition, plan: StudyPlan) -> str:
         "candidates": [asdict(candidate) for candidate in study.candidates],
         "scenarios": [asdict(scenario) for scenario in study.scenarios],
         "comparison_groups": [asdict(group) for group in study.comparison_groups],
-        "comparison_scope": "Each declared group uses its first candidate as a reference within each scenario. Non-reference pairs have no single-variable classification here.",
+        "comparison_scope": "Compare to baseline within each declared scenario, using the first group member when baseline is absent.",
         "cases": [asdict(case) | {"options": dict(case.options)} for case in plan.cases],
         "comparisons": comparisons,
         "limits": asdict(plan.limits),

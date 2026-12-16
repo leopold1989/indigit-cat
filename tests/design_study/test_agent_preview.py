@@ -62,6 +62,37 @@ class AgentPreviewTests(unittest.TestCase):
         self.assertNotEqual(changed["study_identity"], initial["study_identity"])
         self.assertEqual(changed["comparisons"][0]["changed_parameters"]["mass-kg"]["candidate"], 1500)
 
+    def test_named_baseline_controls_all_eight_pairs_even_when_listed_last(self):
+        baseline = self.definition["baseline"]
+        self.definition["candidates"][0]["id"] = "baseline"
+        self.definition["candidates"].append({
+            "id": "lower_drag", "label": "Lower drag",
+            "overrides": {"drag-area-m2": baseline["drag-area-m2"] | {"value": 0.62}},
+        })
+        self.definition["scenarios"] = [
+            {"id": f"v{speed}_rr{crr}", "label": "Synthetic scenario", "overrides": {
+                "initial-speed": baseline["initial-speed"] | {"value": speed},
+                "rolling-coefficient": baseline["rolling-coefficient"] | {"value": crr / 1000},
+            }}
+            for speed in (10, 20) for crr in (10, 12)
+        ]
+        self.definition["targets"] = []
+        self.definition["limits"].update(max_cases=12, max_invocations=24)
+        self.definition["comparison_groups"][0].update(
+            candidate_ids=["lower_drag", "light", "baseline"],
+            scenario_ids=[scenario["id"] for scenario in self.definition["scenarios"]],
+            varied_parameters=["mass-kg", "drag-area-m2"],
+        )
+        preview = self.preview()
+        self.assertEqual(len({case["case_id"] for case in preview["cases"]}), 12)
+        self.assertEqual(len(preview["comparisons"]), 8)
+        self.assertEqual((preview["estimated_runs"], preview["estimated_replays"], preview["invocations_started"]), (12, 12, 0))
+        for row in preview["comparisons"]:
+            self.assertEqual(row["baseline_candidate_id"], "baseline")
+            self.assertTrue(row["single_variable"])
+            self.assertIn("rolling-coefficient", row["controlled_parameters"])
+            self.assertIn("initial-speed", row["controlled_parameters"])
+
     def test_multiple_and_zero_differences_are_not_single_variable(self):
         group = self.definition["comparison_groups"][0]
         group["varied_parameters"].append("drag-area-m2")
