@@ -1,4 +1,4 @@
-"""Bounded single-snapshot load for study_plan_diff (stdlib only)."""
+"""One bounded byte snapshot per definition. Parse uses those bytes only."""
 
 from __future__ import annotations
 
@@ -12,34 +12,51 @@ from tools.design_study.errors import ErrorCode, StudyError
 from tools.design_study.planning import make_plan
 from tools.design_study.schema import StudyDefinition, StudyPlan
 
-INPUT_LIMIT = 262_144  # 256 KiB — matches design_study MAX_INPUT_BYTES
+INPUT_LIMIT = 262_144
 
 
 def read_bounded_bytes(path: Path, *, limit: int = INPUT_LIMIT) -> bytes:
+    """Read at most limit bytes once. Oversize and torn reads carry no digest."""
+    try:
+        size = path.stat().st_size
+    except OSError:
+        raise StudyError(ErrorCode.IO, "$", "definition file could not be read") from None
+    if size > limit:
+        raise StudyError(ErrorCode.BUDGET, "$", "input exceeds 256 KiB") from None
     try:
         with path.open("rb") as stream:
             data = stream.read(limit + 1)
-    except OSError as error:
-        raise StudyError(ErrorCode.IO, "$input", f"cannot read definition: {path.name}") from error
+    except OSError:
+        raise StudyError(ErrorCode.IO, "$", "definition file could not be read") from None
     if len(data) > limit:
-        raise StudyError(ErrorCode.BUDGET, "$input", "input exceeds 256 KiB")
+        raise StudyError(ErrorCode.BUDGET, "$", "input exceeds 256 KiB") from None
+    if len(data) != size:
+        raise StudyError(ErrorCode.IO, "$", "definition changed while reading") from None
     return data
 
 
 def load_side_snapshot(path: Path) -> tuple[str, StudyDefinition, StudyPlan]:
-    """Hash and parse the same bounded byte snapshot (no second unbounded read)."""
+    """Hash and strict-load one private copy of the same in-limit bytes."""
     data = read_bounded_bytes(path)
     digest = hashlib.sha256(data).hexdigest()
-    fd, raw_name = tempfile.mkstemp(prefix="plan-diff-", suffix=".json")
-    tmp = Path(raw_name)
+    descriptor, raw_name = tempfile.mkstemp(prefix="plan-diff-", suffix=".json")
+    os.close(descriptor)
+    temporary = Path(raw_name)
     try:
-        with os.fdopen(fd, "wb") as handle:
-            handle.write(data)
-        study = load_definition(tmp)
-        plan = make_plan(study)
+        temporary.write_bytes(data)
+        try:
+            study = load_definition(temporary)
+            plan = make_plan(study)
+        except StudyError as error:
+            error.snapshot_sha256 = digest
+            raise
+        except OSError:
+            failure = StudyError(ErrorCode.IO, "$", "definition snapshot could not be read")
+            failure.snapshot_sha256 = digest
+            raise failure from None
     finally:
         try:
-            tmp.unlink(missing_ok=True)
+            temporary.unlink(missing_ok=True)
         except OSError:
             pass
     return digest, study, plan

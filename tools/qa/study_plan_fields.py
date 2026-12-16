@@ -123,52 +123,83 @@ def classify_definition(before: StudyDefinition, after: StudyDefinition) -> dict
     return {"provenance_changes": provenance, "metadata_changes": metadata, "analysis_changes": analysis}
 
 
-def _unit_lookup(study: StudyDefinition) -> dict[str, str]:
-    """Best-effort parameter name → unit from definition (baseline wins, then overrides)."""
-    units: dict[str, str] = {}
-    for parameter in study.baseline:
-        units[parameter.name] = parameter.unit
-    for candidate in study.candidates:
-        for parameter in candidate.overrides:
-            units.setdefault(parameter.name, parameter.unit)
-    for scenario in study.scenarios:
-        for parameter in scenario.overrides:
-            units.setdefault(parameter.name, parameter.unit)
+def _unit_lookup(study: StudyDefinition) -> dict[str, str | None]:
+    units: dict[str, str | None] = {}
+    rows = (study.baseline, *(item.overrides for item in (*study.candidates, *study.scenarios)))
+    for parameters in rows:
+        for parameter in parameters:
+            if parameter.name not in units:
+                units[parameter.name] = parameter.unit
+            elif units[parameter.name] != parameter.unit:
+                units[parameter.name] = None
     return units
 
 
+def _supplier(study: StudyDefinition, candidate_id: str, scenario_id: str, name: str):
+    scenario = next(item for item in study.scenarios if item.id == scenario_id)
+    candidate = next(item for item in study.candidates if item.id == candidate_id)
+    layers = (
+        ("scenario", scenario_id, scenario.overrides),
+        ("candidate", candidate_id, candidate.overrides),
+        ("baseline", None, study.baseline),
+    )
+    for scope, owner, parameters in layers:
+        for parameter in parameters:
+            if parameter.name == name:
+                return scope, owner, parameter
+    return None
+
+
+def _origin(left, right, name: str):
+    rank = {"baseline": 0, "candidate": 1, "scenario": 2}
+    if left is not None and right is not None:
+        same = (left[0], left[1]) == (right[0], right[1])
+        chosen = left if same or rank[left[0]] > rank[right[0]] else right
+    else:
+        chosen = right or left
+    return None if chosen is None else (chosen[0], chosen[1], name)
+
+
+def _uniform(cases: list[dict[str, Any]], field: str):
+    values = [row[field] for row in cases]
+    return values[0] if values and all(value == values[0] for value in values) else None
+
+
 def independent_physics_changes(
-    before: StudyDefinition,
-    after: StudyDefinition,
-    before_plan: StudyPlan,
-    after_plan: StudyPlan,
+    before: StudyDefinition, after: StudyDefinition, before_plan: StudyPlan, after_plan: StudyPlan,
 ) -> list[dict[str, Any]]:
-    """One entry per definition parameter whose value changed (propagation ≠ new variables)."""
-    left_params, right_params = _param_map(before), _param_map(after)
     left_cases, right_cases = case_index(before_plan), case_index(after_plan)
+    grouped: dict[tuple, list[dict[str, Any]]] = {}
+    for case_key in sorted(set(left_cases) & set(right_cases)):
+        old_opts, new_opts = dict(left_cases[case_key].options), dict(right_cases[case_key].options)
+        for name in sorted(set(old_opts) | set(new_opts)):
+            old, new = old_opts.get(name), new_opts.get(name)
+            if old == new:
+                continue
+            origin = _origin(
+                _supplier(before, case_key[0], case_key[1], name),
+                _supplier(after, case_key[0], case_key[1], name),
+                name,
+            )
+            if origin is None:
+                continue
+            grouped.setdefault(origin, []).append({
+                "candidate_id": case_key[0], "scenario_id": case_key[1], "before": old, "after": new,
+            })
+    left_params, right_params = _param_map(before), _param_map(after)
     changes: list[dict[str, Any]] = []
-    for key in sorted(set(left_params) | set(right_params), key=lambda item: (item[0], item[1] or "", item[2])):
-        left, right = left_params.get(key), right_params.get(key)
-        if left is None or right is None:
-            continue
-        if left.value == right.value:
-            continue
-        name = key[2]
-        affected = []
-        for case_key in sorted(set(left_cases) & set(right_cases)):
-            left_opts = dict(left_cases[case_key].options)
-            right_opts = dict(right_cases[case_key].options)
-            if left_opts.get(name) != right_opts.get(name):
-                affected.append({"candidate_id": case_key[0], "scenario_id": case_key[1]})
+    order = sorted(grouped, key=lambda item: (item[0], item[1] or "", item[2]))
+    for origin in order:
+        affected = grouped[origin]
+        left, right = left_params.get(origin), right_params.get(origin)
+        chosen = left or right
+        disagree = left is not None and right is not None and left.unit != right.unit
+        unit = None if disagree or chosen is None else chosen.unit
         changes.append({
-            "scope": key[0],
-            "owner_id": key[1],
-            "parameter": name,
-            "unit": left.unit or right.unit or "1",
-            "before": left.value,
-            "after": right.value,
-            "affected_cases": affected,
-            "affected_case_count": len(affected),
+            "scope": origin[0], "owner_id": origin[1], "parameter": origin[2], "unit": unit,
+            "before": left.value if left is not None else _uniform(affected, "before"),
+            "after": right.value if right is not None else _uniform(affected, "after"),
+            "affected_cases": affected, "affected_case_count": len(affected),
         })
     return changes
 
@@ -224,7 +255,7 @@ def classify_cases(
                     name: {
                         "before": left_opts.get(name),
                         "after": right_opts.get(name),
-                        "unit": units.get(name, "1"),
+                        "unit": units.get(name),
                     }
                     for name in names if left_opts.get(name) != right_opts.get(name)
                 }
@@ -243,16 +274,12 @@ def classify_cases(
     }
 
 
-def verdict_for(
-    same_bytes: bool,
-    same_identity: bool,
-    buckets: dict[str, bool],
-) -> str:
+def verdict_for(same_bytes: bool, same_identity: bool, independent_count: int) -> str:
+    # Independent inputs, not how many category buckets are non-empty.
     if same_bytes:
         return "identical"
     if same_identity:
         return "serialization_only"
-    active = sum(1 for flag in buckets.values() if flag)
-    if active >= 2:
+    if independent_count >= 2:
         return "multi_input_change"
     return "controlled_change"
