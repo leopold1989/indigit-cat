@@ -1,9 +1,10 @@
-"""Static design-intent input contract for RD72-G66.
+"""Design-intent input contract aligned with the landed stdin entry.
 
-The checks below read this branch's schema and the Chinese handoff page.
-They call the existing #205 propose function for the two absolute examples.
-They do not import or execute tools.qa.rd72_design_intent, and they do not
-embed a general JSON Schema interpreter. jsonschema is not imported.
+Markdown fences are read after an explicit CRLF/LF normalization. Schema
+bytes, published example JSON, and stdin bytes stay raw. The two public
+targets are sent to tools.qa.rd72_design_intent with a real subprocess.
+jsonschema is not imported, and this file does not evaluate a general
+JSON Schema document.
 """
 
 from __future__ import annotations
@@ -13,6 +14,7 @@ import importlib.util
 import json
 import os
 import re
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -50,26 +52,60 @@ PROJECTION = (
     "pilot_write_approved",
 )
 NOT_COPIED = ("definition", "proposal_study_id", "notes")
+_INVALID_INTENT = (
+    b'{"schema":"rd72-design-intent-review-1","status":"rejected","error":"invalid_intent"}\n'
+)
+_ENTRY_ARGV = ["-B", "-m", "tools.qa.rd72_design_intent", "--input"]
 
 
-def _between(text: str, start: str, end: str) -> str:
-    begin = text.index(start) + len(start)
-    finish = text.index(end, begin)
-    return text[begin:finish]
+class ContractDocError(ValueError):
+    """A required fenced block is missing or unclosed on the design-intent page."""
+
+
+def _normalize_newlines(text: str) -> str:
+    """Text-layer newline form for Markdown structure. Not for schema or stdin bytes."""
+    return text.replace("\r\n", "\n").replace("\r", "\n")
 
 
 def _fence(text: str, language: str) -> list[str]:
+    normalized = _normalize_newlines(text)
     found = []
     needle = f"```{language}\n"
+    closing = "\n```"
     cursor = 0
     while True:
-        start = text.find(needle, cursor)
+        start = normalized.find(needle, cursor)
         if start < 0:
             return found
         body_at = start + len(needle)
-        finish = text.index("\n```", body_at)
-        found.append(text[body_at:finish])
-        cursor = finish + 4
+        finish = normalized.find(closing, body_at)
+        if finish < 0:
+            raise ContractDocError(f"unclosed {language} fence in design-intent page")
+        found.append(normalized[body_at:finish])
+        cursor = finish + len(closing)
+
+
+def _one_fence(text: str, language: str) -> str:
+    found = _fence(text, language)
+    if len(found) != 1:
+        raise ContractDocError(
+            f"design-intent page needs exactly one {language} fence, found {len(found)}"
+        )
+    return found[0]
+
+
+def _between(text: str, start: str, end: str) -> str:
+    normalized = _normalize_newlines(text)
+    start_n = _normalize_newlines(start)
+    end_n = _normalize_newlines(end)
+    begin = normalized.find(start_n)
+    if begin < 0:
+        raise ContractDocError(f"missing marker {start_n!r} in design-intent page")
+    begin += len(start_n)
+    finish = normalized.find(end_n, begin)
+    if finish < 0:
+        raise ContractDocError(f"missing marker {end_n!r} in design-intent page")
+    return normalized[begin:finish]
 
 
 def _pairs(schema: dict) -> list[tuple[str, str]]:
@@ -83,13 +119,24 @@ def _pairs(schema: dict) -> list[tuple[str, str]]:
 
 
 def _target_chars_ok(schema: dict, text: str) -> bool:
-    """Lexical rule for this contract's target string. Not a schema walker."""
+    """Lexical rule for this contract's target string.
+
+    JSON Schema pattern matching is an unanchored search. Python fullmatch is
+    not that rule, and `$` is not treated as a complete-token anchor. This is
+    not a jsonschema run.
+    """
     spec = schema["properties"]["target"]
     if type(text) is not str:
         return False
     if not spec["minLength"] <= len(text) <= spec["maxLength"]:
         return False
-    return re.fullmatch(spec["pattern"], text) is not None
+    pattern = spec["pattern"]
+    if "$" in pattern or r"\Z" in pattern or r"\z" in pattern:
+        return False
+    match = re.search(pattern, text)
+    if match is None:
+        return False
+    return match.span() == (0, len(text))
 
 
 class DesignIntentContractTests(unittest.TestCase):
@@ -100,8 +147,7 @@ class DesignIntentContractTests(unittest.TestCase):
         cls.pilot_bytes = PILOT.read_bytes()
         cls.schema = json.loads(cls.schema_bytes)
         cls.doc = cls.doc_bytes.decode("utf-8")
-        fenced = _fence(cls.doc, "json")
-        cls.check = json.loads(fenced[0])
+        cls.check = json.loads(_one_fence(cls.doc, "json"))
 
     def tearDown(self) -> None:
         self.assertEqual(PILOT.read_bytes(), self.pilot_bytes)
@@ -110,8 +156,10 @@ class DesignIntentContractTests(unittest.TestCase):
 
     def test_schema_static_shape(self) -> None:
         schema = self.schema
+        self.assertNotIn("jsonschema", sys.modules)
         self.assertFalse(self.schema_bytes.startswith(b"\xef\xbb\xbf"))
         self.assertTrue(self.schema_bytes.isascii())
+        self.assertEqual(json.loads(self.schema_bytes.replace(b"\n", b"\r\n")), schema)
         self.assertEqual(schema["$schema"], "https://json-schema.org/draft/2020-12/schema")
         self.assertEqual(schema["title"], "rd72-design-intent-1")
         self.assertEqual(schema["type"], "object")
@@ -124,11 +172,23 @@ class DesignIntentContractTests(unittest.TestCase):
             self.assertEqual(schema["properties"][name]["type"], "string")
             self.assertNotIsInstance(schema["properties"][name]["type"], list)
         self.assertEqual(schema["properties"]["schema"]["const"], "rd72-design-intent-1")
+        self.assertEqual(schema["properties"]["schema"]["pattern"], r"^rd72-design-intent-1(?![\s\S])")
         self.assertEqual(schema["properties"]["parameter"]["enum"], ["mass-kg", "drag-area-m2"])
+        self.assertEqual(
+            schema["properties"]["parameter"]["pattern"],
+            r"^(?:mass-kg|drag-area-m2)(?![\s\S])",
+        )
         self.assertEqual(schema["properties"]["unit"]["enum"], ["kg", "m^2"])
+        self.assertEqual(schema["properties"]["unit"]["pattern"], r"^(?:kg|m\^2)(?![\s\S])")
         target = schema["properties"]["target"]
-        self.assertEqual(target["pattern"], r"^[0-9]+(?:\.[0-9]+)?$")
+        self.assertEqual(target["pattern"], r"^[0-9]+(?:\.[0-9]+)?(?![\s\S])")
         self.assertNotIn(r"\d", target["pattern"])
+        self.assertNotIn("$", target["pattern"])
+        self.assertNotIn(r"\Z", target["pattern"])
+        self.assertNotIn(r"\z", target["pattern"])
+        for name in KEYS:
+            self.assertNotIn("$", schema["properties"][name]["pattern"], name)
+            self.assertIn(r"(?![\s\S])", schema["properties"][name]["pattern"], name)
         self.assertEqual(target["minLength"], 1)
         self.assertEqual(target["maxLength"], 64)
         self.assertEqual(_pairs(schema), [("mass-kg", "kg"), ("drag-area-m2", "m^2")])
@@ -137,6 +197,9 @@ class DesignIntentContractTests(unittest.TestCase):
             {"parameter": "drag-area-m2", "unit": "m^2"},
         ])
         meta = schema["x-rd72"]
+        self.assertEqual(meta["pattern_end"], r"(?![\s\S])")
+        self.assertIn("final LF", meta["pattern_end_reason"])
+        self.assertIn("jsonschema", meta["pattern_end_reason"])
         self.assertEqual(meta["package_not_used"], "jsonschema")
         self.assertIs(meta["no_general_interpreter"], True)
         self.assertEqual(meta["distinct_from"], ["answer-protocol", "guessed-power", "solver-run"])
@@ -145,13 +208,13 @@ class DesignIntentContractTests(unittest.TestCase):
             "unknown keys",
             "target type other than string",
             "unit mismatched to parameter",
-            "trailing newline",
+            "newline inside target",
             "non-ASCII digits",
         ):
-            self.assertIn(phrase, meta["rejects"])
+            self.assertIn(phrase, meta["rejects"], phrase)
         deferred = " ".join(meta["deferred_to_host"])
-        for phrase in ("4096", "duplicate keys", "identity", "decimal", "range", "permission"):
-            self.assertIn(phrase, deferred)
+        for phrase in ("4096", "duplicate keys", "identity", "decimal", "range", "permission", "trailing LF", "CRLF"):
+            self.assertIn(phrase, deferred, phrase)
         self.assertNotIn("$ref", json.dumps(schema["properties"]))
         self.assertNotIn("rd72-answer", json.dumps(schema))
         self.assertNotIn("solver", schema["title"])
@@ -189,6 +252,7 @@ class DesignIntentContractTests(unittest.TestCase):
             "1" * 65,
             "1540\n",
             "1540\r",
+            "1540\r\n",
             "1540 ",
             "+1540",
             "-1",
@@ -205,7 +269,13 @@ class DesignIntentContractTests(unittest.TestCase):
             self.assertTrue(_target_chars_ok(schema, token), token)
         for token in rejected:
             self.assertFalse(_target_chars_ok(schema, token), token)
-        self.assertFalse(_target_chars_ok(schema, "1540\n"))
+        dollar = r"^[0-9]+(?:\.[0-9]+)?$"
+        self.assertIsNotNone(re.search(dollar, "1540\n"))
+        pattern = schema["properties"]["target"]["pattern"]
+        self.assertIsNone(re.search(pattern, "1540\n"))
+        self.assertIsNone(re.search(pattern, "1540\r"))
+        self.assertIsNone(re.search(pattern, "1540\r\n"))
+        self.assertEqual(re.search(pattern, "1540").span(), (0, 4))
         self.assertIs(type(json.loads("1540")), int)
         self.assertIs(type(json.loads("true")), bool)
         self.assertEqual(schema["properties"]["target"]["type"], "string")
@@ -233,8 +303,11 @@ class DesignIntentContractTests(unittest.TestCase):
             "不要把不可信 JSON 拼进命令",
             "不复制完整 `definition`",
             "不是功率或能耗结论",
-            "本分支的测试不调用该模块",
-            "合并候选",
+            "真实 subprocess",
+            "不用 WSL",
+            "原始字节",
+            "字符串内部",
+            r"(?![\s\S])",
             "jsonschema",
             "答题协议",
             "猜测功率",
@@ -256,6 +329,7 @@ class DesignIntentContractTests(unittest.TestCase):
         self.assertNotIn("Set-ExecutionPolicy", doc)
         self.assertNotIn("shell=True", doc)
         self.assertNotIn("PYTHONUTF8=", doc)
+        self.assertNotIn("本分支的测试不调用该模块", doc)
 
     def test_handoff_programs_are_ascii_and_do_not_use_dash_c(self) -> None:
         powershell = _fence(self.doc, "powershell")
@@ -275,28 +349,85 @@ class DesignIntentContractTests(unittest.TestCase):
         compile(left, "<handoff>", "exec")
         for token in ("read_bytes", "input=data", "tools.qa.rd72_design_intent", "4096", "xb"):
             self.assertIn(token, left)
-        for token in ("json.dumps", "text=True", "shell=", "rd72_proposal", "-c", "encoding="):
+        for token in ("json.dumps", "text=True", "shell=", "rd72_proposal", "-c", "encoding=", "endswith"):
             self.assertNotIn(token, left)
         self.assertIn("$capture | & $py -B -", powershell[0])
         self.assertIn("python -B - <<'PY'", shells[0])
+        self.assertNotIn("wsl", shells[0].lower())
+        self.assertNotIn("Python312", shells[0])
 
-    def test_handoff_stops_before_the_missing_entry(self) -> None:
-        self.assertFalse(ENTRY.exists())
-        self.assertIsNone(importlib.util.find_spec("tools.qa.rd72_design_intent"))
-        body = _between(_fence(self.doc, "sh")[0], "<<'PY'\n", "\nPY")
+    def test_lf_and_crlf_file_bytes_have_the_same_fences(self) -> None:
+        lf = self.doc_bytes.replace(b"\r\n", b"\n").replace(b"\r", b"\n")
+        crlf = lf.replace(b"\n", b"\r\n")
+        self.assertNotIn(b"\r\n", lf)
+        self.assertIn(b"\r\n", crlf)
+        self.assertNotEqual(lf, crlf)
+        with tempfile.TemporaryDirectory() as tmp:
+            lf_path = Path(tmp) / "lf.md"
+            crlf_path = Path(tmp) / "crlf.md"
+            lf_path.write_bytes(lf)
+            crlf_path.write_bytes(crlf)
+            lf_text = lf_path.read_bytes().decode("utf-8")
+            crlf_text = crlf_path.read_bytes().decode("utf-8")
+        self.assertIn("\r\n", crlf_text)
+        try:
+            parsed = json.loads(_one_fence(crlf_text, "json"))
+        except IndexError as error:
+            self.fail(f"CRLF fence read raised IndexError: {error}")
+        self.assertEqual(parsed, json.loads(_one_fence(lf_text, "json")))
+        self.assertEqual(parsed, self.check)
+        for language in ("json", "text", "powershell", "sh"):
+            self.assertEqual(_fence(lf_text, language), _fence(crlf_text, language), language)
+        self.assertEqual(
+            _between(_one_fence(crlf_text, "sh"), "<<'PY'\n", "\nPY"),
+            _between(_one_fence(lf_text, "sh"), "<<'PY'\n", "\nPY"),
+        )
+        self.assertEqual(json.loads(self.schema_bytes), self.schema)
+
+    def test_missing_fence_reports_contract_doc_error(self) -> None:
+        with self.assertRaises(ContractDocError) as raised:
+            _one_fence("no fenced json here\n", "json")
+        self.assertIn("json", str(raised.exception))
+        self.assertNotIsInstance(raised.exception, IndexError)
+        with self.assertRaises(ContractDocError) as raised:
+            _fence("```json\n{\"a\": 1}", "json")
+        self.assertIn("unclosed", str(raised.exception))
+        crlf = "```text\r\nonly text\r\n```\r\n"
+        with self.assertRaises(ContractDocError) as raised:
+            _one_fence(crlf, "json")
+        self.assertIn("json", str(raised.exception))
+        with self.assertRaises(ContractDocError) as raised:
+            _between("no markers", "@'\n", "\n'@")
+        self.assertIn("missing marker", str(raised.exception))
+
+    def test_handoff_forwards_original_bytes(self) -> None:
+        self.assertTrue(ENTRY.is_file())
+        self.assertIsNotNone(importlib.util.find_spec("tools.qa.rd72_design_intent"))
+        body = _between(_one_fence(self.doc, "sh"), "<<'PY'\n", "\nPY")
         good = self.schema["x-rd72"]["example_bytes"][0].encode("ascii")
         code, calls, created = self._run_body(body, good)
         self.assertEqual(code, 0)
         self.assertTrue(created)
         self.assertEqual(len(calls), 1)
         argv, kwargs = calls[0]
-        self.assertEqual(argv[1:], ["-B", "-m", "tools.qa.rd72_design_intent", "--input", str(PILOT)])
+        self.assertEqual(argv[1:], [*_ENTRY_ARGV, str(PILOT)])
         self.assertEqual(kwargs["input"], good)
         self.assertIs(kwargs.get("shell", False), False)
-        self.assertNotIn(good, b" ".join(item.encode() if isinstance(item, str) else item for item in argv))
-        self.assertIsNone(importlib.util.find_spec("tools.qa.rd72_design_intent"))
+        joined = b" ".join(item.encode() if isinstance(item, str) else item for item in argv)
+        self.assertNotIn(good, joined)
+        for extra in (b"\n", b"\r\n", b"\r\n\n", b" "):
+            sent = good + extra
+            code, calls, created = self._run_body(body, sent)
+            self.assertEqual(code, 0, extra)
+            self.assertEqual(len(calls), 1)
+            self.assertEqual(calls[0][1]["input"], sent)
+            self.assertIs(calls[0][1].get("shell", False), False)
+            self.assertTrue(created)
+        internal = good.replace(b'"target":"1540"', b'"target":"1540\\n"')
+        code, calls, created = self._run_body(body, internal)
+        self.assertEqual(code, 0)
+        self.assertEqual(calls[0][1]["input"], internal)
         for bad in (
-            good + b"\n",
             b"\xef\xbb\xbf" + good,
             b"",
             b"{" + (b" " * 4096),
@@ -309,6 +440,72 @@ class DesignIntentContractTests(unittest.TestCase):
         self.assertEqual(code, 2)
         self.assertEqual(calls, [])
         self.assertTrue(created)
+
+    def test_real_entry_checks_sha_and_impact(self) -> None:
+        self.assertTrue(ENTRY.is_file())
+        self.assertIsNotNone(importlib.util.find_spec("tools.qa.rd72_design_intent"))
+        for item, raw in self._public_targets():
+            canonical = self._run_entry(raw)
+            self.assertEqual(canonical.returncode, 0, canonical.stderr)
+            self._assert_entry_stdout(canonical.stdout, canonical.stderr, raw, item)
+            for suffix in (b"\n", b"\r\n", b"\r\n\n"):
+                sent = raw + suffix
+                result = self._run_entry(sent)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self._assert_entry_stdout(result.stdout, result.stderr, sent, item)
+                self.assertNotEqual(result.stdout, canonical.stdout)
+            published = item["intent_bytes"].encode("ascii")
+            target = json.loads(published)["target"].encode("ascii")
+            internal = published.replace(b'"target":"' + target + b'"', b'"target":"' + target + b'\\n"')
+            self.assertEqual(json.loads(internal)["target"], target.decode("ascii") + "\n")
+            rejected = self._run_entry(internal)
+            self.assertEqual(rejected.returncode, 2, rejected.stderr)
+            self.assertEqual(rejected.stdout, b"")
+            self.assertEqual(rejected.stderr, _INVALID_INTENT)
+
+    def test_posix_handoff_runs_real_entry_on_posix_host(self) -> None:
+        if sys.platform == "win32":
+            self.skipTest("POSIX handoff is NOT_RUN on Windows")
+        script = _one_fence(self.doc, "sh")
+        self.assertNotIn("powershell", script.lower())
+        self.assertNotIn("wsl", script.lower())
+        self.assertNotIn("Python312", script)
+        for item, raw in self._public_targets():
+            for suffix in (b"", b"\n", b"\r\n"):
+                sent = raw + suffix
+                code, stdout, stderr = self._run_saved_script(["sh"], script, "handoff.sh", sent)
+                self.assertEqual(code, 0, stderr)
+                self._assert_entry_stdout(stdout, stderr, sent, item)
+
+    def test_powershell_handoff_runs_only_on_native_windows(self) -> None:
+        if sys.platform != "win32":
+            self.skipTest("PowerShell 5.1 handoff is NOT_RUN on this host")
+        if os.environ.get("WSL_DISTRO_NAME"):
+            self.fail("refusing to run the PowerShell handoff through WSL")
+        script = _one_fence(self.doc, "powershell")
+        py = Path(r"C:\Python312\python.exe")
+        if not py.is_file():
+            self.skipTest(r"C:\Python312\python.exe is NOT_RUN on this host")
+        system_root = os.environ.get("SystemRoot", r"C:\Windows")
+        powershell = Path(system_root) / "System32" / "WindowsPowerShell" / "v1.0" / "powershell.exe"
+        if not powershell.is_file():
+            self.skipTest("Windows PowerShell 5.1 is NOT_RUN on this host")
+        argv = [
+            str(powershell),
+            "-NoProfile",
+            "-NonInteractive",
+            "-ExecutionPolicy",
+            "Bypass",
+            "-File",
+        ]
+        self.assertNotIn("wsl", " ".join(argv).lower())
+        self.assertNotIn("bash", " ".join(argv).lower())
+        for item, raw in self._public_targets():
+            for suffix in (b"", b"\n", b"\r\n"):
+                sent = raw + suffix
+                code, stdout, stderr = self._run_saved_script(argv, script, "handoff.ps1", sent)
+                self.assertEqual(code, 0, stderr)
+                self._assert_entry_stdout(stdout, stderr, sent, item)
 
     def test_example_narrative_matches_propose(self) -> None:
         check = self.check
@@ -334,8 +531,8 @@ class DesignIntentContractTests(unittest.TestCase):
             self.assertNotEqual(payload["study_identity"], EXPECTED_IDENTITY)
             parameter = payload["parameter"]
             self.assertEqual(parameter["name"], item["parameter_name"])
-            self.assertEqual(parameter["candidate_id"], item["candidate_id"])
             self.assertEqual(parameter["unit"], item["unit"])
+            self.assertEqual(parameter["candidate_id"], item["candidate_id"])
             self.assertEqual(parameter["absolute_target"], item["absolute_target"])
             self.assertEqual(parameter["previous_override"], item["previous_override"])
             self.assertEqual(parameter["baseline"], item["baseline"])
@@ -392,6 +589,107 @@ class DesignIntentContractTests(unittest.TestCase):
                 self.assertNotIn(name, item)
             self.assertNotIn("input", item)
         self.assertEqual(seen, {"mass-kg", "drag-area-m2"})
+
+    def _public_targets(self):
+        found = []
+        for item in self.check["examples"]:
+            raw = item["intent_bytes"].encode("ascii")
+            self.assertEqual(hashlib.sha256(raw).hexdigest(), item["intent_sha256"])
+            found.append((item, raw))
+        self.assertEqual(len(found), 2)
+        return found
+
+    def _run_entry(self, raw: bytes) -> subprocess.CompletedProcess[bytes]:
+        return subprocess.run(
+            [sys.executable, *_ENTRY_ARGV, os.fspath(PILOT)],
+            input=raw,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            cwd=ROOT,
+            shell=False,
+            check=False,
+            timeout=60,
+        )
+
+    def _assert_entry_stdout(self, stdout: bytes, stderr: bytes, sent: bytes, item: dict) -> None:
+        self.assertEqual(stderr, b"")
+        self.assertTrue(stdout.isascii())
+        self.assertTrue(stdout.endswith(b"\n"))
+        self.assertEqual(stdout.count(b"\n"), 1)
+        payload = json.loads(stdout.decode("ascii"))
+        digest = hashlib.sha256(sent).hexdigest()
+        self.assertEqual(payload["intent_sha256"], digest)
+        self.assertIn(digest.encode("ascii"), stdout)
+        self.assertEqual(payload["status"], "proposed")
+        self.assertEqual(payload["schema"], "rd72-design-intent-review-1")
+        self.assertEqual(payload["scientific_validation"], "unvalidated")
+        self.assertEqual(payload["affected_cases"], item["affected_cases"])
+        self.assertEqual(payload["study_identity"], item["study_identity"])
+        for key in (
+            "affected_case_count",
+            "unchanged_case_count",
+            "case_count",
+            "estimated_rows",
+            "estimated_runs",
+            "estimated_replays",
+            "estimated_invocations",
+            "invocations_started",
+            "newly_started",
+            "old_batch_remainder",
+            "further_runs_authorized",
+            "results",
+            "scientific_validation",
+            "pilot_write_approved",
+        ):
+            self.assertEqual(payload[key], item[key], key)
+        self.assertEqual(payload["parameter"]["name"], item["parameter_name"])
+        self.assertEqual(payload["parameter"]["unit"], item["unit"])
+        self.assertEqual(payload["parameter"]["candidate_id"], item["candidate_id"])
+        self.assertEqual(payload["parameter"]["absolute_target"], item["absolute_target"])
+        self.assertEqual(payload["parameter"]["baseline"], item["baseline"])
+        self.assertEqual(payload["parameter"]["previous_override"], item["previous_override"])
+        self.assertEqual(payload["original"]["study_id"], self.check["frozen"]["study_id"])
+        self.assertEqual(payload["original"]["study_identity"], self.check["frozen"]["study_identity"])
+        self.assertEqual(payload["original"]["source_sha256"], self.check["frozen"]["source_sha256"])
+        for case in item["affected_cases"]:
+            self.assertIn(case["before_case_id"].encode("ascii"), stdout)
+            self.assertIn(case["after_case_id"].encode("ascii"), stdout)
+        published = item["intent_bytes"].encode("ascii")
+        if sent == published:
+            self.assertEqual(digest, item["intent_sha256"])
+        else:
+            self.assertNotEqual(digest, item["intent_sha256"])
+
+    def _run_saved_script(self, argv: list[str], script: str, script_name: str, sent: bytes):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            intent = root / "intent.json"
+            intent.write_bytes(sent)
+            out = root / "out"
+            program = root / script_name
+            program.write_bytes(script.encode("ascii"))
+            env = os.environ.copy()
+            env["OUT_DIR"] = str(out)
+            env["INTENT_FILE"] = str(intent)
+            env["INPUT_PATH"] = str(PILOT)
+            proc = subprocess.run(
+                [*argv, str(program)],
+                cwd=ROOT,
+                env=env,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                shell=False,
+                check=False,
+                timeout=60,
+            )
+            self.assertEqual(intent.read_bytes(), sent)
+            stdout_path = out / "review.stdout"
+            stderr_path = out / "review.stderr"
+            if proc.returncode != 0 and not stdout_path.is_file():
+                self.fail(f"wrapper exit {proc.returncode}\nstdout={proc.stdout!r}\nstderr={proc.stderr!r}")
+            stdout = stdout_path.read_bytes()
+            stderr = stderr_path.read_bytes()
+            return proc.returncode, stdout, stderr
 
     def _run_body(self, body: str, intent_bytes: bytes, *, out_exists: bool = False):
         calls = []

@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://indigit-cat.local/qa/rd72/rd72-design-intent-1.schema.json",
   "title": "rd72-design-intent-1",
-  "description": "Cross-model input for one absolute design target. Structure only. Not an answer sheet, not a power estimate, and not a solver request. No bundled interpreter.",
+  "description": "Cross-model input for one absolute design target. Structure only. A newline inside target is rejected. Whitespace after the JSON value is outside target; the host counts those original bytes in the 4096-byte stdin SHA. Not an answer sheet, not a power estimate, and not a solver request. No bundled interpreter and no jsonschema run.",
   "type": "object",
   "additionalProperties": false,
   "minProperties": 4,
@@ -12,23 +12,23 @@
     "schema": {
       "type": "string",
       "const": "rd72-design-intent-1",
-      "pattern": "^rd72-design-intent-1$"
+      "pattern": "^rd72-design-intent-1(?![\\s\\S])"
     },
     "parameter": {
       "type": "string",
       "enum": ["mass-kg", "drag-area-m2"],
-      "pattern": "^(?:mass-kg|drag-area-m2)$"
+      "pattern": "^(?:mass-kg|drag-area-m2)(?![\\s\\S])"
     },
     "target": {
       "type": "string",
       "minLength": 1,
       "maxLength": 64,
-      "pattern": "^[0-9]+(?:\\.[0-9]+)?$"
+      "pattern": "^[0-9]+(?:\\.[0-9]+)?(?![\\s\\S])"
     },
     "unit": {
       "type": "string",
       "enum": ["kg", "m^2"],
-      "pattern": "^(?:kg|m\\^2)$"
+      "pattern": "^(?:kg|m\\^2)(?![\\s\\S])"
     }
   },
   "oneOf": [
@@ -71,7 +71,7 @@
       "unknown keys",
       "target type other than string",
       "unit mismatched to parameter",
-      "trailing newline",
+      "newline inside target",
       "non-ASCII digits"
     ],
     "pairs": [
@@ -82,8 +82,11 @@
       "{\"schema\":\"rd72-design-intent-1\",\"parameter\":\"mass-kg\",\"target\":\"1540\",\"unit\":\"kg\"}",
       "{\"schema\":\"rd72-design-intent-1\",\"parameter\":\"drag-area-m2\",\"target\":\"0.61\",\"unit\":\"m^2\"}"
     ],
+    "pattern_end": "(?![\\s\\S])",
+    "pattern_end_reason": "ECMA-262 $ may match before a final LF. This schema does not use $ as a complete-token anchor. No jsonschema package is run.",
     "deferred_to_host": [
-      "byte length including whitespace, maximum 4096",
+      "byte length including whitespace after the JSON object, maximum 4096",
+      "stdin SHA-256 covers original bytes, including a trailing LF or CRLF",
       "duplicate keys",
       "UTF-8 and BOM",
       "frozen pilot identity",
