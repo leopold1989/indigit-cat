@@ -54,6 +54,16 @@ python -B -m unittest discover -s tests/design_study -p test_road_load_trace.py 
 
 Synthetic fixtures only. Do not copy test studies into archived pilot results.
 
+## C10 diagnostic privacy
+
+Diagnostic text replaces the resolved study root (including its escaped
+Windows exception representation) with `$study`; record-relative references,
+system error numbers, units and reasons remain visible. Rejected enum values
+are omitted, with their field path and `unsupported value` retained. Missing CSV
+remains `missing_record`; an available CSV with missing manifest remains
+`incomplete_evidence`. Neither yields a power saving. Unrecognized CLI arguments
+produce JSON `invalid_input` at `$arguments` on stderr without echoing values.
+
 ## G17 / G24 reason codes
 
 `non_zero_grade` is used only when expanded plan-case options bound to the inspected summary prove `road-grade != 0` on the baseline or the candidate of the requested pair. Flat-road cases with non-zero wind, throttle, brake, or non-positive speed report `inapplicable` with that field named. Shared prose that mentions "flat road", and exception text, are not a grade proof.

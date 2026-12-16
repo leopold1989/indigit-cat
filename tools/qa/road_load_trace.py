@@ -14,7 +14,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from tools.design_study.errors import StudyError
+from tools.design_study.errors import ErrorCode, StudyError
 from tools.design_study.road_load import VARIANTS, road_load_summary
 from tools.qa.road_load_trace_conditions import GENERIC_DOMAIN, bound_domain, rejected_ids
 
@@ -38,8 +38,21 @@ DOMAIN_EXPLANATION = (
 def _public_path(path: str) -> str:
     text = str(path)
     candidate = Path(text)
-    if candidate.is_absolute() or "\\" in text or (len(text) > 1 and text[1] == ":"):
-        return candidate.name or "$path"
+    if candidate.is_absolute() or "\\" in text or (len(text) > 1 and text[1] == ":") or (text.startswith("$") and "/" in text):
+        return "$study"
+    return text
+
+
+def _public_reason(reason: str | None, root: Path) -> str | None:
+    if reason is None:
+        return None
+    # enum_value appends the rejected input verbatim; retain its diagnostic only.
+    text = reason.partition("unsupported value: ")[0] + "unsupported value" if "unsupported value: " in reason else reason
+    path = root.resolve()  # The checked reader resolves its root before file I/O.
+    if path.parent == path:
+        return text
+    for value in (repr(str(path))[1:-1], str(path), path.as_posix()):
+        text = text.replace(value, "$study")
     return text
 
 
@@ -48,12 +61,12 @@ def _relative_ids(case_id: str) -> dict[str, str]:
     return {"csv_relative_id": prefix + CSV_NAME, "manifest_relative_id": prefix + MANIFEST_NAME}
 
 
-def _case_view(case: dict[str, Any] | None) -> dict[str, Any] | None:
+def _case_view(case: dict[str, Any] | None, root: Path) -> dict[str, Any] | None:
     if case is None:
         return None
     view = {
         "case_id": case["case_id"], "candidate_id": case["candidate_id"], "scenario_id": case["scenario_id"],
-        "record_status": case["record_status"], "metric_status": case["status"], "reason": case["reason"],
+        "record_status": case["record_status"], "metric_status": case["status"], "reason": _public_reason(case["reason"], root),
         "row_index": case["row_index"],
         "speed": None if case["speed_mps"] is None else {"value": case["speed_mps"], "unit": "m/s"},
         "rolling_x_N": case["rolling_x_N"], "aero_x_N": case["aero_x_N"], "power_W": case["power_W"],
@@ -126,8 +139,9 @@ def trace_pair(root: Path, scenario_id: str, candidate_id: str) -> dict[str, Any
         summary = road_load_summary(root)
     except StudyError as error:
         status = "tampered" if "byte/hash" in error.reason or "identity changed" in error.reason else "unavailable"
-        return _failed(request, status, error.reason, {
-            "code": str(error.code), "path": _public_path(error.path), "reason": error.reason,
+        reason = _public_reason(error.reason, root)
+        return _failed(request, status, reason, {
+            "code": str(error.code), "path": _public_path(error.path), "reason": reason,
         })
     cases = {(case["candidate_id"], case["scenario_id"]): case for case in summary["cases"]}
     savings = {(row["candidate_id"], row["scenario_id"]): row for row in summary["savings"]}
@@ -150,7 +164,7 @@ def trace_pair(root: Path, scenario_id: str, candidate_id: str) -> dict[str, Any
     if candidate_id in VARIANTS:
         explanation = {
             "sign": SIGN_EXPLANATION, "domain": DOMAIN_EXPLANATION, "varied_parameter": VARIANTS[candidate_id],
-            "saving_reason": None if saving is None else saving.get("reason"),
+            "saving_reason": None if saving is None else _public_reason(saving.get("reason"), root),
         }
     delta = None
     if saving is not None:
@@ -160,7 +174,7 @@ def trace_pair(root: Path, scenario_id: str, candidate_id: str) -> dict[str, Any
             status = "inapplicable" if status == "available" else status
         delta = {
             "baseline_case_id": saving.get("baseline_case_id"), "candidate_case_id": saving.get("case_id"),
-            "saving_W": saving_w, "unit": "W", "status": status, "reason": saving.get("reason"),
+            "saving_W": saving_w, "unit": "W", "status": status, "reason": _public_reason(saving.get("reason"), root),
             "definition": "baseline_power_W_minus_candidate_power_W",
         }
     return {
@@ -168,13 +182,20 @@ def trace_pair(root: Path, scenario_id: str, candidate_id: str) -> dict[str, Any
         "study_identity": summary["study_identity"], "index_sha256": summary["index_sha256"],
         "execution_status": summary["execution_status"], "record_integrity_complete": summary["record_integrity_complete"],
         "numerical_reproduction": summary["numerical_reproduction"], "scientific_validation": summary["scientific_validation"],
-        "baseline": _case_view(baseline), "candidate": _case_view(candidate), "delta": delta,
-        "explanation": explanation, "reason": reason,
+        "baseline": _case_view(baseline, root), "candidate": _case_view(candidate, root), "delta": delta,
+        "explanation": explanation, "reason": _public_reason(reason, root),
     }
 
 
+class _Parser(argparse.ArgumentParser):
+    def error(self, message: str) -> None:
+        if not (message.startswith("the following arguments are required:") or message.endswith("expected one argument")):
+            message = "unrecognized or ambiguous arguments; use --help"
+        raise StudyError(ErrorCode.INPUT, "$arguments", message)
+
+
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(
+    parser = _Parser(
         prog="python -B -m tools.qa.road_load_trace",
         description="Trace one candidate/scenario pair to baseline and candidate native records.",
     )
@@ -188,6 +209,12 @@ def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     try:
         args = parser.parse_args(argv)
+    except StudyError as error:
+        payload = _failed({"scenario_id": None, "candidate_id": None}, "unavailable", error.reason, {
+            "code": str(error.code), "path": error.path, "reason": error.reason,
+        })
+        print(json.dumps(payload, allow_nan=False, sort_keys=True), file=sys.stderr)
+        return EXIT_USAGE
     except SystemExit as error:
         return EXIT_USAGE if error.code else EXIT_OK
     request, _kinds = _request(args.scenario_id, args.candidate_id)

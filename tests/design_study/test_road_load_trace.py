@@ -5,6 +5,8 @@ from __future__ import annotations
 from contextlib import redirect_stderr, redirect_stdout
 import hashlib
 import json
+import subprocess
+import sys
 from io import StringIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -20,7 +22,7 @@ from tools.design_study.native_contracts import columns
 from tools.design_study.record_io import encoded_index
 from tools.design_study.result_types import ExecutionStatus, ProcessReceipt
 from tools.design_study.road_load import road_load_summary
-from tools.qa.road_load_trace import main, trace_pair
+from tools.qa.road_load_trace import _public_reason, main, trace_pair
 
 
 FIXTURES = Path(__file__).parent / "fixtures"
@@ -113,6 +115,76 @@ def _force_row0(study: Path, case_id: str, *, rolling: str | None = None, aero: 
 
 
 class RoadLoadTraceTests(unittest.TestCase):
+    def test_relative_root_preserves_filename_units_and_failure_reason(self):
+        reason = "result.csv: exact SI unit required: kg/m^3"
+        self.assertEqual(_public_reason(reason, Path(".")), reason)
+        self.assertEqual(_public_reason(reason, Path(Path.cwd().anchor)), reason)
+        path = Path(".").resolve()
+        for spelling in (str(path), repr(str(path))[1:-1], path.as_posix()):
+            self.assertEqual(_public_reason(f"cannot read '{spelling}/result.csv'", Path(".")),
+                             "cannot read '$study/result.csv'")
+
+    def cli(self, study, scenario="s10-10", candidate="lighter"):
+        return subprocess.run(
+            [sys.executable, "-B", "-m", "tools.qa.road_load_trace", "--study", str(study),
+             "--scenario-id", scenario, "--candidate-id", candidate],
+            cwd=Path(__file__).resolve().parents[2], capture_output=True, text=True, encoding="utf-8", check=False,
+        )
+
+    def test_cli_missing_records_keep_references_without_private_root(self):
+        for role in ("baseline", "lighter"):
+            for filename in ("result.csv", "result.csv.manifest.json"):
+                with self.subTest(role=role, filename=filename):
+                    root = self.workspace() / "PRIVATE_TRACE_MARKER"
+                    root.mkdir()
+                    study = create_study(root)
+                    record = self._record(study, role)
+                    (study / "cases" / record.case_id / filename).unlink()
+                    proc = self.cli(study)
+                    self.assertEqual((proc.returncode, proc.stderr), (0, ""))
+                    payload = json.loads(proc.stdout)
+                    self.assertEqual(payload["data_status"], "missing_record" if filename == "result.csv" else "incomplete_evidence")
+                    self.assertIsNone(payload["delta"]["saving_W"])
+                    self.assertIn(filename, payload["reason"])
+                    self.assertIn("Error 2]" if sys.platform == "win32" else "Errno 2]", payload["reason"])
+                    self.assertNotIn("PRIVATE_TRACE_MARKER", proc.stdout + proc.stderr)
+                    side = payload["baseline" if role == "baseline" else "candidate"]
+                    self.assertEqual(side["csv_relative_id"], f"cases/{record.case_id}/result.csv")
+
+    def test_cli_definition_diagnostics_and_private_values(self):
+        study = create_study(self.workspace())
+        definition_path = study / "definition.json"
+        original = json.loads(definition_path.read_bytes())
+        for marker in (r"C:\PRIVATE_TRACE_INPUT\model", "/private/PRIVATE_TRACE_INPUT/model"):
+            definition_path.write_text(json.dumps(original | {"model": marker}), encoding="utf-8")
+            proc = self.cli(study)
+            self.assertEqual((proc.returncode, proc.stderr), (2, ""))
+            payload = json.loads(proc.stdout)
+            self.assertEqual(payload["error"]["code"], "invalid_input")
+            self.assertEqual(payload["error"]["path"], "$.model")
+            self.assertIn("unsupported value", payload["reason"])
+            self.assertNotIn("PRIVATE_TRACE_INPUT", proc.stdout + proc.stderr)
+        original["baseline"]["air-density-kg-m3"]["unit"] = "bad"
+        definition_path.write_text(json.dumps(original), encoding="utf-8")
+        payload = json.loads(self.cli(study).stdout)
+        self.assertIn("kg/m^3", payload["reason"])
+        self.assertIn("air-density-kg-m3.unit", payload["error"]["path"])
+        del original["baseline"]["mass-kg"]
+        definition_path.write_text(json.dumps(original), encoding="utf-8")
+        payload = json.loads(self.cli(study).stdout)
+        self.assertEqual(payload["error"]["code"], "missing_input")
+        self.assertIn("mass-kg", payload["error"]["path"])
+
+    def test_cli_unrecognized_arguments_do_not_echo_private_values(self):
+        for marker in (r"C:\PRIVATE_ARGUMENT_MARKER\file", "/private/PRIVATE_ARGUMENT_MARKER/file"):
+            proc = subprocess.run(
+                [sys.executable, "-B", "-m", "tools.qa.road_load_trace", "--study", str(self.workspace()),
+                 "--scenario-id", "s10-10", "--candidate-id", "lighter", "--unexpected", marker],
+                cwd=Path(__file__).resolve().parents[2], capture_output=True, text=True, encoding="utf-8", check=False,
+            )
+            self.assertEqual(proc.returncode, 2)
+            self.assertNotIn("PRIVATE_ARGUMENT_MARKER", proc.stdout + proc.stderr)
+
     def workspace(self):
         temporary = TemporaryDirectory(); self.addCleanup(temporary.cleanup)
         return Path(temporary.name)
