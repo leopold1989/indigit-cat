@@ -1,4 +1,4 @@
-"""Offline CLI + parser tests for RD72-G29 measurement provenance hardenings."""
+"""Offline CLI + parser tests for RD72 measurement intake (#156 + #172 ABC units)."""
 
 from __future__ import annotations
 
@@ -20,6 +20,14 @@ ROOT = Path(__file__).resolve().parents[2]
 BLANK = ROOT / "tools" / "qa" / "rd72" / "measurement.blank.json"
 CLI = [sys.executable, "-B", "-m", "tools.qa.rd72_measurement_check"]
 ABC_DETAIL = "A:N B:N/(m/s) C:N/(m/s)^2; speed unit m/s"
+ABC_DETAIL_KMH = "A:N B:N/(km/h) C:N/(km/h)^2; speed unit km/h"
+# Windows #172 false-pass observed_detail strings (must reject_structure / exit 1).
+ABC_FALSE_PASS_DETAILS = (
+    "A:x B:y C:z speed unit m/s",
+    "A:N B:N/(km/h) C:N/(km/h)^2 speed unit m/s",
+    "A:N A:kg B:N/(m/s) C:N/(m/s)^2 speed unit m/s",
+    "A:kg B:kg C:kg speed unit m/suffix",
+)
 
 
 def _base(**overrides):
@@ -124,7 +132,32 @@ class MeasurementCheckTests(unittest.TestCase):
             observed_detail="x",
         ))
         self.assertEqual(report["verdict"], "reject_structure")
-        self.assertTrue(any("A/B/C" in c and "speed" in c for c in report["contradictions"]))
+        self.assertTrue(any("A/B/C" in c or "force" in c for c in report["contradictions"]))
+
+    def _abc_poly(self, detail: str):
+        return _base(
+            source_category="vehicle_coastdown_poly",
+            test_type="coastdown_poly_ABC",
+            surface_or_drum="flat_road",
+            surface_description="synthetic",
+            observed_quantity=[100, 0.5, 0.3],
+            observed_unit="ABC_tuple",
+            observed_detail=detail,
+        )
+
+    def test_abc_self_consistent_ms_and_kmh_families_accepted(self):
+        for detail in (ABC_DETAIL, ABC_DETAIL_KMH):
+            report = diagnose(self._abc_poly(detail))
+            self.assertNotEqual(report["verdict"], "reject_structure", detail)
+            self.assertFalse(report["pilot_write_approved"])
+
+    def test_abc_windows_false_pass_details_rejected(self):
+        for detail in ABC_FALSE_PASS_DETAILS:
+            report = diagnose(self._abc_poly(detail))
+            self.assertEqual(report["verdict"], "reject_structure", detail)
+            self.assertTrue(report["contradictions"], detail)
+            joined = " ".join(report["contradictions"])
+            self.assertNotIn(detail, joined)
 
     def test_negative_load_pressure_speed(self):
         for kwargs, needle in (
@@ -258,6 +291,38 @@ class MeasurementCheckTests(unittest.TestCase):
                 self.assertEqual(code, 3, out + err)
                 self.assertIn(use, out)
                 self.assertFalse(json.loads(out)["report"]["pilot_write_approved"])
+
+            # #172: legitimate m/s and km/h families accept; four Windows false-passes reject.
+            for name, detail in (
+                ("abc_ms.json", ABC_DETAIL),
+                ("abc_kmh.json", ABC_DETAIL_KMH),
+            ):
+                path = _write(tmp, name, self._abc_poly(detail))
+                code, out, err = _run_cli(path)
+                self.assertEqual(code, 0, out + err)
+                payload = json.loads(out)
+                self.assertEqual(payload["report"]["verdict"], "pending_engineer_review")
+                self.assertFalse(payload["report"]["pilot_write_approved"])
+
+            for idx, detail in enumerate(ABC_FALSE_PASS_DETAILS):
+                path = _write(tmp, f"abc_false_{idx}.json", self._abc_poly(detail))
+                code, out, err = _run_cli(path)
+                self.assertEqual(code, 1, f"{detail!r}: {out}{err}")
+                payload = json.loads(out)
+                self.assertEqual(payload["report"]["verdict"], "reject_structure")
+                self.assertNotIn(detail, out)
+                self.assertNotIn(str(path), out + err)
+
+            # Chinese synthetic identity under ASCII-restricted stdout still parses.
+            zh = _write(tmp, "zh.json", self._abc_poly(ABC_DETAIL) | {
+                "record_id": "合成-复核-001",
+                "tire_identity": "轮胎代号-合成",
+                "notes": "临时合成；非真实试验",
+            })
+            code, out, err = _run_cli(zh)
+            self.assertEqual(code, 0, out + err)
+            json.loads(out.encode("ascii", errors="replace").decode("ascii"))
+            self.assertNotIn(str(zh.resolve()), out + err)
 
     def test_main_stdout_redacts_without_subprocess(self):
         with tempfile.TemporaryDirectory() as tmp_name:

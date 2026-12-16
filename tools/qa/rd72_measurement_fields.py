@@ -117,10 +117,18 @@ PILOT_GAP_NOTES = (
     "and 60 km/h flat-road conditions; no record may auto-approve write-in."
 )
 
-# observed_detail must name A/B/C coefficient units and the speed independent-variable unit.
+# F = A + B v + C v²: A force, B force/speed, C force/speed².
+# Finite self-consistent families only; no cross-family conversion or Crr derivation.
+# Keys are IV speed units; values are exact A/B/C unit tokens.
+_ABC_FAMILIES = {
+    "m/s": ("N", "N/(m/s)", "N/(m/s)^2"),
+    "km/h": ("N", "N/(km/h)", "N/(km/h)^2"),
+    "mph": ("N", "N/(mph)", "N/(mph)^2"),
+}
 _ABC_COEFF = re.compile(r"(?i)\b([ABC])\s*:\s*(\S+)")
+# Trailing \b rejects prefix confusion (e.g. m/suffix must not count as m/s).
 _ABC_SPEED_IV = re.compile(
-    r"(?i)(?:speed\s*(?:unit|自变量)?|速度\s*(?:单位|自变量)?|自变量)\s*[:=]?\s*(km/h|m/s|mph)"
+    r"(?i)(?:speed\s*(?:unit|自变量)?|速度\s*(?:单位|自变量)?|自变量)\s*[:=]?\s*(km/h|m/s|mph)\b"
 )
 _PRIVATE_TEXT = re.compile(
     r"(?i)([A-Z]:\\|\\\\|/(?:home|Users|tmp|var|data|private|root)/|~/)"
@@ -128,16 +136,39 @@ _PRIVATE_TEXT = re.compile(
 
 
 def abc_detail_documents_units(detail: str | None) -> bool:
-    """True when detail names A, B, C units and a speed IV unit (no conversion)."""
+    """True when detail names one consistent A/B/C force family matching the speed IV unit."""
     if not detail:
         return False
-    found = {m.group(1).upper(): m.group(2) for m in _ABC_COEFF.finditer(detail)}
+    matches = list(_ABC_COEFF.finditer(detail))
+    # Exactly one declaration each for A, B, C — duplicates/unknown extras reject.
+    if len(matches) != 3:
+        return False
+    found: dict[str, str] = {}
+    for match in matches:
+        label = match.group(1).upper()
+        token = match.group(2).strip(" ,;")
+        if label in found or not token:
+            return False
+        found[label] = token
     if set(found) != {"A", "B", "C"}:
         return False
-    if any(not token.strip(" ,;") for token in found.values()):
+    speed_match = _ABC_SPEED_IV.search(detail)
+    if speed_match is None:
         return False
-    return _ABC_SPEED_IV.search(detail) is not None
-
+    speed_iv = speed_match.group(1)
+    family = None
+    for key, expected in _ABC_FAMILIES.items():
+        if key.lower() == speed_iv.lower():
+            family = expected
+            break
+    if family is None:
+        return False
+    expected_a, expected_b, expected_c = family
+    return (
+        found["A"] == expected_a
+        and found["B"] == expected_b
+        and found["C"] == expected_c
+    )
 
 def looks_private_identifier(text: str | None) -> bool:
     if not text:

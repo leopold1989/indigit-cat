@@ -21,7 +21,7 @@
 | `thermal_steady_state` | `unknown` 会标不确定性 |
 | `test_speed` | 必须 > 0；保留 JSON 原始数字字面量；与试点 60 km/h 任何差异都会报告，无容差、不修正 |
 | `observed_quantity` / `observed_unit` | 标量单位接标量；仅 `ABC_tuple` 接三元数组 |
-| `observed_detail` | `ABC_tuple` 必填：`A:<单位> B:<单位> C:<单位>; speed unit <km/h\|m/s\|mph>` |
+| `observed_detail` | `ABC_tuple` 必填且自洽：`F=A+Bv+Cv²` 中 A 为力、B 为力/速度、C 为力/速度²。有限组合：`A:N B:N/(m/s) C:N/(m/s)^2; speed unit m/s` 或 `A:N B:N/(km/h) C:N/(km/h)^2; speed unit km/h`（`mph` 同理）。重复声明、未知量纲、冲突、单位前缀混淆（如 `m/suffix`）、或 B/C 与自变量速度单位家族不一致 → 结构拒绝。自变量单位可与 `test_speed_unit` 不同；本工具不做换算、不推导轮胎 Crr |
 | `intended_use` | 标定与留出分开声明；勿用备注伪装双用途 |
 
 空白模板：`tools/qa/rd72/measurement.blank.json`。

@@ -73,7 +73,9 @@ def diagnose(record: dict) -> dict:
         contradictions.append("ABC_tuple requires observed_quantity array of three finite numbers")
     if unit == "ABC_tuple" and not abc_detail_documents_units(record.get("observed_detail")):
         contradictions.append(
-            "ABC_tuple requires observed_detail naming A/B/C coefficient units and speed independent-variable unit"
+            "ABC_tuple requires observed_detail with A=force B=force/speed C=force/speed^2 "
+            "in one self-consistent speed IV family (m/s or km/h); "
+            "duplicates, unknown tokens, conflicts, and prefix-confused speed units reject"
         )
     if unit in {"N/kN", "1"} and isinstance(record.get("observed_quantity"), list):
         contradictions.append("scalar RRC/Crr unit cannot use ABC_tuple quantity")
