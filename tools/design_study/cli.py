@@ -8,7 +8,7 @@ from typing import assert_never
 from .definition import load_definition
 from .errors import ErrorCode, StudyError
 from .planning import make_plan
-from .schema import StudyPlan
+from .schema import StudyDefinition, StudyPlan
 from .templates import write_template
 
 
@@ -33,10 +33,67 @@ def plan_document(plan: StudyPlan) -> str:
     return _pretty_json(payload)
 
 
+def preview_document(study: StudyDefinition, plan: StudyPlan) -> str:
+    cases = {(case.candidate_id, case.scenario_id): case for case in plan.cases}
+    units = {parameter.name: parameter.unit for parameter in study.baseline}
+    comparisons = []
+    for group in study.comparison_groups:
+        reference_id, *candidate_ids = group.candidate_ids
+        for scenario_id in group.scenario_ids:
+            reference = cases[reference_id, scenario_id]
+            reference_options = dict(reference.options)
+            for candidate_id in candidate_ids:
+                candidate = cases[candidate_id, scenario_id]
+                changed = {
+                    name: {"baseline": reference_options[name], "candidate": value, "unit": units[name]}
+                    for name, value in candidate.options if value != reference_options[name]
+                }
+                comparisons.append({
+                    "group_id": group.id,
+                    "scenario_id": scenario_id,
+                    "baseline_candidate_id": reference_id,
+                    "baseline_case_id": reference.case_id,
+                    "candidate_id": candidate_id,
+                    "case_id": candidate.case_id,
+                    "changed_parameters": changed,
+                    "controlled_parameters": {
+                        name: {"value": value, "unit": units[name]}
+                        for name, value in candidate.options if name not in changed
+                    },
+                    "single_variable": len(changed) == 1,
+                    "reason": (
+                        "exactly one expanded parameter differs" if len(changed) == 1
+                        else "multiple expanded parameters differ" if changed
+                        else "no expanded parameter differs"
+                    ),
+                })
+    return _pretty_json({
+        "schema": "longitudinal-design-preview-1",
+        "study_id": plan.study_id,
+        "study_identity": plan.study_identity,
+        "model": plan.model,
+        "powertrain": plan.powertrain,
+        "scientific_validation": "unvalidated",
+        "baseline": [asdict(parameter) for parameter in study.baseline],
+        "candidates": [asdict(candidate) for candidate in study.candidates],
+        "scenarios": [asdict(scenario) for scenario in study.scenarios],
+        "comparison_groups": [asdict(group) for group in study.comparison_groups],
+        "comparison_scope": "Each declared group uses its first candidate as a reference within each scenario. Non-reference pairs have no single-variable classification here.",
+        "cases": [asdict(case) | {"options": dict(case.options)} for case in plan.cases],
+        "comparisons": comparisons,
+        "limits": asdict(plan.limits),
+        "estimated_rows": plan.estimated_rows,
+        "estimated_runs": len(plan.cases),
+        "estimated_replays": len(plan.cases),
+        "estimated_invocations": plan.estimated_invocations,
+        "invocations_started": 0,
+    })
+
+
 def main() -> int:
     parser = ArgumentParser(description="Create, plan, execute or verify a bounded local uncalibrated longitudinal study.", allow_abbrev=False)
     commands = parser.add_subparsers(dest="command", required=True)
-    for command in ("validate", "plan"):
+    for command in ("validate", "plan", "preview"):
         subcommand = commands.add_parser(command, allow_abbrev=False)
         subcommand.add_argument("--input", required=True, type=Path, help="UTF-8 longitudinal-design-study-1 JSON (at most 256 KiB)")
     template = commands.add_parser("template", allow_abbrev=False)
@@ -163,15 +220,22 @@ def main() -> int:
                 io_path = "$stdout"
                 print(json.dumps({"status": "created", "output": str(args.output),
                                   "study_id": study.study_id, "study_identity": study.study_identity}, sort_keys=True))
-            case "validate" | "plan":
+            case "validate" | "plan" | "preview":
                 input_path = str(args.input)
-                plan = make_plan(load_definition(args.input))
+                study = load_definition(args.input)
+                plan = make_plan(study)
                 match args.command:
                     case "validate":
                         print(json.dumps({"status": "valid", "study_id": plan.study_id,
                                           "study_identity": plan.study_identity, "case_count": len(plan.cases)}, sort_keys=True))
                     case "plan":
                         print(plan_document(plan))
+                    case "preview":
+                        from .record_io import MAX_METADATA_BYTES
+                        payload = preview_document(study, plan)
+                        if len(payload.encode("utf-8")) > MAX_METADATA_BYTES:
+                            raise StudyError(ErrorCode.BUDGET, "$stdout", "preview exceeds bounded metadata output")
+                        print(payload)
                     case unreachable:
                         assert_never(unreachable)
             case unreachable:

@@ -1,6 +1,6 @@
 # 纵向设计研究：有界执行、有限前沿、敏感度、离线报告与便携包（R1–R10）
 
-本地、未校准研究原型。`template`、`validate`、`plan` 不调用求解器；
+本地、未校准研究原型。`template`、`validate`、`plan`、`preview` 不调用求解器；
 `run` 在新独占目录顺序调用显式信任的本地原生 `vehicle_cli`。
 不提供科学精度、燃油、SOC、续航或制造可行性结论。
 `inspect` 校验本地记录并提取原生列指标；`replay` 消费预留调用进行原生数值重算。
@@ -19,6 +19,7 @@ C:/Python312/python.exe -m tools.design_study validate --input assumed-ice-v1.js
 C:/Python312/python.exe -m tools.design_study plan --input assumed-ice-v1.json
 C:/Python312/python.exe -m tools.design_study validate --input tests/design_study/fixtures/four_cases.json
 C:/Python312/python.exe -m tools.design_study plan --input tests/design_study/fixtures/four_cases.json
+C:/Python312/python.exe -B -m tools.design_study preview --input tests/design_study/fixtures/four_cases.json
 C:/Python312/python.exe -m unittest discover -s tests/design_study -p test_definition.py -v
 C:/Python312/python.exe -m unittest discover -s tests/design_study -p 'test_*.py' -v
 ```
@@ -28,6 +29,15 @@ C:/Python312/python.exe -m unittest discover -s tests/design_study -p 'test_*.py
 JSON，包括 study 身份、逐例 case 身份、候选/工况 ID、完整 13 项展开标量、原生
 model/csv/manifest 身份、预计行数、总行数、预留调用次数和冻结资源上限。
 这是输入准入和资源计划；不保证求解成功或实际 CSV 字节数低于预算。
+
+`preview` 使用与 `plan` 相同的输入校验、案例身份和资源上限。输出包含基准参数的来源与校准状态、
+候选覆盖、工况覆盖和每例展开值。每个比较组取 `candidate_ids` 的首项作基准，在每个声明工况内逐个
+与其余候选比较，列出实际差量所涉及的参数、原值、新值和单位，以及保持相同的参数。
+只有恰好改变一个展开参数时，`single_variable` 为 `true`。若两个方案分别更改质量和 CdA，
+它们各自可与基准构成单变量比较。两个非基准方案的互比涉及两个参数。
+`estimated_runs` 和 `estimated_replays` 分列预算，`invocations_started` 恒为 0。
+预览只写 stdout，拒绝时沿用现有 JSON 诊断。用 GitHub #111 的 `pilot.json` 可预览 12 例、
+4 个工况和 8 对单变量比较，预算为 12 次运行和 12 次重放。
 
 退出码：0 成功；2 输入、参数、引用或预算错误；1 输出 I/O 失败。
 诊断仅输出到 stderr：`{"error":{"code":"...","path":"$.baseline.mass-kg.value","reason":"..."}}`。
