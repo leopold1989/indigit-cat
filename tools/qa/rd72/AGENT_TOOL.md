@@ -125,6 +125,22 @@ bind to that study. A well-shaped forged `index_sha256` is rejected there.
 Absent planned roles are legitimate null references; they provide no savings or
 winner. The reader is a test helper, not another production tool or trust anchor.
 
+The bound reader also compares metric eligibility, row indices, scenario speed,
+rolling coefficient, and savings with the existing read-only `road_load_summary`.
+An available road-load sample must be data row 0 at `time_s == 0`, with the
+initial speed and conditions of the validated plan. Correct file hashes do not
+authorize a later row, a null or changed control, or an inapplicable metric.
+The separate CSV force-times-speed calculation remains a cross-check on savings.
+Missing required keys stop at the existing structural checker before archive access.
+Replay continuity and coverage checks visit the actual supplied sequences; they
+never allocate a range from an untrusted counter or sequence endpoint.
+Every measurement finding must also match that summary's structured decision,
+recommended parameter, speed, comparison group, differing inputs, and linked
+scenarios. The complete multiset must match, so omission, duplication, and moving
+a decision to other controls are rejected. Outer finding order and non-empty
+`reason` wording are not identity fields; explanations may be revised without
+changing the structured claim.
+
 - `index_numerical_reproduction` is `not_checked` on every brief this producer emits, including when a receipt `state` is `reproduced`. Those two fields are allowed together.
 - `replay.status` `receipt_verified` means at least one receipt file validated. It does not mean every case was reproduced, that several partial receipts can be concatenated, or that the static index was updated.
 - `replay.status` `not_checked` means no receipt file was published. An interrupted replay can still show `invocations_consumed` 1, `lock_present` true, and sequence 1 in both `unreceipted_sequences` and `missing_result_sequences`.

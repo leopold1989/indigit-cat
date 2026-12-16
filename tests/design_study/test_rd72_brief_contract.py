@@ -14,6 +14,7 @@ before a preferred candidate is reported.
 from __future__ import annotations
 
 import ast
+from collections import Counter
 import csv
 import hashlib
 import json
@@ -41,6 +42,7 @@ from tools.design_study.errors import StudyError
 from tools.design_study.integrity import inspect_study
 from tools.design_study.record_io import encoded_index
 from tools.design_study.result_types import ExecutionStatus, ProcessReceipt
+from tools.design_study.road_load import road_load_summary
 
 REPO = Path(__file__).resolve().parents[2]
 SCHEMA_PATH = REPO / "tools" / "qa" / "rd72" / "brief.schema.json"
@@ -242,7 +244,7 @@ def _stop(reason: str) -> Verdict:
 
 
 def read_brief(brief: dict, study: Path | None = None) -> Verdict:
-    """Trusted reader. Schema-invalid documents are not required to reach here.
+    """Check structure before internal references and optional study binding.
 
     An unknown version or a non-constant unit returns before any preferred
     value is copied out. full_replay_success is false for every document this
@@ -252,6 +254,8 @@ def read_brief(brief: dict, study: Path | None = None) -> Verdict:
         return _stop("unknown-version")
     if brief.get("units") != UNITS:
         return _stop("unit-mismatch")
+    if validate_against_schema(brief, json.loads(SCHEMA_PATH.read_bytes())):
+        return _stop("schema-invalid")
     reasons: list[str] = []
     if brief.get("index_numerical_reproduction") != "not_checked":
         reasons.append("index-not-not_checked")
@@ -313,8 +317,8 @@ def read_brief(brief: dict, study: Path | None = None) -> Verdict:
         if not isinstance(sequences, list) or isinstance(consumed_at, bool) or not isinstance(consumed_at, int):
             reasons.append("replay-sequence")
             continue
-        contiguous = list(range(sequences[0], sequences[-1] + 1)) if sequences else []
-        if sequences != contiguous or (not sequences and consumed_at != 0):
+        if (any(second != first + 1 for first, second in zip(sequences, sequences[1:])) or
+                (not sequences and consumed_at != 0)):
             reasons.append("replay-sequence")
         if sequences and (sequences[-1] != consumed_at or sequences[0] != consumed_at - len(sequences) + 1):
             reasons.append("replay-sequence")
@@ -330,8 +334,11 @@ def read_brief(brief: dict, study: Path | None = None) -> Verdict:
     unreceipted = replay_body.get("unreceipted_sequences")
     missing = replay_body.get("missing_result_sequences")
     if isinstance(consumed, int) and not isinstance(consumed, bool) and isinstance(unreceipted, list) and isinstance(missing, list):
-        expected = set(range(1, consumed + 1))
-        if set(covered) & set(unreceipted) or set(covered) | set(unreceipted) != expected or not set(missing) <= expected:
+        covered_set, unreceipted_set = set(covered), set(unreceipted)
+        actual = covered_set | unreceipted_set
+        if (covered_set & unreceipted_set or len(actual) != consumed or
+                any(sequence < 1 or sequence > consumed for sequence in actual) or
+                any(sequence < 1 or sequence > consumed for sequence in missing)):
             reasons.append("replay-coverage")
 
     if study is not None and not reasons:
@@ -347,17 +354,31 @@ def _bind_study(brief, study: Path, comparisons, evidence, receipts) -> list[str
     try:
         archive = validate_replay_archive(study)
         index = inspect_study(study)
+        summary = road_load_summary(study)
     except (StudyError, OSError):
         return ["archive-invalid"]
     if (brief["study_identity"] != archive.study_identity or
             index.study_identity != archive.study_identity):
         reasons.append("execution-identity")
     if (brief["index_sha256"] != archive.index_sha256 or
-            hashlib.sha256(encoded_index(index)).hexdigest() != archive.index_sha256):
+            hashlib.sha256(encoded_index(index)).hexdigest() != archive.index_sha256 or
+            summary["index_sha256"] != archive.index_sha256):
         reasons.append("index-hash")
     if brief["record_integrity_complete"] != index.complete:
         reasons.append("record-completeness")
+    finding_fields = ("status", "recommended_parameter", "initial_speed_mps", "comparison_group_id")
+    expected_findings = Counter(
+        (tuple(finding[key] for key in finding_fields), tuple(finding["differing_inputs"]),
+         tuple(point["scenario_id"] for point in finding["points"]))
+        for finding in summary["measurement_findings"])
+    reported_findings = Counter(
+        (tuple(finding[key] for key in finding_fields), tuple(finding["differing_inputs"]), tuple(finding["scenario_ids"]))
+        for finding in brief["measurement_findings"])
+    # Diagnostics may be reworded; every structured decision and its multiplicity must bind.
+    if reported_findings != expected_findings:
+        reasons.append("findings-semantics")
     records = {case.case_id: case for case in index.cases}
+    metric_cases = {case["case_id"]: case for case in summary["cases"]}
     for case_id, case in evidence.items():
         record = records.get(case_id)
         if record is None:
@@ -368,6 +389,9 @@ def _bind_study(brief, study: Path, comparisons, evidence, receipts) -> list[str
         if (case["record_status"], case["csv_sha256"], case["manifest_sha256"]) != (
                 record.status, csv_hash, manifest_hash):
             reasons.append("case-record")
+        expected = metric_cases[case_id]
+        if (case["status"], case["row_index"]) != (expected["status"], expected["row_index"]):
+            reasons.append("case-metric")
     plan = json.loads((study / "plan.json").read_bytes())
     execution = json.loads((study / "execution.json").read_bytes())
     definition = json.loads((study / "definition.json").read_bytes())
@@ -396,7 +420,15 @@ def _bind_study(brief, study: Path, comparisons, evidence, receipts) -> list[str
     if set(evidence) != set(by_role.values()):
         reasons.append("plan-case")
     scope = brief["scope"]
+    verified_rows = {row["scenario_id"]: row for row in summary["comparisons"]}
+    verified_savings = {(row["scenario_id"], row["candidate_id"]): row["saving_W"] for row in summary["savings"]}
     for row in comparisons:
+        expected = verified_rows.get(row["scenario_id"])
+        if expected is None:
+            reasons.append("scenario-set")
+            continue
+        if any(row[key] != expected[key] for key in ("initial_speed_mps", "rolling_coefficient")):
+            reasons.append("scenario-controls")
         powers = {}
         for role in ROLES:
             case_id = by_role.get((role, row["scenario_id"]))
@@ -421,6 +453,8 @@ def _bind_study(brief, study: Path, comparisons, evidence, receipts) -> list[str
                         reasons.append("csv-row")
                     else:
                         sampled = table[case["row_index"]]
+                        if case["row_index"] != 0 or float(sampled["time_s"]) != 0:
+                            reasons.append("noninitial-sample")
                         if row["initial_speed_mps"] is not None and float(sampled["speed_x_m_s"]) != row["initial_speed_mps"]:
                             reasons.append("csv-speed")
                         powers[role] = -(float(sampled["rolling_x_N"]) + float(sampled["aero_x_N"])) * float(sampled["speed_x_m_s"])
@@ -432,6 +466,8 @@ def _bind_study(brief, study: Path, comparisons, evidence, receipts) -> list[str
                     reasons.append("case-manifest-hash")
         for role in ("lighter", "lower_drag"):
             saving = row["savings_W"][role]
+            if saving != verified_savings[row["scenario_id"], role]:
+                reasons.append("savings-semantics")
             if not _number(saving):
                 continue
             if execution["status"] != "completed" or "baseline" not in powers or role not in powers:
@@ -1129,6 +1165,173 @@ sys.exit(status)
         unit_verdict = read_brief(scaled, None)
         self.assertEqual(unit_verdict.reasons, ("unit-mismatch",))
         self.assertIsNone(unit_verdict.scenario_preferences)
+
+    def test_noninitial_samples_and_wrong_controls_do_not_support_a_decision(self) -> None:
+        study = self.study()
+        brief = self.assert_live(study, 0)
+        before = _snapshot(study)
+        for clear_speed in (False, True):
+            with self.subTest(clear_speed=clear_speed):
+                forged = deepcopy(brief)
+                row = forged["comparisons"][0]
+                powers = {}
+                for role, case_id in row["case_ids"].items():
+                    sample = _data_table((study / forged["scope"]["case_csv_path"].format(case_id=case_id)).read_bytes())[1][1]
+                    self.assertGreater(float(sample["time_s"]), 0)
+                    powers[role] = -(float(sample["rolling_x_N"]) + float(sample["aero_x_N"])) * float(sample["speed_x_m_s"])
+                    forged["case_evidence"][case_id]["row_index"] = 1
+                row["savings_W"] = {role: powers["baseline"] - powers[role] for role in ("lighter", "lower_drag")}
+                light, drag = row["savings_W"].values()
+                row["preferred"] = "lighter" if light > drag else "lower_drag" if light < drag else "tie"
+                if clear_speed:
+                    row["initial_speed_mps"] = None
+                self.assertEqual(forged["index_sha256"], brief["index_sha256"])
+                self.assertEqual(validate_against_schema(forged, self.schema), [])
+                verdict = read_brief(forged, study)
+                self.assertEqual(verdict.action, "stop")
+                self.assertIn("case-metric", verdict.reasons)
+                self.assertIn("noninitial-sample", verdict.reasons)
+                self.assertIsNone(verdict.scenario_preferences)
+        for key in ("initial_speed_mps", "rolling_coefficient"):
+            for value in (None, brief["comparisons"][0][key] + 0.001):
+                with self.subTest(key=key, value=value):
+                    forged = deepcopy(brief)
+                    forged["comparisons"][0][key] = value
+                    self.assertEqual(validate_against_schema(forged, self.schema), [])
+                    self.assertIn("scenario-controls", read_brief(forged, study).reasons)
+        summary = road_load_summary(study)
+        forged = deepcopy(brief)
+        row = forged["comparisons"][0]
+        row["savings_W"]["lighter"] += 1
+        light, drag = row["savings_W"].values()
+        row["preferred"] = "lighter" if light > drag else "lower_drag" if light < drag else "tie"
+        saving = next(item for item in summary["savings"] if item["scenario_id"] == row["scenario_id"] and item["candidate_id"] == "lighter")
+        saving["saving_W"] = row["savings_W"]["lighter"]
+        with patch(f"{__name__}.road_load_summary", return_value=summary):
+            self.assertIn("savings-vs-row", read_brief(forged, study).reasons)
+        self.assertEqual(_snapshot(study), before)
+
+    def test_ineligible_samples_with_correct_hashes_remain_unavailable(self) -> None:
+        definition = fixture_definition()
+        definition["baseline"]["wind"]["value"] = 2
+        study = self.study(definition)
+        brief = self.assert_live(study, 1)
+        forged = deepcopy(brief)
+        for case in forged["case_evidence"].values():
+            self.assertEqual(case["record_status"], "complete")
+            case.update(status="available", row_index=0)
+        for row in forged["comparisons"]:
+            powers = {}
+            for role, case_id in row["case_ids"].items():
+                sample = _data_table((study / forged["scope"]["case_csv_path"].format(case_id=case_id)).read_bytes())[1][0]
+                powers[role] = -(float(sample["rolling_x_N"]) + float(sample["aero_x_N"])) * float(sample["speed_x_m_s"])
+            row["savings_W"] = {role: powers["baseline"] - powers[role] for role in ("lighter", "lower_drag")}
+            light, drag = row["savings_W"].values()
+            row["preferred"] = "lighter" if light > drag else "lower_drag" if light < drag else "tie"
+            row.pop("unavailable_savings")
+        self.assertEqual(validate_against_schema(forged, self.schema), [])
+        verdict = read_brief(forged, study)
+        self.assertEqual(verdict.action, "stop")
+        self.assertIn("case-metric", verdict.reasons)
+        self.assertIn("savings-semantics", verdict.reasons)
+
+    def test_missing_keys_stop_before_archive_access(self) -> None:
+        brief = self.assert_live(self.study(), 0)
+        for container, key in (((), "comparisons"), (("scope",), "csv_columns"),
+                               (("case_evidence", next(iter(brief["case_evidence"]))), "row_index"),
+                               (("comparisons", 0), "initial_speed_mps"),
+                               (("comparisons", 0, "case_ids"), "baseline")):
+            forged = deepcopy(brief)
+            target = forged
+            for part in container:
+                target = target[part]
+            target.pop(key)
+            with patch(f"{__name__}.validate_replay_archive", side_effect=AssertionError("invalid brief reached archive")):
+                self.assertEqual(read_brief(forged, Path("unused")).reasons, ("schema-invalid",))
+
+    def test_consistent_crlf_records_keep_the_initial_decisions(self) -> None:
+        study = self.study()
+        original = self.assert_live(study, 0)
+        for case in inspect_study(study).cases:
+            csv_path = study / case.csv.path
+            csv_path.write_bytes(csv_path.read_bytes().replace(b"\n", b"\r\n"))
+            manifest_path = study / case.manifest.path
+            manifest = json.loads(manifest_path.read_bytes())
+            manifest.update(csv_sha256=hashlib.sha256(csv_path.read_bytes()).hexdigest(), csv_bytes=csv_path.stat().st_size)
+            manifest_path.write_bytes(json.dumps(manifest).encode("utf-8"))
+        converted = self.assert_live(study, 0)
+        self.assertNotEqual(converted["index_sha256"], original["index_sha256"])
+        self.assertEqual(converted["comparisons"], original["comparisons"])
+
+    def test_large_replay_counters_do_not_expand_ranges(self) -> None:
+        brief = self.assert_live(self.study(), 0)
+        huge = 10 ** 1000
+        for variant in ("wide-receipt", "huge-count", "sparse-unreceipted", "out-of-range-missing"):
+            with self.subTest(variant=variant):
+                forged = deepcopy(brief)
+                replay_body = forged["replay"]
+                if variant == "out-of-range-missing":
+                    replay_body["missing_result_sequences"] = [huge]
+                else:
+                    replay_body["invocations_consumed"] = huge
+                    if variant == "sparse-unreceipted":
+                        replay_body["unreceipted_sequences"] = [1, huge]
+                    elif variant == "wide-receipt":
+                        digest = "ab" * 32
+                        replay_body.update(status="receipt_verified", receipts=[{
+                            "path": f"replays/receipt-{digest}.json", "sha256": digest, "state": "unknown",
+                            "sequences": [1, huge], "invocations_consumed_at_receipt": huge,
+                        }])
+                self.assertEqual(validate_against_schema(forged, self.schema), [])
+                with patch(f"{__name__}.range", create=True, side_effect=AssertionError("counter-driven allocation")):
+                    verdict = read_brief(forged)
+                self.assertEqual(verdict.action, "stop")
+                self.assertIn("replay-coverage", verdict.reasons)
+                self.assertIsNone(verdict.scenario_preferences)
+
+    def test_findings_bind_decisions_controls_scenarios_and_multiplicity(self) -> None:
+        definition = fixture_definition()
+        first_speed = definition["scenarios"][0]["overrides"]["initial-speed"]["value"]
+
+        def forces(options):
+            return _close_forces(options) if float(options["initial-speed"]) == first_speed else physical_forces(options)
+
+        study = self.study(definition, forces=forces)
+        brief = self.assert_live(study, 0)
+        self.assertEqual(len(brief["measurement_findings"]), 2)
+        self.assertEqual({finding["status"] for finding in brief["measurement_findings"]}, {"strict_reversal", "same_direction"})
+        for variant in ("wrong-decision", "absent", "omit-one", "duplicate", "swap-scenarios",
+                        "wrong-speed", "wrong-group", "wrong-differing-inputs"):
+            with self.subTest(variant=variant):
+                forged = deepcopy(brief)
+                findings = forged["measurement_findings"]
+                if variant == "wrong-decision":
+                    for key in ("status", "recommended_parameter", "reason"):
+                        findings[0][key], findings[1][key] = findings[1][key], findings[0][key]
+                elif variant == "absent":
+                    forged["measurement_findings"] = []
+                elif variant == "omit-one":
+                    findings.pop()
+                elif variant == "duplicate":
+                    findings[0] = deepcopy(findings[1])
+                elif variant == "swap-scenarios":
+                    findings[0]["scenario_ids"], findings[1]["scenario_ids"] = findings[1]["scenario_ids"], findings[0]["scenario_ids"]
+                elif variant == "wrong-speed":
+                    findings[0]["initial_speed_mps"] += 1
+                elif variant == "wrong-group":
+                    findings[0]["comparison_group_id"] = "other"
+                else:
+                    findings[0]["differing_inputs"] = ["baseline.wind"]
+                self.assertEqual(validate_against_schema(forged, self.schema), [])
+                verdict = read_brief(forged, study)
+                self.assertEqual(verdict.action, "stop")
+                self.assertIn("findings-semantics", verdict.reasons)
+                self.assertIsNone(verdict.scenario_preferences)
+        reworded = deepcopy(brief)
+        reworded["measurement_findings"].reverse()
+        for finding in reworded["measurement_findings"]:
+            finding["reason"] = "Updated explanation; the structured claim is unchanged."
+        self.assertEqual(read_brief(reworded, study).action, "use")
 
     def test_mixed_controls_keep_null_recommendation(self) -> None:
         points = [("air", 0.0101, 1.100), ("same", 0.0101, 1.225), ("low", 0.010, 1.225)]
