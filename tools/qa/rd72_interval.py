@@ -200,15 +200,9 @@ def analyze(
     crr_interval = None
     if lo is not None and hi is not None:
         crr_interval = {
-            "min": json_float(lo),
-            "max": json_float(hi),
-            "min_text": lo_text,
-            "max_text": hi_text,
-            "unit": "1",
-            "note": (
-                "user hypothesis only; not a distribution, measurement error, "
-                "certification bound, or calibrated value"
-            ),
+            "min": json_float(lo), "max": json_float(hi),
+            "min_text": lo_text, "max_text": hi_text, "unit": "1",
+            "note": "user hypothesis only; not a distribution or calibrated bound",
         }
 
     return {
