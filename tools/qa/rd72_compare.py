@@ -9,6 +9,7 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import sys
 from pathlib import Path
 
 from tools.design_study.errors import ErrorCode, StudyError
@@ -26,6 +27,12 @@ EXPECTED_STUDY_IDENTITY = "d4807a7a9e7bf18cb1f9bddc67a11a324099308785ea8a80e9d1b
 SCHEMA = "rd72-compare-1"
 EXIT_OK = 0
 EXIT_USAGE = 2
+STUDY_REF = "<study>"
+REFERENCE_REF = "<reference-dir>"
+PORTABLE_USAGE = (
+    "usage: python -B -m tools.qa.rd72_compare --study STUDY "
+    "--reference-dir REFERENCE_DIR [--portable]"
+)
 
 
 def _by_key(rows):
@@ -170,11 +177,77 @@ def _directory(path):
         return None
 
 
-def compare(study: Path, reference_dir: Path) -> dict:
+def _under(root: Path | None, value: Path) -> Path | None:
+    if root is None:
+        return None
+    try:
+        return value.relative_to(root)
+    except ValueError:
+        return None
+
+
+def _logical_path(value: str | Path, *, study_root: Path | None, reference_root: Path | None) -> str:
+    """Map a known host path onto a stable logical ref; never slash-regex or echo unknowns."""
+    text = value if isinstance(value, str) else str(value)
+    if text in {"study", "reference-dir", STUDY_REF, REFERENCE_REF}:
+        return STUDY_REF if text in {"study", STUDY_REF} else REFERENCE_REF
+    try:
+        path = Path(text)
+    except (TypeError, ValueError):
+        return text
+    for root, label in ((study_root, STUDY_REF), (reference_root, REFERENCE_REF)):
+        relative = _under(root, path)
+        if relative is None and root is not None:
+            try:
+                relative = _under(root, path.resolve())
+            except (OSError, RuntimeError, ValueError):
+                relative = None
+        if relative is not None:
+            return label if str(relative) == "." else f"{label}/{relative.as_posix()}"
+    return text
+
+
+def _logical_reason(reason: str, *, study_root: Path | None, reference_root: Path | None,
+                    role_path: str | None = None) -> str:
+    """Rebuild known reason templates with logical refs; leave non-path reasons unchanged."""
+    prefix = "not a readable directory: "
+    if reason.startswith(prefix):
+        target = role_path or _logical_path(reason[len(prefix):], study_root=study_root,
+                                           reference_root=reference_root)
+        if target in {STUDY_REF, REFERENCE_REF, "study", "reference-dir"}:
+            target = STUDY_REF if target in {STUDY_REF, "study"} else REFERENCE_REF
+        elif study_root is not None or reference_root is not None:
+            target = _logical_path(reason[len(prefix):], study_root=study_root,
+                                   reference_root=reference_root)
+        return prefix + target
+    if reason == "unable to read study records":
+        return reason
+    return reason
+
+
+def _portable_error(error: StudyError, *, study_root: Path | None, reference_root: Path | None,
+                    role: str | None = None) -> StudyError:
+    path = role or _logical_path(error.path, study_root=study_root, reference_root=reference_root)
+    if path in {"study", "reference-dir"}:
+        path = STUDY_REF if path == "study" else REFERENCE_REF
+    reason = _logical_reason(
+        error.reason, study_root=study_root, reference_root=reference_root, role_path=path,
+    )
+    return StudyError(error.code, path, reason)
+
+
+def compare(study: Path, reference_dir: Path, *, portable: bool = False) -> dict:
     study_path, reference_path = _directory(study), _directory(reference_dir)
-    for label, path, resolved in (("study", study, study_path), ("reference-dir", reference_dir, reference_path)):
+    study_display = STUDY_REF if portable else None
+    reference_display = REFERENCE_REF if portable else None
+    for label, path, resolved, display in (
+        ("study", study, study_path, study_display),
+        ("reference-dir", reference_dir, reference_path, reference_display),
+    ):
         if resolved is None:
-            return _failure(StudyError(ErrorCode.IO, label, f"not a readable directory: {path}"))
+            shown = display or str(path)
+            error_path = display or label
+            return _failure(StudyError(ErrorCode.IO, error_path, f"not a readable directory: {shown}"))
     reference = load_table(reference_path / "reference.csv", CASE_FIELDS)
     savings = load_table(reference_path / "savings.csv", tuple(SAVING_UNIT))
     issues = reference.issues + savings.issues
@@ -182,16 +255,20 @@ def compare(study: Path, reference_dir: Path) -> dict:
     reference_ok = reference.sha256 == KNOWN_REFERENCE_SHA256
     savings_ok = savings.sha256 == KNOWN_SAVINGS_SHA256
     sources = {
-        "directory": str(reference_path), "reference_sha256": reference.sha256, "savings_sha256": savings.sha256,
+        "directory": REFERENCE_REF if portable else str(reference_path),
+        "reference_sha256": reference.sha256, "savings_sha256": savings.sha256,
         "known_reference_sha256": KNOWN_REFERENCE_SHA256, "known_savings_sha256": KNOWN_SAVINGS_SHA256,
         "reference_bytes_match_known": reference_ok, "savings_bytes_match_known": savings_ok, "issues": issues,
     }
     try:
         summary = road_load_summary(study_path)
     except StudyError as error:
+        if portable:
+            error = _portable_error(error, study_root=study_path, reference_root=reference_path)
         return _failure(error, diagnostics, reference=sources)
     except (OSError, UnicodeError):
-        return _failure(StudyError(ErrorCode.IO, str(study_path), "unable to read study records"),
+        study_error_path = STUDY_REF if portable else str(study_path)
+        return _failure(StudyError(ErrorCode.IO, study_error_path, "unable to read study records"),
                         diagnostics, reference=sources)
 
     index = summary["index_sha256"]
@@ -229,11 +306,17 @@ def compare(study: Path, reference_dir: Path) -> dict:
                     "incomplete" if values else "unavailable")
     data_status = ("complete_match_candidates" if status == "qualified" and value_status == "equal"
                    else "partial_or_mismatch" if values else "no_pairs")
+    note = "Exit 0 means a report was produced. Deltas use native minus analytical without a tolerance."
+    if portable:
+        note += (
+            " --portable replaces host paths with <study>/<reference-dir> logical refs only; "
+            "case IDs and numeric values still require holder review before sharing."
+        )
     return {
         "schema": SCHEMA, "command_status": "ok", "data_status": data_status, "value_status": value_status,
         "qualification": {"status": status, "reasons": reasons},
-        "note": "Exit 0 means a report was produced. Deltas use native minus analytical without a tolerance.",
-        "study": {"path": str(study_path), **{field: summary[field] for field in (
+        "note": note,
+        "study": {"path": STUDY_REF if portable else str(study_path), **{field: summary[field] for field in (
             "study_identity", "index_sha256", "execution_status", "record_integrity_complete",
             "numerical_reproduction", "scientific_validation",
         )}},
@@ -253,15 +336,28 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Compare verified native and analytical RD72 road loads.")
     parser.add_argument("--study", required=True, type=Path, help="Existing design-study output directory")
     parser.add_argument("--reference-dir", required=True, type=Path, help="Directory with raw reference.csv and savings.csv")
+    parser.add_argument(
+        "--portable", action="store_true",
+        help="Replace host paths with stable <study>/<reference-dir> logical refs in JSON output",
+    )
     return parser
 
 
 def main(argv: list[str] | None = None) -> int:
+    argv = list(sys.argv[1:] if argv is None else argv)
+    portable = "--portable" in argv
+    parser = build_parser()
     try:
-        args = build_parser().parse_args(argv)
+        if portable:
+            args, unknown = parser.parse_known_args(argv)
+            if unknown:
+                print(PORTABLE_USAGE, file=sys.stderr)
+                return EXIT_USAGE
+        else:
+            args = parser.parse_args(argv)
     except SystemExit as error:
         return EXIT_USAGE if error.code else EXIT_OK
-    result = compare(args.study, args.reference_dir)
+    result = compare(args.study, args.reference_dir, portable=args.portable)
     print(json.dumps(result, allow_nan=False, sort_keys=True))
     return EXIT_OK if result["command_status"] == "ok" else EXIT_USAGE
 
