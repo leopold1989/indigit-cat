@@ -59,3 +59,7 @@ Frozen identity + preferred matching the synthetic fixture scenario:
 Wrong scenario, wrong unit story, or missing receipt → `insufficient` /
 `contradicted` / exit 1 or 2. Example: claim `saving_W` in kW is rejected at
 input; claiming a receipt state with empty `replay.receipts` yields `insufficient`.
+
+## G20 integrity
+
+Root object keys are exactly `schema`, `study_identity`, `index_sha256`, `assertions` — `index_sha256` is required. Display rounding rounds evidence only; the claimed number must equal that display Decimal (e.g. 136.201 with `display_decimals=2` is contradicted). `@file` inputs are bounded by raw UTF-8 bytes before decode.

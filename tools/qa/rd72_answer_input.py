@@ -1,4 +1,4 @@
-"""Strict, bounded parsing for RD72-G14 answer-check inputs (stdlib only)."""
+"""Strict, bounded parsing for RD72 answer-check inputs (stdlib only)."""
 
 from __future__ import annotations
 
@@ -8,6 +8,7 @@ from typing import Any
 
 MAX_ANSWER_BYTES = 16_384
 MAX_ASSERTIONS = 32
+ROOT_KEYS = frozenset({"schema", "study_identity", "index_sha256", "assertions"})
 ALLOWED_TYPES = frozenset({
     "preferred",
     "saving_W",
@@ -17,6 +18,7 @@ ALLOWED_TYPES = frozenset({
 ALLOWED_PREFERRED = frozenset({"lighter", "lower_drag", "tie", "unknown"})
 ALLOWED_INDEX = frozenset({"not_checked", "reproduced", "mismatch", "unknown"})
 ALLOWED_RECEIPT = frozenset({"reproduced", "mismatch", "unknown"})
+_HEX64 = frozenset("0123456789abcdef")
 
 
 class AnswerInputError(ValueError):
@@ -41,13 +43,31 @@ def _require_str(obj: dict, key: str) -> str:
     return value
 
 
+def _require_hex64(value: Any, label: str) -> str:
+    if not isinstance(value, str) or len(value) != 64 or any(ch not in _HEX64 for ch in value):
+        raise AnswerInputError(f"{label} must be 64 lowercase hex")
+    return value
+
+
 def _require_finite_number(value: Any, label: str) -> float:
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         raise AnswerInputError(f"{label} must be a finite number (bool rejected)")
+    if isinstance(value, int) and abs(value) >= 10**100:
+        raise AnswerInputError(f"{label} magnitude exceeds bound")
     number = float(value)
-    if not math.isfinite(number):
-        raise AnswerInputError(f"{label} must be finite")
+    if not math.isfinite(number) or abs(number) >= 1e100:
+        raise AnswerInputError(f"{label} must be finite within bound")
     return number
+
+
+def parse_answer_bytes(data: bytes) -> dict:
+    if len(data) > MAX_ANSWER_BYTES:
+        raise AnswerInputError("answer exceeds byte budget")
+    try:
+        raw = data.decode("utf-8")
+    except UnicodeDecodeError as error:
+        raise AnswerInputError("answer is not valid UTF-8") from error
+    return parse_answer_text(raw)
 
 
 def parse_answer_text(raw: str) -> dict:
@@ -57,18 +77,21 @@ def parse_answer_text(raw: str) -> dict:
         payload = json.loads(raw, object_pairs_hook=_reject_dup_keys)
     except json.JSONDecodeError as error:
         raise AnswerInputError(f"invalid JSON: {error.msg}") from error
+    except RecursionError as error:
+        raise AnswerInputError("answer structure too deep") from error
     if not isinstance(payload, dict):
         raise AnswerInputError("answer root must be an object")
+    extras = set(payload) - ROOT_KEYS
+    missing = ROOT_KEYS - set(payload)
+    if extras:
+        raise AnswerInputError(f"unknown root fields: {sorted(extras)}")
+    if missing:
+        raise AnswerInputError(f"missing root fields: {sorted(missing)}")
     schema = _require_str(payload, "schema")
     if schema != "rd72-answer-check-1":
         raise AnswerInputError("unsupported answer schema")
-    study_identity = _require_str(payload, "study_identity")
-    if len(study_identity) != 64 or any(ch not in "0123456789abcdef" for ch in study_identity):
-        raise AnswerInputError("study_identity must be 64 lowercase hex")
-    index_sha256 = payload.get("index_sha256")
-    if index_sha256 is not None:
-        if not isinstance(index_sha256, str) or len(index_sha256) != 64:
-            raise AnswerInputError("index_sha256 must be 64 hex when present")
+    study_identity = _require_hex64(payload.get("study_identity"), "study_identity")
+    index_sha256 = _require_hex64(payload.get("index_sha256"), "index_sha256")
     assertions = payload.get("assertions")
     if not isinstance(assertions, list) or not assertions:
         raise AnswerInputError("assertions must be a non-empty array")
@@ -86,7 +109,7 @@ def parse_answer_text(raw: str) -> dict:
         kind = _require_str(item, "type")
         if kind not in ALLOWED_TYPES:
             raise AnswerInputError(f"unknown assertion type: {kind}")
-        entry = {"id": assertion_id, "type": kind}
+        entry: dict[str, Any] = {"id": assertion_id, "type": kind}
         if kind == "preferred":
             entry["scenario_id"] = _require_str(item, "scenario_id")
             value = _require_str(item, "value")
@@ -118,8 +141,6 @@ def parse_answer_text(raw: str) -> dict:
             if value not in ALLOWED_RECEIPT:
                 raise AnswerInputError("replay_receipt_state value not allowed")
             entry["value"] = value
-        unknown = set(item) - set(entry) - {"type"}
-        # allow only declared keys already copied; reject extras
         allowed = set(entry) | {"type"}
         extras = set(item) - allowed
         if extras:

@@ -11,7 +11,7 @@ from pathlib import Path
 
 from tools.design_study.errors import StudyError
 from tools.design_study.road_load_brief import print_road_load_brief
-from tools.qa.rd72_answer_input import AnswerInputError, parse_answer_text
+from tools.qa.rd72_answer_input import AnswerInputError, parse_answer_bytes, parse_answer_text
 
 
 def _safe_diag(value: str) -> str:
@@ -109,20 +109,25 @@ def check_assertion(brief: dict, assertion: dict) -> dict:
                 result["verdict"] = "contradicted"
                 result["reason"] = "unrounded saving_W differs from claimed value"
             return result
-        # Display path: compare rounded forms; never reorder winners via rounding.
-        claimed_d = _round_display(claimed, decimals)
-        actual_d = _round_display(actual, decimals)
+        # Round evidence only; claimed must equal that display Decimal (no second rounding).
+        try:
+            actual_d = _round_display(actual, decimals)
+            claimed_d = Decimal(str(claimed))
+        except Exception:
+            result["verdict"] = "insufficient"
+            result["reason"] = "saving_W display comparison failed"
+            return result
         result["refs"]["display_decimals"] = decimals
         result["refs"]["saving_W_display"] = format(actual_d, "f")
-        if actual_d == claimed_d:
+        if claimed_d == actual_d:
             result["verdict"] = "supported"
             result["reason"] = (
-                f"display saving_W matches at {decimals} decimal place(s) "
-                "(ROUND_HALF_EVEN); unrounded retained in refs"
+                f"claimed saving_W equals evidence display at {decimals} decimal place(s) "
+                "(ROUND_HALF_EVEN on evidence only)"
             )
         else:
             result["verdict"] = "contradicted"
-            result["reason"] = "display-rounded saving_W differs from claimed display value"
+            result["reason"] = "claimed saving_W is not equal to evidence display value"
         return result
 
     if kind == "index_numerical_reproduction":
@@ -173,7 +178,7 @@ def evaluate(study: Path, answer: dict) -> tuple[dict, int]:
     brief = _load_brief(study)
     if brief.get("study_identity") != answer["study_identity"]:
         raise AnswerInputError("study_identity does not match brief")
-    if answer.get("index_sha256") is not None and answer["index_sha256"] != brief.get("index_sha256"):
+    if answer["index_sha256"] != brief.get("index_sha256"):
         raise AnswerInputError("index_sha256 does not match brief")
     if brief.get("schema") != "longitudinal-road-load-brief-1":
         raise AnswerInputError("unsupported or missing brief schema version")
@@ -202,16 +207,18 @@ def main(argv: list[str] | None = None) -> int:
         raw = args.answer
         if raw.startswith("@"):
             path = Path(raw[1:])
-            raw = path.read_text(encoding="utf-8")
-        answer = parse_answer_text(raw)
+            data = path.read_bytes()
+            answer = parse_answer_bytes(data)
+        else:
+            answer = parse_answer_text(raw)
         payload, code = evaluate(args.study, answer)
     except AnswerInputError as error:
         print(json.dumps({"error": {"code": "input", "reason": str(error)}}, sort_keys=True), file=sys.stderr)
         return 2
-    except OSError as error:
+    except (OSError, OverflowError, ValueError, RecursionError) as error:
         print(
             json.dumps(
-                {"error": {"code": "io", "reason": _safe_diag(str(error.filename or error))}},
+                {"error": {"code": "input", "reason": _safe_diag(getattr(error, "filename", None) or type(error).__name__)}},
                 sort_keys=True,
             ),
             file=sys.stderr,

@@ -211,6 +211,7 @@ class Rd72AnswerCheckTests(unittest.TestCase):
             parse_answer_text(json.dumps({
                 "schema": "rd72-answer-check-1",
                 "study_identity": brief["study_identity"],
+                "index_sha256": brief["index_sha256"],
                 "assertions": [{"id": "x", "type": "fuel_l_per_100km", "value": 6.0}],
             }))
 
@@ -218,10 +219,12 @@ class Rd72AnswerCheckTests(unittest.TestCase):
         with self.assertRaises(AnswerInputError):
             parse_answer_text('{"schema":"rd72-answer-check-1","schema":"x"}')
         identity = "a" * 64
+        index = "b" * 64
         with self.assertRaises(AnswerInputError):
             parse_answer_text(json.dumps({
                 "schema": "rd72-answer-check-1",
                 "study_identity": identity,
+                "index_sha256": index,
                 "assertions": [{
                     "id": "s", "type": "saving_W", "scenario_id": "s",
                     "candidate_id": "lighter", "value": True,
@@ -231,11 +234,55 @@ class Rd72AnswerCheckTests(unittest.TestCase):
             parse_answer_text(json.dumps({
                 "schema": "rd72-answer-check-1",
                 "study_identity": identity,
+                "index_sha256": index,
                 "assertions": [{
                     "id": "s", "type": "saving_W", "scenario_id": "s",
                     "candidate_id": "lighter", "value": float("nan"),
                 }],
             }))
+
+    def test_g20_root_index_and_display_integrity(self):
+        study = self.study()
+        brief = self.brief(study)
+        row = next(r for r in brief["comparisons"] if r["scenario_id"] == "s10-10" or True)
+        row = brief["comparisons"][0]
+        value = row["savings_W"]["lighter"]
+        from decimal import Decimal, ROUND_HALF_EVEN
+        display = Decimal(str(value)).quantize(Decimal("0.01"), rounding=ROUND_HALF_EVEN)
+        # Extra digit beyond display must not pass by double-rounding.
+        bad = self.answer(brief, [{
+            "id": "bad",
+            "type": "saving_W",
+            "scenario_id": row["scenario_id"],
+            "candidate_id": "lighter",
+            "value": float(display) + 0.001,
+            "display_decimals": 2,
+        }])
+        code, out, err = self.run_cli(study, bad)
+        self.assertEqual(code, 1)
+        self.assertEqual(json.loads(out)["results"][0]["verdict"], "contradicted")
+        good = self.answer(brief, [{
+            "id": "good",
+            "type": "saving_W",
+            "scenario_id": row["scenario_id"],
+            "candidate_id": "lighter",
+            "value": float(display),
+            "display_decimals": 2,
+        }])
+        self.assertEqual(self.run_cli(study, good)[0], 0)
+
+        omitted = {
+            "schema": "rd72-answer-check-1",
+            "study_identity": brief["study_identity"],
+            "assertions": [{"id": "p", "type": "preferred", "scenario_id": row["scenario_id"], "value": row["preferred"]}],
+        }
+        with self.assertRaises(AnswerInputError):
+            parse_answer_text(json.dumps(omitted))
+        polluted = self.answer(brief, [{"id": "p", "type": "preferred", "scenario_id": row["scenario_id"], "value": row["preferred"]}])
+        polluted["scientific_validation"] = "validated"
+        code, out, err = self.run_cli(study, polluted)
+        self.assertEqual(code, 2)
+        self.assertIn("unknown root", err)
 
     def test_line_budget(self):
         root = Path(__file__).resolve().parents[2] / "tools" / "qa"
