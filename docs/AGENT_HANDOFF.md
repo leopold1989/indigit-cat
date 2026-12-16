@@ -1,36 +1,39 @@
 # Agent 接手入口
 
-更新：2026-10-18。项目是未校准的 C++20/Qt 车辆降阶原型；完整科学平台仍为目标。本文提供阅读顺序和源码定位，任务优先级见 [NEXT_STEPS](NEXT_STEPS.md)，文档分类见 [docs/README](README.md)。
+接手时先确认用户分配的工作、GitHub 子单和实际检出。当前研究围绕[四工况设计实验 #111](https://github.com/leopold1989/indigit-cat/issues/111)展开。只需查进度时读[下一步](NEXT_STEPS.md)，只需查测试证据时读[当前状态](CURRENT_STATUS.md)。
 
 ## 1. 先读什么
 
-1. [AGENTS](../AGENTS.md) 与 [项目指令](../.github/copilot-instructions.md)：角色写入范围、物理约定、交接与独立性红线。
-2. [ENVIRONMENT](ENVIRONMENT.md)：参考机工具、固定版本、构建入口及已知失败；不能假定当前 checkout 自带这些工具。
-3. [PRD](PRD.md)、[ACCEPTANCE_CONDITIONS](ACCEPTANCE_CONDITIONS.md)：范围和冻结门槛；[ARCHITECTURE](ARCHITECTURE.md)：边界与目标设计，候选技术不等于已接入。
-4. [PROJECT_SUMMARY](PROJECT_SUMMARY.md)、[PHYSICS_AERO_STATUS](PHYSICS_AERO_STATUS.md)、[NEXT_STEPS](NEXT_STEPS.md)：分别确认五类状态、模型适用域和当前行动。
-5. 当前任务对应的 [REQ](requirements/)、[DES](design/)、[复核](reviews/)、[证据](evidence/)；涉及委派再读 [MODEL_ROUTING](MODEL_ROUTING.md)。
-
-先执行只读的 `git status --short`、`git log -5 --oneline` 核对工作区和提交身份，保留其他作者改动。不能把本文的固定快照直接当作未来 HEAD 或远端同步证明。
+1. [AGENTS](../AGENTS.md) 与 [项目指令](../.github/copilot-instructions.md)规定写入责任、物理约定和证据要求。[模型路由](MODEL_ROUTING.md)区分任务要求与本地配置。
+2. [ENVIRONMENT](ENVIRONMENT.md)和[本地构建指南](LOCAL_BUILD_GUIDE.md)列出工具、前置条件及历史环境。先核实解释器和工作树，不能假定工具随 clone 安装。
+3. [PRD](PRD.md) 与 [ACCEPTANCE_CONDITIONS](ACCEPTANCE_CONDITIONS.md)规定产品范围和冻结门槛。[架构](ARCHITECTURE.md)区分实际入口与候选路线。
+4. 处理设计研究时，读 [REQ-039](requirements/REQ-039.md)、[运行与导出指南](../tools/design_study/README.md#rd72)和子单最新回执。其他任务按[代码索引](CODE_INDEX.md)找对应需求、实现和测试。
 
 ## 2. 本次交接的版本与证据边界
 
-| 项 | 可核对事实 |
-|---|---|
-| 七轮最终源码 | `50ceeb4d7a24eb10fd479c5cb054354cccfbf06c`；对应 [REQ-025](requirements/REQ-025.md)、[源码交接](../tools/design-review/seven-round-handoff.md) |
-| 本轮整理前文档交接 | `8752261`；后续文档提交不会改变被测源码/二进制的身份 |
-| 当前开发复查 | [REV-020](reviews/REV-020.md)：GPT 家族静态复查未发现未处理的高置信阻断；不是跨家族最终把关 |
-| 当前执行 | [EVD-009](evidence/EVD-009.md)：七轮 CMake/C++/CTest、原生 Qt、真实 QA、截图/性能均 NOT-RUN；仅 Windows PowerShell5.1 合成证据夹具直接自检退出0，不增加 CTest 通过数 |
-| 历史执行 | [EVD-008](evidence/EVD-008.md)：源码 `9965686`，风洞12/12、全套190/192，两项失败；不能覆盖七轮修正后的源码 |
-| 独立性与科学 | 两道最终跨家族把关仍缺；同身份授权数据、冻结方法与独立验证集仍缺。保持未验证/未经独立复核 |
+```sh
+git status --short --branch
+git worktree list
+git log -5 --oneline
+git rev-parse HEAD
+git merge-base --is-ancestor 37ce67238f7c6db9ee0a49b9c114e162375d5084 HEAD
+```
 
-本次仅整理文档，遵守不构建要求；不启动旧二进制、不重算历史测试，不升级冻结状态。参考机早期158/158及格式失败的适用版本见 ENVIRONMENT；历史卡的原件未在此工作树复核，详见 EVD-009。
+最后一条用于检查当前检出是否包含 RD72 的固定集成提交。退出 0 表示包含，1 表示不是祖先，其他错误应查明对象是否存在、是否为浅克隆。包含提交也不能证明手头的可执行文件来自该工作树。
+
+- **领取**　只在分配给自己的子单中按正文领取，先读现有评论。核对最早有效的 `CLAIM`，续接沿用同一条回执。记录工作树、分支、基线 SHA 和写入范围。Issue 不指定具体模型版本。回执要求的实际模型与 effort 无法核实时写 `unknown`。
+- **权限**　RD72 的 [#114](https://github.com/leopold1989/indigit-cat/issues/114) 只做独立解析对照。[#117](https://github.com/leopold1989/indigit-cat/issues/117) 是唯一可启动本批原生运行和重放的任务，须先核对收据、复用资格和预算。其他任务可以预览、做离线测试和读取已存在的研究。不得把旧脚本当成自动领单或重跑授权。
+- **验证**　用固定输入比较 `plan` 和 `preview` 的研究身份、案例及配对。对现有研究先 `inspect`，再生成 `road-load` JSON 或 HTML。报告另存到研究目录之外，保留原始记录、索引和重放账本。工作台导出和裸 JSON 不能直接充当该研究目录。
+- **交接**　更新原回执，保留首次时间，写明提交、变更路径、命令、退出码、证据摘要和未执行项。按 `PASS / FAIL / BLOCKED / NOT_RUN` 区分结果。RD72 免除额外独立复核，科学状态保持 `unvalidated`。
 
 ## 3. 稳定源码地图
 
-以下路径按本次实际文件核对，职责描述不表示本轮运行通过。模型方程、schema 和参数细节以专门文档与代码为准。
-
 | 文件/组件 | 定位用途 |
 |---|---|
+| [cli.py](../tools/design_study/cli.py)、[planning.py](../tools/design_study/planning.py) | 展开实验、预览单变量配对和调用预算 |
+| [build_receipt.py](../tools/design_study/build_receipt.py)、[integrity.py](../tools/design_study/integrity.py)、[records.py](../tools/design_study/records.py) | 区分构建收据、当前研究索引和已核验的原生数据行 |
+| [road_load.py](../tools/design_study/road_load.py)、[road_load_report.py](../tools/design_study/road_load_report.py) | 第 0 行阻力功率、同工况差量和纯 HTML 渲染。[测试目录](../tests/design_study/)含合成夹具 |
+| [Workbench](../workbench/server.mjs)、[Studio](../workbench/studio-service.mjs) | 浏览器实验与造型导出，见[工作台说明](THREE_WORKBENCH.md) |
 | [simulation.hpp](../include/vehicle/simulation.hpp)、[simulation.cpp](../src/simulation.cpp) | legacy 纵向模型与实验对象 |
 | [extended.hpp](../include/vehicle/extended.hpp)、[extended.cpp](../src/extended.cpp)、[extended_csv.hpp](../include/vehicle/extended_csv.hpp) | 假设轴组滑移/热/传动模型及专用记录；边界见 [MODELS_EXTENSIONS](MODELS_EXTENSIONS.md) |
 | [dynamic_application.hpp](../include/vehicle/dynamic_application.hpp)、[dynamic_fuel.cpp](../src/dynamic_fuel.cpp)、[dynamic_recording.cpp](../src/dynamic_recording.cpp) | 动态燃油应用、求解与记录；见 [DYNAMIC_FUEL_MODEL](DYNAMIC_FUEL_MODEL.md) |
@@ -46,7 +49,7 @@
 
 ## 4. 继续工作与历史入口
 
-当前任务和待验清单以 NEXT_STEPS 为准；工程执行获准后按 ENVIRONMENT 与对应功能交接验证，提交实际版本、命令、退出码、原生原件及失败路径。没有运行证据就保留 NOT-RUN；没有不同家族最终结论就保留“未经独立复核”。源码入库、推送 main、软件执行和科学验收分别记录。
+[2026-10-18 交接](https://github.com/leopold1989/indigit-cat/blob/40b2c7790c520db00cfb2cf53e60890162e591cd/docs/AGENT_HANDOFF.md)中的 `50ceeb4`、[REV-020](reviews/REV-020.md) 与 [EVD-009](evidence/EVD-009.md)只对应当时的七轮改动。历史测试、当时未运行的检查和今天的证据须按提交分别读取。
 
 [2026-10-11 完整交接原文](archive/2026-10-18/original/docs/AGENT_HANDOFF.md) 保存当时用户选择、`de03326` 工作区、37/37及W1注记、G80视觉/物理细节、历史命令/截图和旧工具调查。“未提交”“无manifest”“无format目标”等只属于当时快照；不据此判断今天的工程，也不把旧第三方安装或目录视为当前可用。原文写明 BMW 330i 与后驱 Tesla Model 3 首期基线保留、G80 不替换该基线；该句只属于当时快照。2026-12-02 所有者决定：这两款退出现行实车验证 / 参数基线。现行外形仍为原创程序几何（`original-sculpted-fastback-display-v1` / `original-sculpted-fastback-engineering-v2`），不是厂家 CAD，也不再把上述两车当作当前必须对齐的目标。
 

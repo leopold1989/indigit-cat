@@ -1,10 +1,14 @@
 # 文档导航与核对说明
 
-> 先读[版本化当前状态](CURRENT_STATUS.md)。以下为 2026-10-18 文档整理快照；[CSV 清单](DOCUMENTATION_INVENTORY.csv)仅覆盖该时点，不是现行全量清单。
+先按问题选择入口。实际任务进度看 [GitHub #111](https://github.com/leopold1989/indigit-cat/issues/111)，项目长期目标看 [PRD](PRD.md) 和 [战略](STRATEGY.md)。
 
-更新：2026-10-18；核对基线 `8752261`，对应最新产品源码 `50ceeb4`。本轮整理文档、核对源码与仓内证据，未构建或运行产品。**文档中确有过期描述和可确认错误；下表列出已修正项，未核实部分仍明确保留边界。**
-
-先读 [项目首页](../README.md) → [项目状态摘要](PROJECT_SUMMARY.md) → [当前推进计划](NEXT_STEPS.md)。开发接手按 [AGENT_HANDOFF](AGENT_HANDOFF.md) 的阅读顺序；当时逐文件分类见 [历史清单（CSV）](DOCUMENTATION_INVENTORY.csv)。
+| 要解决的问题 | 入口 | 查到哪里为止 |
+|---|---|---|
+| 我想复现减重与减风阻的比较 | [研究指南](../tools/design_study/README.md#rd72) · [REQ-039](requirements/REQ-039.md) | 先校验、计划和预览。在已有研究上读取报告，按工况 ID 找案例和原始记录 |
+| 哪些工作已交付，哪些还缺证据 | [项目摘要](PROJECT_SUMMARY.md) · [当前状态](CURRENT_STATUS.md) · [下一步](NEXT_STEPS.md) | 先分清源码、执行、科学与外发状态，再看相应提交和回执 |
+| 我接手哪个任务，能写哪些文件 | [接手顺序](AGENT_HANDOFF.md) · [AGENTS](../AGENTS.md) | 核实子单、写入范围、原始输入与调用预算 |
+| 我想使用工作台或运行原生程序 | [Three.js 与 Studio](THREE_WORKBENCH.md) · [构建指南](LOCAL_BUILD_GUIDE.md) · [环境](ENVIRONMENT.md) | 区分浏览器实验、教学造型、无桌面求解和 Qt 参考入口 |
+| 如何定位代码与测试 | [代码索引](CODE_INDEX.md) · [架构](ARCHITECTURE.md) | 先看入口和记录合同，再查对应测试的运行前提 |
 
 ## 如何判断一条说明是否适用
 
@@ -24,23 +28,26 @@
 |---|---|
 | [NEXT_STEPS](NEXT_STEPS.md) / [PROJECT_SUMMARY](PROJECT_SUMMARY.md) | 当前队列 / 源码、执行、科学、交付、商业五类状态 |
 | [STRATEGY](STRATEGY.md) / [OWNER_ACTIONS](OWNER_ACTIONS.md) | 既有决定与待审提案 / 需要具体环境、身份或授权的事项 |
-| [PRD](PRD.md) / [ACCEPTANCE_CONDITIONS](ACCEPTANCE_CONDITIONS.md) | 冻结范围与门槛，本轮逐字保留 |
-| [AGENTS](../AGENTS.md) / [项目指令](../.github/copilot-instructions.md) | 角色写入范围、物理/数据契约与独立性 |
+| [PRD](PRD.md) / [ACCEPTANCE_CONDITIONS](ACCEPTANCE_CONDITIONS.md) | 产品范围、冻结门槛与适用条件 |
+| [AGENTS](../AGENTS.md) / [项目指令](../.github/copilot-instructions.md) | 角色写入范围、物理与数据契约、按需复核和科学证据 |
 | [ENVIRONMENT](ENVIRONMENT.md) / [MODEL_ROUTING](MODEL_ROUTING.md) | 参考机工具清单 / 仓内模型声明及历史入口限制 |
-| [替代参考环境](REFERENCE_ENVIRONMENT.md) | #29 / Task 34：Linux/Mac 定义、版本实测与 blocked 复跑条件；Windows 打包延后，非验收通过 |
+| [替代参考环境](REFERENCE_ENVIRONMENT.md) | Linux 与 Mac 的工具、核心包回执和复现步骤。独立干净机证据仍缺，Windows 打包延后 |
 | [EXTERIOR_DESIGN_IP](EXTERIOR_DESIGN_IP.md) | 原创外形与对外使用边界；本轮不作新的法律结论 |
 
 ## 模型与工程实现
 
 | 主题 | 当前说明 | 设计 / 交接的适用范围 |
 |---|---|---|
-| 物理优先工作台改造计划（2026-10-30） | [需求](../specs/003-physics-first-workbench/spec.md)、[方案](../specs/003-physics-first-workbench/plan.md)、[42项任务](../specs/003-physics-first-workbench/tasks.md) | 先公式/数学、再稳定/性能、最后内容；本次仅任务规划，Qt与产品改造尚未执行 |
+| Agent 设计研究 | [预览、记录和报告](../tools/design_study/README.md#rd72) · [集成回执](https://github.com/leopold1989/indigit-cat/issues/116#issuecomment-7763185530) | 只读入口和合成集成测试已交付，试点原生结果须另查 #117 |
+| 浏览器工作台与造型 | [Three.js](THREE_WORKBENCH.md) · [Studio](THREE_WORKBENCH.md#studio) · [测试入口](../workbench/tests/README.md) | 区分浏览器降阶模型、显示导出器和 C++ 原生研究，教学变换不进入工程网格 |
+| 联合求解与设计反例 | [联合入口](https://github.com/leopold1989/indigit-cat/pull/49) · [工程验证](https://github.com/leopold1989/indigit-cat/pull/71) · [后轴输入](../examples/engineering/prototype-rear-suspension-ab/README.md) · [排名稳健性](../examples/engineering/sensitivity-robustness/README.md) | 工程证据按各自版本读取，探针被拒和排名翻转都保留原因 |
+| 物理优先工作台改造计划（2026-10-30） | [需求](../specs/003-physics-first-workbench/spec.md)、[方案](../specs/003-physics-first-workbench/plan.md)、[42项任务](../specs/003-physics-first-workbench/tasks.md) | 先公式/数学、再稳定/性能、最后内容；按当时任务范围阅读，后续实现逐项查源码与交付记录 |
 | 物理公式审计与无桌面验证（2026-10-30） | [检查、修复与验证记录](design/PHYSICS_AUDIT_2026-10-30.md) | 侧向数值保护、三轴气动姿态准入、公式核对与二维烟流检查；软件结果不替代独立科学验收 |
-| 核心物理求解器工程报告（2026-11-13） | [当前求解器报告](design/SOLVER_CORE_REPORT_2026-11-13.md) | 按当前源码与 macOS 工况 417 实测整理；联合 A5 仍 partial，科学验收 EXCLUDED |
-| 物理求解核心与 CLI（2026-10-30） | [求解核心总览与补齐计划](design/SOLVER_CORE_OVERVIEW.md) | `72baa10` 的历史源码核对；当前状态改读 2026-11-13 报告，不继承科学验收 |
+| 核心物理求解器工程报告（2026-11-13） | [11 月求解器报告](design/SOLVER_CORE_REPORT_2026-11-13.md) | 基于报告当时的源码与 macOS 工况 417；联合 A5 仍 partial，科学验收 EXCLUDED |
+| 物理求解核心与 CLI（2026-10-30） | [求解核心总览与补齐计划](design/SOLVER_CORE_OVERVIEW.md) | `72baa10` 的历史源码核对；后继诊断查[当前状态](CURRENT_STATUS.md)，不继承科学验收 |
 | 原创造型与 I4 工作台（2026-10-28） | [使用与构建](MODEL_STUDIO.md)、[本机路径](LOCAL_BUILD_GUIDE.md)、[REQ-053](requirements/REQ-053.md)、[DES-056](design/DES-056-model-studio.md) | 独立展示与教学视图；[工程证据](evidence/MODEL-STUDIO-001.md)及[代码复核](reviews/REV-077.md)不等于实车/CFD 科学验收 |
 | 卡片与显示部件（2026-10-26） | [REQ-052](requirements/REQ-052.md)、[DES-054](design/DES-054.md)、[能力快照 DES-055](design/DES-055.md) | 已批准实施契约与基线源码快照；区分待交付显示功能、未合并根工作区车体实验和离线网格失败，不继承运行/科学验收结论 |
-| 分层与技术路线 | [ARCHITECTURE](ARCHITECTURE.md)、[真实性状态](PHYSICS_AERO_STATUS.md) | 当前 Qt/OpenGL 降阶应用与未来 VTK/Chrono/CFD 分开 |
+| 分层与技术路线 | [ARCHITECTURE](ARCHITECTURE.md)、[真实性状态](PHYSICS_AERO_STATUS.md) | 研究工具、原生求解、交互工作台、桌面参考和候选科研后端分开 |
 | 双轨 AI-RAG 适配提案（2026-10-27） | [风洞与行驶模拟方案](design/dual-track-ai-rag.md) | 对照 main `30fb666`；复用现有 CLI/CFD/MCP 契约，明确两种 AeroMap 的消费缺口；RAG 待实现，本次未构建或测试 |
 | 模型选型与因素 | [MODEL_SELECTION](MODEL_SELECTION.md)、[MODELS_AND_DATA](MODELS_AND_DATA.md)、[MODELS_EXTENSIONS](MODELS_EXTENSIONS.md)、[DRIVING_FACTORS](DRIVING_FACTORS.md) | 候选清单和公式参考，不是已实现或已核准参数表 |
 | 燃油 / 后驱 / 动态接线 | [FUEL_MODEL](FUEL_MODEL.md)、[RWD_MODEL](RWD_MODEL.md)、[DYNAMIC_FUEL_MODEL](DYNAMIC_FUEL_MODEL.md) | S0/S1 历史切片与后续动态 CLI/Qt 记录分别读取 |
@@ -55,11 +62,11 @@
 
 ## 数据与科学证据
 
-当前数据排查入口：[2026-10-29 数据检查报告](evidence/DATA-CHECK-2026-10-29.md)及[结构化记录](evidence/data-checks/2026-10-29/report.json)。逐项区分格式、物理一致性、参考比对和科学验证，保留实际失败、数据缺项与未执行检查；此快照不更新冻结验收状态。
+历史数据检查见[2026-10-29 数据检查报告](evidence/DATA-CHECK-2026-10-29.md)及[结构化记录](evidence/data-checks/2026-10-29/report.json)。逐项区分格式、物理一致性、参考比对和科学验证，保留实际失败、数据缺项与未执行检查；此快照不更新冻结验收状态。
 
 [汽车三维重建资料清单](CAR_3D_DATA_SOURCES.md)：多视图/RGB-D、汽车视频与厂家媒体资料、气动基准和生成工具入口，含其他主机获取清单；登记不代表已下载或已接入。
 
-[BASELINE_PARAMETERS](BASELINE_PARAMETERS.md) 管真实基线身份与缺项；[DATA_DOWNLOADS](DATA_DOWNLOADS.md) 管获取入口与仓库存放；[car-data](../car-data/README.md) 管历史来源样本。[DOWNLOAD-MANIFEST-001](evidence/DOWNLOAD-MANIFEST-001.md) 是另行下载的元数据清单，不表示已下载或已使用。
+2026-12-02 起，产品路径使用原创 `assumed` 参数。两款 US 2024 实车对照已退役，详见[身份与参数缺项](BASELINE_PARAMETERS.md)。[下载记录](DATA_DOWNLOADS.md)和[原始样本](../car-data/README.md)保留来源与历史用途。[DOWNLOAD-MANIFEST-001](evidence/DOWNLOAD-MANIFEST-001.md) 是另行下载的元数据清单，不表示已下载或已使用。
 
 2020 Argonne D3 Dual Motor 与 US 2024 Model 3 RWD 是不同身份。原件已取得、仓内散列一致、身份核准、使用许可、方法冻结和验证通过必须分别记录；不能用一个“已完成”替代六件事。
 
@@ -86,29 +93,15 @@
 | 商业审阅稿 | [BUSINESS_PLAN.md](business/BUSINESS_PLAN.md)、[HTML](business/BUSINESS_PLAN.html)、[PDF](business/BUSINESS_PLAN.pdf)、[推广与 VC](business/PROMOTION_AND_VC_OUTREACH.md) | 同版历史材料与执行准备；日期内的工具/产品状态不作当前结论，本轮未核对 PDF 渲染或重新研究联系人 |
 | 旧分析 | [ANALYSIS_REVIEW](ANALYSIS_REVIEW.md)、[ALIGNMENT](business/ALIGNMENT.md) | 已有日期的评估/对齐底稿，测试数量和外部工具观察保留历史含义 |
 | 视觉与进度 HTML | [design-review/README](../tools/design-review/README.md)、[进度页](../tools/design-review/index.html)、[场景方案](../tools/design-review/scene-upgrade.html) | 静态快照/原型与源码交接，不是实时进度或原生 Qt 验收截图 |
-| 角色与复核模板 | [docs/agents](agents/)、[native profiles](../.github/agents/)、[AGENT_AUTOREVIEW](AGENT_AUTOREVIEW.md) | 真实角色权限沿 AGENTS；`/review` 尚未作为仓内 prompt 文件安装 |
+| 角色与复核模板 | [docs/agents](agents/)、[native profiles](../.github/agents/)、[AGENT_AUTOREVIEW](AGENT_AUTOREVIEW.md) | Issue 写任务与验收条件，运行时按实际配置记录。复核模板按需使用 |
 | 工程 skills | [技能目录](../.github/skills/README.md)、[simulation-project-delivery](../.github/skills/simulation-project-delivery/SKILL.md) | 辅助参考，不能覆盖项目契约、环境清单或冻结门槛；第三方/persona 资料另有原范围 |
 
 ## 本轮纠正了什么
 
-| 问题 | 处理结果 |
-|---|---|
-| 入口混有旧“未提交/未实现/全部缺失” | 精简首页、计划、战略、交接、总结与路由；旧完整版本归档，当前状态指向对应证据 |
-| 工具/能力描述过期 | 修正架构中的 37 项当前测试、无格式目标/无 baseline、无 replay/hash，以及坡度/侧向已实现源码描述 |
-| 公式与车型身份 | EV 轴端扭矩从错误 `P/v` 改为 `P/ω`；不足转向梯度恢复 SI 单位；D3 AWD 数值与 RWD 基线拆开，原数值仍保留 |
-| 候选计划被当作已有能力 | 模型阶梯 L 与项目里程碑 M 分开；暖机/附件区分 assumed 演示与真实标定；删除“无数据门槛”的误导表述 |
-| 下载、散列与发送状态漂移 | D3/DrivAerNet 子集和两封请求按仓内记录更新；2026-10-18 只读重算两份散列清单 11/11 匹配，不升级身份/许可/科学结论 |
-| 依赖与执行入口不准确 | 气动 skill 已纠正平面图接线与道路阻力分解的假设边界；cycle/params 实际直接依赖 application；ImportExcel 旧示例退出当前必需流程；Chrono 命令限定组件，历史 SDK 结果注明版本 |
-| 历史证据与当前结论混用 | PRD/ACCEPTANCE、既有编号需求/设计/证据/复核保留原字节；真实性表的科学状态列不升级，旧事实冲突在当前描述与阅读说明中纠偏 |
-
-本次是文档事实与结构整理，未逐公式重审全工程，也未重跑历史原件、截图、性能、外部链接或商业事实。当前源码运行、科学证据与跨家族复核缺口继续列在 NEXT_STEPS，不因文档整理关闭。
+2026-12-16 核对了研究命令、可选安装、车辆身份、工作台入口和任务分工。原来同一页混列的三类信息分别放在[工程证据](CURRENT_STATUS.md)、[待办与责任](NEXT_STEPS.md)和[有日期的旧记录](archive/2026-12-16/README.md)。本次整理未重算历史结果，也未改写冻结门槛或科学状态。
 
 ## 无损归档与维护
 
-所有被修改的已有文档均保留[整理前完整原文](archive/2026-10-18/README.md)，[manifest.json](archive/2026-10-18/manifest.json) 记录源提交、源 SHA-256 与归档 SHA-256。归档只增加历史说明并调整 Markdown 相对链接以维持目标，不删原文段落、命令、数值、失败或决策。
-
-现行长入口以链接替代重复正文；因此**阅读入口缩短，仓库总字节数因保留历史而增加**。旧章节锚点保留跳转入口。后续更新优先修改单一对应说明/证据，避免在多个首页追加相同进度流水。
-
-本次六个主要入口（首页、NEXT_STEPS、STRATEGY、MODEL_ROUTING、AGENT_HANDOFF、PROJECT_SUMMARY）按 Git LF 字节计、包含旧锚点，由 249,253 字节减至 64,726 字节，减少 **74.0%**；28 份被改原文全部归档。数据两份 SHA-256 清单 11/11 匹配。全库本地文档引用检查无新增失效项；仍有 2 处第三方 nuwa 原文指向未随附的上游社区文件，已在[技能目录](../.github/skills/README.md)注明，第三方原文保持不变。
-
-编辑复核与已修正的含义偏差见 [REV-021](reviews/REV-021.md)。该记录只审文档变更，不批准战略或签发科学结论。
+- [2026-12-16 接手材料](archive/2026-12-16/README.md)保留旧排期、旧状态摘要与自动复核提案。历史命令不授予新的执行权限。
+- [2026-10-18 整理前原文](archive/2026-10-18/README.md)、[当时的清单](DOCUMENTATION_INVENTORY.csv)与[归档摘要](archive/2026-10-18/manifest.json)只覆盖当时的文件。[当时的修正记录](https://github.com/leopold1989/indigit-cat/blob/40b2c7790c520db00cfb2cf53e60890162e591cd/docs/README.md#本轮纠正了什么)和 [REV-021](reviews/REV-021.md)保留原审核范围。
+- 后续更新时，操作命令写在对应模块说明，实测结果写在绑定版本的回执，任务变更写在子单。导航页只链接到这些来源。
