@@ -37,6 +37,7 @@ from tools.design_study import replay
 from tools.design_study.bundle_replay import validate_replay_archive
 from tools.design_study.cli import main
 from tools.design_study.definition import load_definition
+from tools.design_study.errors import StudyError
 from tools.design_study.integrity import inspect_study
 from tools.design_study.record_io import encoded_index
 from tools.design_study.result_types import ExecutionStatus, ProcessReceipt
@@ -343,6 +344,30 @@ def read_brief(brief: dict, study: Path | None = None) -> Verdict:
 
 def _bind_study(brief, study: Path, comparisons, evidence, receipts) -> list[str]:
     reasons: list[str] = []
+    try:
+        archive = validate_replay_archive(study)
+        index = inspect_study(study)
+    except (StudyError, OSError):
+        return ["archive-invalid"]
+    if (brief["study_identity"] != archive.study_identity or
+            index.study_identity != archive.study_identity):
+        reasons.append("execution-identity")
+    if (brief["index_sha256"] != archive.index_sha256 or
+            hashlib.sha256(encoded_index(index)).hexdigest() != archive.index_sha256):
+        reasons.append("index-hash")
+    if brief["record_integrity_complete"] != index.complete:
+        reasons.append("record-completeness")
+    records = {case.case_id: case for case in index.cases}
+    for case_id, case in evidence.items():
+        record = records.get(case_id)
+        if record is None:
+            reasons.append("plan-case")
+            continue
+        csv_hash = record.csv.sha256 if record.csv and record.hash_matches else None
+        manifest_hash = record.manifest.sha256 if record.manifest and record.semantic_matches else None
+        if (case["record_status"], case["csv_sha256"], case["manifest_sha256"]) != (
+                record.status, csv_hash, manifest_hash):
+            reasons.append("case-record")
     plan = json.loads((study / "plan.json").read_bytes())
     execution = json.loads((study / "execution.json").read_bytes())
     definition = json.loads((study / "definition.json").read_bytes())
@@ -354,6 +379,12 @@ def _bind_study(brief, study: Path, comparisons, evidence, receipts) -> list[str
         reasons.append("execution-identity")
     budget = execution["reservation"]["replay_invocations"]
     replay_body = brief["replay"]
+    if (replay_body["invocations_consumed"], replay_body["invocations_remaining"],
+            replay_body["lock_present"], tuple(replay_body["unreceipted_sequences"]),
+            tuple(replay_body["missing_result_sequences"])) != (
+                archive.accounting.consumed, archive.accounting.remaining, archive.accounting.lock_present,
+                archive.unreceipted_sequences, archive.missing_result_sequences):
+        reasons.append("replay-accounting")
     if replay_body["invocations_consumed"] + replay_body["invocations_remaining"] != budget:
         reasons.append("execution-budget")
     if (study / "replays" / "lock").is_dir() != replay_body["lock_present"]:
@@ -368,9 +399,14 @@ def _bind_study(brief, study: Path, comparisons, evidence, receipts) -> list[str
     for row in comparisons:
         powers = {}
         for role in ROLES:
-            case_id = by_role[(role, row["scenario_id"])]
+            case_id = by_role.get((role, row["scenario_id"]))
             if row["case_ids"][role] != case_id:
                 reasons.append("plan-case")
+                continue
+            if case_id is None:
+                affected = ("lighter", "lower_drag") if role == "baseline" else (role,)
+                if any(row["savings_W"][name] is not None for name in affected):
+                    reasons.append("missing-role-savings")
                 continue
             case = evidence[case_id]
             relative_csv = scope["case_csv_path"].format(case_id=case_id)
@@ -394,10 +430,13 @@ def _bind_study(brief, study: Path, comparisons, evidence, receipts) -> list[str
                 digest = hashlib.sha256((study / relative_manifest).read_bytes()).hexdigest()
                 if digest != case["manifest_sha256"]:
                     reasons.append("case-manifest-hash")
-        if set(powers) == set(ROLES) and _number(row["savings_W"]["lighter"]) and _number(row["savings_W"]["lower_drag"]):
-            if powers["baseline"] - powers["lighter"] != row["savings_W"]["lighter"]:
-                reasons.append("savings-vs-row")
-            if powers["baseline"] - powers["lower_drag"] != row["savings_W"]["lower_drag"]:
+        for role in ("lighter", "lower_drag"):
+            saving = row["savings_W"][role]
+            if not _number(saving):
+                continue
+            if execution["status"] != "completed" or "baseline" not in powers or role not in powers:
+                reasons.append("unavailable-savings")
+            elif powers["baseline"] - powers[role] != saving:
                 reasons.append("savings-vs-row")
     disk = sorted(path.relative_to(study).as_posix() for path in (study / "replays").glob("receipt-*.json")) if (study / "replays").is_dir() else []
     listed = sorted(receipt["path"] for receipt in receipts)
@@ -488,7 +527,7 @@ class Rd72BriefContractTests(unittest.TestCase):
         for phrase in (
             "python -B -m tools.design_study road-load --study <existing-study-dir> --format brief",
             SOURCE_COMMIT,
-            "exit **120**",
+            "buffered flush",
             "output_io",
             "resource_budget",
             "not_checked",
@@ -663,6 +702,108 @@ class Rd72BriefContractTests(unittest.TestCase):
         self.assertNotIn("not-one-reproduced-receipt", blockers)
         self.assertIn("not-scientifically-validated", blockers)
 
+    def test_missing_planned_roles_preserve_nulls_and_unknown_preferences(self) -> None:
+        for absent in ROLES:
+            with self.subTest(absent=absent):
+                definition = fixture_definition()
+                definition["candidates"] = [item for item in definition["candidates"] if item["id"] != absent]
+                group = definition["comparison_groups"][0]
+                group["candidate_ids"].remove(absent)
+                if absent != "baseline":
+                    group["varied_parameters"].remove({"lighter": "mass-kg", "lower_drag": "drag-area-m2"}[absent])
+                study = self.study(definition)
+                brief = self.assert_live(study, 1)
+                self.assertTrue(brief["record_integrity_complete"])
+                self.assertEqual(brief["execution"]["status"], "completed")
+                self.assertEqual(len(brief["case_evidence"]), 8)
+                for row in brief["comparisons"]:
+                    self.assertIsNone(row["case_ids"][absent])
+                    self.assertEqual(row["preferred"], "unknown")
+                    affected = ("lighter", "lower_drag") if absent == "baseline" else (absent,)
+                    for role in affected:
+                        self.assertIsNone(row["savings_W"][role])
+                        self.assertEqual(row["unavailable_savings"][role]["status"], "unknown")
+                forged = deepcopy(brief)
+                forged["comparisons"][0]["case_ids"][absent] = next(iter(brief["case_evidence"]))
+                self.assertEqual(read_brief(forged, study).action, "stop")
+                forged = deepcopy(brief)
+                row = forged["comparisons"][0]
+                row.update(savings_W={"lighter": 1, "lower_drag": 1}, preferred="tie")
+                row.pop("unavailable_savings")
+                self.assertEqual(validate_against_schema(forged, self.schema), [])
+                self.assertIn("missing-role-savings", read_brief(forged, study).reasons)
+
+    def test_partial_execution_and_all_graded_cases_keep_distinct_states(self) -> None:
+        study = self.study()
+        execution_path = study / "execution.json"
+        execution = json.loads(execution_path.read_bytes())
+        first = execution["cases"][0]["case_id"]
+        execution["status"] = execution["cases"][0]["status"] = "failed"
+        execution["cases"][0]["reason"] = "synthetic partial execution"
+        execution_path.write_bytes(json.dumps(execution).encode("utf-8"))
+        partial = self.assert_live(study, 1)
+        case = partial["case_evidence"][first]
+        self.assertEqual((case["record_status"], case["status"]), ("partial", "partial"))
+        self.assertIsNone(case["row_index"])
+        self.assertEqual((len(case["csv_sha256"]), len(case["manifest_sha256"])), (64, 64))
+        self.assertEqual(partial["execution"]["status"], "failed")
+        self.assertFalse(partial["record_integrity_complete"])
+        self.assertTrue(all(item["status"] == "available" for key, item in partial["case_evidence"].items() if key != first))
+        self.assertTrue(all(row["preferred"] == "unknown" for row in partial["comparisons"]))
+        forged = deepcopy(partial)
+        forged["record_integrity_complete"] = True
+        forged["execution"]["status"] = "completed"
+        verdict = read_brief(forged, study)
+        self.assertIn("record-completeness", verdict.reasons)
+        self.assertIn("execution-identity", verdict.reasons)
+        forged = deepcopy(partial)
+        row = forged["comparisons"][-1]
+        row.update(savings_W={"lighter": 1, "lower_drag": 1}, preferred="tie")
+        row.pop("unavailable_savings")
+        self.assertEqual(validate_against_schema(forged, self.schema), [])
+        self.assertIn("unavailable-savings", read_brief(forged, study).reasons)
+
+        definition = fixture_definition()
+        definition["baseline"]["road-grade"]["value"] = 0.05
+        graded = self.assert_live(self.study(definition), 1)
+        self.assertTrue(graded["record_integrity_complete"])
+        self.assertEqual(graded["execution"]["status"], "completed")
+        self.assertEqual(len(graded["case_evidence"]), 12)
+        for case in graded["case_evidence"].values():
+            self.assertEqual((case["record_status"], case["status"]), ("complete", "inapplicable"))
+            self.assertIsNone(case["row_index"])
+            self.assertEqual((len(case["csv_sha256"]), len(case["manifest_sha256"])), (64, 64))
+        self.assertTrue(all(row["preferred"] == "unknown" for row in graded["comparisons"]))
+
+    def test_bound_reader_rejects_forged_index_and_archive_changes(self) -> None:
+        study = self.study()
+        self.replay_fixture(study, stop_after=2)
+        self.replay_fixture(study)
+        brief = self.assert_live(study, 0)
+        forged = deepcopy(brief)
+        forged["index_sha256"] = "0" * 64
+        self.assertEqual(validate_against_schema(forged, self.schema), [])
+        self.assertEqual(read_brief(forged).action, "use")
+        verdict = read_brief(forged, study)
+        self.assertEqual(verdict.action, "stop")
+        self.assertIn("index-hash", verdict.reasons)
+        self.assertIsNone(verdict.scenario_preferences)
+
+        forged = deepcopy(brief)
+        forged["record_integrity_complete"] = False
+        self.assertIn("record-completeness", read_brief(forged, study).reasons)
+        forged = deepcopy(brief)
+        forged["replay"]["lock_present"] = True
+        self.assertIn("replay-accounting", read_brief(forged, study).reasons)
+        forged = deepcopy(brief)
+        forged["case_evidence"][next(iter(forged["case_evidence"]))]["csv_sha256"] = "0" * 64
+        self.assertEqual(validate_against_schema(forged, self.schema), [])
+        self.assertIn("case-record", read_brief(forged, study).reasons)
+
+        receipt = study / brief["replay"]["receipts"][0]["path"]
+        receipt.write_bytes(receipt.read_bytes() + b"\n")
+        self.assertEqual(read_brief(brief, study).reasons, ("archive-invalid",))
+
     def test_mismatch_receipt_stays_verified_without_full_success(self) -> None:
         study = self.study()
         self.replay_fixture(study, mismatch=True)
@@ -770,34 +911,58 @@ class Rd72BriefContractTests(unittest.TestCase):
                 self.assertEqual(payload["error"]["path"], "$arguments")
                 self.assertIn(reason, payload["error"]["reason"])
 
-    def test_block_buffered_dev_full_exits_120_without_output_io(self) -> None:
+    def test_buffered_flush_failure_is_not_a_delivered_brief(self) -> None:
         study = self.study()
-        with open("/dev/full", "wb") as sink:
-            proc = run_brief(study, stdout=sink)
-        self.assertEqual(proc.returncode, 120)
-        self.assertIn(b"Exception ignored", proc.stderr)
-        self.assertIn(b"No space left on device", proc.stderr)
+        proc = self.failing_stdout(study, buffered=True)
+        self.assertNotEqual(proc.returncode, 0)
+        self.assertEqual(proc.stdout, b"")
+        returned, diagnostic = proc.stderr.split(b"\n", 1)
+        self.assertEqual(json.loads(returned), {"main_returned": 0})
+        self.assertIn(b"rd72-write-failure", diagnostic)
         self.assertNotIn(b"output_io", proc.stderr)
         self.assertNotIn(b"longitudinal-road-load-brief-1", proc.stderr)
 
-    def test_unbuffered_dev_full_is_output_io_exit_one(self) -> None:
+    def failing_stdout(self, study: Path, *, buffered: bool) -> subprocess.CompletedProcess:
+        # A raw memory sink fails at write; buffering defers that same failure to shutdown.
+        script = '''
+import io, json, sys
+from tools.design_study.cli import main
+class FailingRaw(io.RawIOBase):
+    def writable(self):
+        return True
+    def write(self, data):
+        raise OSError("rd72-write-failure")
+raw = FailingRaw()
+buffered = sys.argv.pop(1) == "buffered"
+sink = io.BufferedWriter(raw, buffer_size=1024 * 1024) if buffered else raw
+sys.stdout = io.TextIOWrapper(sink, encoding="utf-8", write_through=not buffered)
+status = main()
+if buffered:
+    print(json.dumps({"main_returned": status}), file=sys.stderr, flush=True)
+sys.exit(status)
+'''
+        return subprocess.run(
+            [sys.executable, "-B", "-c", script, "buffered" if buffered else "unbuffered", *_command(study)[4:]],
+            cwd=REPO, env=_environment(), stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=False,
+        )
+
+    def test_synchronous_stdout_failure_is_output_io_exit_one(self) -> None:
         study = self.study()
-        with open("/dev/full", "wb") as sink:
-            proc = run_brief(study, unbuffered=True, stdout=sink)
+        proc = self.failing_stdout(study, buffered=False)
         self.assertEqual(proc.returncode, 1)
-        self.assertNotIn("-u", _command(study))
+        self.assertEqual(proc.stdout, b"")
         payload = json.loads(proc.stderr.decode("ascii"))
         self.assertEqual(payload["error"]["code"], "output_io")
         self.assertEqual(payload["error"]["path"], "$stdout")
-        self.assertIn("No space left on device", payload["error"]["reason"])
+        self.assertEqual(payload["error"]["reason"], "rd72-write-failure")
 
-    def test_closed_stdout_pipe_exits_120(self) -> None:
+    def test_unbuffered_closed_stdout_pipe_is_output_io_exit_one(self) -> None:
         study = self.study()
         read_end, write_end = os.pipe()
         os.close(read_end)
         try:
             proc = subprocess.run(
-                _command(study),
+                _command(study, unbuffered=True),
                 cwd=REPO,
                 env=_environment(),
                 stdout=write_end,
@@ -806,10 +971,11 @@ class Rd72BriefContractTests(unittest.TestCase):
             )
         finally:
             os.close(write_end)
-        self.assertEqual(proc.returncode, 120)
-        self.assertIn(b"Broken pipe", proc.stderr)
-        self.assertIn(b"Exception ignored", proc.stderr)
-        self.assertNotIn(b"output_io", proc.stderr)
+        self.assertEqual(proc.returncode, 1)
+        payload = json.loads(proc.stderr.decode("ascii"))
+        self.assertEqual(payload["error"]["code"], "output_io")
+        self.assertEqual(payload["error"]["path"], "$stdout")
+        self.assertTrue(payload["error"]["reason"])
 
     def test_stdout_budget_exits_two_before_any_brief_byte(self) -> None:
         study = self.study()
