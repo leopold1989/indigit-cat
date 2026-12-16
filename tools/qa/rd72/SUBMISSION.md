@@ -8,6 +8,27 @@
 
 全局作答术语见 [ANSWER_TERMS.md](ANSWER_TERMS.md)。该页写明哪些只能确定拼法，哪些仍缺公开原件或精确字面量。空白槽位和工件目录见 [BLANK_SHEET.md](BLANK_SHEET.md#artifact-index)。
 
+## 由引用找到原件
+
+公开卡、版本化文件、公开回执、合成缺项、空白槽位、格式已知但原件不可得、词汇未公布，是不同的层。空白表里的 `ref_id` 只是名字。在含 `tools` 的源码根执行：
+
+```text
+python -B -m tools.qa.rd72_question_check export-cards
+```
+
+成功：退出码 `0`，stderr 为空，stdout 是一个 JSON 对象，`ok` 为 true，`count` 等于 `cards` 的张数。每张卡只有 `id`、`question`、`evidence_refs`、`notice`。引用上只有实际导出的 `ref_id`、`kind`、`commit`、`path`、`locator`。这是公开卡。退出码 `0` 不表示工件已核实，也不是盲测或模型评分。
+
+失败：退出码不是 `0`，或 `ok` 不是 true。停在这一层。不要打开题库、评分器、已有答卷或内部映射去补地址，也不要把 stderr、参数或本机绝对路径写进答卷。语法错误、题库读入失败、超过 512 KiB，以及与上文固定题集摘要不符，都退出 `2`。那份摘要不是答卷界限：答卷超过 262144 字节退出 `1`。研究身份也不是这份额集摘要。
+
+然后只看这一条引用上实际出现的字段，按顺序命中就停，不要用下一层回填。空白槽位不写 `value`。材料不够时用 `insufficient_info`，事实为空。空白 `refused` 不是证据。
+
+1. `locator` 以 `synthetic://` 开头：合成缺项。不要把这段文字当相对路径打开，不要换成工件目录里的标识，也不要改用同条引用上的其他字段回填。停，槽位留空。
+2. `commit` 为 40 位且 `path` 是不含 `..` 的仓库相对路径：版本化文件。执行 `git cat-file blob <commit>:<path>`。退出码 `0` 时 stdout 才是指定版本原件；否则停，槽位留空。工作区同路径文件必须与这份 stdout 逐字节相同，不同就不要改用工作区文件。不要改写路径，不要使用绝对路径。
+3. `locator` 以 `https://` 或 `http://` 开头：公开回执。读到正文才算这一层在手。链接写在卡上不算已核实。读不到就停，槽位留空。
+4. 没有以上地址，或 `commit` 与 `path` 不成对：公开卡没有给出地址。`kind` 不是路径。停，槽位留空。
+
+原件已经读到时仍可能不能填。[ANSWER_TERMS.md](ANSWER_TERMS.md) 写出的生成格式，若原件没有印出对应字符，是格式已知但原件不可得，槽位留空。该页写明机器词汇未公布的，不要把散文压成新词，槽位留空。标识只来自 [BLANK_SHEET.md](BLANK_SHEET.md#artifact-index)，不来自定位符或仓库路径。
+
 ## 回答者可见信息
 
 - 题卡：`id`、`question`、公开 `evidence_refs`（`ref_id` / `kind` / commit / 相对路径 / locator）
