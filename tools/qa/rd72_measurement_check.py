@@ -16,13 +16,21 @@ from tools.qa.rd72_measurement_fields import (
     REQUIRED_ALWAYS,
     SCHEMA,
     abc_detail_documents_units,
+    contact_condition_findings,
     looks_private_identifier,
+    observed_role_findings,
+)
+from tools.qa.rd72_measurement_conditions import (
+    physical_condition_facts,
+    physical_reason_codes,
+    render_physical_findings,
 )
 from tools.qa.rd72_measurement_input import (
     MeasurementInputError,
     parse_record_bytes,
     read_bounded_file,
 )
+from tools.qa.rd72_measurement_output import write_complete
 
 # Exact km/h factors; do not mutate global Decimal context.
 _MS_TO_KMH = Fraction(18, 5)  # 3.6
@@ -30,10 +38,11 @@ _MPH_TO_KMH = Fraction("1.609344")
 _MAX_SPEED_DIGITS = 64  # coefficient digits and |exponent| cap (no unbounded big-int path)
 
 
-def _emit(payload: dict) -> None:
+def _emit(payload: dict) -> bool:
     # Always ASCII-safe JSON (\\uXXXX). Hosts like PowerShell 5.1 pipes must not
     # replace non-ASCII with '?'; parsed values stay intact after json.loads.
-    print(json.dumps(payload, ensure_ascii=True, sort_keys=True))
+    text = json.dumps(payload, ensure_ascii=True, sort_keys=True)
+    return write_complete(sys.stdout, text + "\n")
 
 
 def _speed_as_fraction(speed) -> Fraction | None:
@@ -97,6 +106,12 @@ def _absent(value) -> bool:
 
 
 def diagnose(record: dict) -> dict:
+    report, _reasons = assess(record)
+    return report
+
+
+def assess(record: dict) -> tuple[dict, tuple[str, ...]]:
+    """Single-record report plus redacted physical reason codes from one fact pass."""
     missing = sorted(k for k in COMPLETE_FIELDS if _absent(record.get(k)))
     required_missing = sorted(k for k in REQUIRED_ALWAYS if _absent(record.get(k)))
     contradictions: list[str] = []
@@ -127,14 +142,13 @@ def diagnose(record: dict) -> dict:
         condition_gaps.append("N/kN road_measurement is report-type RRC; not project dimensionless Crr")
     if unit == "1" and category == "tire_bench":
         condition_gaps.append("dimensionless 1 on tire_bench needs documented conversion; not UN R117 N/kN")
-    if test_type == "steady_force" and unit == "W":
-        condition_gaps.append(
-            "steady_force with observed_unit W is power, not a direct force/RRC match; pending method review"
-        )
-    if surface == "drum":
-        condition_gaps.append("drum result is not automatically a flat-road target; curvature/method differences remain")
-    if surface == "flat_road" and category == "tire_bench":
-        contradictions.append("tire_bench source_category conflicts with flat_road surface_or_drum")
+    surf_c, surf_g, surf_u = contact_condition_findings(surface, category)
+    contradictions.extend(surf_c)
+    condition_gaps.extend(surf_g)
+    uncertainties.extend(surf_u)
+    role_c, role_g = observed_role_findings(test_type, unit)
+    contradictions.extend(role_c)
+    condition_gaps.extend(role_g)
     if corr is True and not record.get("correction_method"):
         contradictions.append("correction_applied true requires correction_method")
     if corr is False and record.get("correction_method"):
@@ -154,6 +168,10 @@ def diagnose(record: dict) -> dict:
     speed = record.get("test_speed")
     if speed is not None and speed <= 0:
         contradictions.append("test_speed must be positive under speed-magnitude semantics")
+    facts = physical_condition_facts(record)
+    extra_c, extra_g = render_physical_findings(facts)
+    contradictions.extend(extra_c)
+    condition_gaps.extend(extra_g)
 
     if record.get("inflation_control") == "unknown":
         uncertainties.append("inflation_control is unknown")
@@ -206,7 +224,7 @@ def diagnose(record: dict) -> dict:
         completeness, verdict = "complete_for_review", "pending_engineer_review"
 
     record_id = record.get("record_id")
-    return {
+    report = {
         "schema": SCHEMA,
         "verdict": verdict,
         "completeness": completeness,
@@ -221,6 +239,7 @@ def diagnose(record: dict) -> dict:
         "observed_unit": unit,
         "intended_use": use,
     }
+    return report, physical_reason_codes(facts)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -233,14 +252,14 @@ def main(argv: list[str] | None = None) -> int:
         data, nbytes = read_bounded_file(path)
         report = diagnose(parse_record_bytes(data))
     except MeasurementInputError as error:
-        _emit({
+        code = 2 if str(error) == "cannot_read_input" else 1
+        return code if _emit({
             "ok": False,
             "error": str(error),
             "input": label,
             "bytes_read": None,
-        })
-        return 2 if str(error) == "cannot_read_input" else 1
-    _emit({
+        }) else 1
+    delivered = _emit({
         "ok": True,
         "bytes_read": nbytes,
         "report": report,
@@ -248,8 +267,8 @@ def main(argv: list[str] | None = None) -> int:
     if report["verdict"] == "reject_structure":
         return 1
     if report["verdict"] in {"gaps_for_review", "condition_gaps_for_review"}:
-        return 3
-    return 0
+        return 3 if delivered else 1
+    return 0 if delivered else 1
 
 
 if __name__ == "__main__":
