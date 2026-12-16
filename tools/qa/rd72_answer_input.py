@@ -9,6 +9,7 @@ from typing import Any
 
 MAX_ANSWER_BYTES = 16_384
 MAX_ASSERTIONS = 32
+MAX_STRUCTURE_DEPTH = 32
 MAX_SAVING_MAGNITUDE = 10**100
 ROOT_KEYS = frozenset({"schema", "study_identity", "index_sha256", "assertions"})
 ALLOWED_TYPES = frozenset({
@@ -103,7 +104,39 @@ def parse_answer_text(raw: str) -> dict:
     return _parse_answer(raw)
 
 
+def _reject_excessive_structure_depth(raw: str) -> None:
+    """Bound container nesting before json.loads (cross-platform; skip string contents)."""
+    depth = 0
+    index = 0
+    length = len(raw)
+    while index < length:
+        ch = raw[index]
+        if ch == '"' :
+            index += 1
+            while index < length:
+                inner = raw[index]
+                if inner == "\\":
+                    index += 2
+                    continue
+                if inner == '"':
+                    index += 1
+                    break
+                index += 1
+            else:
+                return  # let json.loads report the unterminated string
+            continue
+        if ch in "{[":
+            depth += 1
+            if depth > MAX_STRUCTURE_DEPTH:
+                raise AnswerInputError("answer structure too deep")
+        elif ch in "}]":
+            if depth:
+                depth -= 1
+        index += 1
+
+
 def _parse_answer(raw: str) -> dict:
+    _reject_excessive_structure_depth(raw)
     try:
         payload = json.loads(raw, object_pairs_hook=_reject_dup_keys, parse_int=_parse_integer,
                              parse_float=_parse_decimal, parse_constant=_reject_nonfinite)
@@ -165,10 +198,17 @@ def _parse_answer(raw: str) -> dict:
                 raise AnswerInputError("index_numerical_reproduction value not allowed")
             entry["value"] = value
         else:
-            index = item.get("receipt_index", 0)
-            if isinstance(index, bool) or not isinstance(index, int) or index < 0:
-                raise AnswerInputError("receipt_index must be a non-negative int")
-            entry["receipt_index"] = index
+            has_index = "receipt_index" in item
+            has_sha = "receipt_sha256" in item
+            if has_index and has_sha:
+                raise AnswerInputError("receipt_index and receipt_sha256 are mutually exclusive")
+            if has_sha:
+                entry["receipt_sha256"] = _require_hex64(item.get("receipt_sha256"), "receipt_sha256")
+            else:
+                index = item.get("receipt_index", 0)
+                if isinstance(index, bool) or not isinstance(index, int) or index < 0:
+                    raise AnswerInputError("receipt_index must be a non-negative int")
+                entry["receipt_index"] = index
             value = _require_str(item, "value")
             if value not in ALLOWED_RECEIPT:
                 raise AnswerInputError("replay_receipt_state value not allowed")
