@@ -29,14 +29,18 @@ D3 是 Argonne 国家实验室 Advanced Mobility Technology Laboratory (AMTL) �
 示例（2019 Chevrolet Blazer 的 Box 文件夹直链，供参考格式）：
 https://anl.app.box.com/embed/s/qc7324oek427s6o7olypubrb9vd2m5xc?sortColumn=date
 
-## 与本项目基线车型相关的条目
+<a id="与本项目基线车型相关的条目"></a>
+
+## 历史车型与参数格式参考
+
+2026-12-02 起，两套实车基线已[退役](../../docs/BASELINE_PARAMETERS.md)。本页的 2020 双电机数据不能补入 2024 后驱车，更不能自动导入现行产品。
 
 | 车型 | D3 页面 |
 |---|---|
 | 2020 Tesla Model 3（Dual Motor Long Range） | https://www.anl.gov/taps/d3-2020-tesla-model-3 |
 | 2019 Chevrolet Blazer（RS AWD，用于参数格式参考） | https://www.anl.gov/taps/d3-2019-chevrolet-blazer |
 
-BMW 330i 暂无 D3 条目（D3 中宝马仅有 2014 BMW i3 BEV）。
+当时的目录核对没有找到 BMW 330i 条目，只记录到 2014 BMW i3 BEV。
 
 已归档的页面级摘要（非测功机原始数据）：
 

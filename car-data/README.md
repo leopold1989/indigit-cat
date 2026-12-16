@@ -1,5 +1,7 @@
 # car-data — 已下载数据清单
 
+> 2026-12-02 起，两套 US 2024 实车基线已经[退役](../docs/BASELINE_PARAMETERS.md)。这里保留来源、授权和历史摘要。现行产品使用原创 `assumed` 参数，求解器不自动导入历史基线。
+
 > 存档范围：下表原清单与总量截至 2026-10-11，不是当前完整库存。后续 D3 raw 子集、EPA 原件与 DrivAerNet 文件已取得，见 [DATA_DOWNLOADS](../docs/DATA_DOWNLOADS.md)。2026-10-18 D3 / DrivAerNet 清单11项散列匹配仅为字节核对；2020 D3 双电机不能替代 US 2024 RWD 基线。下列许可标签为历史来源摘要，非逐文件发行批准；待办见 [来源门](../docs/evidence/status-change-drafts/EPA-SOURCE-003.md) 与 [许可台账](../docs/evidence/status-change-drafts/LICENSE-LEDGER-001.md)。
 
 本目录存放车辆动力学项目（数字汽车）所需的外部数据/参数样本。

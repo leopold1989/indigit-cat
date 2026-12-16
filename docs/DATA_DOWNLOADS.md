@@ -1,16 +1,18 @@
 # 数据下载清单（DATA_DOWNLOADS）
 
-清单目的：登记各证据卡所需外部数据的**官方下载 URL**、**仓库存放位置**与**verify 脚本接线说明**。初版URL于2026-10-12核实，新增EPA原件实际获取见§2.2。额外分支§4.1/§7的来源/HTTP/数值声明仅合并为候选记录，本次未重做外部核验；DrivAerNet 的两份 Dropbox CSV 与四份 GitHub 文件已有归档记录（§7），不再列为全部未取得；访问、下载和散列匹配仍不等于身份、许可或模型验证。2026-10-18 只读重算 D3 / DrivAerNet 两份 SHA256SUMS 共 11 项，11/11 匹配，未重做外部核验。EPA直链失效时从落点页重新提取。
+本页记录原始资料、来源链接和核对方法。2026-12-02 起，US 2024 两套实车基线已[退役](https://github.com/leopold1989/indigit-cat/pull/108)。O-004、O-005 和 O-012 保留作历史索引，当前无需为这些编号下载、补参或开卡。产品使用原创 `assumed` 参数，RD72 输入只取自 [#111](https://github.com/leopold1989/indigit-cat/issues/111)。
 
-存放约定（与 `docs/OWNER_ACTIONS.md` 各 O 项一致）：
+URL 初核于 2026-10-12，EPA 获取记录见 §2.2。2026-10-18 只读复算 D3 与 DrivAerNet 两份 SHA256SUMS，共 11 项匹配。此后未重新核验外部链接和许可。下载、身份、使用权和模型验证分别记录。
+
+存放约定与[所有者行动记录](OWNER_ACTIONS.md)使用同一组编号。
 
 | 目录 | 放什么 | 入库策略 |
 |---|---|---|
 | `car-data/epa/test-car-list/` | EPA Test Car List 原始文件（O-004） | 原始文件入库 + SHA-256 记入 `docs/BASELINE_PARAMETERS.md` |
 | `car-data/epa/cycles/` | EPA 循环时序 txt（O-006：UDDS/HWFET；备用 FTP/US06/换挡文件同此） | 同上 |
 | `car-data/epa/` | 已在库的 `vehicles.csv`（标签/调整值参照） | 已在库 |
-| `data/baseline/*.params` | 由原始文件处理出的官方参数集 | 已在库，`official_spec` |
-| `car-data/argonne-d3/raw/` | Argonne D3 原始时序（O-005），现仅 summary 占位 | 原始数据体量大，下载前先问所有者 |
+| `data/baseline/*.params` | 退役基线的标签与缺项 | 按字段保留来源，禁止自动导入或补零 |
+| `car-data/argonne-d3/raw/` | 2020 双电机 D3 摘要及部分原始时序（O-005） | 已存文件及摘要见[散列清单](../car-data/argonne-d3/raw/SHA256SUMS.txt) |
 
 ## 1. O-004：EPA Test Car List（2024）— 试验质量 + 滑行阻力 A/B/C
 
@@ -20,7 +22,7 @@
 | 落点页 | `https://www.epa.gov/compliance-and-fuel-economy-data/data-cars-used-testing-fuel-economy` |
 | 存放 | `car-data/epa/test-car-list/24-testcar-2025-05.xlsx` |
 | 处理 | 先列出车型候选、核准配置/试验事件/质量与 Target/Set 口径及身份连接，不能直接按 `vehicles.csv` id 46656/47909 筛 XLSX。当前候选冲突与差异见 `docs/evidence/status-change-drafts/EPA-INPUT-001.md`；尚未填参数 |
-| 解锁 | 下载已完成；不等于 I1–I4 通过或可开对比卡。Model 3 RWD 驱动字段冲突、330i 多组系数及关联键未核准，ACC-REV-001 仍是未批准草案 |
+| 边界 | [ACC-REV-001 v0.2](requirements/prd-revision-drafts/ACC-REV-001-near-acceptance-claim-class.md) 已于 2026-10-15 签批，规定如何表述验收结果。Model 3 RWD 驱动字段冲突、330i 多组系数和关联键仍未解决。I1–I4 不能凭下载记录通过 |
 | 历史字段定义 | `https://www.epa.gov/system/files/documents/2026-08/fuel-economy-test-car-list-field-definitions-for-model-years-2000-2009_1.pdf`；标题明确为 **Model Years 2000–2009**，2026 年发布不证明适用于 2024，不能作为本次行选择或 CD 电耗口径依据 |
 
 补充：同页有 2025/2026 版（`26-testcar-2026-01-21.xlsx`、`25-testcar-2026-01-21.xlsx`），年款核对/行选择用同列规则。
@@ -88,45 +90,36 @@
 
 ## 4. data/baseline/*.params（处理产物，已在库）
 
-- `data/baseline/tesla-model3-rwd-2024-us.params` — Model 3 卡输入
-- `data/baseline/bmw-330i-sedan-rwd-2024-us.params` — 330i 卡输入（18 项缺失待 O-004/官方资料）
+- [Model 3 RWD](../data/baseline/tesla-model3-rwd-2024-us.params) 保留历史输入与缺项。
+- [330i Sedan RWD](../data/baseline/bmw-330i-sedan-rwd-2024-us.params) 同样只供追溯。
 
-### 4.1 BMW气动标量候选（待核准准确车型；O-012）
+<a id="41-bmw气动标量候选待核准准确车型o-012"></a>
+
+### 4.1 BMW 气动标量历史候选（O-012）
 
 | 项 | 值 |
 |---|---|
 | 来源 | BMW 官方新闻资料页 PDF：`https://www.press.bmwgroup.com/canada/article/attachment/T0307390EN/448943`（3 Series 技术数据表） |
 | 历史分支摘录（待核） | G20两配置：`Cx` Min 0.26 / 0.27，Max 0.31；`Cx×A` 0.58–0.69 m²（另一配置0.60–0.69）；`Stirnfläche` A候选2.22 m² |
 | 用法限制 | 不可直接入`official_spec`或补US2024 330i参数。先归档原PDF、记录页码/年款/市场/trim/轮胎/许可与SHA，核准准确适用身份；除法自洽不能证明车型匹配 |
-| 核实状态 | PDF未落盘、本次未重新提取或核准，所有缺项保持missing。URL为加拿大资料，不推定等于美国2024基线；候选获取由agent先尝试，确需人工时才提示O-012 |
+| 核实状态 | PDF 未落盘，缺项保留。加拿大资料不能据此归到美国 2024 款，O-012 已退役 |
 | 红线说明 | 只取官方公开**标量参数**（Cx、A、外特性、final drive）；不下载/重建厂商几何或 CAD（`docs/EXTERIOR_DESIGN_IP.md`） |
 
 ## 5. O-005：Argonne Downloadable Dynamometer Database（D3）
 
 | 项 | 值 |
 |---|---|
-| 落点页 | `https://www.anl.gov/taps/d3-2020-tesla-model-3`（即 OWNER_ACTIONS O-005 的 Box+Cloudflare 页面；**curl/wget 403**，须人工浏览器下载） |
-| 存放 | `car-data/argonne-d3/raw/`（agent 2026-10-13 已入库：xlsx 摘要 123,104 B + 4 个小 Extended txt（62005011/12/19/21，15.3–42.7 MB，SHA-256 见 `docs/DATA_DOWNLOADS.md` 仓库清单）；占位 `tesla-model-3-2020-summary.json` 同存；**全量 On-Road/DC Fast/其余 Extended 未下**） |
-| 解锁 | D3 2020 双电机长续航证据卡（数据到位、实际创建时分配下一未使用编号；EVD-004 已用于循环完整性记录）；与 EVD-002 并行推进（`STRATEGY.md` §5） |
-| 用途 | 实测能耗/质量/电耗曲线 → `calibrated`（注意红线：标定/验证数据分离） |
+| 落点页 | `https://www.anl.gov/taps/d3-2020-tesla-model-3`。早期下载失败与后续归档分开记录，见 [D3 说明](../car-data/argonne-d3/README.md) |
+| 存放 | 2026-10-13 归档 [原件](../car-data/argonne-d3/raw/)与 [SHA-256](../car-data/argonne-d3/raw/SHA256SUMS.txt)。含 xlsx 摘要及 4 个 Extended 时序（62005011、12、19、21）。页面级 JSON 摘要另存于上一级目录。未下载完整 On-Road、DC Fast 与其他 Extended 数据 |
+| 身份 | 仅对应 2020 双电机长续航候选。不得用来补 2024 后驱车参数 |
+| 用途 | 保留作历史来源。实测值与拟合参数分别标识，标定和验证须使用不同数据 |
 
 ## 6. Windows 构建测试接线
 
-下载后 Windows 侧操作（后续切换 Windows 构建测试用）：
+只读核对现有原件时，可在仓库根目录执行以下命令。下载与转录的旧步骤保留在[原清单](https://github.com/leopold1989/indigit-cat/blob/40b2c7790c520db00cfb2cf53e60890162e591cd/docs/DATA_DOWNLOADS.md)。不要覆盖已归档文件。
 
 ```powershell
-# 1) 下载（示例 2024 Test Car List；其余同理换 URL）
-Invoke-WebRequest -Uri "https://www.epa.gov/system/files/documents/2025-05/24-testcar-2025-05.xlsx" -OutFile "car-data\epa\test-car-list\24-testcar-2025-05.xlsx"
-
-# 2) SHA-256 登记（写入 BASELINE_PARAMETERS 与证据卡）
 Get-FileHash "car-data\epa\test-car-list\24-testcar-2025-05.xlsx" -Algorithm SHA256
-
-# 3) 构建 + 单测（EVD-002 §2 verify 扩展后，行选择/口径测试跑在本文件之上）
-.\tools\build.ps1
-ctest --test-dir build -R "physics|lateral|aero"   # 单测例见 .github/copilot-instructions.md
-
-# 4) 转录/中转：按已核准的提取方法与 ENVIRONMENT 工具清单执行，保留原件和输出散列。
-# 旧 ImportExcel 安装示例未登记/验证，不是当前前置；原文保存在整理归档中。
 ```
 
 接线原则：原始文件只进 `car-data/epa/`，verify 脚本读原始件并校验 SHA-256；先核准数据集之间的身份连接及同一试验事件，再按事先批准的规则提取参数。`vehicles.csv` id 不视为 XLSX 的行键，不用参照能耗接近程度选择输入行。原始件和参数集分离，当前 `.params` 缺项保持 `missing`。
@@ -167,4 +160,4 @@ ctest --test-dir build -R "physics|lateral|aero"   # 单测例见 .github/copilo
 - 2026-10-19 新增 [汽车三维重建资料清单](CAR_3D_DATA_SOURCES.md)：3DRealCar、CO3D、厂家媒体库与生成工具候选。仅登记获取入口，未新增原件下载；DrivAerNet 已取得文件仍以本文 §7 为准。
 
 - URL 更新责任：`vehicle-lead`（本文件属数据获取运维文档）；等级/证据归属由 twin-validation-pm 证据卡记录。
-- 新增候选O-012 BMW标量核准见§4.1；O-011 DrivAerNet++见§7。O-007保留为干净Windows内测包验证，不复用编号。资料合并不批准PRD-REV-001或第六来源类别。
+- O-012 和 O-011 的来源见 §4.1 和 §7。O-007 保留为干净 Windows 内测包验证，不复用编号。资料归档不批准 PRD-REV-001，也不增加第六种参数来源。

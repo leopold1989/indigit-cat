@@ -2,11 +2,9 @@
 
 > 阅读范围：因素与数据需求的候选清单，表中“覆盖”指文档讨论，不是代码完成。数值区间与成本判断为早期参考，未在本轮逐项外部核验；当前派发以 [NEXT_STEPS](NEXT_STEPS.md) 为准。真实规则仍需数据，assumed 软件夹具不能替代实测验收。
 
-> 背景：平台当前主要目标为**燃油车**（用户 2026-10-11 确认）；Tesla Model 3
-> 保留为对照基线。本文件回答"一辆真实行驶的汽车还有哪些因素没有被现有模型
-> 覆盖"，是 `MODEL_SELECTION.md`（怎么选）与 `MODELS_AND_DATA.md` /
-> `MODELS_EXTENSIONS.md`（公式与扩展清单）之上的因素层清单。
-> 因素 → 模型载体 → 数据来源 → 优先级，四元组逐项给出。
+> 用这份清单查某个行驶因素对应的模型、数据和早期优先级。文中 2026-10-11 的燃油车优先与纯电对照是历史背景。两套实车基线已经[退役](BASELINE_PARAMETERS.md)。
+> [RD72](NEXT_STEPS.md) 只考察平路无风、零驱动和零制动时的初始阻力功率。下表未覆盖的因素仍属模型局限。
+> 分域选型见 [MODEL_SELECTION](MODEL_SELECTION.md)，公式与扩展见 [MODELS_AND_DATA](MODELS_AND_DATA.md) 和 [MODELS_EXTENSIONS](MODELS_EXTENSIONS.md)。
 
 ## 0. 诊断：现有文档已覆盖 vs 缺失
 
