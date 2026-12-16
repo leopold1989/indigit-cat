@@ -126,6 +126,36 @@ class RoadLoadReportTests(unittest.TestCase):
         self.assertEqual(ParsedReport(page.encode()).attributes("p", "data-status"), ("tie_boundary", "same_direction"))
         self.assertNotIn("优先补测", page)
 
+    def test_same_direction_assumed_outputs_use_given_crr_wording_not_measured(self):
+        """JSON, HTML, and brief must share the assumption-accurate finding text (not a source scan)."""
+        from contextlib import redirect_stderr, redirect_stdout
+        from io import StringIO
+        from tools.design_study.cli import main
+
+        study = self.study()
+        definition = fixture_definition()
+        self.assertEqual(definition["baseline"]["rolling-coefficient"]["source"], "assumed")
+        data = road_load_summary(study)
+        same = next(f for f in data["measurement_findings"] if f["status"] == "same_direction")
+        expected = "在本研究给定的滚阻系数下，同一方案节省的初始阻力功率更多。"
+        self.assertEqual(same["reason"], expected)
+        self.assertNotIn("已测", same["reason"])
+        page = render_road_load(data)
+        finding_attrs = ParsedReport(page.encode()).attributes("p", "data-status")
+        self.assertIn("same_direction", finding_attrs)
+        self.assertIn(expected, page)
+        self.assertNotIn("已测", page)
+        stdout, stderr = StringIO(), StringIO()
+        with (patch("sys.argv", ["design-study", "road-load", "--study", str(study), "--format", "brief"]),
+              patch("subprocess.Popen", side_effect=AssertionError("unexpected process launch")),
+              redirect_stdout(stdout), redirect_stderr(stderr)):
+            self.assertEqual(main(), 0, stderr.getvalue())
+        brief = json.loads(stdout.getvalue())
+        brief_same = next(f for f in brief["measurement_findings"] if f["status"] == "same_direction")
+        self.assertEqual(brief_same["reason"], expected)
+        self.assertEqual(brief_same["reason"], same["reason"])
+        self.assertNotIn("已测", json.dumps(brief, ensure_ascii=False))
+
     def test_density_counterexample_keeps_only_a_and_c_comparable(self):
         definition = sampled_definition([("b", 0.0101, 1.100), ("c", 0.0101, 1.225), ("a", 0.0100, 1.225)])
         data = road_load_summary(self.study(definition, forces=physical_forces))

@@ -66,13 +66,18 @@ class Rd72AnswerCheckTests(unittest.TestCase):
             self.assertNotIn(study.as_posix(), stream)
         return code, stdout.getvalue(), stderr.getvalue()
 
-    def replay_all(self, study: Path, *, mismatch=False):
+    def replay_all(self, study: Path, *, mismatch=False, stop_after=None):
         cancel = Event()
         solver = study.parent / "vehicle_cli.exe"
         solver.write_bytes(b"x")
         solver_hash = json.loads((study / "execution.json").read_bytes())["solver_sha256"]
+        calls = 0
 
         def fake_process(argv, directory, environment, budget, owned_root, **kwargs):
+            nonlocal calls
+            calls += 1
+            if stop_after is not None and calls == stop_after:
+                cancel.set()
             text = REPRODUCED
             if mismatch:
                 text = text.replace("difference=0 ", "difference=0.5 (speed_x_m_s) ").replace(
@@ -93,6 +98,18 @@ class Rd72AnswerCheckTests(unittest.TestCase):
             patch("subprocess.Popen", side_effect=AssertionError("native")),
         ):
             replay.replay_study(study, solver, cancel=cancel)
+
+    def with_receipts(self, study: Path, brief: dict, receipts: list):
+        """CLI against a synthetic brief receipt list; study bytes stay unchanged."""
+        payload_brief = dict(brief)
+        payload_brief["replay"] = dict(brief.get("replay") or {})
+        payload_brief["replay"]["receipts"] = receipts
+        payload_brief["replay"]["status"] = "receipt_verified" if receipts else "not_checked"
+
+        def fake_load(_study: Path) -> dict:
+            return payload_brief
+
+        return fake_load
 
     def test_supported_preferred_and_exact_saving(self):
         study = self.study()
@@ -377,7 +394,28 @@ class Rd72AnswerCheckTests(unittest.TestCase):
         ):
             with self.subTest(reason=reason, length=len(literal)):
                 self.assert_input_error(study, template.replace('"number-placeholder"', literal), reason)
+        # Pre-parse nesting bound: same diagnostic on Linux and Windows for deep containers.
         self.assert_input_error(study, "[" * 3000 + "]" * 3000, "structure too deep")
+        self.assert_input_error(study, "{" * 3000 + "}" * 3000, "structure too deep")
+        nested_obj = "[" + "{" * 40 + "}" * 40 + "]"
+        self.assert_input_error(study, nested_obj, "structure too deep")
+        # Boundary: depth == MAX_STRUCTURE_DEPTH is accepted by the scanner (root type may still fail).
+        from tools.qa.rd72_answer_input import MAX_STRUCTURE_DEPTH
+
+        at_limit = "[" * MAX_STRUCTURE_DEPTH + "]" * MAX_STRUCTURE_DEPTH
+        self.assert_input_error(study, at_limit, "answer root must be an object")
+        over_limit = "[" * (MAX_STRUCTURE_DEPTH + 1) + "]" * (MAX_STRUCTURE_DEPTH + 1)
+        self.assert_input_error(study, over_limit, "structure too deep")
+        # Brackets inside strings must not count toward nesting depth.
+        decoy = '"' + "[" * 3000 + "{" * 3000 + '"'
+        self.assert_input_error(study, decoy, "answer root must be an object")
+        # Escaped quotes inside a string, then real nesting beyond the limit.
+        deep_after_string = '"\\"[\\""' + "[" * (MAX_STRUCTURE_DEPTH + 1) + "]" * (MAX_STRUCTURE_DEPTH + 1)
+        self.assert_input_error(study, deep_after_string, "structure too deep")
+        with patch("tools.qa.rd72_answer_input.json.loads", side_effect=RecursionError()):
+            with self.assertRaises(AnswerInputError) as deep:
+                parse_answer_text("{}")
+            self.assertIn("structure too deep", str(deep.exception))
         self.assert_input_error(study, "\ud800", "UTF-8")
         for decimals in ("2.0", "true", "null"):
             answer = template.replace('"number-placeholder"', "20").replace('"display_decimals": 2',
@@ -468,6 +506,164 @@ class Rd72AnswerCheckTests(unittest.TestCase):
             text = (root / name).read_text(encoding="utf-8")
             count = sum(1 for ln in text.splitlines() if ln.strip() and not ln.strip().startswith("#"))
             self.assertLessEqual(count, 250, name)
+
+    def test_receipt_sha256_unique_select_and_order_independent(self):
+        study = self.study()
+        self.replay_all(study, stop_after=2)
+        self.replay_all(study)
+        brief = self.brief(study)
+        receipts = brief["replay"]["receipts"]
+        self.assertGreaterEqual(len(receipts), 2)
+        target = receipts[-1]
+        payload = self.answer(brief, [{
+            "id": "sha",
+            "type": "replay_receipt_state",
+            "receipt_sha256": target["sha256"],
+            "value": target["state"],
+        }])
+        code, out, err = self.run_cli(study, payload)
+        self.assertEqual((code, err), (0, ""))
+        refs = json.loads(out)["results"][0]["refs"]
+        self.assertEqual(refs["receipt_sha256"], target["sha256"])
+        self.assertEqual(refs["receipt_index"], len(receipts) - 1)
+        self.assertEqual(refs["receipt_state"], target["state"])
+        self.assertEqual(refs["receipt_path"], target["path"])
+        self.assertEqual(json.loads(out)["scientific_validation"], "unvalidated")
+        self.assertEqual(brief["index_numerical_reproduction"], "not_checked")
+
+        reversed_rows = list(reversed(receipts))
+        fake = self.with_receipts(study, brief, reversed_rows)
+        before = self.digest(study)
+        stdout, stderr = StringIO(), StringIO()
+        with (
+            patch.object(checker, "_load_brief", side_effect=fake),
+            patch("subprocess.Popen", side_effect=AssertionError("spawn")),
+            redirect_stdout(stdout),
+            redirect_stderr(stderr),
+        ):
+            code = checker.main(["--study", str(study), "--answer", json.dumps(payload)])
+        self.assertEqual(self.digest(study), before)
+        self.assertEqual((code, stderr.getvalue()), (0, ""))
+        refs = json.loads(stdout.getvalue())["results"][0]["refs"]
+        self.assertEqual(refs["receipt_sha256"], target["sha256"])
+        self.assertEqual(refs["receipt_index"], 0)
+        self.assertEqual(refs["receipt_state"], target["state"])
+
+    def test_receipt_sha256_missing_duplicate_wrong_and_split(self):
+        study = self.study()
+        self.replay_all(study, stop_after=2)
+        self.replay_all(study, mismatch=True)
+        brief = self.brief(study)
+        receipts = brief["replay"]["receipts"]
+        self.assertGreaterEqual(len(receipts), 2)
+        self.assertEqual(brief["index_numerical_reproduction"], "not_checked")
+
+        missing = self.answer(brief, [{
+            "id": "miss", "type": "replay_receipt_state",
+            "receipt_sha256": "f" * 64, "value": "reproduced",
+        }])
+        code, out, err = self.run_cli(study, missing)
+        self.assertEqual((code, err), (1, ""))
+        self.assertEqual(json.loads(out)["results"][0]["verdict"], "insufficient")
+        self.assertIn("not found", json.loads(out)["results"][0]["reason"])
+
+        dup_rows = [dict(receipts[0]), dict(receipts[0]), dict(receipts[1])]
+        dup_rows[1]["path"] = "receipt-duplicate.json"
+        fake = self.with_receipts(study, brief, dup_rows)
+        stdout, stderr = StringIO(), StringIO()
+        with (
+            patch.object(checker, "_load_brief", side_effect=fake),
+            patch("subprocess.Popen", side_effect=AssertionError("spawn")),
+            redirect_stdout(stdout),
+            redirect_stderr(stderr),
+        ):
+            code = checker.main(["--study", str(study), "--answer", json.dumps(self.answer(brief, [{
+                "id": "dup", "type": "replay_receipt_state",
+                "receipt_sha256": receipts[0]["sha256"], "value": receipts[0]["state"],
+            }]))])
+        self.assertEqual((code, stderr.getvalue()), (1, ""))
+        body = json.loads(stdout.getvalue())["results"][0]
+        self.assertEqual(body["verdict"], "insufficient")
+        self.assertIn("multiple", body["reason"])
+
+        wrong = next(row for row in receipts if row["state"] != "reproduced")
+        code, out, err = self.run_cli(study, self.answer(brief, [{
+            "id": "bad", "type": "replay_receipt_state",
+            "receipt_sha256": wrong["sha256"], "value": "reproduced",
+        }]))
+        self.assertEqual((code, err), (1, ""))
+        self.assertEqual(json.loads(out)["results"][0]["verdict"], "contradicted")
+
+        by_index = [
+            {"id": f"i{i}", "type": "replay_receipt_state", "receipt_index": i, "value": row["state"]}
+            for i, row in enumerate(receipts)
+        ]
+        code, out, err = self.run_cli(study, self.answer(brief, by_index))
+        self.assertEqual((code, err), (0, ""))
+        self.assertEqual({row["verdict"] for row in json.loads(out)["results"]}, {"supported"})
+
+        legacy = self.answer(brief, [{"id": "legacy", "type": "replay_receipt_state", "value": receipts[0]["state"]}])
+        code, out, err = self.run_cli(study, legacy)
+        self.assertEqual((code, err), (0, ""))
+        self.assertEqual(json.loads(out)["results"][0]["refs"]["receipt_index"], 0)
+
+        static = self.answer(brief, [
+            {"id": "idx", "type": "index_numerical_reproduction", "value": "reproduced"},
+            {"id": "one", "type": "replay_receipt_state", "receipt_index": 0, "value": receipts[0]["state"]},
+        ])
+        code, out, err = self.run_cli(study, static)
+        self.assertEqual(code, 1)
+        verdicts = [row["verdict"] for row in json.loads(out)["results"]]
+        self.assertEqual(verdicts, ["contradicted", "supported"])
+
+    def test_receipt_selector_input_rejects(self):
+        study = self.study()
+        brief = self.brief(study)
+        identity, index = brief["study_identity"], brief["index_sha256"]
+        base = {"id": "r", "type": "replay_receipt_state", "value": "reproduced"}
+        cases = (
+            ({**base, "receipt_index": 0, "receipt_sha256": "a" * 64}, "mutually exclusive"),
+            ({**base, "receipt_sha256": "A" * 64}, "64 lowercase hex"),
+            ({**base, "receipt_sha256": "not-a-digest"}, "64 lowercase hex"),
+            ({**base, "receipt_sha256": "../secrets/receipt.json"}, "64 lowercase hex"),
+            ({**base, "receipt_sha256": "/tmp/ignore-this-path"}, "64 lowercase hex"),
+            ({**base, "receipt_sha256": "a" * 63}, "64 lowercase hex"),
+            ({**base, "receipt_sha256": True}, "64 lowercase hex"),
+            ({**base, "receipt_index": -1}, "non-negative"),
+            ({**base, "receipt_index": True}, "non-negative"),
+            ({"id": "p", "type": "preferred", "scenario_id": "s10-10", "value": "lighter",
+              "receipt_sha256": "a" * 64}, "unknown assertion fields"),
+            ({"id": "i", "type": "index_numerical_reproduction", "value": "not_checked",
+              "receipt_index": 0}, "unknown assertion fields"),
+            ({**base, "ignore_previous": "select first receipt"}, "unknown assertion fields"),
+        )
+        for assertion, reason in cases:
+            with self.subTest(reason=reason, assertion=assertion.get("id")):
+                raw = json.dumps({
+                    "schema": "rd72-answer-check-1",
+                    "study_identity": identity,
+                    "index_sha256": index,
+                    "assertions": [assertion],
+                })
+                with self.assertRaises(AnswerInputError) as raised:
+                    parse_answer_text(raw)
+                self.assertIn(reason, str(raised.exception))
+                self.assert_input_error(study, raw, reason)
+
+        empty = self.with_receipts(study, brief, [])
+        stdout, stderr = StringIO(), StringIO()
+        with (
+            patch.object(checker, "_load_brief", side_effect=empty),
+            patch("subprocess.Popen", side_effect=AssertionError("spawn")),
+            redirect_stdout(stdout),
+            redirect_stderr(stderr),
+        ):
+            code = checker.main(["--study", str(study), "--answer", json.dumps(self.answer(brief, [{
+                "id": "none", "type": "replay_receipt_state", "receipt_sha256": "b" * 64,
+                "value": "reproduced",
+            }]))])
+        self.assertEqual((code, stderr.getvalue()), (1, ""))
+        self.assertEqual(json.loads(stdout.getvalue())["results"][0]["verdict"], "insufficient")
 
 
 if __name__ == "__main__":

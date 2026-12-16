@@ -62,15 +62,28 @@ model/csv/manifest 身份、预计行数、总行数、预留调用次数和冻�
 `a40a0e46252cfc92485fb51ec270f9d7da452cdff6958a2f912bd7023ffa6b5d`。
 后续 Python 提交没有重新编译该原生源码。实际构建/配置原件及恢复的当时 argv 见
 `.omo/evidence/prototype-product-ten-rounds-20261023/baseline*.json`。
+那些原件与收据中的绝对路径是**当时主机**的证据，不得改写成其他检出“已验证”的路径，也不要把别人的
+`--build-receipt` 或构建身份复制到本机当新运行输入。
+
+下列命令块是历史原生 `run` 的路径写法示意，不是冻结 RD72 的只读复核步骤。
+RD72 离线入口见 [`tools/qa/rd72/QUICKSTART.md`](../qa/rd72/QUICKSTART.md)：对 #111 试点只用
+`validate` / `plan` / `preview` 与源码树内的只读 QA；**不要**再对试点执行 `run` / `replay`
+（原生预算 24/24 已由 [#117](https://github.com/leopold1989/indigit-cat/issues/117) 用尽）。
+SDK 根目录须由操作者提供并先按 [`docs/ENVIRONMENT.md`](../../docs/ENVIRONMENT.md) 核实版本与布局
+（支持的便携写法是仓库内 `tools/`，或独立工作树中等价的已核实工具目录；见
+[本地构建指南](../../docs/LOCAL_BUILD_GUIDE.md#design-study)）。不在此自动安装工具、不改全局
+PATH、不把下述历史命令当作可复跑配方。
 
 ```powershell
-$sdk = 'C:/Users/leiwu/.codex/worktrees/f671/indigit-cat/tools'
+# 操作者本机已核实的 SDK 根：仓库 tools/，或独立工作树的等价已核实目录（先读 ENVIRONMENT）
+$sdk = (Resolve-Path './tools').Path
+# 若工具不在本检出内：$sdk = '<operator-supplied verified tools root>'
 $env:PATH = "$sdk/qt/Tools/mingw1310_64/bin;$sdk/qt/6.8.3/mingw_64/bin;$env:PATH"
 $env:PYTHONDONTWRITEBYTECODE = '1'
 C:/Python312/python.exe -m tools.design_study run --input tests/design_study/fixtures/four_cases.json --solver build/ten-rounds-baseline/vehicle_cli.exe --output 'study 中文 run' --build-receipt .omo/evidence/prototype-product-ten-rounds-20261023/r3/build-receipt.json
 ```
 
-此收据含本机绝对构建/工具路径，其他机器必须提供自己实际构建的收据，不能照抄身份。
+此收据含本机绝对构建/工具路径，其他机器必须提供**自己实际构建**的收据，不能照抄身份或 `--build-receipt`。
 收据 schema 为 `vehicle-cli-build-receipt-1`，所有字段必填、拒绝未知字段和重复 key：
 
 | 字段 | 冻结合同 |
