@@ -10,6 +10,7 @@ from __future__ import annotations
 import hashlib
 import json
 import math
+import os
 import re
 import subprocess
 import sys
@@ -24,14 +25,132 @@ DOC = ROOT / "tools" / "qa" / "rd72" / "PROPOSAL_THRESHOLDS.md"
 _DECIMAL = re.compile(r"^[+]?(?:\d+(?:\.\d*)?|\.\d+)$")
 _EXACT_LINE = re.compile(r"^exact (\S+) (\S+) (\d+/\d+)$")
 _INPUT_LINE = re.compile(r"^([a-z0-9_]+)=(\S+)$")
+_KEPT_LF = {
+    ("mass-kg", "1540"): "d50762395b79b1c7bf2976dd13836b261b69a60fe56caed7bb4025d910e821e3",
+    ("mass-kg", "1599"): "0db556026955993edff679f76f0d021336e07af3cc3bc4dc2946af3cf2beda0d",
+    ("drag-area-m2", "0.61"): "3bc779f1158259f9a11c88258b05bcccb1d2a8063c9459142fb2ac23d7094973",
+    ("drag-area-m2", "0.6499999999999999"): "0a6cee98efdea0f83e008631479cde93d1f4ff830a854085aabe025f46b0b81e",
+}
+_WINDOWS_CRLF_061 = "8be688bc0a18bdc86de09ced7fb1a6a9b2153cecb89b475e97ceaab4a93426ca"
 
 
 def _cells(line: str) -> list[str]:
     return [part.strip() for part in line.strip().strip("|").split("|")]
 
 
+def _doc_lines(text: str) -> list[str]:
+    if "\r" in text:
+        raise AssertionError("threshold document contains CR")
+    return text.split("\n")
+
+
+def _host_kind() -> str:
+    if os.linesep == "\n":
+        return "lf"
+    if os.linesep == "\r\n":
+        return "crlf"
+    raise AssertionError(f"unsupported newline {os.linesep!r}")
+
+
+def _sep(kind: str) -> bytes:
+    if kind == "lf":
+        return b"\n"
+    if kind == "crlf":
+        return b"\r\n"
+    raise AssertionError(kind)
+
+
+def _census(data: bytes) -> tuple[int, int, int]:
+    crlf = lf = bare = 0
+    index = 0
+    size = len(data)
+    while index < size:
+        if data[index] == 13:
+            if index + 1 < size and data[index + 1] == 10:
+                crlf += 1
+                index += 2
+            else:
+                bare += 1
+                index += 1
+            continue
+        if data[index] == 10:
+            lf += 1
+        index += 1
+    return crlf, lf, bare
+
+
+def _pure(data: bytes, kind: str) -> bool:
+    crlf, lf, bare = _census(data)
+    if bare or not data.endswith(_sep(kind)):
+        return False
+    if kind == "lf":
+        return crlf == 0 and lf > 0
+    return lf == 0 and crlf > 0
+
+
+def _newline_count(data: bytes, kind: str) -> int:
+    crlf, lf, bare = _census(data)
+    if bare:
+        return -1
+    if kind == "lf":
+        return lf if crlf == 0 else -1
+    return crlf if lf == 0 else -1
+
+
+def _translate(data: bytes, kind: str) -> bytes:
+    if not _pure(data, kind):
+        raise AssertionError("not a single-platform newline image")
+    if kind == "lf":
+        return data.replace(b"\n", b"\r\n")
+    return data.replace(b"\r\n", b"\n")
+
+
+def _column(kind: str) -> str:
+    return "stdout_lf_sha256" if kind == "lf" else "stdout_crlf_sha256"
+
+
+def _other_column(kind: str) -> str:
+    return "stdout_crlf_sha256" if kind == "lf" else "stdout_lf_sha256"
+
+
+def _accepts_platform_image(data: bytes, row: dict[str, str]) -> bool:
+    kind = _host_kind()
+    digest = hashlib.sha256(data).hexdigest()
+    return (
+        _pure(data, kind)
+        and _newline_count(data, kind) == int(row["newlines"])
+        and len(data) == int(row["lf_bytes" if kind == "lf" else "crlf_bytes"])
+        and digest == row[_column(kind)]
+        and digest != row[_other_column(kind)]
+    )
+
+
+def _variants(data: bytes, kind: str) -> list[tuple[str, bytes]]:
+    sep = _sep(kind)
+    other = b"\r\n" if kind == "lf" else b"\n"
+    mark = sep + b"  "
+    at = data.find(mark)
+    if at < 0:
+        raise AssertionError("indent not found")
+    spaced = data[:at] + sep + b"   " + data[at + len(mark) :]
+    at_data = data.find(b"rd72-design-proposal-1")
+    if at_data < 0:
+        raise AssertionError("schema text not found")
+    changed = bytearray(data)
+    changed[at_data] ^= 0x20
+    return [
+        ("mixed", data.replace(sep, other, 1)),
+        ("bare-cr", data.replace(sep, b"\r")),
+        ("missing-ending", data[: -len(sep)]),
+        ("added-newline", data + sep),
+        ("removed-newline", data.replace(sep, b"", 1)),
+        ("changed-space", spaced),
+        ("changed-data", bytes(changed)),
+    ]
+
+
 def _table(text: str, header_name: str) -> list[dict[str, str]]:
-    lines = text.splitlines()
+    lines = _doc_lines(text)
     for index, line in enumerate(lines):
         if not line.startswith("|"):
             continue
@@ -116,16 +235,19 @@ class ProposalThresholdTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
         cls.pilot_bytes = PILOT.read_bytes()
-        cls.doc = DOC.read_text(encoding="utf-8")
+        cls.doc_bytes = DOC.read_bytes()
+        if b"\r" in cls.doc_bytes:
+            raise AssertionError("threshold document contains CR")
+        cls.doc = cls.doc_bytes.decode("utf-8")
         cls.pilot = json.loads(cls.pilot_bytes.decode("utf-8"), parse_float=str, parse_int=str)
         cls.inputs = {}
-        for line in _fence(cls.doc, "inputs").splitlines():
+        for line in _doc_lines(_fence(cls.doc, "inputs")):
             if not line.strip():
                 continue
             key, value = _INPUT_LINE.fullmatch(line).groups()
             cls.inputs[key] = value
         cls.exact = {}
-        for line in _fence(cls.doc, "exact").splitlines():
+        for line in _doc_lines(_fence(cls.doc, "exact")):
             if not line.strip():
                 continue
             scenario, parameter, value = _EXACT_LINE.fullmatch(line).groups()
@@ -134,7 +256,7 @@ class ProposalThresholdTests(unittest.TestCase):
         cls.scenarios = _table(cls.doc, "speed_m_s")
         cls.crossings = _table(cls.doc, "accepted_vs_tie")
         cls.worked = _table(cls.doc, "role")
-        cls.signatures = _table(cls.doc, "stdout_sha256")
+        cls.signatures = _table(cls.doc, "stdout_lf_sha256")
         cls.base = cls.pilot["baseline"]
         candidates = {item["id"]: item for item in cls.pilot["candidates"]}
         cls.m0 = Fraction(cls.base["mass-kg"]["value"])
@@ -235,7 +357,11 @@ class ProposalThresholdTests(unittest.TestCase):
         return "lower_drag" if left else "lighter"
 
     def test_source_does_not_import_screen_or_interval_math(self) -> None:
-        for line in Path(__file__).read_text(encoding="utf-8").splitlines():
+        source_bytes = Path(__file__).read_bytes()
+        self.assertNotIn(b"\r", source_bytes)
+        self.assertNotIn("split" + "lines", source_bytes.decode("utf-8"))
+        self.assertNotIn("text" + "=True", source_bytes.decode("utf-8"))
+        for line in source_bytes.decode("utf-8").split("\n"):
             stripped = line.strip()
             if stripped.startswith(("import ", "from ")):
                 self.assertNotIn("rd72_proposal_screen", stripped)
@@ -245,9 +371,14 @@ class ProposalThresholdTests(unittest.TestCase):
     def test_document_states_the_rational_rule_and_its_limits(self) -> None:
         self.assertIn("Equality uses the exact rational.", self.doc)
         self.assertIn("Issue 228 code was not used.", self.doc)
+        self.assertIn("not a fixed byte string", self.doc)
+        self.assertIn("not interchangeable", self.doc)
+        self.assertIn("whole-line", self.doc)
+        self.assertIn("not the raw-byte check", self.doc)
         self.assertIn("unvalidated", self.doc)
         self.assertIn("one absolute target", self.doc)
         self.assertNotIn("cross-model scientific review", self.doc)
+        self.assertNotIn(b"\r", self.doc_bytes)
 
     def test_held_inputs_match_pilot_literals(self) -> None:
         self.assertEqual(hashlib.sha256(self.pilot_bytes).hexdigest(), self.inputs["pilot_sha256"])
@@ -381,15 +512,21 @@ class ProposalThresholdTests(unittest.TestCase):
 
     def test_original_propose_accepts_documented_tokens(self) -> None:
         signatures = {(row["parameter"], row["token"]): row for row in self.signatures}
-        self.assertEqual(set(signatures), {
-            ("mass-kg", "1540"),
-            ("mass-kg", "1599"),
-            ("drag-area-m2", "0.61"),
-            ("drag-area-m2", "0.6499999999999999"),
-        })
+        self.assertEqual(set(signatures), set(_KEPT_LF))
+        self.assertEqual({int(row["newlines"]) for row in self.signatures}, {440})
+        kind = _host_kind()
+        seen_digests = []
         for (parameter, token), proc in self.cli.items():
+            self.assertNotIn("\n", token)
+            self.assertNotIn("\r", token)
             self.assertEqual(proc.returncode, 0, msg=f"{parameter} {token} exit {proc.returncode}")
             self.assertEqual(proc.stderr, b"")
+            self.assertIsInstance(proc.stdout, bytes)
+            digest = hashlib.sha256(proc.stdout).hexdigest()
+            seen_digests.append(digest)
+            self.assertTrue(_pure(proc.stdout, kind), msg=f"{parameter} {token}")
+            self.assertEqual(_newline_count(proc.stdout, kind), 440, msg=token)
+            self.assertNotEqual(hashlib.sha256(_translate(proc.stdout, kind)).hexdigest(), digest)
             payload = json.loads(proc.stdout.decode("ascii"))
             self.assertEqual(payload["schema"], "rd72-design-proposal-1")
             self.assertEqual(payload["scientific_validation"], "unvalidated")
@@ -403,9 +540,24 @@ class ProposalThresholdTests(unittest.TestCase):
             if (parameter, token) not in signatures:
                 continue
             row = signatures[(parameter, token)]
-            digest = hashlib.sha256(proc.stdout).hexdigest()
+            other = _translate(proc.stdout, kind)
+            other_kind = "crlf" if kind == "lf" else "lf"
             self.assertEqual(row["exit"], "0")
-            self.assertEqual(row["stdout_sha256"], digest)
+            self.assertEqual(row["stdout_lf_sha256"], _KEPT_LF[(parameter, token)])
+            self.assertEqual(int(row["crlf_bytes"]), int(row["lf_bytes"]) + int(row["newlines"]))
+            if token == "0.61":
+                self.assertEqual(row["crlf_basis"], "windows-measured")
+                self.assertEqual(row["stdout_crlf_sha256"], _WINDOWS_CRLF_061)
+                self.assertEqual(row["crlf_bytes"], "13549")
+            else:
+                self.assertEqual(row["crlf_basis"], "derived-from-lf")
+            self.assertEqual(digest, row[_column(kind)])
+            self.assertNotEqual(digest, row[_other_column(kind)])
+            self.assertEqual(hashlib.sha256(other).hexdigest(), row[_other_column(kind)])
+            self.assertTrue(_pure(other, other_kind))
+            self.assertEqual(_translate(other, other_kind), proc.stdout)
+            self.assertTrue(_accepts_platform_image(proc.stdout, row))
+            self.assertFalse(_accepts_platform_image(other, row))
             self.assertEqual(row["recorded_absolute_target"], recorded_target)
             recorded_reduction = json.dumps(payload["parameter"]["absolute_reduction"], allow_nan=False)
             self.assertEqual(row["recorded_absolute_reduction"], recorded_reduction)
@@ -420,6 +572,43 @@ class ProposalThresholdTests(unittest.TestCase):
             self.assertEqual(row["proposal_study_identity"], payload["study_identity"])
             self.assertIs(payload["further_runs_authorized"], False)
             self.assertIs(payload["pilot_write_approved"], False)
+        self.assertEqual(len(seen_digests), len(set(seen_digests)))
+
+    def test_newline_variants_and_critical_inputs_fail(self) -> None:
+        signatures = {(row["parameter"], row["token"]): row for row in self.signatures}
+        kind = _host_kind()
+        impure = {"mixed", "bare-cr", "missing-ending"}
+        for (parameter, token), proc in self.cli.items():
+            raw = proc.stdout
+            for suffix in ("\n", "\r\n", "\r"):
+                rejected = self._propose(parameter, token + suffix)
+                self.assertEqual(rejected.returncode, 2, msg=repr(token + suffix))
+                self.assertEqual(rejected.stdout, b"")
+                self.assertNotEqual(rejected.stderr, b"")
+            for name, variant in _variants(raw, kind):
+                self.assertNotEqual(variant, raw, msg=f"{token} {name}")
+                if name in impure:
+                    self.assertFalse(_pure(variant, kind), msg=f"{token} {name}")
+                if name == "changed-space":
+                    self.assertEqual(json.loads(variant.decode("ascii")), json.loads(raw.decode("ascii")))
+                    self.assertNotEqual(hashlib.sha256(variant).hexdigest(), hashlib.sha256(raw).hexdigest())
+                row = signatures.get((parameter, token))
+                if row is None:
+                    continue
+                digest = hashlib.sha256(variant).hexdigest()
+                self.assertNotEqual(digest, row["stdout_lf_sha256"], msg=name)
+                self.assertNotEqual(digest, row["stdout_crlf_sha256"], msg=name)
+                self.assertFalse(_accepts_platform_image(variant, row), msg=f"{token} {name}")
+            row = signatures.get((parameter, token))
+            if row is None:
+                continue
+            translated = _translate(raw, kind)
+            self.assertIn(
+                hashlib.sha256(translated).hexdigest(),
+                {row["stdout_lf_sha256"], row["stdout_crlf_sha256"]},
+            )
+            self.assertNotEqual(hashlib.sha256(translated).hexdigest(), hashlib.sha256(raw).hexdigest())
+            self.assertFalse(_accepts_platform_image(translated, row))
 
 
 if __name__ == "__main__":

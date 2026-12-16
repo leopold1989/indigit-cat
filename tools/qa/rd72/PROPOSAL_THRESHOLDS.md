@@ -114,11 +114,19 @@ exact v60_rr12 drag-area-m2 498601370370370454629629629629633/810185185185185314
 
 ## Propose signatures
 
-The original `#212` command accepts each worked token. `recorded_absolute_reduction` is the JSON number from that command. `reduction_equal` says whether that JSON number is the exact decimal reduction. For `0.61` and `0.6499999999999999` it is not, and that recorded difference is not the tie test. Full stdout and commands stay outside this source tree.
+The original `#212` command is `python -B -m tools.qa.rd72_proposal --input tools/qa/rd72/pilot.json` with exactly one of `--mass-kg` or `--drag-area-m2`. It accepts each worked token and each critical decimal in the crossing table. Exit 0, empty stderr.
 
-| token | parameter | exit | stdout_sha256 | recorded_absolute_target | recorded_absolute_reduction | exact_reduction | reduction_equal | affected_case_count | proposal_study_identity |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1540 | mass-kg | 0 | d50762395b79b1c7bf2976dd13836b261b69a60fe56caed7bb4025d910e821e3 | 1540.0 | 60.0 | 60 | yes | 4 | 1dd031d7d35fe8a56a118facd26a76c85eeb21fb25c4073b7e95d08c433df334 |
-| 1599 | mass-kg | 0 | 0db556026955993edff679f76f0d021336e07af3cc3bc4dc2946af3cf2beda0d | 1599.0 | 1.0 | 1 | yes | 4 | 7a77dd22181d090c4faefd516edd69241e0cad743104de4aab3c0f6976a5c63e |
-| 0.61 | drag-area-m2 | 0 | 3bc779f1158259f9a11c88258b05bcccb1d2a8063c9459142fb2ac23d7094973 | 0.61 | 0.040000000000000036 | 1/25 | no | 4 | 02402a29e752b0852707af9c33e92fbe9fcaa1f8c08fdfc0a744cf4dc8a601a9 |
-| 0.6499999999999999 | drag-area-m2 | 0 | 0a6cee98efdea0f83e008631479cde93d1f4ff830a854085aabe025f46b0b81e | 0.6499999999999999 | 1.1102230246251565e-16 | 1/10000000000000000 | no | 4 | 69f5b6ca5596b9d70a0d2aaf6d9ab26f39857b1cddbacb4834d2c3fe1f55b1c7 |
+Success stdout is text, not a fixed byte string. The indented JSON is printed with the host newline, and the image ends with that newline. Every accepted target above was checked on Linux: each image has 440 LF endings and ends in LF. POSIX LF and Windows CRLF are different raw bytes of the same proposal. A run matches only the column for its own newline and ending. The two digests are not interchangeable.
+
+`stdout_lf_sha256` is the Linux raw stdout. Those four digests are the #229 measurements, measured again on this host. `stdout_crlf_sha256` is the whole-line translation of that measured image: each LF becomes CRLF and no other byte changes. That translation is derived. For `0.61`, Windows measured the raw stdout separately: 13549 bytes, 440 CRLF, SHA-256 `8be688bc0a18bdc86de09ced7fb1a6a9b2153cecb89b475e97ceaab4a93426ca`. The derivation matches that measurement (`crlf_basis` `windows-measured`). The other three CRLF digests were not remeasured on Windows (`derived-from-lf`).
+
+`recorded_absolute_reduction` is the JSON number read from that stdout. `reduction_equal` says whether that JSON number is the exact decimal reduction. For `0.61` and `0.6499999999999999` it is not, and that recorded difference is not the tie test. Parsing the JSON and encoding it again is not the raw-byte check. A space or data change can keep a JSON object and still be a different image. Full stdout and commands stay outside this source tree.
+
+Critical inputs are those plain decimals, one at a time. None contains CR or LF. The same token with a trailing LF, a trailing CRLF, or a bare CR is rejected: exit 2 and empty stdout. Mixed CRLF and LF, a bare CR, a missing ending, an added or removed newline, or a changed data byte or space is not the recorded image.
+
+| token | parameter | exit | newlines | lf_bytes | stdout_lf_sha256 | crlf_bytes | stdout_crlf_sha256 | crlf_basis | recorded_absolute_target | recorded_absolute_reduction | exact_reduction | reduction_equal | affected_case_count | proposal_study_identity |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 1540 | mass-kg | 0 | 440 | 13060 | d50762395b79b1c7bf2976dd13836b261b69a60fe56caed7bb4025d910e821e3 | 13500 | e575c16c97abf11f18c44c178779e0ca25c2cec8f8653050d7a7b1adba8816ce | derived-from-lf | 1540.0 | 60.0 | 60 | yes | 4 | 1dd031d7d35fe8a56a118facd26a76c85eeb21fb25c4073b7e95d08c433df334 |
+| 1599 | mass-kg | 0 | 440 | 13061 | 0db556026955993edff679f76f0d021336e07af3cc3bc4dc2946af3cf2beda0d | 13501 | a1f83596277f595e1453d1d38d40f82da831d7e851538f69884876127e23f42a | derived-from-lf | 1599.0 | 1.0 | 1 | yes | 4 | 7a77dd22181d090c4faefd516edd69241e0cad743104de4aab3c0f6976a5c63e |
+| 0.61 | drag-area-m2 | 0 | 440 | 13109 | 3bc779f1158259f9a11c88258b05bcccb1d2a8063c9459142fb2ac23d7094973 | 13549 | 8be688bc0a18bdc86de09ced7fb1a6a9b2153cecb89b475e97ceaab4a93426ca | windows-measured | 0.61 | 0.040000000000000036 | 1/25 | no | 4 | 02402a29e752b0852707af9c33e92fbe9fcaa1f8c08fdfc0a744cf4dc8a601a9 |
+| 0.6499999999999999 | drag-area-m2 | 0 | 440 | 13212 | 0a6cee98efdea0f83e008631479cde93d1f4ff830a854085aabe025f46b0b81e | 13652 | 7fc9e61c1bd37f30ccce0dc4f5a7abc4f258a421ac4469eb4e02a9859deef659 | derived-from-lf | 0.6499999999999999 | 1.1102230246251565e-16 | 1/10000000000000000 | no | 4 | 69f5b6ca5596b9d70a0d2aaf6d9ab26f39857b1cddbacb4834d2c3fe1f55b1c7 |
