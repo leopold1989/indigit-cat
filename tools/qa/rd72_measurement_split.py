@@ -30,8 +30,11 @@ def _emit(payload: dict) -> None:
     print(text)
 
 
-def _fail(error: str, code: int) -> int:
-    _emit({"ok": False, "error": error, "pilot_write_approved": False})
+def _fail(error: str, code: int, record_index: int | None = None) -> int:
+    payload = {"ok": False, "error": error, "pilot_write_approved": False}
+    if record_index is not None:
+        payload["record_index"] = record_index
+    _emit(payload)
     return code
 
 
@@ -248,10 +251,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--record", action="append", dest="records", required=True)
     args = parser.parse_args(argv)
     paths = [Path(p) for p in args.records]
-    if len(paths) > MAX_RECORDS:
-        return _fail("too_many_records", 1)
-    if len(paths) < 2:
-        return _fail("need_at_least_two_records", 1)
+    if len(paths) > MAX_RECORDS or len(paths) < 2:
+        return _fail("too_many_records" if len(paths) > MAX_RECORDS else "need_at_least_two_records", 1)
     entries: list[dict] = []
     total = 0
     try:
@@ -262,8 +263,8 @@ def main(argv: list[str] | None = None) -> int:
                 return _fail("total_byte_budget_exceeded", 1)
             entries.append(entry)
     except MeasurementInputError as error:
-        code = 2 if str(error) == "cannot_read_input" else 1
-        return _fail(str(error), code)
+        # First unreadable or unparsable input only. Later files stay unread.
+        return _fail(str(error), 2 if str(error) == "cannot_read_input" else 1, i)
     report = screen(entries)
     _emit(report)
     if report["verdict"] == "reuse_or_conflict_for_review":
