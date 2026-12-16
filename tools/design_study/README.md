@@ -187,17 +187,33 @@ $study = '../evidence/rd72-study'
 分别对照同工况基准，初速 60、100 km/h，滚阻系数 0.010、0.012。预计 12 例、48 行、8 对单变量比较，
 预览启动 0 次。若使用已有研究，把 `$study` 指向已核验的目录。
 
-**只有 #117 的执行者可以运行或重放这一批次。** 先核对复用资格、真实构建收据及剩余预算。
-`CMakeLists.txt` 在原生输入核验范围内，源目录发生变化时必须重新核实收据。
-仅在需要全新批次且条件满足时，用已核实的 `$solver`、`$receipt` 和尚不存在的 `$study` 执行
-`& $py -B -m tools.design_study run --input $pilot --solver $solver --build-receipt $receipt --output $study`。
-用 `& $py -B -m tools.design_study inspect --study $study` 检查执行、完整性和每例证据。
-需要重放且仍有预留机会时，由同一执行者单独执行
-`& $py -B -m tools.design_study replay --study $study --solver $solver`。累计至多 12 次运行和 12 次重放，失败也计入。
+#117 已完成本试点的 12 次原生计算及 12 次重放，预留的 24 次机会均已消费。
+已有研究和回执可用下面的命令只读核对，读取结果不会恢复额度。有关其它研究的运行和重放入口，
+见[有界原生执行](#有界原生执行req-0393)与 [Durable replay 合同](#durable-replay-合同)。
 
-对现有研究，`& $py -B -m tools.design_study road-load --study $study` 默认向 stdout 写 JSON，
-加 `--format html` 写入离线 HTML。每次只从研究目录组装一次摘要，不接收外部摘要文件。
-两种输出都保存在研究目录外，以免影响便携包的文件清单。以下 PowerShell 示例保留 UTF-8 字节，
+从源码根目录或已配置[可选安装](#install)的目录运行。已有研究的最短只读入口为：
+
+```powershell
+& $py -B -m tools.design_study road-load --study (Resolve-Path -LiteralPath $study).Path --format brief
+```
+
+`longitudinal-road-load-brief-1` 在 stdout 给出本试点四工况的未舍入节省量、排序、补测依据和证据身份。
+从 `comparisons[].case_ids` 查 `case_evidence`，按 `scope` 中的相对路径定位 CSV 和 manifest，
+核对摘要及 `row_index`。数据行从 0 起计，第一行位于列标题之后。
+`index_numerical_reproduction` 保留静态索引状态。分别看 `replay.receipts` 的逐张回执状态、序号、
+相对路径与 SHA-256，以及 `replay.invocations_remaining` 和未归档项目。
+该试点静态索引为 `not_checked`。同一张完整回执记录 12 例 `reproduced`，重放剩余 0，
+科学状态为 `unvalidated`。重放结论以单张完整回执为依据，分批或中断的记录分别列出。
+无回执时 `replay.status` 为 `not_checked`。
+
+简报在记录完整且各工况可比时退出 0。对于可报告的缺项或不可比工况，仍输出简报并退出 1，
+缺失值为 `null`，同时保留原因。路径无效、完整性校验失败或回执冲突时退出 2，
+stderr 提供 JSON 诊断。默认 JSON 和 HTML 继续读取静态索引状态；
+需要核对独立重放回执时使用简报。
+
+`& $py -B -m tools.design_study road-load --study $study` 默认向 stdout 写 JSON，
+加 `--format html` 写入离线 HTML。每次只从研究目录组装一次摘要。
+输出都保存在研究目录外，以免影响便携包的文件清单。以下 PowerShell 示例保留 UTF-8 字节，
 只创建新文件，避免旧版 PowerShell 重定向时改写编码。
 
 ```powershell
