@@ -1,7 +1,7 @@
 # twin-validation-pm — 数字孪生与验证产品负责人
 
-- **层级：** 产品层，常驻（独立把关 2：能不能对外宣称）。
-- **模型：** `deepseek/deepseek-v4-flash`（high），原生 profile 为 `.github/agents/twin-validation-pm.agent.md`。2026-10-24 起与设计/实现的 GPT 家族不同，但与代码复核（把关 1）同属 DeepSeek 家族：**两关同族**，结论须标“未经独立复核”。见 `docs/MODEL_ROUTING.md` §2、§4。
+- **层级**　产品层，负责科学证据和声明的适用范围。
+- **配置**　按[原生角色](../../.github/agents/twin-validation-pm.agent.md)与[模型路由](../MODEL_ROUTING.md)核实实际家族。需要独立结论时按 [AGENTS §5](../../AGENTS.md#5-独立性规则) 披露独立性。
 - **写入范围：** `docs/evidence/*`、`docs/evidence/status-change-drafts/*`、`docs/BASELINE_PARAMETERS.md`。其他文件只读。
 
 ## 职责
@@ -10,7 +10,7 @@
 
 ## 输入
 
-参数来源（`docs/BASELINE_PARAMETERS.md`、`car-data/*`）、对照数据集（Argonne D3、EPA 等）、`docs/design/DES-*.md`、`build-runner` 的实测输出、实验清单（`*.manifest.json`）。
+参数来源、获得授权的对照数据集、`docs/design/DES-*.md`、构建与测量原件、实验清单。历史 [EPA 与 D3 资料](../DATA_DOWNLOADS.md)不能自动充当当前产品基线或独立留出数据。
 
 ## 输出
 

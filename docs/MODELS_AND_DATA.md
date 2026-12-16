@@ -1,6 +1,6 @@
 # 车辆动力学模型与开源数据参考（MODELS_AND_DATA）
 
-> 阅读范围：公式与候选模型参考，非已实现功能表或逐项科学核准。2026-10-18 依据量纲和仓内身份记录纠偏；外部文献、典型区间和许可标签未在本轮联网复核。当前模型见 [PHYSICS_AERO_STATUS](PHYSICS_AERO_STATUS.md)，真实基线缺项见 [BASELINE_PARAMETERS](BASELINE_PARAMETERS.md)。
+> 本文用于查公式与候选模型。实现状态见 [PHYSICS_AERO_STATUS](PHYSICS_AERO_STATUS.md)，当前研究见 [NEXT_STEPS](NEXT_STEPS.md)。典型区间和文献许可沿用有日期的记录，未作新核验。产品使用原创 `assumed` 参数。历史来源不能直接填入新实验。
 
 本文档汇总本项目（数字汽车：车辆动力学 + 3D 可视化）所需的数学模型、典型参数
 与开源数据源，并与 `car-data/` 目录中的实际下载内容对应。
@@ -140,7 +140,7 @@
 
 ## 3. 车型身份与历史 D3 候选参数
 
-当前两款 US 2024 基线的唯一参数状态入口为 [BASELINE_PARAMETERS](BASELINE_PARAMETERS.md)。下表原 D3 数字完整保留为 **2020 Dual Motor Long Range 独立候选**；并非后驱基线实测锚点，也未因归档自动核准为仿真输入。试验质量不直接等同 EPA 的 ETW 口径。
+US 2024 两套实车基线已于 2026-12-02 退役，参数文件与缺项见 [BASELINE_PARAMETERS](BASELINE_PARAMETERS.md)。下表保留 **2020 Dual Motor Long Range** 独立候选的 D3 摘要。它与 2024 后驱车的身份不同，数据归档没有赋予仿真输入资格。试验质量与 EPA 的 ETW 口径也要分开。
 
 | 参数 | 2020 Tesla Model 3 Dual Motor LR（D3 历史摘要） | BMW 330i（原候选缺项备注） |
 |---|---|---|

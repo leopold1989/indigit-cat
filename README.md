@@ -1,10 +1,45 @@
-# 数字汽车 · C++ / Qt 工程原型
+# 数字汽车 · 车辆设计实验与复现
 
-> 合入基线（PR 目标 `main` 的父版本）：`0f823a2a9a83165d8aa9b5d90ff7ed51d2df7296`。构建、CTest、Workbench、格式和 Task 16 的实测范围与出处见[当前状态及证据表](docs/CURRENT_STATUS.md)。
+用一组有来源的参数定义车辆，在相同工况下改变一个设计变量，再从结果追溯到输入、原始记录和计算方法。项目用于车辆工程教学与设计探索，当前产品使用原创 `assumed` 参数，科学状态为 `unvalidated`。
 
-用于车辆工程教学与可检查实验。当前开发方向是独立的 [Three.js Workbench](docs/THREE_WORKBENCH.md)；C++20 / Qt 桌面及原生求解器保留作参考和对照。参数和显示外形主要为 `assumed`；当前不是已验证的 BMW/Tesla 数字孪生或 CFD 平台。原创车壳的用途边界见[外形说明](docs/EXTERIOR_DESIGN_IP.md)。
+[当前任务](docs/NEXT_STEPS.md) · [验证记录](docs/CURRENT_STATUS.md) · [文档导航](docs/README.md) · [代码索引](docs/CODE_INDEX.md) · [Agent 接手](docs/AGENT_HANDOFF.md)
 
-[文档分类总入口](docs/README.md) · [当前进度与下一步](docs/NEXT_STEPS.md) · [构建环境](docs/ENVIRONMENT.md) · [Agent 接手](docs/AGENT_HANDOFF.md)
+## 先在本地预览一次
+
+从仓库根目录运行以下命令。使用 Python 3.12.6 和标准库即可，不需要编译求解器。Windows 示例使用已核实的解释器路径，其他环境请换成同版本的实际路径。
+
+```powershell
+$py = 'C:/Python312/python.exe'
+& $py -B -m tools.design_study preview --input tools/design_study/examples/legacy-ice.json
+```
+
+随库示例可离线展开 9 个案例、3 个工况和 6 对比较，`invocations_started` 应为 0。下面的 RD72 试点使用另一份输入。
+
+## 从一个设计问题开始
+
+[RD72 研究任务 #111](https://github.com/leopold1989/indigit-cat/issues/111) 比较减重 50 kg 和降低风阻面积 CdA 0.03 m²。在平路、无风、零驱动和零制动条件下，初速取 60、100 km/h，滚阻系数取 0.010、0.012。目标是判断各工况下哪项更能降低**初始阻力功率**，以及滚阻系数的变化会不会改变排序。
+
+将 #111 折叠区的 JSON 按 UTF-8 保存为源码目录外的 `../evidence/pilot.json`。在仓库根目录依次检查定义、展开计划、预览配对与预算。
+
+```powershell
+$py = 'C:/Python312/python.exe'
+& $py -B -m tools.design_study validate --input ../evidence/pilot.json
+& $py -B -m tools.design_study plan --input ../evidence/pilot.json
+& $py -B -m tools.design_study preview --input ../evidence/pilot.json
+```
+
+预览应得到 12 个案例和 8 对单变量比较，`invocations_started` 为 0。已有研究目录时，用 `inspect` 核查记录，再用 `road-load` 查看四个工况的节省量与来源。完整命令、退出码和 UTF-8 导出步骤见[纵向设计研究指南](tools/design_study/README.md#rd72)。
+
+**当前证据**　[集成测试](https://github.com/leopold1989/indigit-cat/issues/116#issuecomment-7763185530)使用合成记录验证了取数和报告。试点的原生结果与独立解析对照分别由 [#117](https://github.com/leopold1989/indigit-cat/issues/117) 和 [#114](https://github.com/leopold1989/indigit-cat/issues/114) 交付。预览与测试样例都不能据以判定该试点的胜者。
+
+## 选择入口
+
+| 我想做什么 | 从哪里开始 | 结果与边界 |
+|---|---|---|
+| 让 Agent 设计并检查实验 | [Python 研究工具](tools/design_study/README.md) | 展开案例、检查预算、核查原生 CSV 和 manifest、生成离线对照。RD72 的正式运行与重放仅由 #117 执行 |
+| 做交互实验或查看造型 | [Three.js 工作台](docs/THREE_WORKBENCH.md) | 主页面提供浏览器实验，`/studio` 展示原创车身和教学运动。显示几何不会自动生成 CdA 或 CFD 证据 |
+| 定位求解器和实验记录 | [架构与接口](docs/ARCHITECTURE.md) · [构建指南](docs/LOCAL_BUILD_GUIDE.md) | C++20 提供原生计算与重放。Qt 桌面保留为参考入口，浏览器记录另有契约 |
+| 判断能否引用某项结论 | [项目摘要](docs/PROJECT_SUMMARY.md) · [冻结门槛](docs/ACCEPTANCE_CONDITIONS.md) | 先核对版本、车辆身份和证据范围。软件回归、数值重放与实车验证分开记录 |
 
 ## Qt/C++ 参考入口与边界
 
@@ -21,13 +56,11 @@
 | 风洞与局部压力 | 原创外壳、烟流、局部压力导入、Pa 色条、键盘相机 | 烟流为示意；局部压力保持导入工况与几何身份，不计算实时 CFD 或自动整车下压力。见[七轮源码交接](tools/design-review/seven-round-handoff.md) |
 | 独立数据适配 | 循环轮端能量、平面 AeroMap、参数文件检查 | [循环格式](adapters/cycle/README.md)、[AeroMap](adapters/aero/README.md)、[参数格式](adapters/params/README.md)；原件存在不等于车型适用或已验证 |
 
-新版原型计划包含联合机械、SOC 和热状态的部分工程证据；[Task 16 仍为部分完成](docs/CURRENT_STATUS.md)。Chrono、VTK、HDF5 和 OpenFOAM 的独立演示或安装记录不代表已接入默认桌面应用。源码、模型假设与未验证边界见[物理/气动状态](docs/PHYSICS_AERO_STATUS.md)。
+原型已有联合机械、SOC 和热状态的部分工程证据。[Task 16 仍为部分完成](docs/CURRENT_STATUS.md)。Chrono、VTK、HDF5 和 OpenFOAM 的独立演示或安装记录不代表已接入默认桌面应用。源码、模型假设与未验证边界见[物理/气动状态](docs/PHYSICS_AERO_STATUS.md)。
 
 ## 运行与开发
 
-按模块定位实现与测试，请查阅[代码索引](docs/CODE_INDEX.md)。
-
-先读[环境清单](docs/ENVIRONMENT.md)。参考机使用 Qt 6.8.3、MinGW 13.1.0、CMake/CTest 3.31.6；其他 clone 不自动具备 SDK。新环境需要 Git、Python 3.12、网络及空闲或已映射到本检出的 `V:`，在仓库根目录执行：
+先查[构建环境](docs/ENVIRONMENT.md)。研究预览不依赖 Qt 或原生二进制。Linux 无桌面构建及 Windows 参考机的使用条件见[本地构建指南](docs/LOCAL_BUILD_GUIDE.md)。使用 Windows Qt 入口时，确认 `V:` 空闲或已映射到本检出，再从根目录执行。
 
 ```powershell
 .\tools\setup.ps1
@@ -35,7 +68,7 @@
 .\tools\run.ps1
 ```
 
-已有环境只需 `run.ps1` 打开窗口。`build.ps1` 创建/检查 `V:` 映射、编译、运行 CTest 并部署 Qt；用户禁止构建的任务不要运行它。版本、ABI、可选依赖及格式工具以环境清单为准。运行期间配置冻结；修改条件需重置为新实验。
+`build.ps1` 会检查映射、编译、测试和部署 Qt。已有匹配的桌面构建时可直接运行 `run.ps1`。运行中配置冻结，修改条件需重置为新实验。
 
 ## CLI 常用入口
 
@@ -55,23 +88,11 @@
 
 ## 验证状态
 
-最近一次 Linux 只读复验绑定 `a7e4f38fc10fd59f4a452eb6243bfe5c2274d1cd`（2026-11-13）。记录在 [Cursor 云端运行](https://cursor.com/agents/bc-01ad1c40-bacf-56bd-809e-ec64e2ad38e6) 与 [Drive 摘要 `verify_a7e4f38_summary.md`](https://drive.google.com/file/d/1tBHSxu9RsUUnpLGJ4lRcCyxdKcKaQmHT/view)（目录 [2026-11-13 复验](https://drive.google.com/drive/folders/1jLX_j72pFdCT0kyPwpb5k-m_j9rDLhdZ)）。环境为 Linux、4 CPU、g++ 13.3.0、CMake 3.28.3、Ninja；Release 构建 87 s，退出 0。CTest 379 项分为 372 项 `fast` 与 7 项 `long`，未标签 0；`fast` 372/372、71 s；`long` 七项都有最终断言并通过，逐项耗时见[状态证据表](docs/CURRENT_STATUS.md)。同一提交随后用官方 CPython 3.12.6 重跑 Workbench（`python --version` 为 `Python 3.12.6`）：`cd workbench && npm ci && npm run check` 退出 0。`tsc` 通过；Node 报告 478 项、471 通过、0 失败、7 跳过（约 24.8 s）；`check-reference.mjs` 20 项 OK。此前 8 项失败现已通过。7 项跳过是 Windows 原生夹具（缺少 pywin32、MinGW、`taskkill`、`rtk`）。15 个 `.mjs` QA 文件仍不计入 Node 计数。`npm ci` 打印 EBADENGINE（包要求 Node 24.20.0，运行环境为 22.23.4），未使本次失败。该次 `a7e4f38` 记录的默认解释器是 PATH 上的 `python`，且须为 3.12.6。其后 `workbench/tests/records.test.ts` 与 `workbench/server.mjs` 改为与其余入口相同：有 `WORKBENCH_PYTHON` 就用它，否则 Windows 用 `python`、其他平台用 `python3`。`server.mjs` 仍要求所选解释器报告 Python 3.12.6。2026-11-14 在 Linux 上复跑该改动：PATH 没有 `python`，`python3 --version` 为 `Python 3.12.6`（官方源码包 MD5 `c2f1dd5c8807ee50b778684b7958ee28`），Node v22.23.4；`cd workbench && npm ci && npm run check` 退出 0。`tsc` 通过；Node 478 项、471 通过、0 失败、7 跳过（约 22.8 s）；`check-reference.mjs` 20 项 OK。`npm ci` 再次打印 EBADENGINE（包要求 Node 24.20.0，运行环境为 22.23.4），未使本次失败。记录见 [第二次云端运行](https://cursor.com/agents/bc-858ece60-e04a-5871-9b5e-1b6b747332f4)、[摘要 `verify_a7e4f38_py3126_summary.md`](https://drive.google.com/file/d/10ANyjk3KGLbPkStVkP36LMYl1JwAc3k2/view) 与 [日志 `wb-check-py3126.log`](https://drive.google.com/file/d/14JLprxJNfZ1ucbQZlJ-F3wvFOeFPBwUH/view)。`format-check` 未在该提交重跑，仍为未验证；开放任务见 [#14](https://github.com/leopold1989/indigit-cat/issues/14)。该摘要未记录 Qt 桌面构建。Task 16 仍为部分完成，**0.1% 温度门未批准**，科学验收 **EXCLUDED**；macOS **21/21** 仅为定向回归。当前方向是 [Three.js Workbench](docs/THREE_WORKBENCH.md)，Qt/C++ 保留为参考。GLM 已[退役](docs/MODEL_ROUTING.md)。下方保留历史记录。
-
-2026-10-21 的 [REQ-029 双模型 MCP 实验室](docs/requirements/REQ-029.md) 正在实施：GPT / DeepSeek 使用 LangGPT 指令，预算策略为无限额、每批执行受资源限制，第三运行审计模型仅预留。固定 Codex 已实际完成项目 MCP 配置加载、七工具连接、C++ 求解与原生 replay；[REV-041](docs/reviews/REV-041.md) 对该固定宿主增量限定通过。完整真实双模型批次与定时运行尚未通过，不能把本次宿主结果外推为实验室全部交付。
-
-真实参照核查见 [EVD-014](docs/evidence/EVD-014.md)，方法与误差门槛提案见 [DES-023](docs/design/DES-023.md)。同身份独立实测、原始时序及测量不确定度仍缺失；新门槛仍是待审核草案，现行冻结门槛未放宽，科学状态保持 `unvalidated`。以下表格保留各历史版本的证据范围。
-
-| 证据 | 适用版本与结论 |
-|---|---|
-| [ENVIRONMENT](docs/ENVIRONMENT.md)、[REV-015](docs/reviews/REV-015.md) | 历史 `7712c99`：158/158 CTest、部署和 Qt 启动；当时参考格式门有失败记录 |
-| [EVD-008](docs/evidence/EVD-008.md) | 历史烟流代码 `9965686`：专项12/12、全套190/192、当时格式通过；两个失败与当前源码修正分开看 |
-| [EVD-009](docs/evidence/EVD-009.md)、[REV-020](docs/reviews/REV-020.md) | 七轮源码至 `50ceeb4`：同家族静态复查与纯 PowerShell 合成夹具自检；**C++/CTest/Qt/真实 QA 未运行，未经跨家族独立复核** |
-
-各版本结果不能相加或相互覆盖；截图、源码注册、哈希与多个 agent 同意均不是科学验收。2026-10-18 的文档整理未构建、未运行仿真或升级科学/商业状态；后续实施与未完成项见[当前任务](docs/NEXT_STEPS.md)。
+[当前工程状态](docs/CURRENT_STATUS.md)按提交列出测试、失败和未执行项，含历史 Linux 长测与 Workbench 记录。[车辆身份说明](docs/BASELINE_PARAMETERS.md)说明 2026-12-02 退役的两款实车基线。现有材料不能证明整车精度或科研版已通过验收。使用[原创车身](docs/EXTERIOR_DESIGN_IP.md)时，外观、工程网格与车辆参数分别管理。
 
 ## 文档与协作
 
-产品要求及冻结门槛见 [PRD](docs/PRD.md) / [ACCEPTANCE](docs/ACCEPTANCE_CONDITIONS.md)；角色权限见 [AGENTS](AGENTS.md)，项目契约见[仓库指引](.github/copilot-instructions.md)，模型路由见[MODEL_ROUTING](docs/MODEL_ROUTING.md)。完整的文档分类、历史/草案辨识与清单集中在[文档入口](docs/README.md)。
+[PRD](docs/PRD.md) 与[验收条件](docs/ACCEPTANCE_CONDITIONS.md)规定产品范围和冻结门槛。[AGENTS](AGENTS.md)、[仓库指引](.github/copilot-instructions.md)和[任务分工说明](docs/MODEL_ROUTING.md)规定协作范围。历史原文和待审提案由[文档导航](docs/README.md)统一索引。
 
 <!-- doc-organize-legacy-anchors -->
 <details>

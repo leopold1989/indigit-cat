@@ -1,8 +1,35 @@
 # 当前工程状态与接手边界
 
-本页是接手索引，不代替各次验证的原始记录或冻结验收。先核对当前检出的 `git status`、HEAD、工作树和每项证据绑定的源码/二进制，不能把不同版本的测试结果拼成一次全套通过。
+**核对日期为 2026-12-16。** 本页按提交记录工程结果。计划与责任见[下一步](NEXT_STEPS.md)，在线进度见 [#111](https://github.com/leopold1989/indigit-cat/issues/111)。复用任何结果前，先对照自己的 `git rev-parse HEAD`、工作树、输入、构建收据与原件摘要。
 
-**合入基线（PR 目标 `main` 的父版本）：`0f823a2a9a83165d8aa9b5d90ff7ed51d2df7296`。** 这是本次合并前核对的 `main` HEAD（此前记录的 `b72f0531bd0fc49d2c720eb348171d377a18e753` 已前移）。下面逐项注明实际验证版本，不能用此 SHA 替换测试日志的源码身份。
+## RD72 设计研究
+
+实现从 [`40b2c77`](https://github.com/leopold1989/indigit-cat/commit/40b2c7790c520db00cfb2cf53e60890162e591cd) 出发。[集成提交 `37ce67238f7c6db9ee0a49b9c114e162375d5084`](https://github.com/leopold1989/indigit-cat/commit/37ce67238f7c6db9ee0a49b9c114e162375d5084) 是本次验证的源码身份。后续文档提交、分支名和合并提交都不能替代该身份。
+
+| 检查项 | 结果与证据 | 适用范围 |
+|---|---|---|
+| 输入和预览 | [#112](https://github.com/leopold1989/indigit-cat/issues/112#issuecomment-7762002597) · `validate`、`plan`、`preview` 均退出 0 | 12 例、48 行、8 对单变量对照。预留运行与重放各 12 次，预览实际启动 0 次 |
+| 原生记录读取 | [#113](https://github.com/leopold1989/indigit-cat/issues/113#issuecomment-7762003496) · 首行阻力、符号、功率及同工况差量 | 用合成记录覆盖缺失、错号、哈希变化和排序。分支上两项安装失败保留原记录，修复随 #116 集成 |
+| 离线 HTML | [#115](https://github.com/leopold1989/indigit-cat/issues/115#issuecomment-7762980135) · 合成样例的 4 行、12 个来源、窄屏与桌面布局 | Vessel 检查 320、360、752、880、1280 px，打印仅验证样式模拟，未实测打印分页 |
+| CLI 与可选安装 | [#116 完整回执](https://github.com/leopold1989/indigit-cat/issues/116#issuecomment-7763185530) · Windows，Python 3.12.6、CMake 3.31.6、MinGW 13.1.0、Ninja | 设计研究 220 项测试通过，0 跳过。63 个安装文件与源码逐字节一致，源码树外 JSON 与 HTML 一致。计数仅含 `tests/design_study` |
+| 全仓格式（项目版本） | [Windows x64 工具与复现步骤](ENVIRONMENT.md#format-windows) · 2026-12-16 在固定提交 `37ce672` 使用 clang-format 18.1.3，`format-check` 退出 0 | 只读检查。未改动 C++ 源文件，未据此推断数值正确性 |
+| 全仓格式（另一版本） | [#116 初次记录](https://github.com/leopold1989/indigit-cat/issues/116#issuecomment-7763185530) · clang-format 23.1.3，`format-check` 退出 1 | 与原 C++ 基线逐项相同的 22 处诊断。`src/desktop.cpp` 16、`src/wheel_contact.cpp` 4、`src/manifest.cpp` 1、`tests/tire_tests.cpp` 1 |
+| 试点运行和重放 | [#117](https://github.com/leopold1989/indigit-cat/issues/117) 待交付，Codex 子单实际运行和重放各 0 次 | 不能从软件测试推出四个工况的胜者。重放以单独回执为准，研究索引的 `not_checked` 不随之改写 |
+| 独立解析对照 | [#114](https://github.com/leopold1989/indigit-cat/issues/114) 待交付 | 没有解析差异结论。独立解析计算与代码复核是两件事 |
+| 科学验收 | `unvalidated`，本轮科学验收 `EXCLUDED` | 参数为 `assumed`。未作实车校准、独立留出验证或科研发布审批 |
+
+## 其他已合入的能力与限制
+
+- **交互与造型**　[PR #110](https://github.com/leopold1989/indigit-cat/pull/110) 把已有造型与教学运动接到 [Workbench 的 `/studio`](THREE_WORKBENCH.md#studio)。机盖和 I4 的显示变换不修改闭合工程网格。PR 中的姿态耗时、整车冷导出和渲染帧间隔是不同测量。
+- **车辆身份**　[PR #108](https://github.com/leopold1989/indigit-cat/pull/108) 于 2026-12-02 退役 US 2024 BMW 330i Sedan RWD 与 Tesla Model 3 RWD 两套实车基线。[参数文件与原始资料](BASELINE_PARAMETERS.md)保留作历史来源。G-LONG 仍受授权身份和独立留出数据限制。
+- **联合求解**　[#39](https://github.com/leopold1989/indigit-cat/issues/39) 和 [#40](https://github.com/leopold1989/indigit-cat/issues/40) 的 prototype CLI 与工程检查已合入。[#27 诊断](https://github.com/leopold1989/indigit-cat/issues/27#issuecomment-6880698871)和 [#41 回执](https://github.com/leopold1989/indigit-cat/issues/41)未建立单工况全向量收敛。关闭调查不解除 Task 16 的限制，0.1% 温度门未批准。
+- **对照算例**　[后轴单变量输入探针](../examples/engineering/prototype-rear-suspension-ab/README.md)记录输入被拒的边界，[离线灵敏度算例](../examples/engineering/sensitivity-robustness/README.md)展示排名不确定性。这些结果不能代替 RD72 的原始 CSV。
+
+## 历史工程证据
+
+[替代参考环境与执行记录](REFERENCE_ENVIRONMENT.md)列出 [Mac `189e17a`](https://github.com/leopold1989/indigit-cat/issues/29#issuecomment-7232941459) 和 [WSL `14957c6`](https://github.com/leopold1989/indigit-cat/issues/29#issuecomment-7318628264) 的无 Qt 核心包核验。WSL 的 390 项快测与 7 项长测全部通过。两份记录均未验证独立干净目标机。下面的 11 月 Linux 复验使用更早的检出。
+
+以下结果只适用于各自记录的源码和机器。历史汇总使用过的 `0f823a2` 是当时合入前的主线提交。此处保留原始运行链接和失败记录。
 
 2026-11-13 的 Linux 只读复验绑定 [`a7e4f38fc10fd59f4a452eb6243bfe5c2274d1cd`](https://github.com/leopold1989/indigit-cat/commit/a7e4f38fc10fd59f4a452eb6243bfe5c2274d1cd)。原始记录在 [Cursor 云端运行](https://cursor.com/agents/bc-01ad1c40-bacf-56bd-809e-ec64e2ad38e6) 与 Drive 摘要 [`verify_a7e4f38_summary.md`](https://drive.google.com/file/d/1tBHSxu9RsUUnpLGJ4lRcCyxdKcKaQmHT/view)（目录 [2026-11-13 复验](https://drive.google.com/drive/folders/1jLX_j72pFdCT0kyPwpb5k-m_j9rDLhdZ)）。仓库内没有该次构建日志副本。
 
@@ -11,13 +38,13 @@
 | Linux 核心构建 | `a7e4f38`：Linux、4 CPU、g++ 13.3.0、CMake 3.28.3、Ninja、Release 构建 87 s，退出 0。该摘要未记录 Qt 桌面构建。证据：上述云端运行与 Drive 摘要。 |
 | Linux CTest | 同一轮：379 = 372 `fast` + 7 `long`，未标签 0。`fast` 372/372，71 s。`long` 7/7 均有最终断言并通过：`suspension.refinement` 7133 s，`prototype_drive.coupled_pitch` 6241 s，`suspension.coupled_energy` 1079 s，`prototype_powertrain.integration_refinement` 921 s，`suspension.static_equilibrium` 689 s，`suspension.accel_brake` 106 s，`suspension.left_right` 101 s。本机命令见[本机构建指南](LOCAL_BUILD_GUIDE.md)。证据同上。 |
 | Linux Workbench | 同一提交 `a7e4f38` 的 Python 3.12.6 重跑：[云端运行](https://cursor.com/agents/bc-858ece60-e04a-5871-9b5e-1b6b747332f4)、[摘要 `verify_a7e4f38_py3126_summary.md`](https://drive.google.com/file/d/10ANyjk3KGLbPkStVkP36LMYl1JwAc3k2/view)、[日志 `wb-check-py3126.log`](https://drive.google.com/file/d/14JLprxJNfZ1ucbQZlJ-F3wvFOeFPBwUH/view)（目录 [2026-11-13 复验](https://drive.google.com/drive/folders/1jLX_j72pFdCT0kyPwpb5k-m_j9rDLhdZ)）。官方 CPython 3.12.6，`python --version` 为 `Python 3.12.6`。`cd workbench && npm ci && npm run check` 退出 0。`tsc` 通过；Node 报告 478 项、471 通过、0 失败、7 跳过（约 24.8 s）；`check-reference.mjs` 20 项 OK。此前 8 项失败现已通过。7 项跳过为 Windows 原生夹具（缺少 pywin32、MinGW、`taskkill`、`rtk`）。15 个 `.mjs` QA 文件仍不计入 Node 计数。`npm ci` 打印 EBADENGINE（包要求 Node 24.20.0，运行环境为 22.23.4），未使本次失败。该次 `a7e4f38` 记录的默认解释器是 PATH 上的 `python`，且须为 3.12.6。其后 `workbench/tests/records.test.ts` 与 `workbench/server.mjs` 改为与 [Workbench 测试说明](../workbench/tests/README.md) 及 `check-reference.mjs` 相同：有 `WORKBENCH_PYTHON` 就用它，否则 Windows 用 `python`、其他平台用 `python3`。`server.mjs` 仍要求所选解释器报告 Python 3.12.6。2026-11-14 Linux 复跑：PATH 没有 `python`，`python3` 为官方 CPython 3.12.6（源码包 MD5 `c2f1dd5c8807ee50b778684b7958ee28`），Node v22.23.4；`npm run check` 退出 0。`tsc` 通过；Node 478 项、471 通过、0 失败、7 跳过（约 22.8 s）；`check-reference.mjs` 20 项 OK。EBADENGINE 仍出现（包要求 Node 24.20.0，运行环境为 22.23.4），未使本次失败。 |
-| 格式 | `a7e4f38` 未重跑 `format-check`，状态为未验证。开放任务见 [#14](https://github.com/leopold1989/indigit-cat/issues/14)。证据：上述云端运行与 Drive 摘要未包含格式检查日志。 |
+| 格式 | `a7e4f38` 未重跑 `format-check`，状态为未验证。当时关联的 [#14](https://github.com/leopold1989/indigit-cat/issues/14) 已关闭。证据：上述云端运行与 Drive 摘要未包含格式检查日志。 |
 | 原型计划 / Task 16 | [源计划](../.omo/plans/automotive-prototype-design-20261023.md) 与[账本状态](../.omo/evidence/remaining-prototype-tasks-20261111/macos-task16-a5-single-vector-20261112/status.json)：closed **21** / partial **15** / open **0**。Task 16 为 **partial**，单工况全向量收敛未证实，**0.1% 温度门未批准**，科学验收 **EXCLUDED**。[macOS 21/21](../.omo/evidence/remaining-prototype-tasks-20261111/macos-task16-a5-single-vector-20261112/qa.md) 是定向回归子集，不是 Linux 379 项全量。 |
-| 架构与模型路由 | 当前开发方向是独立的 [Three.js Workbench](THREE_WORKBENCH.md)；Qt/C++ 保留为原生参考和对照。各模式及科学边界见 [ARCHITECTURE](ARCHITECTURE.md)。[MODEL_ROUTING](MODEL_ROUTING.md) 记录 GLM 已退役。 |
+| 当时的工作台定位 | 当时的交互开发面向 [Three.js Workbench](THREE_WORKBENCH.md)，Qt 桌面作参考。原生求解器也为当前设计研究提供记录。各入口边界见 [ARCHITECTURE](ARCHITECTURE.md)。 |
 
 2026-11-13 核心求解器工程状态见 [核心物理求解器工程报告](design/SOLVER_CORE_REPORT_2026-11-13.md)：自写降阶求解器存在，联合 DP54 已接入 prototype；单工况全向量收敛未建立。Task 16 仍为 partial，0.1% 温度门未批准，科学验收 **EXCLUDED**。以下历史记录不覆盖该报告绑定的源码与实测身份。
 
-以下是有日期的历史交接，不能覆盖上表的验证身份。
+### 2026 年 10 月的运行与部署记录
 
 2026-10-29 数值修复交接记录：原 13 项悬架检查与新增 1 项回归实际通过；静平衡、完整耦合及细化的原始执行退出 0。长测试、集成源码及二进制身份见本机 `car-data/repair-validation/20261029-0602/FINAL-RESULTS.md`；本地证据不随其他 clone 自动提供。这些结果只适用于所记录版本和条件，不能当成当前全仓结果或科学验收。
 
@@ -25,6 +52,9 @@
 
 当时 CI 平台账单/额度阻塞，steps=[]，未执行测试；独立科学复核、实车 holdout 和 CFD 准入均未完成。不得降低冻结门槛或把软件回归当成科学准确性。历史失败、超时、回执和不同基线的旧结果须保留。
 
-模型路由：用户于 2026-10-29 确认沿用既有 GPT/DeepSeek 分工并全面停用 GLM；唯一规则见 [MODEL_ROUTING](MODEL_ROUTING.md)。实验室 A 无替代，live A/B 停用。历史配置和旧回执仅供追溯，实际调用仍须另有适用授权及可用性证据。
+2026-10-29 的角色配置与模型停用决定见 [MODEL_ROUTING](MODEL_ROUTING.md)。实验室 A 无替代，live A/B 停用。历史配置和旧回执仅供追溯，实际调用仍须另有适用授权及可用性证据。
 
 原始计划和有日期的任务记录仍保留，阅读时区分当时事实、现行契约和待实现需求。业务和策略草案不因记录在此而获得批准。
+
+
+[REQ-029 实验室](requirements/REQ-029.md) 的旧宿主增量限于 [REV-041](reviews/REV-041.md) 所述范围。历史七轮代码与软件测试见 [EVD-008](evidence/EVD-008.md)、[EVD-009](evidence/EVD-009.md) 和 [REV-020](reviews/REV-020.md)。真实参照缺口、方法和误差提案见 [EVD-014](evidence/EVD-014.md) 与 [DES-023](design/DES-023.md)。历史提案未改变[冻结验收条件](ACCEPTANCE_CONDITIONS.md)。

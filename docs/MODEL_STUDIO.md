@@ -1,6 +1,6 @@
-# 造型与发动机工作台
+# Qt 造型与发动机工作台
 
-入口：主程序顶栏 **造型与发动机**。也可用 `vehicle_desktop.exe --model-studio` 单独启动。
+本页说明 Qt 桌面参考入口。在主程序顶栏选择 **造型与发动机**，或运行 `vehicle_desktop.exe --model-studio`。浏览器入口和独立展示导出器见 [Three.js 工作台的 /studio](THREE_WORKBENCH.md#studio)。两边的教学运动都不改变实验参数或工程网格。
 
 ## 如何检查
 

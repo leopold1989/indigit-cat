@@ -8,7 +8,7 @@ from typing import assert_never
 from .definition import load_definition
 from .errors import ErrorCode, StudyError
 from .planning import make_plan
-from .schema import StudyPlan
+from .schema import StudyDefinition, StudyPlan
 from .templates import write_template
 
 
@@ -21,10 +21,22 @@ def _pretty_json(payload) -> str:
     return json.dumps(payload, ensure_ascii=True, sort_keys=True, allow_nan=False, indent=2)
 
 
-def plan_document(plan: StudyPlan) -> str:
+def _print_bounded(payload: str, command: str) -> None:
+    from .record_io import MAX_METADATA_BYTES
+    if len(payload.encode("utf-8")) > MAX_METADATA_BYTES:
+        raise StudyError(ErrorCode.BUDGET, "$stdout", f"{command} exceeds bounded metadata output")
+    print(payload)
+
+
+def _plan_payload(plan: StudyPlan) -> dict:
     payload = asdict(plan)
-    payload["schema"] = "longitudinal-design-plan-1"
     payload["cases"] = [asdict(case) | {"options": dict(case.options)} for case in plan.cases]
+    return payload
+
+
+def plan_document(plan: StudyPlan) -> str:
+    payload = _plan_payload(plan)
+    payload["schema"] = "longitudinal-design-plan-1"
     payload["native_defaults_reference"] = {
         "source": "assumed", "reference": "src/simulation.cpp; include/vehicle/extended.hpp; src/extended.cpp assumedExtendedDemo",
         "binding": "each case's model_version; unselected native options are not wrapper parameters",
@@ -33,10 +45,57 @@ def plan_document(plan: StudyPlan) -> str:
     return _pretty_json(payload)
 
 
+def preview_document(study: StudyDefinition, plan: StudyPlan) -> str:
+    cases = {(case.candidate_id, case.scenario_id): case for case in plan.cases}
+    units = {parameter.name: parameter.unit for parameter in study.baseline}
+    comparisons = []
+    for group in study.comparison_groups:
+        reference_id = "baseline" if "baseline" in group.candidate_ids else group.candidate_ids[0]
+        candidate_ids = [name for name in group.candidate_ids if name != reference_id]
+        for scenario_id in group.scenario_ids:
+            reference = cases[reference_id, scenario_id]
+            reference_options = dict(reference.options)
+            for candidate_id in candidate_ids:
+                candidate = cases[candidate_id, scenario_id]
+                changed = {
+                    name: {"baseline": reference_options[name], "candidate": value, "unit": units[name]}
+                    for name, value in candidate.options if value != reference_options[name]
+                }
+                comparisons.append({
+                    "group_id": group.id, "scenario_id": scenario_id,
+                    "baseline_candidate_id": reference_id, "baseline_case_id": reference.case_id,
+                    "candidate_id": candidate_id, "case_id": candidate.case_id,
+                    "changed_parameters": changed,
+                    "controlled_parameters": {
+                        name: {"value": value, "unit": units[name]}
+                        for name, value in candidate.options if name not in changed
+                    },
+                    "single_variable": len(changed) == 1,
+                    "reason": (
+                        "exactly one expanded parameter differs" if len(changed) == 1
+                        else "multiple expanded parameters differ" if changed
+                        else "no expanded parameter differs"
+                    ),
+                })
+    return _pretty_json(_plan_payload(plan) | {
+        "schema": "longitudinal-design-preview-1",
+        "scientific_validation": "unvalidated",
+        "baseline": [asdict(parameter) for parameter in study.baseline],
+        "candidates": [asdict(candidate) for candidate in study.candidates],
+        "scenarios": [asdict(scenario) for scenario in study.scenarios],
+        "comparison_groups": [asdict(group) for group in study.comparison_groups],
+        "comparison_scope": "Compare to baseline within each declared scenario, using the first group member when baseline is absent.",
+        "comparisons": comparisons,
+        "estimated_runs": len(plan.cases),
+        "estimated_replays": len(plan.cases),
+        "invocations_started": 0,
+    })
+
+
 def main() -> int:
     parser = ArgumentParser(description="Create, plan, execute or verify a bounded local uncalibrated longitudinal study.", allow_abbrev=False)
     commands = parser.add_subparsers(dest="command", required=True)
-    for command in ("validate", "plan"):
+    for command in ("validate", "plan", "preview"):
         subcommand = commands.add_parser(command, allow_abbrev=False)
         subcommand.add_argument("--input", required=True, type=Path, help="UTF-8 longitudinal-design-study-1 JSON (at most 256 KiB)")
     template = commands.add_parser("template", allow_abbrev=False)
@@ -50,6 +109,9 @@ def main() -> int:
     inspect = commands.add_parser("inspect", allow_abbrev=False, help="read local evidence and native metrics without original build paths")
     inspect.add_argument("--study", required=True, type=Path)
     inspect.add_argument("--seal", action="store_true", help="explicitly publish a new content-addressed immutable index")
+    road_load = commands.add_parser("road-load", allow_abbrev=False, help="compare initial road-load power from verified native records")
+    road_load.add_argument("--study", required=True, type=Path)
+    road_load.add_argument("--format", choices=("json", "html"), default="json", help="write to stdout only (default: json)")
     replay = commands.add_parser("replay", allow_abbrev=False, help="consume durable reserved native numerical replay slots")
     replay.add_argument("--study", required=True, type=Path)
     replay.add_argument("--solver", required=True, type=Path, help="explicit trusted vehicle_cli matching archived SHA256")
@@ -98,38 +160,49 @@ def main() -> int:
                 print(_pretty_json(asdict(result)))
                 return 0
             case "sensitivity":
-                from .record_io import MAX_METADATA_BYTES
                 from .sensitivity import SensitivitySelection, sensitivity_study
                 io_path = str(args.study)
                 input_path = str(args.study / "definition.json")
                 result = sensitivity_study(args.study, SensitivitySelection(args.group, args.parameter, args.metric, args.declaration))
-                payload = _pretty_json(asdict(result))
-                if len(payload.encode("utf-8")) > MAX_METADATA_BYTES:
-                    raise StudyError(ErrorCode.BUDGET, "$stdout", "sensitivity exceeds bounded metadata output")
-                print(payload)
+                _print_bounded(_pretty_json(asdict(result)), args.command)
                 return 0 if result.analysis.state == "analyzed" else 1
             case "compare":
                 from .comparison import compare_study
-                from .record_io import MAX_METADATA_BYTES
                 io_path = str(args.study)
                 input_path = str(args.study / "definition.json")
                 result = compare_study(args.study)
-                payload = _pretty_json(asdict(result))
-                if len(payload.encode("utf-8")) > MAX_METADATA_BYTES:
-                    raise StudyError(ErrorCode.BUDGET, "$stdout", "comparison exceeds bounded metadata output")
-                print(payload)
+                _print_bounded(_pretty_json(asdict(result)), "comparison")
                 return 0 if result.status == "compared" else 1
             case "evaluate":
-                from .record_io import MAX_METADATA_BYTES
                 from .targets import evaluate_study
                 io_path = str(args.study)
                 input_path = str(args.study / "definition.json")
                 result = evaluate_study(args.study)
-                payload = _pretty_json(asdict(result))
-                if len(payload.encode("utf-8")) > MAX_METADATA_BYTES:
-                    raise StudyError(ErrorCode.BUDGET, "$stdout", "evaluation exceeds bounded metadata output")
-                print(payload)
+                _print_bounded(_pretty_json(asdict(result)), "evaluation")
                 return 0 if result.candidates and all(candidate.feasibility.feasible for candidate in result.candidates) else 1
+            case "road-load":
+                from .record_types import RecordStatus
+                from .road_load import road_load_summary
+                input_path = str(args.study / "definition.json")
+                try:
+                    summary = road_load_summary(args.study)
+                except OSError as error:
+                    raise StudyError(ErrorCode.IO, str(error.filename or args.study), str(error)) from error
+                for case in summary["cases"]:
+                    if case["record_status"] == RecordStatus.INVALID:
+                        raise StudyError(ErrorCode.INPUT, case["case_id"], case["reason"])
+                if args.format == "html":
+                    from .road_load_report import render_road_load
+                    payload = render_road_load(summary)
+                    # Redirected Windows stdout may use a code page unlike the document's UTF-8 charset.
+                    if hasattr(sys.stdout, "buffer"):
+                        sys.stdout.buffer.write(payload.encode("utf-8"))
+                    else:
+                        sys.stdout.write(payload)
+                else:
+                    _print_bounded(_pretty_json(summary), args.command)
+                comparable = all(row["preferred"] != "unknown" for row in summary["comparisons"])
+                return 0 if summary["record_integrity_complete"] and comparable else 1
             case "inspect":
                 from .integrity import inspect_study, seal_index
                 io_path = str(args.study)
@@ -163,15 +236,18 @@ def main() -> int:
                 io_path = "$stdout"
                 print(json.dumps({"status": "created", "output": str(args.output),
                                   "study_id": study.study_id, "study_identity": study.study_identity}, sort_keys=True))
-            case "validate" | "plan":
+            case "validate" | "plan" | "preview":
                 input_path = str(args.input)
-                plan = make_plan(load_definition(args.input))
+                study = load_definition(args.input)
+                plan = make_plan(study)
                 match args.command:
                     case "validate":
                         print(json.dumps({"status": "valid", "study_id": plan.study_id,
                                           "study_identity": plan.study_identity, "case_count": len(plan.cases)}, sort_keys=True))
                     case "plan":
                         print(plan_document(plan))
+                    case "preview":
+                        _print_bounded(preview_document(study, plan), args.command)
                     case unreachable:
                         assert_never(unreachable)
             case unreachable:

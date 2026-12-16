@@ -1,6 +1,49 @@
 # 本地构建入口
 
-2026-11-14：issue #29 / Task 34 的 [Linux/Mac 替代参考环境与运行手册](REFERENCE_ENVIRONMENT.md) 给出候选版本、显式工具路径、可复跑命令、前置阻断及 Windows 打包恢复条件。本轮仅环境定义和文档；下面的 Linux 历史测试与 Windows 快照不计为当前候选通过。
+按任务选择入口。只做 [RD72 预览](../tools/design_study/README.md#rd72)时，无需编译 C++、安装 Qt 或启动服务。浏览器实验和造型见 [Three.js 工作台](THREE_WORKBENCH.md)。构建与分发的候选平台、已知阻塞和 Windows 打包恢复条件见 [Linux/Mac 替代参考环境](REFERENCE_ENVIRONMENT.md)。
+
+<a id="design-study"></a>
+
+## 验证并安装 Python 设计研究工具
+
+从源码根目录运行。下面使用[已登记的 Windows 工具](ENVIRONMENT.md)，示例假设 SDK 在仓库的 `tools` 下。使用独立工作树时，将 `$sdk` 改为已核实的工具目录。选择本次独占的空构建目录和全新安装前缀，逐条检查退出码。
+
+```powershell
+$sdk = (Resolve-Path './tools').Path
+$py = 'C:/Python312/python.exe'
+$cmake = "$sdk/.venv/Scripts/cmake.exe"
+$ctest = "$sdk/.venv/Scripts/ctest.exe"
+$build = '../evidence/study-check'
+$prefix = [IO.Path]::GetFullPath((Join-Path $PWD '../evidence/study-install'))
+$env:PATH = "$sdk/qt/Tools/mingw1310_64/bin;$env:PATH"
+$env:GCC_EXEC_PREFIX = "$sdk/qt/Tools/mingw1310_64/lib/gcc/"
+& $py --version
+& $cmake -S . -B $build -G Ninja -DVEHICLE_DESKTOP=OFF -DBUILD_TESTING=ON -DVEHICLE_INSTALL_DESIGN_STUDY=ON -DVEHICLE_ENABLE_DESIGN_STUDY_TESTS=ON -DPython3_EXECUTABLE="$py" -DCMAKE_CXX_COMPILER="$sdk/qt/Tools/mingw1310_64/bin/g++.exe" -DCMAKE_MAKE_PROGRAM="$sdk/.venv/Scripts/ninja.exe"
+& $ctest --test-dir $build -R '^design_study\.python$' --output-on-failure --no-tests=error
+& $cmake --install $build --prefix $prefix --component design_study
+```
+
+`VEHICLE_ENABLE_DESIGN_STUDY_TESTS` 与 `VEHICLE_INSTALL_DESIGN_STUDY` 相互独立，默认关闭。前者需要 `BUILD_TESTING=ON` 和 Python 3.12.6，注册一个 CTest 项，运行 `tests/design_study` 下的测试并提供安装检查所需的工具路径。只运行 `unittest discover` 可能跳过安装检查。后者复制显式文件清单，安装本身不需要 Python。
+
+用同一个 PowerShell 从安装目录验证导入。`PYTHONPATH` 在示例结束时恢复。此检查不会启动求解器。
+
+```powershell
+$oldPath = $env:PYTHONPATH
+Push-Location $prefix
+try {
+    $env:PYTHONPATH = Join-Path $prefix 'share/vehicle'
+    & $py -B -m tools.design_study road-load --help
+} finally {
+    Pop-Location
+    $env:PYTHONPATH = $oldPath
+}
+```
+
+该组件不含解释器、`vehicle_cli` 或原生构建收据。完整构建和安装另见[工具说明](../tools/design_study/README.md#install)。
+
+## 全仓格式检查
+
+格式目标使用 clang-format 18.1.3。Windows 发行物和核验步骤见[环境清单](ENVIRONMENT.md#format-windows)，Linux/Mac 见[替代参考环境](REFERENCE_ENVIRONMENT.md)。在配置命令中显式指定 `-DCLANG_FORMAT_EXE=<已核验的绝对路径>`，再执行 `cmake --build <构建目录> --target format-check`。核对退出码和实际版本，避免从 PATH 误选工具。
 
 ## Linux：快速检查与长测
 
@@ -17,11 +60,11 @@ ctest --test-dir build-linux -L '^long$' --output-on-failure --no-tests=error --
 
 `prototype_drive.coupled_pitch` 在 CTest 中设置 `TASK13_QA_CHANNEL=ctest`，中间轨迹写入该构建目录的 `Testing/Task13/ctest`（`CMakeLists.txt` 的 `TASK13_EVIDENCE_DIR`），不写入源码树里的历史证据。
 
-# Windows Qt 本机编译与启动
+## Windows Qt 本机编译与启动
 
 > 以下是历史构建身份和路径。使用前核对目标工作树 HEAD、分支、修改、盘符映射及二进制身份；目录存在不证明仍在当时的分支或包含当时二进制。
 
-## 本机查看版本记录（2026-10-28）
+### 本机查看版本记录（2026-10-28）
 
 原创车身/I4 源码归档提交为 `b067c2e`；以下为本机路径与验证快照。最新 Git 集成状态以 main 历史为准。
 
@@ -31,7 +74,7 @@ ctest --test-dir build-linux -L '^long$' --output-on-failure --no-tests=error --
 - 构建配置：Release、Ninja、MinGW GCC 13.1.0、Qt 6.8.3、CMake 3.31.6；桌面与新单测目标构建退出 0。2026-10-28 定向检查 `scene.studio_model`、`desktop.model_studio`、`desktop.inspection_qa` 三项通过，格式检查通过；未运行完整测试集。21 组工作台截图位于 `build-view/model-studio-qa/`。
 - 本次 `R:` 指向 `D:\数字汽车\tools`。这是现有映射，使用前应核对其目标；不要覆盖已有盘符。该路径包含工具链，应保留。
 
-## 重新配置与构建
+### 重新配置与构建
 
 在 PowerShell 中执行。下面的示例使用本次 ASCII 路径的检出和已经核对的 `R:` 映射；换机器或检出时须替换这两个路径。Unicode 项目路径和 MinGW SDK 的组合可能导致链接器路径问题。
 
@@ -55,7 +98,7 @@ if ($LASTEXITCODE -ne 0) { throw '桌面程序构建失败' }
 
 需要运行测试时，先构建相应目标。本轮命令为 `rtk R:/.venv/Scripts/ctest.exe --test-dir $build -R '^(scene.studio_model|desktop.model_studio|desktop.inspection_qa)$' --output-on-failure`；完整集需先构建全部测试目标。不能把历史测试结果当作本次结果。
 
-## 启动
+### 启动
 
 在以上 PowerShell 环境中：
 
@@ -67,6 +110,6 @@ rtk powershell -NoProfile -Command "Start-Process -FilePath '$build/vehicle_desk
 
 上述方式使用本机 Qt SDK，适用于开发机。交付给其他机器应按 `docs/ENVIRONMENT.md` 使用 `windeployqt` 并验证部署；不要只复制 exe。
 
-## 构建目录清理边界
+### 构建目录清理边界
 
 `build*` 目录中的 `CMakeFiles`、`.qt`、生成器缓存、目标程序和动态库可重新生成。历史 `Testing`、截图、报告、实验输出和其他证据可能与构建缓存同目录，清理时应先识别并保留；不要递归删除整个目录以免丢失这些原件。正在运行的程序对应构建目录、`tools/` 工具链和 `tools/thirdparty` 不属于本次清理对象。

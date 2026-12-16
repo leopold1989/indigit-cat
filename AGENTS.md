@@ -1,7 +1,8 @@
 # AGENTS.md — 多 agent 协同入口（Codex / Copilot CLI 通用）
 
-本文件是多 agent 协同的单一入口。项目契约以 `.github/copilot-instructions.md` 为准；本文件只规定**角色、写入范围、交接物和红线**。自 2026-10-23 起允许按文件范围并行实现；同一文件仍只能有一个写者。
-角色详细提示词见 `docs/agents/<角色>.md`；模型与推理强度见 `docs/MODEL_ROUTING.md`；战略见 `docs/STRATEGY.md`。
+先读[项目契约](.github/copilot-instructions.md)和[环境清单](docs/ENVIRONMENT.md)。本页规定角色、写入范围和交接方式，当前工作见[接手说明](docs/AGENT_HANDOFF.md)和[下一步](docs/NEXT_STEPS.md)。同一文件同一时间只由一人写入。
+
+**2026-12-16 所有者决定**　Issue 写目标、分工、范围、输入、验收与证据要求，不指定具体模型或版本。工程交付不再默认要求额外复核。RD72 由用户手动分配，只在相应子单领取和更新原回执。实际运行配置按[模型路由](docs/MODEL_ROUTING.md)记录。
 
 ## 1. 红线（所有角色）
 
@@ -50,30 +51,34 @@
 | `cpp-implementer` | 工程 | 常驻，可并行多个（每个实例独占一个 worktree 和互不重叠的写入范围） | `src/`、`include/`、`adapters/`、`tests/`、`CMakeLists.txt`、`tools/`，以及与改动直接相关的模型文档（`docs/LATERAL_MODEL.md`、`docs/PHYSICS_AERO_STATUS.md` 等） | 只接受有编号、带验收条件的需求或明确的修复任务 |
 | `reference-researcher` | 工程 | 按需 | 无（交付物交给 `twin-validation-pm` 落盘） | 只读；不估算缺失值 |
 | `code-explorer` | 工程 | 按需 | 无 | 只读；不提方案 |
-| `simulation-reviewer` | 工程（独立把关 1） | 每个改动 | `docs/reviews/*`（或 PR 评论） | 只读；不修代码 |
+| `simulation-reviewer` | 工程 | 明确要求独立复核时 | `docs/reviews/*`（或获授权的 PR 评论） | 只读，不修代码 |
 | `build-runner` | 工程 | 按需 | 构建目录、测量输出（不入库） | 只报告事实，不修复 |
 
 `docs/ACCEPTANCE_CONDITIONS.md` 和 `docs/PHYSICS_AERO_STATUS.md` 的状态列：由 `vehicle-lead` 根据 `twin-validation-pm` 的状态变更草案和证据卡落盘，不得无证据改状态。
 
 ### 2.1 并行实现协议
 
-并行写代码是默认加速方式，但只在文件边界清楚时启用：
+任务能够独立验证且写入边界清楚时，才拆分并行工作。协调规则如下。
 
 1. 协调者在派发前登记每个实例的 worktree、分支、任务号、写入文件/目录和依赖；没有登记不得写入。
 2. 每个实例只写自己的范围；两个实例不得同时写同一文件、同一生成目录或同一中间产物。`CMakeLists.txt`、公共头文件、中央 schema、共享测试夹具和状态文档由指定实例串行修改。
 3. 每个实例从最新 main 创建独立分支；完成一个可独立验收的增量就提交并推送。集成者按依赖顺序合并，冲突由后合并者解决，不覆盖他人改动。
-4. 并行不改变验证门槛：每个增量仍跑自己的针对性测试；跨文件集成后跑受影响测试；最终跨家族复核仍按 §5 执行。
-5. 模型分工、停用范围和拒绝处理以 [MODEL_ROUTING](docs/MODEL_ROUTING.md) 为唯一规则入口。两道 DeepSeek 复核同族，须标明且不能冒充彼此独立；执行结果不能代替科学验收。
+4. 每个增量跑针对性测试，集成后跑受影响测试。保留原始失败和未执行项，区分工程交付和科学验收。
+5. 只有任务明确要求独立复核时才执行 §5。独立解析计算、原生重放和代码复核各自保留证据，不能相互替代。
 6. 派发前核对 [MODEL_ROUTING](docs/MODEL_ROUTING.md) 的授权、模型、effort 和适用范围；遇停用模型或拒绝即停止并记录，不自动更换模型、服务或回退。
 
-## 3. 交接物（只通过文件交接，不依赖对话记忆）
+<a id="3-交接物只通过文件交接不依赖对话记忆"></a>
+
+## 3. 交接物
+
+用版本化文件和对应 Issue 的原始回执交接，不能依赖对话记忆。RD72 的手动领取、预算和固定输入见 [#111](https://github.com/leopold1989/indigit-cat/issues/111)。
 
 | 交接物 | 路径 | 产出者 → 使用者 | 模板 |
 |---|---|---|---|
 | 需求条目 | `docs/requirements/REQ-xxx.md` | requirements-analyst → architect / implementer | `docs/requirements/TEMPLATE.md` |
 | 物理/数值设计 | `docs/design/DES-xxx.md` | physics-architect → implementer | 见 `docs/agents/` 中架构说明 |
 | 验证证据卡 | `docs/evidence/EVD-xxx.md` | twin-validation-pm → vehicle-lead | `docs/evidence/TEMPLATE.md` |
-| 复核记录 | PR 评论或 `docs/reviews/REV-xxx.md` | simulation-reviewer → implementer / lead | `docs/AGENT_AUTOREVIEW.md` 中的复核提示词，附实际 `git diff` 与 `git status --short` |
+| 按需复核记录 | `docs/reviews/REV-xxx.md` 或获授权的 PR 评论 | simulation-reviewer → implementer / lead | [记录模板](docs/AGENT_AUTOREVIEW.md)，附实际差异和工作树状态 |
 
 编号三位递增，不复用；被否决的条目保留并标"已否决"及理由。
 
@@ -84,20 +89,21 @@
 3. 物理/数值设计（`physics-architect`，DES；纯工程改动可跳过并在 REQ 中说明）
 4. 实现（`cpp-implementer`）
 5. 构建与测量（`build-runner`）
-6. 代码与物理复核（`simulation-reviewer`，**把关 1：对不对**）
-7. 证据卡（`twin-validation-pm`，**把关 2：能不能对外宣称**）
-8. 文档与状态更新（`vehicle-lead`）
+6. 按任务验收条件记录结果、失败和未执行项。另有独立复核要求时使用 §5。
+7. 涉及科学状态变更或对外精度表述时，由 `twin-validation-pm` 准备证据卡与状态草案。
+8. 更新相关文档与交接记录。`vehicle-lead` 按证据维护状态，不自行批准新战略或新门槛。
 
-小任务（文档措辞、注释）可直接完成，但必须在提交说明里写明跳过了哪些环节。
+明确的修复任务可按故障场景直接实施。文档和注释等小任务可直接完成，在提交说明中记录跳过的无关环节。
 
 ## 5. 独立性规则
 
-- 把关 1 和把关 2 都不能由写代码或做设计的同一模型家族担任。
-- 若当前环境（例如 Codex）只能使用单一模型家族：开发可以在该环境内协同，但**把关 1 和把关 2 的最终结论必须在能选择其他家族的环境（例如 Copilot CLI）中重新执行**，结论写进 PR；否则该改动只能标"未经独立复核"。
+- RD72 已免除额外复核，无须安排另一模型或环境补做。[#114](https://github.com/leopold1989/indigit-cat/issues/114) 的独立解析对照和 [#117](https://github.com/leopold1989/indigit-cat/issues/117) 的原生核验仍按分工交付。
+- 如另行要求独立结论，代码与物理复核、科学证据把关都应由不同于设计和实现的模型家族承担。两者彼此同族时如实注明。没有实际执行或无法核实独立性时写“未经独立复核”。
 - 对外的任何精度表述，都必须先有 `twin-validation-pm` 出具的证据卡。
 
 ## 6. 构建与验证命令（已核实）
 
-- Windows：`.\tools\setup.ps1`、`.\tools\build.ps1`；单测例见 `.github/copilot-instructions.md`。
+- 设计研究工具、可选安装和 CTest 见[本地构建指南](docs/LOCAL_BUILD_GUIDE.md#design-study)。浏览器工作台和造型导出器见[启动说明](docs/THREE_WORKBENCH.md)。
+- Windows Qt 参考构建使用 `.\tools\setup.ps1`、`.\tools\build.ps1`。单测例见 `.github/copilot-instructions.md`。
 - Linux 核心（无 Qt）：`cmake -S . -B build-linux -G Ninja -DVEHICLE_DESKTOP=OFF && cmake --build build-linux && ctest --test-dir build-linux`
-- 格式：`cmake --build build-linux --target format-check`（必须退出 0）。
+- 格式使用 [clang-format 18.1.3](docs/ENVIRONMENT.md#format-windows)。在源码根目录执行 `cmake --build build-linux --target format-check`，必须退出 0。

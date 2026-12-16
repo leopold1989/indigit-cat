@@ -2,7 +2,7 @@
 
 <a id="top"></a>
 
-核对基线：`57de3ecedf66a86b331868b6159a65a25f015322`；本功能变更、文件哈希与运行结果见 [实施验证](../specs/001-simplify-code-index/validation.md)。
+初版按 `57de3ecedf66a86b331868b6159a65a25f015322` 核对，见[初版验证](../specs/001-simplify-code-index/validation.md)。浏览器与 RD72 条目按各自的“核对版本”追溯。新入口见 UI07、UI08、DATA01 和 DATA07。
 
 这是唯一代码导航入口；领域归属不改变依赖。C++20、内部 SI、右手 Z 向上，车体 X 向前 Y 向左。“已实现”仅表示源码已有行为；模型未完成实车标定/独立留出验证。注册存在不等于测试通过，CTest 不等于科学验收。
 
@@ -322,19 +322,43 @@
 - 依据：[smoke_geometry.hpp](../include/vehicle/smoke_geometry.hpp) 定义；[CMakeLists.txt](../CMakeLists.txt) 注册/发现入口。未运行部分不据此判通过。
 - 核对版本：57de3ecedf66a86b331868b6159a65a25f015322
 
+### UI07 浏览器实验与记录核查
+- 领域：界面
+- 状态：已实现
+- 职责：编排主页面浏览器实验，导入和检查浏览器记录。独立于原生设计研究目录。
+- 文件：[main.ts](../workbench/src/main.ts)、[records.ts](../workbench/src/records.ts)、[server.mjs](../workbench/server.mjs)
+- 入口：[main.ts](../workbench/src/main.ts) 连接交互与记录，[records.ts](../workbench/src/records.ts) 的 `inspectEnvelope` 核查记录。
+- 测试：[records.test.ts](../workbench/tests/records.test.ts)、[run-tests.mjs](../workbench/tests/run-tests.mjs)
+- 执行：在 `workbench` 目录运行 `npm run check`，查看独立 QA 跳过清单。
+- 前提：Node.js 24.20.0、npm 10.9.2、锁文件依赖和 Python 3.12.6。
+- 依据：[主页面与记录边界](THREE_WORKBENCH.md)、[检查范围](../workbench/tests/README.md)
+- 核对版本：40b2c7790c520db00cfb2cf53e60890162e591cd
+
+### UI08 浏览器造型与教学运动
+- 领域：界面
+- 状态：已实现
+- 职责：将整车机盖和独立直四姿态请求交给 C++ 展示导出器。输出仅用于显示。
+- 文件：[studio-main.ts](../workbench/src/studio-main.ts)、[studio-service.mjs](../workbench/studio-service.mjs)、[studio_display_export.cpp](../src/studio_display_export.cpp)
+- 入口：[studio-server.mjs](../workbench/studio-server.mjs) 启动独立服务。[studio-service.mjs](../workbench/studio-service.mjs) 的 `createStudioService` 和 `validateStudioPose` 处理请求。
+- 测试：[studio-session.test.ts](../workbench/tests/studio-session.test.ts)、[studio-export.integration.ts](../workbench/tests/studio-export.integration.ts)、[studio-browser.integration.mjs](../workbench/tests/studio-browser.integration.mjs)
+- 执行：在 `workbench` 目录运行 `npm test` 覆盖会话单测。两项集成测试需另行执行。
+- 前提：使用锁定的 Node 工具链。展示集成另需 `vehicle_studio_display_export`，浏览器集成需 WebGL2。
+- 依据：[教学造型](THREE_WORKBENCH.md#studio)、[姿态状态](../workbench/src/studio-session.ts)
+- 核对版本：40b2c7790c520db00cfb2cf53e60890162e591cd
+
 ## 数据处理
 
 ### DATA01 设计研究 CLI
 - 领域：数据处理
 - 状态：已实现
-- 职责：main 编排研究命令；plan_document 保持冻结摘要，load_definition 解析定义；私有 _pretty_json 只集中九处文本格式，预算/异常/业务编排仍在调用方。
-- 文件：[cli.py](../tools/design_study/cli.py)；[definition.py](../tools/design_study/definition.py)
-- 入口：`main`、`plan_document`、`_pretty_json` 位于 [cli.py](../tools/design_study/cli.py)，分别负责命令、计划和纯格式。
-- 测试：[test_definition.py](../tests/design_study/test_definition.py)、[test_cli_output.py](../tests/design_study/test_cli_output.py)；`tests.design_study.test_cli_output.CliOutputTests` 验证精确文本/预算/状态。
-- 执行：`python -B -m unittest tests.design_study.test_cli_output -v`；完整集成 `python -B -m unittest discover -s tests/design_study -v`。
+- 职责：解析研究定义，按同一计划展开案例，预览单变量对照和预算。预览不调用求解器。
+- 文件：[cli.py](../tools/design_study/cli.py)、[definition.py](../tools/design_study/definition.py)、[planning.py](../tools/design_study/planning.py)
+- 入口：[cli.py](../tools/design_study/cli.py) 的 `main` 分派命令，`plan_document` 和 `preview_document` 共用 `_plan_payload`，`_print_bounded` 检查输出上限。
+- 测试：[test_definition.py](../tests/design_study/test_definition.py)、[test_cli_output.py](../tests/design_study/test_cli_output.py)、[test_agent_preview.py](../tests/design_study/test_agent_preview.py)
+- 执行：`python -B -m unittest discover -s tests/design_study -p test_agent_preview.py -v`。完整测试及安装见[本地构建指南](LOCAL_BUILD_GUIDE.md#design-study)。
 - 前提：Python 3.12.6；可选安装集成另需固定 CMake/编译器和对应环境变量。
-- 依据：[cli.py](../tools/design_study/cli.py) 定义；[test_definition.py](../tests/design_study/test_definition.py) 注册/发现入口。未运行部分不据此判通过。
-- 核对版本：57de3ecedf66a86b331868b6159a65a25f015322
+- 依据：[研究输入与预览](../tools/design_study/README.md#rd72)、[定义契约](../tools/design_study/definition.py)
+- 核对版本：37ce67238f7c6db9ee0a49b9c114e162375d5084
 
 ### DATA02 研究执行与报告归档
 - 领域：数据处理
@@ -395,6 +419,18 @@
 - 前提：Python 3.12.6；原生导出另需 C++20 vehicle_geometry_export，本轮只核对入口；预览与外部 CFD 执行分开。
 - 依据：[package.py](../tools/body_geometry/package.py) 定义及 [test_package.py](../tools/body_geometry/test_package.py) 独立几何 oracle；[CMakeLists.txt](../CMakeLists.txt) 导出/测试注册。
 - 核对版本：57de3ecedf66a86b331868b6159a65a25f015322
+
+### DATA07 初始阻力功率与离线对照
+- 领域：数据处理
+- 状态：已实现
+- 职责：从已核验的原生研究记录提取首行阻力功率，按同工况基准计算差量，将结果及来源写到标准输出。
+- 文件：[road_load.py](../tools/design_study/road_load.py)、[road_load_report.py](../tools/design_study/road_load_report.py)、[cli.py](../tools/design_study/cli.py)
+- 入口：[road_load_summary](../tools/design_study/road_load.py) 组装摘要，[render_road_load](../tools/design_study/road_load_report.py) 按同一摘要生成离线 HTML。
+- 测试：[test_road_load.py](../tests/design_study/test_road_load.py)、[test_road_load_report.py](../tests/design_study/test_road_load_report.py)、[test_road_load_cli.py](../tests/design_study/test_road_load_cli.py)
+- 执行：`python -B -m unittest discover -s tests/design_study -p "test_road_load*.py" -v`。
+- 前提：Python 3.12.6。单测使用合成记录，读取真实研究须有完整、符合对照条件的原生记录。
+- 依据：[RD72 使用说明](../tools/design_study/README.md#rd72)、[可选安装清单](../CMakeLists.txt)
+- 核对版本：37ce67238f7c6db9ee0a49b9c114e162375d5084
 
 ## 测试
 

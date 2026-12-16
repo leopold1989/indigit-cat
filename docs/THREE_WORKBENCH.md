@@ -1,21 +1,32 @@
-# Three.js 车辆验证工作台
+# Three.js 车辆实验与教学造型
 
-REQ-059 的独立增量。一个本地窗口中包含双车比较、直线轨迹、独立风洞估算和数据池；Three.js 只负责显示，Web Worker 固定步积分，Python 标准库独立复算。原 C++ / Qt 模型及其记录不被改写。全部输入 assumed、输出 estimated、科学状态 unvalidated；未经跨家族独立复核。
+先选入口。主页面的 REQ-059 浏览器实验、可选原生服务和造型工作室各有自己的输入与记录。
+
+| 入口 | 使用场景 | 计算和数据边界 |
+|---|---|---|
+| `/` 的浏览器实验 | 双车比较、直线轨迹、独立风洞估算、数据池 | `generic-awd-1.0.0` 由 Web Worker 固定步积分，Python 标准库独立复算。输入为 `assumed`，输出为 `estimated`，科学状态为 `unvalidated` |
+| 主服务的可选 `/api/v1/` 接口 | 按已有会话连接本地原生服务 | 需要显式的 `WORKBENCH_SERVICE_SESSION` 等会话配置。启动网页不会自动取得原生计算原件 |
+| [`/studio` 教学造型](#studio) | 整车、机盖与独立直四机构 | C++ 导出展示数据，Three.js 绘制。无求解或气动映射资格 |
+
+要比较减重和减风阻的**初始阻力功率**，请使用[设计研究工具](../tools/design_study/README.md#rd72)读取已核验的原生研究目录。浏览器导出的实验 JSON、样本 CSV 和教学显示包不能替代研究目录。
 
 ## 启动与复现
 
-已验证环境：Node.js 24.20.0、npm 10.9.2、Python 3.12.6；Three.js 0.180.0、@types/three 0.180.0、TypeScript 5.9.3。依赖与许可登记见 [ENVIRONMENT](ENVIRONMENT.md)。锁文件固定全部 npm 依赖，无 CDN、Python第三方包、Vite或React。浏览器需支持WebGL2；软件缺失时明确失败。
+[锁定依赖](../workbench/package.json)包括 Node.js 24.20.0、npm 10.9.2、Three.js 0.180.0、@types/three 0.180.0 和 TypeScript 5.9.3。主服务及 Python 复算另需 Python 3.12.6。版本和许可见[环境清单](ENVIRONMENT.md)。浏览器需支持 WebGL2。
 
 从仓库根目录：
 
 ```powershell
-cd workbench
+Set-Location workbench
 npm ci --ignore-scripts --no-audit --no-fund
 npm run build
+$env:WORKBENCH_PYTHON = 'C:/Python312/python.exe'
 npm start
 ```
 
-打开 **http://127.0.0.1:4173**。也可从根目录执行 `.\workbench\start.ps1`，首次自动安装锁定依赖并构建，随后前台启动本地服务；Ctrl+C只停止此服务。不自动关闭其他应用。服务只绑定127.0.0.1，不提供公网部署。`PORT`可更改端口；`WORKBENCH_PYTHON`可指向已验证的Python3.12.6完整路径。无Python或版本不符时服务启动明确拒绝。
+主服务默认只监听本机。打开 <http://127.0.0.1:4173/> 进入实验，或访问 <http://127.0.0.1:4173/studio> 查看造型。用 `PORT` 更改端口。运行前核对 `WORKBENCH_PYTHON` 路径，主服务在解释器不符合要求时会拒绝启动。也可从仓库根目录执行 `.\workbench\start.ps1`。用 Ctrl+C 停止该服务。
+
+在另一个终端进入 `workbench`。使用相同的解释器设置，再按需执行以下检查。
 
 ```powershell
 npm run check
@@ -24,9 +35,35 @@ npm run check
 node tests/http-check.mjs http://127.0.0.1:4173
 ```
 
-最终软件提交 `4c1a971fb8a82b4baf4fe18b08541ff362661b9a`：构建退出0、Node24项和Python20项通过；真实浏览器已完成四模式同窗切换、参数改变与重复运行、暂停继续、取消重置、分类筛选与记录选择、JSON下载→真实文件选择器重载、样本CSV、风洞0/30/60m/s及扫描导出、619px窄屏和实际曲线截图。修复选择记录后的状态同步、隐藏回放不停及窄屏数值隐藏问题。原导出中断已恢复，用户明确说明不是拒绝。完整矩阵、输入/输出、文件核对与限制见[最终GUI验收](experiments/THREE_WORKBENCH_GUI_20261031.md)。HTTP与序列化结果不代替GUI；以上属于工程验证，不是实车精度或科学验收。
+[测试入口与跳过条件](../workbench/tests/README.md)列出自动发现范围。提交 [`4c1a971`](https://github.com/leopold1989/indigit-cat/commit/4c1a971fb8a82b4baf4fe18b08541ff362661b9a) 的 24 项 Node、20 项 Python 和浏览器交互检查是 [REQ-059 历史记录](experiments/THREE_WORKBENCH_GUI_20261031.md)。当时的测试数量不覆盖后来新增的工作室功能。
 
-## 使用闭环
+<a id="studio"></a>
+
+## 教学造型与发动机
+
+[PR #110](https://github.com/leopold1989/indigit-cat/pull/110) 将 C++ 展示导出接到 `/studio`。如果只查看造型，可以在已配置的 CMake 构建目录里单独构建导出器，再从 `workbench` 启动精简服务。下例从仓库根目录执行，沿用[无 Qt 的 Linux 配置](LOCAL_BUILD_GUIDE.md)。已安装锁定依赖并构建前端时可跳过重复安装与编译。
+
+```sh
+cmake --build build-linux --target vehicle_studio_display_export
+cd workbench
+npm ci --ignore-scripts --no-audit --no-fund
+npm run build
+npm run studio
+```
+
+精简服务不要求 Python。它与 `npm start` 都默认使用 4173 端口，选一个启动即可。访问 <http://127.0.0.1:4173/studio>。导出器可用性见 `/api/studio/status` 的 `exporter` 字段。服务先检查 `WORKBENCH_STUDIO_EXPORT` 指定的可执行文件，再查仓库下的 `build-linux/vehicle_studio_display_export`、`build/vehicle_studio_display_export.exe` 与 `build/vehicle_studio_display_export`。未找到时会报告 `unavailable`。
+
+- **整车**　选择燃油或电动示意，机盖范围为 0–65°。整车只支持装配模式。没有车门开闭或悬架运动，座椅和方向盘是静态件。
+- **独立直四**　切换装配、检视、剖切、爆炸四种模式，改变教学曲轴相位。渲染帧间隔、首次整车导出和单次姿态计算需要分别计时。
+- **几何身份**　原创展示几何为 `original-sculpted-fastback-display-v1`。闭合工程几何 `original-sculpted-fastback-engineering-v2` 只含壳体和四条轮胎。展示姿态不改工程几何，不生成 CdA 或 CFD 数据。显示包的 `solverReady` 与 `mapEligible` 都是 `false`。
+
+源码见 [Studio 服务](../workbench/studio-service.mjs)和[姿态约束](../workbench/src/studio-session.ts)。桌面参考入口见 [Qt 造型工作室](MODEL_STUDIO.md)。
+
+<a id="使用闭环"></a>
+
+## 主页面的浏览器实验
+
+以下操作、数值约定和局限只适用于 REQ-059 的 `generic-awd-1.0.0` 示例。
 
 1. 左栏设置共同环境和A/B参数。默认30s，A无翼，B尾翼+成对侧翼；两车其他参数相同。输入有界且禁止缺失、NaN、无穷和未知字段。每片侧翼的面积/展长单独输入，但两片相同。
 2. 点击“生成并校验”。配置与SHA256冻结，所有参数控件禁改；同一worker持有A/B状态。求解步0.01s、记录间隔0.05s，默认601对记录，包括t=0与t=30；所有记录样本保留。
@@ -74,6 +111,6 @@ node tests/http-check.mjs http://127.0.0.1:4173
 
 未建模：轮胎滑移/温度/载荷敏感性、前后轴载转移/俯仰/悬架、侧风/弯道、主动翼/失速/翼车干扰/地效、换挡/燃油/电池SOC与热、道路变化。只支持理想全轮总抓地，不等于原C++后驱或混合传动模型。极端工况若需要负轮端力、超出负向抓地或在步内停止，会明确失败，不默默钳制成合理曲线。
 
-已有OpenFOAM v2606的程序help已实跑；受控求解服务因CPU/memory委派不可写及多项资源、清理、发布和适配器证明未完成而blocked。环境方案尚非可批准apply对象；本工作台未调用或绕过该服务，本轮没有修改cgroup/systemd/存储权限或启动CFD。既有DrivAer二维实测平均流有不同几何与许可，未映射到此原创车体，也未用于车辆施力。见 [CFD_CURRENT](evidence/data-checks/three-workbench-20261030/CFD_CURRENT.md)。
+该示例没有接入受控 CFD 求解服务。[2026-10-30 的环境记录](evidence/data-checks/three-workbench-20261030/CFD_CURRENT.md)只验证了 OpenFOAM v2606 的帮助入口，当时资源委派和发布条件仍有缺口。DrivAer 二维平均流与原创车体的几何和许可不同，没有映射到这个实验或用于施力。
 
-旧C++六包共60012行审计未发现时间、单位、牛顿第二定律或轴功率能量代数错误；曲线拐点对应换挡断扭矩，而较大滑移反映未标定模型假设。原记录保留，参见 [AUDIT](evidence/data-checks/three-workbench-20261030/AUDIT.md)。新版不把旧模型曲线作为实车精度基准。科学标定、独立留出验证、真实CFD耦合和跨家族最终把关仍未完成。
+[历史审计](evidence/data-checks/three-workbench-20261030/AUDIT.md)检查了旧 C++ 六包共 60,012 行记录的时间、单位、牛顿第二定律和轴功率能量代数。换挡断扭矩和较大滑移要结合当时的模型假设解释。该审计没有建立实车精度、独立留出验证或真实 CFD 耦合结论。

@@ -1,9 +1,12 @@
-# 纵向设计研究：有界执行、有限前沿、敏感度、离线报告与便携包（R1–R10）
+# 纵向设计研究与复现
 
-本地、未校准研究原型。`template`、`validate`、`plan` 不调用求解器；
+从 [RD72 减重与减风阻对照](#rd72) 开始，或查看[可选安装与测试](#install)。其他章节按 REQ-039 的 R1–R10 组织。
+
+本地、未校准研究原型。`template`、`validate`、`plan`、`preview` 不调用求解器；
 `run` 在新独占目录顺序调用显式信任的本地原生 `vehicle_cli`。
 不提供科学精度、燃油、SOC、续航或制造可行性结论。
 `inspect` 校验本地记录并提取原生列指标；`replay` 消费预留调用进行原生数值重算。
+`road-load` 只读核对初始阻力功率和同工况节省量，向 stdout 输出 JSON 或离线 HTML。
 `evaluate` 从运行前冻结的目标与当前校验记录产生四态工程判定。
 `compare` 在声明组/工况内计算满足显式工程目标的有限样本前沿。
 `sensitivity` 分析事前冻结的单因素匹配家族，不产生额外调用。
@@ -19,6 +22,7 @@ C:/Python312/python.exe -m tools.design_study validate --input assumed-ice-v1.js
 C:/Python312/python.exe -m tools.design_study plan --input assumed-ice-v1.json
 C:/Python312/python.exe -m tools.design_study validate --input tests/design_study/fixtures/four_cases.json
 C:/Python312/python.exe -m tools.design_study plan --input tests/design_study/fixtures/four_cases.json
+C:/Python312/python.exe -B -m tools.design_study preview --input tests/design_study/fixtures/four_cases.json
 C:/Python312/python.exe -m unittest discover -s tests/design_study -p test_definition.py -v
 C:/Python312/python.exe -m unittest discover -s tests/design_study -p 'test_*.py' -v
 ```
@@ -28,6 +32,16 @@ C:/Python312/python.exe -m unittest discover -s tests/design_study -p 'test_*.py
 JSON，包括 study 身份、逐例 case 身份、候选/工况 ID、完整 13 项展开标量、原生
 model/csv/manifest 身份、预计行数、总行数、预留调用次数和冻结资源上限。
 这是输入准入和资源计划；不保证求解成功或实际 CSV 字节数低于预算。
+
+`preview` 使用与 `plan` 相同的输入校验、案例身份和资源上限。输出包含基准参数的来源与校准状态、
+候选覆盖、工况覆盖和每例展开值。每个比较组优先取 ID 为 `baseline` 的候选作基准，缺少该 ID 时
+取组内 `candidate_ids` 的首项作为参照。在每个声明工况内逐个
+与其余候选比较，列出实际差量所涉及的参数、原值、新值和单位，以及保持相同的参数。
+只有恰好改变一个展开参数时，`single_variable` 为 `true`。若两个方案分别更改质量和 CdA，
+它们各自可与基准构成单变量比较。两个非基准方案的互比涉及两个参数。
+`estimated_runs` 和 `estimated_replays` 分列预算，`invocations_started` 恒为 0。
+预览只写 stdout，拒绝时沿用现有 JSON 诊断。用 GitHub #111 的 `pilot.json` 可预览 12 例、
+4 个工况和 8 对单变量比较，预算为 12 次运行和 12 次重放。
 
 退出码：0 成功；2 输入、参数、引用或预算错误；1 输出 I/O 失败。
 诊断仅输出到 stderr：`{"error":{"code":"...","path":"$.baseline.mass-kg.value","reason":"..."}}`。
@@ -151,6 +165,72 @@ CSV 还受每例 max_csv_bytes、预计行数和64 KiB行长约束。每次读�
 | final_engine_temperature_k | engine_K / K | 仅extended combustion，最后样本；extended EV为inapplicable |
 
 共享指标注册表允许目标与objective引用这些名称；目标判定与有限前沿见下文，不提供科学验收。
+
+<a id="rd72"></a>
+
+## 减重与减风阻的初始阻力功率对照（RD72）
+
+将 [#111](https://github.com/leopold1989/indigit-cat/issues/111) 中唯一的 JSON 按 UTF-8 保存到工作树外的
+`../evidence/pilot.json`。下列命令从源码根目录执行。先逐条检查退出码和输出。
+
+```powershell
+$py = 'C:/Python312/python.exe'
+$pilot = '../evidence/pilot.json'
+$study = '../evidence/rd72-study'
+& $py -B -m tools.design_study validate --input $pilot
+& $py -B -m tools.design_study plan --input $pilot
+& $py -B -m tools.design_study preview --input $pilot
+```
+
+三步的 `study_identity` 应为 `d4807a7a9e7bf18cb1f9bddc67a11a324099308785ea8a80e9d1bb4723f0c933`。
+逐例核对计划和预览的 `case_id` 与展开值。减重 50 kg 和 CdA 减少 0.03 m²
+分别对照同工况基准，初速 60、100 km/h，滚阻系数 0.010、0.012。预计 12 例、48 行、8 对单变量比较，
+预览启动 0 次。若使用已有研究，把 `$study` 指向已核验的目录。
+
+**只有 #117 的执行者可以运行或重放这一批次。** 先核对复用资格、真实构建收据及剩余预算。
+`CMakeLists.txt` 在原生输入核验范围内，源目录发生变化时必须重新核实收据。
+仅在需要全新批次且条件满足时，用已核实的 `$solver`、`$receipt` 和尚不存在的 `$study` 执行
+`& $py -B -m tools.design_study run --input $pilot --solver $solver --build-receipt $receipt --output $study`。
+用 `& $py -B -m tools.design_study inspect --study $study` 检查执行、完整性和每例证据。
+需要重放且仍有预留机会时，由同一执行者单独执行
+`& $py -B -m tools.design_study replay --study $study --solver $solver`。累计至多 12 次运行和 12 次重放，失败也计入。
+
+对现有研究，`& $py -B -m tools.design_study road-load --study $study` 默认向 stdout 写 JSON，
+加 `--format html` 写入离线 HTML。每次只从研究目录组装一次摘要，不接收外部摘要文件。
+两种输出都保存在研究目录外，以免影响便携包的文件清单。以下 PowerShell 示例保留 UTF-8 字节，
+只创建新文件，避免旧版 PowerShell 重定向时改写编码。
+
+```powershell
+@'
+from pathlib import Path
+import subprocess
+import sys
+
+study = Path(sys.argv[1]).resolve()
+for fmt in ("json", "html"):
+    result = subprocess.run(
+        [sys.executable, "-B", "-m", "tools.design_study", "road-load", "--study", str(study), "--format", fmt],
+        stdout=subprocess.PIPE,
+    )
+    if result.returncode:
+        sys.exit(result.returncode)
+    with (study.parent / ("road-load." + fmt)).open("xb") as output:
+        output.write(result.stdout)
+'@ | & $py -B - $study
+```
+
+- `cases` 按 `case_id` 关联 `inspect` 的 `csv.path` 和 `manifest.path`。核对 CSV、manifest 的 SHA-256，
+  以及 `index_sha256` 对应的规范索引。首个数据行编号为 0，跳过元数据和表头。仅取 `legacy`、
+  平路、无风、零驱动制动、正初速、`time_s = 0` 的样本。沿行进方向 +X，阻力分量应非正。
+  `power_W = −(rolling_x_N + aero_x_N) × speed_x_m_s`，单位为 N × m/s = W。
+- `savings` 按 `scenario_id` 和 `candidate_id` 关联同工况基准与候选，`saving_W` 为基准功率减候选功率。
+  `comparisons` 每工况一条，`preferred` 用未舍入的节省量判定，可能为 `lighter`、`lower_drag`、
+  `tie` 或 `unknown`。HTML 的领先量是两项节省量之差的绝对值。点击工况 ID 后展开明细，可核对三例原始值及摘要。
+- 全部记录完整且各工况可比时退出 0。缺件、部分执行或不适用时仍输出可用证据并退出 1，
+  缺值保留 `null` 和原因，此时可分别检查两种 stdout。输出 I/O 失败也退出 1。记录校验失败、
+  篡改、错误路径或超预算时退出 2，stderr 给出 JSON 诊断。上方导出示例只保存退出 0 的结果。
+- 分列 `execution_status`、`record_integrity_complete`、`numerical_reproduction`、`scientific_validation`。
+  重放收据独立核对。此次研究使用 `assumed` 参数，保留 `not_checked` 和 `unvalidated`，不能据此推断整车能耗或实车精度。
 
 ## Durable replay 合同
 
@@ -292,7 +372,7 @@ C:/Python312/python.exe -m tools.design_study sensitivity --study 'study 中文 
 ```
 
 该命令要求研究在run前包含可选顶层`sensitivities`，完整教学定义见
-[sensitivity.json](../../tests/design_study/fixtures/sensitivity.json)。声明格式如下：
+[sensitivity.json](https://github.com/leopold1989/indigit-cat/blob/37ce67238f7c6db9ee0a49b9c114e162375d5084/tests/design_study/fixtures/sensitivity.json)。声明格式如下：
 
 ```json
 {"sensitivities":[{"id":"mass_speed","group_id":"designs","parameter":"mass-kg","metric":"final_speed_mps","baseline_level":"baseline","levels":["low","baseline","high"],"families":[{"id":"a","candidates":{"low":"a_low","baseline":"a_base","high":"a_high"}},{"id":"b","candidates":{"low":"b_low","baseline":"b_base","high":"b_high"}}]}]}
@@ -465,7 +545,7 @@ Lighthouse/读屏/打印等不宣称通过。Vessel Premium限制保留为历史
 
 ## 定义 schema
 
-完整、可机器读取的四例定义见 [four_cases.json](../../tests/design_study/fixtures/four_cases.json)。
+完整、可机器读取的四例定义见 [four_cases.json](https://github.com/leopold1989/indigit-cat/blob/37ce67238f7c6db9ee0a49b9c114e162375d5084/tests/design_study/fixtures/four_cases.json)。
 其所有数值为显式 `assumed` 教学输入，无厂家数据含义。
 
 顶层恰好包含以下必填字段，所有对象拒绝未知字段：
@@ -590,7 +670,7 @@ R3 的 `run_study(input_path,solver,output,build_receipt,cancel=None) -> Executi
 `build_receipt.py` 核对本地构建证据，`process.py` 拥有每个直接原生进程与有界日志，
 `result_types.py` 定义不可变的总收据、案例、进程与 run/replay 预留类型。
 调用方可传 `threading.Event` 取消；CLI 的键盘中断同样保留取消状态和部分输出。
-# R9：有明确再分发声明的便携研究包
+## R9：有明确再分发声明的便携研究包
 
 ```text
 python -m tools.design_study bundle --study STUDY_DIR --output NEW_BUNDLE_DIR --rights RIGHTS.json
@@ -648,6 +728,8 @@ python -m tools.design_study bundle --study BUNDLE_DIR --rights UPDATED_RIGHTS.j
 
 这条命令直接支持已重放的包：仅完整、已知 schema 的旧 `bundle.json` / `bundle-rights.json` / `RECONSTRUCT.txt` 三件套作为封装元数据排除并重建；不要求已失效的旧 manifest 继续通过，也不继承旧授权。其余记录、空目录、已消费账本全部重新验证并原样保留。部分三件套、未知封装版本、残留未批准 scratch 文件会拒绝，不提供版本迁移或自动删文件。CLI 成功返回0；输入/权限/完整性/预算拒绝返回2，输出 I/O 失败返回1；返回0只表示该操作的工程结果。
 
+<a id="install"></a>
+
 ## R10：显式可选安装与完整练习链
 
 两个 CMake 开关均默认 **OFF**，不会让既有 native-only configure/build/install 依赖 Python：
@@ -659,21 +741,24 @@ python -m tools.design_study bundle --study BUNDLE_DIR --rights UPDATED_RIGHTS.j
 
 安装不含第三方Python依赖、Python解释器、源码Git库或编译证据；解释器仍是外部前提。native CLI与其既有运行时布局仍为 `PREFIX/bin/vehicle_cli[.exe]`。Python目录只包含当前显式列举的`.py`、README.md、DESIGN.md和四份旧模板加 `examples/workflow-ice.json`、`workflow-ev.json`；不安装测试、原始数据、构建目录或任意glob命中的新文件。`package.install_layout` 保持精确非runtime白名单，并逐文件比较这些安装字节与源码SHA256。
 
-参考Windows构建机配置示例（所有输出目录须为本次新拥有的目录；`$sdk`只读，禁止V:映射）：
+只安装 Python 工具时，配置后即可运行 `& $cmake --install $build --prefix $prefix --component design_study`。安装文件含 `road_load.py` 与 `road_load_report.py`。离开源码树后，将 `PYTHONPATH` 设为安装目录下的 `share/vehicle`。只检查这个组件的命令见[本地构建指南](https://github.com/leopold1989/indigit-cat/blob/main/docs/LOCAL_BUILD_GUIDE.md#design-study)。
+
+以下是完整构建和安装的 Windows 示例。先替换示例路径，使用独占的新目录，SDK 只读。
 
 ```powershell
 $src = (Resolve-Path 'C:/path/to/indigit-cat').Path
-$sdk = 'C:/path/to/verified/tools' # ENVIRONMENT中已核实的SDK；本机任务使用f671只读tools
+$sdk = 'C:/path/to/verified/tools' # 先按 ENVIRONMENT 核实工具版本
 $build = Join-Path $src 'build/r10-owned' # 源码根内本次新独占构建目录
 $prefix = 'C:/owned/r10-installed'
 $python = 'C:/Python312/python.exe'
+$format = 'C:/path/to/verified/clang_format/data/bin/clang-format.exe' # 核对 --version 为 18.1.3
 $cmake = "$sdk/.venv/Scripts/cmake.exe"
 $ctest = "$sdk/.venv/Scripts/ctest.exe"
 $env:PATH = "$sdk/qt/Tools/mingw1310_64/bin;$env:PATH"
 $env:GCC_EXEC_PREFIX = "$sdk/qt/Tools/mingw1310_64/lib/gcc/"
 $env:PYTHONDONTWRITEBYTECODE = '1'
 $env:PYTHONIOENCODING = 'utf-8'
-& $cmake -S $src -B $build -G Ninja -DVEHICLE_DESKTOP=OFF -DVEHICLE_INSTALL_DESIGN_STUDY=ON -DVEHICLE_ENABLE_DESIGN_STUDY_TESTS=ON -DPython3_EXECUTABLE=$python -DCMAKE_CXX_COMPILER="$sdk/qt/Tools/mingw1310_64/bin/g++.exe" -DCMAKE_MAKE_PROGRAM="$sdk/.venv/Scripts/ninja.exe" -DCLANG_FORMAT_EXE="$sdk/llvm/bin/clang-format.exe"
+& $cmake -S $src -B $build -G Ninja -DVEHICLE_DESKTOP=OFF -DBUILD_TESTING=ON -DVEHICLE_INSTALL_DESIGN_STUDY=ON -DVEHICLE_ENABLE_DESIGN_STUDY_TESTS=ON -DPython3_EXECUTABLE=$python -DCMAKE_CXX_COMPILER="$sdk/qt/Tools/mingw1310_64/bin/g++.exe" -DCMAKE_MAKE_PROGRAM="$sdk/.venv/Scripts/ninja.exe" -DCLANG_FORMAT_EXE="$format"
 & $cmake --build $build --parallel 2
 & $ctest --test-dir $build --output-on-failure
 & $cmake --build $build --target format-check

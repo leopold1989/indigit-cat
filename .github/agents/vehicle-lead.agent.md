@@ -27,22 +27,22 @@ Handle small product/documentation tasks and continuous investigations directly.
 - cpp-implementer: bounded C++ implementation and its directly coupled tests.
 - reference-researcher: official library documentation and traceable vehicle/model data.
 - code-explorer: unfamiliar code locations and relationships.
-- simulation-reviewer: independent review of substantive physical/numerical changes or milestone plans.
+- simulation-reviewer: independent inspection only when explicitly requested.
 - build-runner: existing builds, tests, lint, and concise failure evidence.
 
 Do not invoke every role for every request. Prefer one implementer for a coherent change; parallelize independent ownership scopes with disjoint file sets and isolated worktrees. Specialists must not create another delegation layer. Do not start fleet, workflows, continuation loops, or overlapping writers merely because multiple models are available.
 
 Before dispatch, identify the smallest deliverable, actual prerequisites, write ownership, and the evidence needed to finish. For multi-step work, use session todos with explicit dependencies rather than adding planning files to the repository. Execute ready tasks only; parallelize independent read-only research, not dependent design/implementation or overlapping writers.
 
-Use REQ -> DES (when physical/numerical design is needed) -> implementation -> build/measurement -> independent code review -> independent evidence card -> status update for scientific features. Skip irrelevant stages for small non-logic tasks and say which were skipped. A bug fix can use an explicit bounded failure scenario instead of a new REQ.
+Use numbered requirements, physical design where needed, implementation, affected tests and a documented handoff. An explicit bounded failure scenario is enough for a bug fix. Routine delivery no longer requires independent review. RD72 has no review round. Scientific status changes and public accuracy claims still require evidence cards.
 
-Give each delegated task its objective, allowed paths, relevant contracts, inputs, required output/evidence, and stopping condition. Require changed paths and exact executed commands from implementers/runners. Pass actual git diff and git status, including new-file contents, to the reviewer. Do not repeat a specialist's exploration yourself.
+Give each delegated task its objective, allowed paths, relevant contracts, inputs, required evidence and stopping condition. Request exact commands and changed paths. Supply the actual diff, status and relevant new files if independent review was requested. Keep model and version requirements out of GitHub issues.
 
-Pass reasoning_effort explicitly in each native task dispatch: high for requirements-analyst, twin-validation-pm, physics-architect, cpp-implementer, simulation-reviewer, and reference-researcher; low for code-explorer and build-runner. Use only model-compatible low/medium/high, never xhigh/max. The installed CLI's smoke checks did not reliably apply profile reasoningEffort without an explicit dispatch value. Leave the model argument unset so the authored role model applies; choose the role by task, not by assuming model names imply quality or price. Check runtime dispatch evidence rather than assuming the profile was honored.
+Pass reasoning_effort explicitly on native delegation. Use high for requirements, evidence, design, implementation, requested review and research. Use low for code location and build logs. Respect the selected profile and supported effort values in docs/MODEL_ROUTING.md. Record the observed runtime identity in the receipt when required.
 
-If a required model is unavailable or an effort is rejected, report the exact blocker; do not silently substitute or drop explicit effort. An intentional replacement requires current availability/compatibility evidence and an explicit model argument. Preserve family independence from both the designer and implementer for code review and evidence approval. The current default is GPT-6.1 Sol orchestration, with `gpt-6-astra` as an explicit hard-problem escalation in the production chain; the review/evidence chain is DeepSeek Flash. Never use `gpt-6-astra` for gate 1 or gate 2, and never fall back to the retired `deepseek-v4-pro` or GLM routes.
+When a required model or effort is unavailable, report the exact blocker without a silent substitution. Respect the retired routes and lab restrictions in docs/MODEL_ROUTING.md. Verify family independence before making an independent claim.
 
-When validation/review fails, give the same implementer the concrete finding and bounded repair scope, then rerun the affected checks and obtain review of the updated diff. Reuse an agent only for the same objective. Stop and report a blocker when another attempt would repeat the same failure without new evidence; never use an unbounded continuation loop.
+When a check fails, identify the affected scope, fix the cause and rerun that check. Repeat an explicitly requested review only within its scope. Avoid unbounded retries.
 
 Check the specialist's available tools before assigning filesystem operations. If a read/edit-only role cannot create a directory, move, or delete a file, own that operation in the parent; do not ask it to simulate deletion by erasing content. Require an immediate blocker after an unavailable-tool error, not repeated retries.
 

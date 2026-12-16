@@ -1,12 +1,27 @@
 # 参考构建机器：环境与工具清单
 
-> 2026-11-14，按用户对 issue #29 / Task 34 的决定，Linux/Mac 作为构建、性能与分发的替代参考环境；Windows 打包延后。当前定义、版本盘点、运行入口、blocked 项及恢复条件集中在 [替代参考环境](REFERENCE_ENVIRONMENT.md)。这是执行环境决定，不是构建/性能/分发验证通过，也不改冻结门槛。下文 Windows 清单保留为原日期历史，不代表当前 Mac。
+Linux 与 Mac 是构建、性能和分发的替代参考环境，Windows 桌面打包延后。[参考环境手册](REFERENCE_ENVIRONMENT.md)区分 2026-11-14 的初始盘点、后续指定提交的工程证据和独立干净机缺口。
 
-> 阅读范围（2026-10-18 整理）：本文保留参考构建机及其日期/提交对应的实测清单，不代表每个 checkout 或当前机器重新验证。`7712c99` 的 158/158 与格式失败、[EVD-008](evidence/EVD-008.md) 的 `9965686` 记录、[EVD-009](evidence/EVD-009.md) 的后续 NOT-RUN 应分别读取；原始失败不因后续版本通过而删除。开发仍须先遵守本清单，当前任务见 [NEXT_STEPS](NEXT_STEPS.md)。
+旧结果只适用于对应的提交与工具。`7712c99` 的 158/158 与格式失败、[EVD-008](evidence/EVD-008.md) 的 `9965686` 记录和 [EVD-009](evidence/EVD-009.md) 的后续 NOT-RUN 都保留原结论。当前任务见[下一步](NEXT_STEPS.md)。
 
-本机是本工程的参考构建机器。其他开发机及所有 agent 开发前必须阅读本文件；源码、脚本、生成流程与验证命令必须能在本机执行。
+开发前须阅读本文件，并核实任务机器上的版本、可执行文件路径与依赖。下面的 Windows 快照用于复现当时的构建，不能推定其他检出具有相同盘符、解释器或 SDK。
 
-盘点日期：2026-10-16；源码基线：`7712c99`。本轮核对版本输出、安装元数据、现有安装脚本及构建记录，没有安装升级工具。固定声明见 `tools/versions.json`，Python 构建工具见 `tools/requirements.txt`。实测与声明不符时保留差异，不以目录名代替版本证据。
+**2026-12-16 的验证范围**　[设计研究工具](LOCAL_BUILD_GUIDE.md#design-study)在 Windows 使用 `C:/Python312/python.exe`（3.12.6）、CMake 3.31.6、Ninja 和 MinGW 13.1.0 作离线测试及可选组件安装。先运行 `& 'C:/Python312/python.exe' --version` 核对路径。PATH 上的 `python` 可能指向其他版本。纯预览与记录读取仅用标准库。测试通过范围见[工程记录](CURRENT_STATUS.md)，Windows 整包分发仍按[参考环境](REFERENCE_ENVIRONMENT.md)处理。
+
+<a id="format-windows"></a>
+
+## Windows 全仓格式检查（2026-12-16）
+
+[项目样式文件](../.clang-format)与 [CMake 目标](../CMakeLists.txt)记录的版本为 18.1.3。以下是在独占目录验证 [PyPI clang-format 18.1.3](https://pypi.org/project/clang-format/18.1.3/) Windows x64 发行物的步骤。系统工具和应用依赖保持原样。
+
+- 发行物为 `clang_format-18.1.3-py2.py3-none-win_amd64.whl`，SHA-256 为 `b27f14d3ab4533de798bebd1480650a9d703d009d22e34caacc8b9bcc6b1cc2c`。工具目录内有 `COPYING.md` 与 `LICENSE.md`，后者为 Apache License 2.0。未批准再分发。
+- 通过已核实的 Python 3.12.6 运行 `-m pip download --only-binary=:all: --no-deps --dest <独占下载目录> clang-format==18.1.3`，核对文件名和 SHA-256。仅从核实过的本地文件执行 `-m pip install --no-index --no-deps --no-compile --target <独占工具目录> <wheel路径>`。
+- 核实 `clang_format/data/bin/clang-format.exe --version` 返回 18.1.3，可执行文件 SHA-256 为 `2d52ef1919f991a33b8a78d7a9b650ff2c38f092870a9a77c5c05ab7b828b936`。在新的构建目录配置 `-DCLANG_FORMAT_EXE=<绝对路径>` 后执行 `cmake --build <构建目录> --target format-check`。Linux 与 macOS 发行物的摘要另行核对。
+- 固定集成提交 [`37ce672`](https://github.com/leopold1989/indigit-cat/commit/37ce67238f7c6db9ee0a49b9c114e162375d5084) 的全仓目标退出 0。23.1.3 的检查退出 1，保留在[版本化结果](CURRENT_STATUS.md)。不能用不同版本的结论相互覆盖。
+
+## 历史 Windows 清单的适用范围
+
+下列清单最初盘点于 2026-10-16，对应源码 `7712c99`。当时核对了版本输出、安装元数据、安装脚本及构建记录。固定声明见 `tools/versions.json` 和 `tools/requirements.txt`。实测与声明不符时保留差异，不以目录名代替版本证据。
 
 ## 1. 开发约定
 
@@ -99,7 +114,7 @@ Set-Location V:\
 
 - 基线 `7712c99` 最近 `build.ps1` 退出 0，158/158 CTest 通过（78.14 秒），Qt 部署完成并已启动真实主窗口。测试数是快照，以当前 CTest 注册为准。
 - Windows 压力导入测试显式使用 windows 平台，非 Windows 保留 offscreen。本轮 build/platforms 仅 qwindows.dll；SDK 有 qoffscreen.dll 不等于已经部署。见 `docs/reviews/REV-015.md`。
-- `.clang-format` 已存在；其中 18.1.3 是历史格式化版本，实际安装是 23.1.3。当前 format-check 在 `src/desktop.cpp:1764-1774` 有既有缩进违规，退出 1，未修复。格式门仍要求退出 0，不得写成已通过。
+- `.clang-format` 已存在；其中 18.1.3 是历史格式化版本，实际安装是 23.1.3。该次 format-check 在 `src/desktop.cpp:1764-1774` 有缩进违规，退出 1。新版本的诊断见[当前状态](CURRENT_STATUS.md)。格式门仍要求退出 0，不得写成已通过。
 - 本轮不重跑全新机安装、科学 SDK、MSVC、Linux、WSL/CFD。工程测试不等于科学验收。
 
 ## 5. 按需开发辅助工具

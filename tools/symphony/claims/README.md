@@ -1,5 +1,7 @@
 # Claims package
 
+> This protocol belongs to the two-machine trial. [RD72](https://github.com/leopold1989/indigit-cat/issues/111) uses manual assignments and a single claim comment on each child issue. Its handoff does not use the scripts or leases below.
+
 Same-repo atomic claims for indigit-cat Symphony and Mac Cursor CLI.
 
 | Path | Role |
