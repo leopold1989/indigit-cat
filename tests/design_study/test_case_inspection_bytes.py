@@ -2,11 +2,12 @@
 
 from collections import Counter
 from dataclasses import asdict
+import errno
 import hashlib
 import inspect
 import json
 import os
-from pathlib import Path
+from pathlib import Path, PurePosixPath, PureWindowsPath
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -16,7 +17,7 @@ from tools.design_study.errors import ErrorCode, StudyError
 from tools.design_study.integrity import inspect_study
 from tools.design_study.planning import make_plan
 from tools.design_study.process import measured_bytes
-from tools.design_study.record_io import MAX_MANIFEST_BYTES
+from tools.design_study.record_io import MAX_MANIFEST_BYTES, local_path
 from tools.design_study.records import read_native
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -42,6 +43,39 @@ class CaseInspectionBytesTests(unittest.TestCase):
         execution = json.loads((study / "execution.json").read_text(encoding="utf-8"))
         csv = study.resolve() / execution["cases"][0]["csv"]
         return csv, csv.with_name(csv.name + ".manifest.json")
+
+    def posix_relatives(self, study: Path):
+        execution = json.loads((study / "execution.json").read_text(encoding="utf-8"))
+        case = execution["cases"][0]
+        root = study.resolve()
+        relatives = (case["csv"], case["manifest"])
+        for relative in relatives:
+            self.assertIsInstance(relative, str)
+            self.assertNotIn("\\", relative)
+            self.assertFalse(PurePosixPath(relative).is_absolute())
+            located = local_path(root, relative)
+            self.assertEqual(located, root / relative)
+            self.assertTrue(located.is_file())
+        return root, relatives[0], relatives[1]
+
+    def windows_relative(self, relative: str) -> str:
+        rendered = str(PureWindowsPath(*PurePosixPath(relative).parts))
+        self.assertIn("\\", rendered)
+        self.assertNotEqual(rendered, relative)
+        return rendered
+
+    def absent_file_error(self, root: Path, relative: str) -> FileNotFoundError:
+        path = local_path(root.resolve(), relative)
+        self.assertFalse(path.exists())
+        try:
+            path.stat()
+        except FileNotFoundError as error:
+            self.assertIs(type(error), FileNotFoundError)
+            self.assertEqual(error.errno, errno.ENOENT)
+            self.assertEqual(error.filename, str(path))
+            self.assertEqual(getattr(error, "winerror", None), 2 if os.name == "nt" else None)
+            return error
+        self.fail("absent target did not raise FileNotFoundError")
 
     def refresh(self, csv: Path):
         path = csv.with_name(csv.name + ".manifest.json")
@@ -146,7 +180,9 @@ class CaseInspectionBytesTests(unittest.TestCase):
 
     def test_delete_between_shared_read_and_reread_keeps_the_parsed_record(self):
         study = self.study()
+        root, csv_relative, _manifest_relative = self.posix_relatives(study)
         csv, _ = self.first_pair(study)
+        self.assertEqual(local_path(root, csv_relative), csv)
 
         def unlink():
             csv.unlink()
@@ -154,8 +190,10 @@ class CaseInspectionBytesTests(unittest.TestCase):
         with patch.object(Path, "open", self.on_first_close(csv, unlink)):
             index = inspect_study(study)
         case = index.cases[0]
+        missing = self.absent_file_error(root, csv_relative)
         self.assertEqual(case.status, "partial")
-        self.assertIn("No such file or directory", case.reason)
+        self.assertEqual(case.reason, str(missing))
+        self.assertEqual(Path(missing.filename), csv)
         self.assertEqual(case.row_count, 4)
         self.assertTrue(case.hash_matches)
         self.assertTrue(case.semantic_matches)
@@ -164,71 +202,84 @@ class CaseInspectionBytesTests(unittest.TestCase):
         self.assertTrue(all(other.status == "complete" for other in index.cases[1:]))
 
     def test_missing_files_links_and_budget_keep_parent_outcomes(self):
-        study = self.study()
-        csv, manifest = self.first_pair(study)
-        csv.unlink()
-        case = inspect_study(study).cases[0]
-        self.assertEqual((case.status, case.csv, case.manifest, case.hash_matches, case.row_count), ("missing", None, None, False, 0))
-        self.assertIn("No such file or directory", case.reason)
-
-        study = self.study()
-        csv, manifest = self.first_pair(study)
-        manifest.unlink()
-        case = inspect_study(study).cases[0]
-        self.assertEqual(case.status, "partial")
-        self.assertIsNotNone(case.csv)
-        self.assertIsNone(case.manifest)
-        self.assertFalse(case.hash_matches)
-        self.assertEqual(case.row_count, 0)
-        self.assertIn(manifest.name, case.reason)
-
-        study = self.study()
-        csv, _ = self.first_pair(study)
-        body = csv.read_bytes()
-        csv.unlink()
-        (csv.parent / "body.csv").write_bytes(body)
-        csv.symlink_to("body.csv")
-        with self.assertRaises(StudyError) as caught:
-            inspect_study(study)
-        self.assertEqual((caught.exception.code, caught.exception.reason), (ErrorCode.INPUT, "links/reparse points are not local evidence"))
-
-        study = self.study()
-        csv, _ = self.first_pair(study)
-
-        def plant_link(root, limit):
-            result = measured_bytes(root, limit)
-            payload = csv.read_bytes()
+        with self.subTest(stage="initial-csv-missing"):
+            study = self.study()
+            root, csv_relative, _manifest_relative = self.posix_relatives(study)
+            csv, _manifest = self.first_pair(study)
             csv.unlink()
-            (csv.parent / "body.csv").write_bytes(payload)
-            csv.symlink_to("body.csv")
-            return result
-
-        with patch("tools.design_study.integrity.measured_bytes", side_effect=plant_link):
             case = inspect_study(study).cases[0]
-        self.assertEqual(case.status, "invalid")
-        self.assertIn("links/reparse points are not local evidence", case.reason)
-        self.assertIsNone(case.csv)
-        self.assertIsNone(case.manifest)
-        self.assertFalse(case.hash_matches)
-        self.assertEqual(case.row_count, 0)
+            missing = self.absent_file_error(root, csv_relative)
+            self.assertEqual((case.status, case.csv, case.manifest, case.hash_matches, case.row_count), ("missing", None, None, False, 0))
+            self.assertEqual(case.reason, str(missing))
+            self.assertEqual(Path(missing.filename), csv)
 
-        study = self.study()
-        csv, _ = self.first_pair(study)
-        csv.write_bytes(b"x" * (1048576 + 1))
-        with self.assertRaises(StudyError) as caught:
-            inspect_study(study)
-        self.assertEqual((caught.exception.code, caught.exception.reason), (ErrorCode.BUDGET, "CSV byte limit exceeded"))
+        with self.subTest(stage="initial-manifest-missing"):
+            study = self.study()
+            root, _csv_relative, manifest_relative = self.posix_relatives(study)
+            _csv, manifest = self.first_pair(study)
+            manifest.unlink()
+            case = inspect_study(study).cases[0]
+            missing = self.absent_file_error(root, manifest_relative)
+            self.assertEqual(case.status, "partial")
+            self.assertIsNotNone(case.csv)
+            self.assertIsNone(case.manifest)
+            self.assertFalse(case.hash_matches)
+            self.assertEqual(case.row_count, 0)
+            self.assertEqual(case.reason, str(missing))
+            self.assertIn(manifest.name, case.reason)
+            self.assertEqual(Path(missing.filename), manifest)
 
-        study = self.study()
-        _, manifest = self.first_pair(study)
-        manifest.write_bytes(b"{" * (MAX_MANIFEST_BYTES + 1))
-        case = inspect_study(study).cases[0]
-        self.assertEqual(case.status, "invalid")
-        self.assertIn("artifact byte budget exceeded", case.reason)
-        self.assertIsNotNone(case.csv)
-        self.assertIsNone(case.manifest)
-        self.assertFalse(case.hash_matches)
-        self.assertEqual(case.row_count, 0)
+        with self.subTest(stage="link-rejected-at-entry"):
+            study = self.study()
+            csv, _ = self.first_pair(study)
+            body = csv.read_bytes()
+            csv.unlink()
+            (csv.parent / "body.csv").write_bytes(body)
+            csv.symlink_to("body.csv")
+            with self.assertRaises(StudyError) as caught:
+                inspect_study(study)
+            self.assertEqual((caught.exception.code, caught.exception.reason), (ErrorCode.INPUT, "links/reparse points are not local evidence"))
+
+        with self.subTest(stage="link-planted-during-measurement"):
+            study = self.study()
+            csv, _ = self.first_pair(study)
+
+            def plant_link(root, limit):
+                result = measured_bytes(root, limit)
+                payload = csv.read_bytes()
+                csv.unlink()
+                (csv.parent / "body.csv").write_bytes(payload)
+                csv.symlink_to("body.csv")
+                return result
+
+            with patch("tools.design_study.integrity.measured_bytes", side_effect=plant_link):
+                case = inspect_study(study).cases[0]
+            self.assertEqual(case.status, "invalid")
+            self.assertIn("links/reparse points are not local evidence", case.reason)
+            self.assertIsNone(case.csv)
+            self.assertIsNone(case.manifest)
+            self.assertFalse(case.hash_matches)
+            self.assertEqual(case.row_count, 0)
+
+        with self.subTest(stage="csv-budget"):
+            study = self.study()
+            csv, _ = self.first_pair(study)
+            csv.write_bytes(b"x" * (1048576 + 1))
+            with self.assertRaises(StudyError) as caught:
+                inspect_study(study)
+            self.assertEqual((caught.exception.code, caught.exception.reason), (ErrorCode.BUDGET, "CSV byte limit exceeded"))
+
+        with self.subTest(stage="manifest-budget"):
+            study = self.study()
+            _, manifest = self.first_pair(study)
+            manifest.write_bytes(b"{" * (MAX_MANIFEST_BYTES + 1))
+            case = inspect_study(study).cases[0]
+            self.assertEqual(case.status, "invalid")
+            self.assertIn("artifact byte budget exceeded", case.reason)
+            self.assertIsNotNone(case.csv)
+            self.assertIsNone(case.manifest)
+            self.assertFalse(case.hash_matches)
+            self.assertEqual(case.row_count, 0)
 
     def test_invalid_manifest_keeps_visible_artifacts_and_hash_flag(self):
         samples = []
@@ -354,15 +405,26 @@ class CaseInspectionBytesTests(unittest.TestCase):
 
     def test_read_native_still_reads_local_files_and_rejects_a_snapshot_argument(self):
         study = self.study()
-        root = study.resolve()
+        root, relative_csv, relative_manifest = self.posix_relatives(study)
         plan = make_plan(load_definition(root / "definition.json"))
         csv, manifest = self.first_pair(study)
-        relative_csv = str(csv.relative_to(root))
-        relative_manifest = str(manifest.relative_to(root))
+        self.assertEqual(local_path(root, relative_csv), csv)
+        self.assertEqual(local_path(root, relative_manifest), manifest)
         parameters = tuple(inspect.signature(read_native).parameters)
         self.assertEqual(parameters, ("root", "plan", "case", "csv_relative", "manifest_relative"))
         with self.assertRaises(TypeError):
             read_native(root, plan, plan.cases[0], relative_csv, relative_manifest, snapshot=b"trusted")
+        rejected_csv = self.windows_relative(relative_csv)
+        rejected_manifest = self.windows_relative(relative_manifest)
+        for label, csv_arg, manifest_arg, rejected in (
+                ("csv", rejected_csv, relative_manifest, rejected_csv),
+                ("manifest", relative_csv, rejected_manifest, rejected_manifest)):
+            with self.subTest(backslash=label):
+                with self.assertRaises(StudyError) as caught:
+                    read_native(root, plan, plan.cases[0], csv_arg, manifest_arg)
+                self.assertEqual((caught.exception.code, caught.exception.reason),
+                                 (ErrorCode.INPUT, "local relative path without traversal required"))
+                self.assertEqual(caught.exception.path, rejected)
         counts = Counter()
         original = Path.open
 
