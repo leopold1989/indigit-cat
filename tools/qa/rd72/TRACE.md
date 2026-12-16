@@ -49,3 +49,7 @@ python -B -m unittest discover -s tests/design_study -p test_road_load_trace.py 
 ```
 
 Synthetic fixtures only. Do not copy test studies into archived pilot results.
+
+## G17 reason codes
+
+`non_zero_grade` is used only when the archived definition proves `road-grade != 0` for the requested scenario pair. Flat-road cases with non-zero wind, throttle, brake, or non-positive speed report `inapplicable` with a specific reason — never by parsing shared diagnostic prose that mentions "flat road".

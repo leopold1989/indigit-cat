@@ -261,6 +261,29 @@ class RoadLoadTraceTests(unittest.TestCase):
         graded = trace_pair(create_study(self.workspace(), grade), "s10-10", "lighter")
         self.assertEqual(graded["data_status"], "non_zero_grade")
 
+    def test_zero_grade_wind_throttle_brake_are_not_non_zero_grade(self):
+        for field, value in (("wind", 1.0), ("throttle", 0.25), ("brake", 0.1)):
+            with self.subTest(field=field):
+                definition = fixture_definition()
+                definition["baseline"]["road-grade"]["value"] = 0
+                definition["baseline"][field]["value"] = value
+                payload = trace_pair(create_study(self.workspace(), definition), "s10-10", "lighter")
+                self.assertEqual(payload["command_status"], "ok")
+                self.assertEqual(payload["data_status"], "inapplicable")
+                self.assertNotEqual(payload["data_status"], "non_zero_grade")
+                self.assertIn(field, payload["reason"])
+                self.assertIsNone(payload["delta"]["saving_W"] if payload["delta"] else None)
+
+        zero_speed = fixture_definition()
+        zero_speed["scenarios"][0]["overrides"]["initial-speed"]["value"] = 0
+        # Keep scenario id s10-10 if present; otherwise first scenario.
+        for scenario in zero_speed["scenarios"]:
+            if scenario["id"] == "s10-10":
+                scenario["overrides"]["initial-speed"]["value"] = 0
+        payload = trace_pair(create_study(self.workspace(), zero_speed), "s10-10", "lighter")
+        self.assertEqual(payload["data_status"], "inapplicable")
+        self.assertNotEqual(payload["data_status"], "non_zero_grade")
+
         tampered = create_study(self.workspace())
         record = next(case for case in inspect_study(tampered).cases
                       if case.candidate_id == "lighter" and case.scenario_id == "s10-10")

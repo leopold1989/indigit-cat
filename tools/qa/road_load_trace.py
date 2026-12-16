@@ -16,6 +16,7 @@ from typing import Any
 
 from tools.design_study.errors import StudyError
 from tools.design_study.road_load import VARIANTS, road_load_summary
+from tools.qa.road_load_trace_conditions import condition_status
 
 SCHEMA = "rd72-road-load-trace-1"
 CSV_NAME = "result.csv"
@@ -105,8 +106,6 @@ def _classify(
             return "tampered", f"{case['candidate_id']}: {reason}"
         if record_status == "missing":
             return "missing_record", f"{case['candidate_id']}: {reason}"
-        if "flat road" in reason or "road-grade" in reason:
-            return "non_zero_grade", f"{case['candidate_id']}: {reason}"
         if record_status == "partial" or case["status"] == "partial":
             return "incomplete_evidence", f"{case['candidate_id']}: {reason}"
 
@@ -118,9 +117,8 @@ def _classify(
     if saving.get("status") == "available" and saving.get("saving_W") is not None:
         return "available", saving_reason
     if saving.get("status") == "inapplicable":
-        if "flat road" in saving_reason:
-            return "non_zero_grade", saving_reason
-        return "inapplicable", saving_reason
+        # Do not parse shared 'flat road' prose — prove conditions from the study.
+        return "inapplicable", saving_reason or "pair is inapplicable for initial road-load"
     return "unavailable", saving_reason or "pair is not available for trace"
 
 
@@ -151,7 +149,15 @@ def trace_pair(root: Path, scenario_id: str, candidate_id: str) -> dict[str, Any
     baseline = cases.get(("baseline", scenario_id))
     candidate = cases.get((candidate_id, scenario_id))
     saving = savings.get((candidate_id, scenario_id))
-    data_status, reason = _classify(candidate_id, scenario_id, baseline, candidate, saving, summary)
+    proven = condition_status(root, candidate_id, scenario_id)
+    if proven is not None and proven[0] == "non_zero_grade":
+        data_status, reason = proven
+    elif proven is not None and saving is not None and saving.get("status") == "inapplicable":
+        data_status, reason = proven
+    else:
+        data_status, reason = _classify(candidate_id, scenario_id, baseline, candidate, saving, summary)
+        if data_status == "inapplicable" and proven is not None:
+            data_status, reason = proven
 
     explanation = None
     delta = None
