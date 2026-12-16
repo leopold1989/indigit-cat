@@ -6,6 +6,8 @@
 
 共同约定的操作者命令是在仓库根执行 `python -B -m tools.qa.rd72_design_intent --input <本地输入>`。入口已经落地。契约测试用真实 subprocess 对两份公开目标核对命令、退出码、stdin 的 SHA-256 和影响摘要。PowerShell 5.1 短例只在原生 Windows 上执行；非 Windows 主机把它记为 NOT_RUN，不用 WSL 解释 Windows 路径。POSIX 短例只在原生 POSIX 宿主执行。已核实的 Windows 解释器是 `C:\Python312\python.exe` 3.12.6。未在本机执行的宿主记为 NOT_RUN，不写成通过。
 
+同一次提交还要看到四工况比较时，操作者在这个入口上另加一次精确的 `--include-screen`。模型仍然不能选择该选项。分开的 POSIX 与 Windows PowerShell 5.1 短例、四个成功条件，以及原有边界，写在 [INTENT_SCREEN.md](INTENT_SCREEN.md)。
+
 ## 交给模型的短指令
 
 只把下面这一段交给模型。不要附研究目录、宿主路径、命令、授权、速度、理论功率或结果。模型输出只当数据。
