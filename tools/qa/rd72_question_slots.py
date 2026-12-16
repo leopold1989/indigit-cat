@@ -7,7 +7,8 @@ from typing import Any
 
 from tools.qa.rd72_question_facts import required_fact_map
 
-SLOT_RE = re.compile(r"^slot-([1-9]\d*)$")
+# ASCII only: slot-1 … slot-N with no leading zeros; digit run bounded.
+SLOT_RE = re.compile(r"^slot-([1-9]\d{0,5})$")
 # Attributes used to locate a required fact. Never match on answer values.
 LOCATOR_KEYS = ("kind", "candidate", "scenario", "field", "speed_label", "role")
 ANSWER_VALUE_KEYS = frozenset({"value", "display", "low", "high", "relation"})
@@ -24,6 +25,16 @@ def slot_index(token: str) -> int | None:
     if not match:
         return None
     return int(match.group(1))
+
+
+def _require_slot_index(token: object, *, question_id: str) -> int:
+    """Validate an explicit slot token; never fall back to semantic locators."""
+    if type(token) is not str:
+        raise SubmissionMapError(f"{question_id}: invalid or unknown slot")
+    index = slot_index(token)
+    if index is None:
+        raise SubmissionMapError(f"{question_id}: invalid or unknown slot")
+    return index
 
 
 def _required_list(question: dict) -> list[dict]:
@@ -59,28 +70,39 @@ def resolve_fact_id(question: dict, claimed: dict, *, question_id: str) -> str:
     """Resolve one claimed fact to a bank fact_id. Does not copy values from the bank."""
     if not isinstance(claimed, dict):
         raise SubmissionMapError(f"{question_id}: fact must be an object")
-    token = claimed.get("slot")
-    if token is None:
-        token = claimed.get("fact_id")
-    index = slot_index(token) if isinstance(token, str) else None
     required = _required_list(question)
-    if index is not None:
+    has_slot = "slot" in claimed
+    has_fact_id = "fact_id" in claimed and claimed.get("fact_id") is not None
+    if has_slot and has_fact_id:
+        raise SubmissionMapError(f"{question_id}: mixed slot and fact_id")
+
+    if has_slot:
+        index = _require_slot_index(claimed.get("slot"), question_id=question_id)
         if index > len(required):
-            raise SubmissionMapError(f"{question_id} {token}: out of range")
+            raise SubmissionMapError(f"{question_id}: slot out of range")
         return required[index - 1]["fact_id"]
-    if isinstance(claimed.get("fact_id"), str) and claimed["fact_id"]:
-        # Non-slot id: identity pass-through only when it exists on this question.
+
+    fid = claimed.get("fact_id")
+    if isinstance(fid, str) and fid.startswith("slot-"):
+        # Answer-schema slot tokens: same strict rules; never semantic fallback.
+        index = _require_slot_index(fid, question_id=question_id)
+        if index > len(required):
+            raise SubmissionMapError(f"{question_id}: slot out of range")
+        return required[index - 1]["fact_id"]
+
+    if isinstance(fid, str) and fid:
         by_id = required_fact_map(question)
-        if claimed["fact_id"] in by_id:
-            return claimed["fact_id"]
+        if fid in by_id:
+            return fid
         raise SubmissionMapError(f"{question_id}: unmapped fact_id")
+
+    # Semantic locator only when no explicit slot/fact_id position was offered.
     if "kind" not in claimed or type(claimed.get("kind")) is not str:
         raise SubmissionMapError(f"{question_id}: unmapped fact (need slot or kind)")
     hits = [row for row in required if _matches_locator(row, claimed)]
     if not hits:
         raise SubmissionMapError(f"{question_id}: unmapped locator kind={claimed.get('kind')}")
     if len(hits) > 1:
-        # Prefer a stricter match when the claim carries distinguishing attrs.
         strict = []
         claim_key = _locator_key(claimed)
         for row in hits:
@@ -116,6 +138,7 @@ def convert_answer(question: dict, answer: dict) -> dict:
     if not isinstance(facts_in, list):
         raise SubmissionMapError(f"{qid}: facts must be a list")
     seen_slots: set[str] = set()
+    seen_fact_ids: set[str] = set()
     facts_out = []
     for fact in facts_in:
         if isinstance(fact, dict):
@@ -124,9 +147,15 @@ def convert_answer(question: dict, answer: dict) -> dict:
                 token = fact.get("fact_id")
             if isinstance(token, str) and slot_index(token) is not None:
                 if token in seen_slots:
-                    raise SubmissionMapError(f"{qid} {token}: duplicate slot")
+                    raise SubmissionMapError(f"{qid}: duplicate slot")
                 seen_slots.add(token)
-        facts_out.append(convert_fact(question, fact, question_id=qid))
+        converted = convert_fact(question, fact, question_id=qid)
+        mapped = converted.get("fact_id")
+        if isinstance(mapped, str):
+            if mapped in seen_fact_ids:
+                raise SubmissionMapError(f"{qid}: duplicate fact mapping")
+            seen_fact_ids.add(mapped)
+        facts_out.append(converted)
     out = {
         "question_id": qid,
         "response_mode": answer.get("response_mode"),

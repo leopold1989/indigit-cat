@@ -34,6 +34,8 @@ python -B -m tools.qa.rd72_question_submission check --sheet <submission.json>
 
 在 submission schema 里用字段 `slot`；或在 answer schema 里把 `fact_id` 写成 `slot-N`。转换端把槽位换成内部 `fact_id`，**原样保留**你填写的 `kind` / 数值 / 单位 / 属性 / 引用。
 
+**显式槽位必须规范：** 仅 ASCII `slot-` + 无前导零的正整数（长度有界）。拼错、空、零、负号、前导零、非 ASCII 数字、超长、类型不符或超出本题槽位数 → 受控失败，**不会**再按 `kind` 等语义去猜。`slot` 与 `fact_id` 不得同时出现。仅当完全未给出显式槽位/`slot-*` 形式的 `fact_id` 时，才允许按已公开元数据做唯一语义匹配；同一题多种写法映到同一事实会拒绝。
+
 ### 公开语义定位
 
 当不使用槽位时，可用你声明的 `kind` 以及题内公开属性 `candidate`、`scenario`、`field`、`speed_label`、`role` 唯一定位。转换端**从不**用 `value` / `display` / `low` / `high` / `relation` 去匹配或改写。无法唯一映射时返回受控错误（含题号与槽位/kind），不会宣称 supported。

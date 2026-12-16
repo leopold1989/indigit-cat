@@ -526,6 +526,102 @@ class SubmissionConversionTests(unittest.TestCase):
             docs = (ROOT / "tools" / "qa" / "rd72" / "SUBMISSION.md").read_text(encoding="utf-8")
             self.assertIn("O_CREAT|O_EXCL", docs)
             self.assertIn("output_exists", docs)
+
+    def test_invalid_slot_never_falls_back_to_kind(self):
+        """#179: slot-unknown must not silently map via kind=choice."""
+        sheet = {
+            "schema": "rd72-question-submission-1",
+            "answers": [{
+                "question_id": "rd72-g9-q01",
+                "response_mode": "answered",
+                "facts": [{
+                    "slot": "slot-unknown",
+                    "kind": "choice",
+                    "value": "synthetic-wrong-choice",
+                    "unit": None,
+                }],
+                "evidence_ref_ids": ["E-G1-SAVINGS"],
+                "refusal": None,
+            }],
+        }
+        with self.assertRaises(SubmissionMapError) as ctx:
+            convert_sheet(self.questions, sheet)
+        self.assertIn("invalid or unknown slot", str(ctx.exception))
+        self.assertNotIn("synthetic-wrong-choice", str(ctx.exception))
+        self.assertNotIn("slot-unknown", str(ctx.exception))
+
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "bad-slot.json"
+            path.write_text(json.dumps(sheet), encoding="utf-8")
+            existing = Path(tmp) / "existing.json"
+            existing.write_text("SENTINEL\n", encoding="utf-8")
+            before = existing.read_bytes()
+            result = subprocess.run(
+                [sys.executable, "-B", "-m", "tools.qa.rd72_question_submission",
+                 "--fixture", str(FIXTURE), "convert", "--sheet", str(path),
+                 "--out", str(Path(tmp) / "new-out.json")],
+                cwd=ROOT, capture_output=True,
+            )
+            self.assertEqual(result.returncode, 1)
+            body = json.loads(result.stdout.decode("utf-8"))
+            self.assertEqual(body["error"], "unmapped_or_ambiguous")
+            self.assertNotIn("synthetic-wrong-choice", result.stdout.decode("utf-8"))
+            self.assertFalse((Path(tmp) / "new-out.json").exists())
+            # Clash path still protected on failure.
+            clash = subprocess.run(
+                [sys.executable, "-B", "-m", "tools.qa.rd72_question_submission",
+                 "--fixture", str(FIXTURE), "convert", "--sheet", str(path),
+                 "--out", str(existing)],
+                cwd=ROOT, capture_output=True,
+            )
+            self.assertEqual(clash.returncode, 1)
+            self.assertEqual(existing.read_bytes(), before)
+
+        # Leading zero / zero / mixed locators / duplicate mapping.
+        for bad in ("slot-0", "slot-01", "slot-", "slot--1", "slot-9999999"):
+            with self.assertRaises(SubmissionMapError):
+                convert_sheet(self.questions, {
+                    "schema": "rd72-question-submission-1",
+                    "answers": [{
+                        "question_id": "rd72-g9-q01",
+                        "response_mode": "answered",
+                        "facts": [{"slot": bad, "kind": "choice", "value": "x", "unit": None}],
+                        "evidence_ref_ids": ["E-G1-SAVINGS"],
+                    }],
+                })
+        with self.assertRaises(SubmissionMapError):
+            convert_sheet(self.questions, {
+                "schema": "rd72-question-submission-1",
+                "answers": [{
+                    "question_id": "rd72-g9-q01",
+                    "response_mode": "answered",
+                    "facts": [{
+                        "slot": "slot-1",
+                        "fact_id": "F-q01-choice",
+                        "kind": "choice",
+                        "value": "x",
+                        "unit": None,
+                    }],
+                    "evidence_ref_ids": ["E-G1-SAVINGS"],
+                }],
+            })
+        # Two semantic claims that resolve to the same fact_id.
+        q01 = next(q for q in self.questions if q["id"] == "rd72-g9-q01")
+        choice = next(f for f in q01["required_facts"] if f["fact_id"] == "F-q01-choice")
+        with self.assertRaises(SubmissionMapError):
+            convert_sheet(self.questions, {
+                "schema": "rd72-question-submission-1",
+                "answers": [{
+                    "question_id": "rd72-g9-q01",
+                    "response_mode": "answered",
+                    "facts": [
+                        {"slot": "slot-1", "kind": "choice", "value": choice["value"], "unit": None},
+                        {"kind": "choice", "value": choice["value"], "unit": None},
+                    ],
+                    "evidence_ref_ids": ["E-G1-SAVINGS"],
+                }],
+            })
+
     def test_oversized_sheet_exit_one(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "big.json"
