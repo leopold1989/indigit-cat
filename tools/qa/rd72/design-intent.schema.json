@@ -1,0 +1,95 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://indigit-cat.local/qa/rd72/rd72-design-intent-1.schema.json",
+  "title": "rd72-design-intent-1",
+  "description": "Cross-model input for one absolute design target. Structure only. Not an answer sheet, not a power estimate, and not a solver request. No bundled interpreter.",
+  "type": "object",
+  "additionalProperties": false,
+  "minProperties": 4,
+  "maxProperties": 4,
+  "required": ["schema", "parameter", "target", "unit"],
+  "properties": {
+    "schema": {
+      "type": "string",
+      "const": "rd72-design-intent-1",
+      "pattern": "^rd72-design-intent-1$"
+    },
+    "parameter": {
+      "type": "string",
+      "enum": ["mass-kg", "drag-area-m2"],
+      "pattern": "^(?:mass-kg|drag-area-m2)$"
+    },
+    "target": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "pattern": "^[0-9]+(?:\\.[0-9]+)?$"
+    },
+    "unit": {
+      "type": "string",
+      "enum": ["kg", "m^2"],
+      "pattern": "^(?:kg|m\\^2)$"
+    }
+  },
+  "oneOf": [
+    {
+      "properties": {
+        "parameter": {"const": "mass-kg"},
+        "unit": {"const": "kg"}
+      },
+      "required": ["parameter", "unit"]
+    },
+    {
+      "properties": {
+        "parameter": {"const": "drag-area-m2"},
+        "unit": {"const": "m^2"}
+      },
+      "required": ["parameter", "unit"]
+    }
+  ],
+  "examples": [
+    {
+      "schema": "rd72-design-intent-1",
+      "parameter": "mass-kg",
+      "target": "1540",
+      "unit": "kg"
+    },
+    {
+      "schema": "rd72-design-intent-1",
+      "parameter": "drag-area-m2",
+      "target": "0.61",
+      "unit": "m^2"
+    }
+  ],
+  "x-rd72": {
+    "role": "design-intent-input",
+    "distinct_from": ["answer-protocol", "guessed-power", "solver-run"],
+    "third_party": "none",
+    "package_not_used": "jsonschema",
+    "no_general_interpreter": true,
+    "rejects": [
+      "unknown keys",
+      "target type other than string",
+      "unit mismatched to parameter",
+      "trailing newline",
+      "non-ASCII digits"
+    ],
+    "pairs": [
+      {"parameter": "mass-kg", "unit": "kg"},
+      {"parameter": "drag-area-m2", "unit": "m^2"}
+    ],
+    "example_bytes": [
+      "{\"schema\":\"rd72-design-intent-1\",\"parameter\":\"mass-kg\",\"target\":\"1540\",\"unit\":\"kg\"}",
+      "{\"schema\":\"rd72-design-intent-1\",\"parameter\":\"drag-area-m2\",\"target\":\"0.61\",\"unit\":\"m^2\"}"
+    ],
+    "deferred_to_host": [
+      "byte length including whitespace, maximum 4096",
+      "duplicate keys",
+      "UTF-8 and BOM",
+      "frozen pilot identity",
+      "exact decimal versus JSON number",
+      "dynamic range, baseline, no-op, and readback",
+      "computation permission"
+    ]
+  }
+}
