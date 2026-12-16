@@ -79,15 +79,31 @@ def _control(**overrides):
     )
 
 
-def _run_cli(path: Path) -> tuple[int, str, str]:
+def _child_pipe_encoding(env: dict | None = None) -> str:
+    """Encoding the child process uses for stdout/stderr pipes (not the parent locale alone)."""
+    import locale
+
+    environ = os.environ if env is None else env
+    forced = environ.get("PYTHONIOENCODING")
+    if forced:
+        return forced.split(":", 1)[0] or "utf-8"
+    return locale.getpreferredencoding(False) or "utf-8"
+
+
+def _run_cli(path: Path, *, env: dict | None = None) -> tuple[int, str, str]:
+    """Run CLI; decode pipes with the child process encoding (bytes in, no text=True)."""
+    child_env = os.environ.copy() if env is None else dict(env)
     proc = subprocess.run(
         CLI + ["--input", str(path)],
         cwd=ROOT,
         capture_output=True,
-        text=True,
+        env=child_env,
         check=False,
     )
-    return proc.returncode, proc.stdout, proc.stderr
+    encoding = _child_pipe_encoding(child_env)
+    out = proc.stdout.decode(encoding)
+    err = proc.stderr.decode(encoding)
+    return proc.returncode, out, err
 
 
 def _write(tmp: Path, name: str, payload) -> Path:
@@ -385,6 +401,31 @@ class MeasurementCheckTests(unittest.TestCase):
             self.assertEqual(code, 0, out + err)
             json.loads(out.encode("ascii", errors="replace").decode("ascii"))
             self.assertNotIn(str(zh.resolve()), out + err)
+
+    def test_cli_pipe_decoding_matches_child_encoding_matrix(self):
+        """Decode subprocess pipes with the child's encoding across default/utf-8/gbk/ascii."""
+        encodings = ("utf-8", "ascii", "gbk")
+        for enc in encodings:
+            with self.subTest(encoding=enc):
+                env = os.environ.copy()
+                env.pop("PYTHONUTF8", None)
+                env["PYTHONIOENCODING"] = enc
+                # Non-ASCII directory name must not break pipe decoding or privacy checks.
+                with tempfile.TemporaryDirectory(prefix="预检目录_") as tmp_name:
+                    tmp = Path(tmp_name)
+                    path = _write(tmp, "控制.json", _control(record_id="合成记录甲"))
+                    code, out, err = _run_cli(path, env=env)
+                    self.assertEqual(err, "")
+                    self.assertIn(code, {0, 3})
+                    payload = json.loads(out)
+                    self.assertTrue(payload["ok"])
+                    self.assertIsInstance(payload["report"]["verdict"], str)
+                    self.assertNotIn(str(tmp), out)
+                    missing = _run_cli(tmp / "不存在.json", env=env)
+                    self.assertEqual(missing[0], 2)
+                    err_body = json.loads(missing[1])
+                    self.assertEqual(err_body["error"], "cannot_read_input")
+                    self.assertNotIn(str(tmp), missing[1] + missing[2])
 
     def test_main_stdout_redacts_without_subprocess(self):
         with tempfile.TemporaryDirectory() as tmp_name:
