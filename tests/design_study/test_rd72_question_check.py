@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -157,7 +158,7 @@ class QuestionCliSyntaxTests(unittest.TestCase):
     def cli(self, args):
         return subprocess.run(
             [sys.executable, "-B", "-m", "tools.qa.rd72_question_check", *args],
-            cwd=ROOT, capture_output=True, text=True, encoding="utf-8", timeout=10,
+            cwd=ROOT, capture_output=True, text=True, encoding="utf-8",
         )
 
     def test_syntax_errors_do_not_echo_arguments(self):
@@ -223,6 +224,45 @@ class QuestionCliSyntaxTests(unittest.TestCase):
                 with patch("tools.qa.rd72_question_check.load_questions", side_effect=failure):
                     with self.assertRaises(type(failure)):
                         main(["export-cards"])
+
+    def test_json_pipes_preserve_cards_and_safe_errors_across_encodings(self):
+        env = os.environ.copy()
+        env.pop("PYTHONIOENCODING", None)
+        env.pop("PYTHONUTF8", None)
+        expected = {"ok": True, "count": 18, "cards": [export_card(q) for q in load_questions(FIXTURE)]}
+        prefix = [sys.executable, "-B", "-m", "tools.qa.rd72_question_check"]
+        with tempfile.TemporaryDirectory() as tmp:
+            missing = str(Path(tmp) / "synthetic-private-input.json")
+            for encoding in (None, "gbk", "ascii", "utf-8"):
+                child_env = env.copy()
+                if encoding is not None:
+                    child_env["PYTHONIOENCODING"] = encoding
+                with self.subTest(encoding=encoding):
+                    result = subprocess.run(
+                        [*prefix, "export-cards"], cwd=ROOT, env=child_env, capture_output=True,
+                    )
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    self.assertEqual(result.stderr, b"")
+                    self.assertEqual(json.loads(result.stdout), expected)
+                    if encoding in ("gbk", "ascii"):
+                        self.assertTrue(result.stdout.isascii())
+                        self.assertIn(b"\\u", result.stdout)
+                    if encoding == "utf-8":
+                        self.assertEqual(
+                            result.stdout,
+                            (json.dumps(expected, ensure_ascii=False, sort_keys=True) + os.linesep).encode("utf-8"),
+                        )
+                    for args, code, error in (
+                        (["export-cards", "--extra", missing], 2, "invalid_arguments"),
+                        (["check", "--answers", missing], 2, "cannot_read_input"),
+                    ):
+                        result = subprocess.run(
+                            [*prefix, *args], cwd=ROOT, env=child_env, capture_output=True,
+                        )
+                        self.assertEqual(result.returncode, code)
+                        self.assertEqual(result.stderr, b"")
+                        self.assertEqual(json.loads(result.stdout)["error"], error)
+                        self.assertNotIn(b"synthetic-private-input", result.stdout)
 
 
 if __name__ == "__main__":

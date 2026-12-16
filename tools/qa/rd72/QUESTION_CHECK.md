@@ -12,6 +12,8 @@ python -B -m tools.qa.rd72_question_check export-cards [--ids ID ...]
 
 每张卡只有 `id`、`question`、`evidence_refs` 和免责 `notice`。引用只留 `ref_id`、`kind`，以及固定 `commit`、相对路径或公开/`synthetic://` 定位。不写 note、数值、polarity、labels、required_facts。合成缺项题不补题外材料。
 
+JSON 输出在写入前检查 stdout 编码：UTF-8 保留可读 Unicode；默认 Windows 管道、GBK、ASCII 等编码无法表示完整内容时，整份 JSON 改用标准 `\uXXXX` 转义。解析后的 18 张题卡逐字段不变，受限编码下原始字节会变化；不使用替换字符、丢字符或部分 JSON，也不要求设置环境变量。
+
 ## 应答方式映射
 
 | answer_mode | response_mode |

@@ -75,7 +75,12 @@ def score_sheet(questions: list[dict], sheet: dict) -> dict:
 
 
 def _emit(payload: dict) -> None:
-    print(json.dumps(payload, ensure_ascii=False, sort_keys=True))
+    text = json.dumps(payload, ensure_ascii=False, sort_keys=True)
+    try:
+        text.encode(sys.stdout.encoding or "utf-8")
+    except UnicodeEncodeError:
+        text = json.dumps(payload, ensure_ascii=True, sort_keys=True)
+    print(text)
 
 
 def _fail(error: str, code: int) -> int:
