@@ -4,6 +4,7 @@
 `run` 在新独占目录顺序调用显式信任的本地原生 `vehicle_cli`。
 不提供科学精度、燃油、SOC、续航或制造可行性结论。
 `inspect` 校验本地记录并提取原生列指标；`replay` 消费预留调用进行原生数值重算。
+`road-load` 只读核对初始阻力功率和同工况节省量，向 stdout 输出 JSON 或离线 HTML。
 `evaluate` 从运行前冻结的目标与当前校验记录产生四态工程判定。
 `compare` 在声明组/工况内计算满足显式工程目标的有限样本前沿。
 `sensitivity` 分析事前冻结的单因素匹配家族，不产生额外调用。
@@ -162,6 +163,70 @@ CSV 还受每例 max_csv_bytes、预计行数和64 KiB行长约束。每次读�
 | final_engine_temperature_k | engine_K / K | 仅extended combustion，最后样本；extended EV为inapplicable |
 
 共享指标注册表允许目标与objective引用这些名称；目标判定与有限前沿见下文，不提供科学验收。
+
+## 减重与减风阻的初始阻力功率对照（RD72）
+
+将 [#111](https://github.com/leopold1989/indigit-cat/issues/111) 中唯一的 JSON 按 UTF-8 保存到工作树外的
+`../evidence/pilot.json`。下列命令从源码根目录执行。先逐条检查退出码和输出。
+
+```powershell
+$py = 'C:/Python312/python.exe'
+$pilot = '../evidence/pilot.json'
+$study = '../evidence/rd72-study'
+& $py -B -m tools.design_study validate --input $pilot
+& $py -B -m tools.design_study plan --input $pilot
+& $py -B -m tools.design_study preview --input $pilot
+```
+
+三步的 `study_identity` 应为 `d4807a7a9e7bf18cb1f9bddc67a11a324099308785ea8a80e9d1bb4723f0c933`。
+逐例核对计划和预览的 `case_id` 与展开值。减重 50 kg 和 CdA 减少 0.03 m²
+分别对照同工况基准，初速 60、100 km/h，滚阻系数 0.010、0.012。预计 12 例、48 行、8 对单变量比较，
+预览启动 0 次。若使用已有研究，把 `$study` 指向已核验的目录。
+
+**只有 #117 的执行者可以运行或重放这一批次。** 先核对复用资格、真实构建收据及剩余预算。
+`CMakeLists.txt` 在原生输入核验范围内，源目录发生变化时必须重新核实收据。
+仅在需要全新批次且条件满足时，用已核实的 `$solver`、`$receipt` 和尚不存在的 `$study` 执行
+`& $py -B -m tools.design_study run --input $pilot --solver $solver --build-receipt $receipt --output $study`。
+用 `& $py -B -m tools.design_study inspect --study $study` 检查执行、完整性和每例证据。
+需要重放且仍有预留机会时，由同一执行者单独执行
+`& $py -B -m tools.design_study replay --study $study --solver $solver`。累计至多 12 次运行和 12 次重放，失败也计入。
+
+对现有研究，`& $py -B -m tools.design_study road-load --study $study` 默认向 stdout 写 JSON，
+加 `--format html` 写入离线 HTML。每次只从研究目录组装一次摘要，不接收外部摘要文件。
+两种输出都保存在研究目录外，以免影响便携包的文件清单。以下 PowerShell 示例保留 UTF-8 字节，
+只创建新文件，避免旧版 PowerShell 重定向时改写编码。
+
+```powershell
+@'
+from pathlib import Path
+import subprocess
+import sys
+
+study = Path(sys.argv[1]).resolve()
+for fmt in ("json", "html"):
+    result = subprocess.run(
+        [sys.executable, "-B", "-m", "tools.design_study", "road-load", "--study", str(study), "--format", fmt],
+        stdout=subprocess.PIPE,
+    )
+    if result.returncode:
+        sys.exit(result.returncode)
+    with (study.parent / ("road-load." + fmt)).open("xb") as output:
+        output.write(result.stdout)
+'@ | & $py -B - $study
+```
+
+- `cases` 按 `case_id` 关联 `inspect` 的 `csv.path` 和 `manifest.path`。核对 CSV、manifest 的 SHA-256，
+  以及 `index_sha256` 对应的规范索引。首个数据行编号为 0，跳过元数据和表头。仅取 `legacy`、
+  平路、无风、零驱动制动、正初速、`time_s = 0` 的样本。沿行进方向 +X，阻力分量应非正。
+  `power_W = −(rolling_x_N + aero_x_N) × speed_x_m_s`，单位为 N × m/s = W。
+- `savings` 按 `scenario_id` 和 `candidate_id` 关联同工况基准与候选，`saving_W` 为基准功率减候选功率。
+  `comparisons` 每工况一条，`preferred` 用未舍入的节省量判定，可能为 `lighter`、`lower_drag`、
+  `tie` 或 `unknown`。HTML 的领先量是两项节省量之差的绝对值。点击工况 ID 后展开明细，可核对三例原始值及摘要。
+- 全部记录完整且各工况可比时退出 0。缺件、部分执行或不适用时仍输出可用证据并退出 1，
+  缺值保留 `null` 和原因，此时可分别检查两种 stdout。输出 I/O 失败也退出 1。记录校验失败、
+  篡改、错误路径或超预算时退出 2，stderr 给出 JSON 诊断。上方导出示例只保存退出 0 的结果。
+- 分列 `execution_status`、`record_integrity_complete`、`numerical_reproduction`、`scientific_validation`。
+  重放收据独立核对。此次研究使用 `assumed` 参数，保留 `not_checked` 和 `unvalidated`，不能据此推断整车能耗或实车精度。
 
 ## Durable replay 合同
 
