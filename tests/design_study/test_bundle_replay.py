@@ -9,19 +9,24 @@ from tools.design_study.errors import StudyError
 from tools.design_study.result_types import ExecutionStatus, ProcessReceipt
 
 
-class BundleReplayTests(BundleFixture):
+class ReplayBundleFixture(BundleFixture):
     def fake_process(self, argv, directory, environment, budget, owned_root, **kwargs):
         (directory / "stdout.log").write_text(REPRODUCED, encoding="utf-8")
         (directory / "stderr.log").write_bytes(b"")
         return ProcessReceipt(argv, str(directory), environment, ExecutionStatus.COMPLETED, 123,
                               "2026-10-24T00:00:00+00:00", "2026-10-24T00:00:00+00:00", 0.01, 0, True, "")
 
-    def replay_with(self, action):
+    def replay_with(self, action, **kwargs):
         solver = self.root / "vehicle_cli.exe"
         solver.write_bytes(b"test-only lifecycle fake, not native evidence")
         expected = json.loads((self.study / "execution.json").read_text())["solver_sha256"]
-        with patch.object(replay, "file_sha256", return_value=expected), patch.object(replay, "run_process", side_effect=action):
-            return replay.replay_study(self.study, solver)
+        with (patch.object(replay, "file_sha256", return_value=expected),
+              patch.object(replay, "run_process", side_effect=action),
+              patch("subprocess.Popen", side_effect=AssertionError("offline replay must use the process substitute"))):
+            return replay.replay_study(self.study, solver, **kwargs)
+
+
+class BundleReplayTests(ReplayBundleFixture):
 
     def test_empty_interruption_lock_is_preserved_without_refunding_budget(self) -> None:
         with self.assertRaises(KeyboardInterrupt):
