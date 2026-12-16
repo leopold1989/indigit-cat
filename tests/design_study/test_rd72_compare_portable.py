@@ -15,7 +15,7 @@ from unittest.mock import patch
 from tools.design_study.road_load import road_load_summary
 from tools.qa import rd72_compare
 
-from test_rd72_compare import create_study, write_reference_from_summary
+from tests.design_study.test_rd72_compare import create_study, write_reference_from_summary
 
 
 REPO = Path(__file__).resolve().parents[2]
