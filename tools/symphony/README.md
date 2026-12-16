@@ -1,5 +1,7 @@
 # indigit-cat 的两机 Symphony 试运行
 
+> 本页是两机试运行记录。[RD72](https://github.com/leopold1989/indigit-cat/issues/111) 按用户指派在子单手动领取，只更新原领取评论。以下标签、锁、脚本和复核示例不用于本轮任务，不能据此启动自动轮询。
+
 GitHub 仓库为 `leopold1989/indigit-cat`。Mac 用 Symphony，Windows 用原生 PowerShell 领单脚本。两端通过 HTTPS 访问 GitHub，分别使用本机 Codex 和独立工作区。
 
 | 路由 | 执行器 | 首轮任务 |
