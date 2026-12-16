@@ -7,9 +7,11 @@ from pathlib import Path
 import sys
 
 from tools.design_study.errors import StudyError
-from tools.qa.rd72_answer_check import evaluate
+from tools.design_study.road_load_brief import _brief_text
+from tools.qa.rd72_answer_check import _evaluate_brief, _parse_brief
 from tools.qa.rd72_answer_input import AnswerInputError, MAX_ANSWER_BYTES, parse_answer_bytes
-from tools.qa.rd72_answer_request import RequestError, make_request
+from tools.qa.rd72_answer_request import RequestError, _check_scenario_id, _request_from_evidence
+from tools.qa.rd72_request_evidence import _review_evidence
 
 SCHEMA = "rd72-answer-review-1"
 MAX_OUTPUT_BYTES = 16384
@@ -60,17 +62,26 @@ def _bind(answer, raw, template):
 
 def review(study, scenario_id, answer_path):
     try:
-        request = make_request(study, scenario_id)
+        _check_scenario_id(scenario_id)
+        with _review_evidence(study, answer_path) as (summary, archive):
+            request = _request_from_evidence(summary, archive, scenario_id)
+            brief = _parse_brief(_brief_text(summary, archive))
+            return _review_answer(request, brief, answer_path)
     except RequestError as error:
         if error.classification in {"invalid_scenario_id", "unknown_scenario"}:
             raise ReviewError("invalid_scenario", 4) from error
         raise ReviewError("insufficient_evidence", 5) from error
+    except ReviewError:
+        raise
     except (StudyError, OSError, ValueError, UnicodeError, RecursionError) as error:
         raise ReviewError("invalid_evidence", 5) from error
+
+
+def _review_answer(request, brief, answer_path):
     answer, raw, answer_sha256 = _read_answer(answer_path)
     _bind(answer, raw, request["answer_template"])
     try:
-        checked, _code = evaluate(study, answer)
+        checked, _code = _evaluate_brief(brief, answer)
     except AnswerInputError as error:
         if str(error) in {"study_identity does not match brief", "index_sha256 does not match brief"}:
             raise ReviewError("identity_mismatch", 3) from error

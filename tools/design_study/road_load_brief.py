@@ -110,11 +110,10 @@ def _replay_evidence(archive: ReplayArchive) -> dict:
     }
 
 
-def print_road_load_brief(root: Path, print_bounded: Callable[[str, str], None]) -> int:
-    """Read both evidence sources before publishing one brief to bounded stdout."""
-    summary, archive = _checked_inputs(Path(os.path.abspath(root)))
+def _brief_from_evidence(summary: dict, archive: ReplayArchive) -> dict:
+    """Project internally checked inputs without performing any evidence reads."""
     cases = {case["case_id"]: _case_evidence(case) for case in summary["cases"]}
-    brief = {
+    return {
         "schema": "longitudinal-road-load-brief-1",
         "study_identity": archive.study_identity, "index_sha256": archive.index_sha256,
         "record_integrity_complete": summary["record_integrity_complete"],
@@ -133,6 +132,15 @@ def print_road_load_brief(root: Path, print_bounded: Callable[[str, str], None])
         "case_evidence": cases, "comparisons": _comparisons(summary, cases),
         "measurement_findings": _findings(summary), "replay": _replay_evidence(archive),
     }
-    print_bounded(json.dumps(brief, sort_keys=True, allow_nan=False, separators=(",", ":")), "road-load")
-    comparable = all(row["preferred"] != "unknown" for row in brief["comparisons"])
-    return 0 if brief["record_integrity_complete"] and comparable else 1
+
+
+def _brief_text(summary: dict, archive: ReplayArchive) -> str:
+    return json.dumps(_brief_from_evidence(summary, archive), sort_keys=True, allow_nan=False, separators=(",", ":"))
+
+
+def print_road_load_brief(root: Path, print_bounded: Callable[[str, str], None]) -> int:
+    """Read both evidence sources before publishing one brief to bounded stdout."""
+    summary, archive = _checked_inputs(Path(os.path.abspath(root)))
+    print_bounded(_brief_text(summary, archive), "road-load")
+    comparable = all(row["preferred"] != "unknown" for row in summary["comparisons"])
+    return 0 if summary["record_integrity_complete"] and comparable else 1
