@@ -30,6 +30,7 @@ from tools.qa.rd72_measurement_input import (
     parse_record_bytes,
     read_bounded_file,
 )
+from tools.qa.rd72_measurement_output import write_complete
 
 # Exact km/h factors; do not mutate global Decimal context.
 _MS_TO_KMH = Fraction(18, 5)  # 3.6
@@ -37,10 +38,11 @@ _MPH_TO_KMH = Fraction("1.609344")
 _MAX_SPEED_DIGITS = 64  # coefficient digits and |exponent| cap (no unbounded big-int path)
 
 
-def _emit(payload: dict) -> None:
+def _emit(payload: dict) -> bool:
     # Always ASCII-safe JSON (\\uXXXX). Hosts like PowerShell 5.1 pipes must not
     # replace non-ASCII with '?'; parsed values stay intact after json.loads.
-    print(json.dumps(payload, ensure_ascii=True, sort_keys=True))
+    text = json.dumps(payload, ensure_ascii=True, sort_keys=True)
+    return write_complete(sys.stdout, text + "\n")
 
 
 def _speed_as_fraction(speed) -> Fraction | None:
@@ -250,14 +252,14 @@ def main(argv: list[str] | None = None) -> int:
         data, nbytes = read_bounded_file(path)
         report = diagnose(parse_record_bytes(data))
     except MeasurementInputError as error:
-        _emit({
+        code = 2 if str(error) == "cannot_read_input" else 1
+        return code if _emit({
             "ok": False,
             "error": str(error),
             "input": label,
             "bytes_read": None,
-        })
-        return 2 if str(error) == "cannot_read_input" else 1
-    _emit({
+        }) else 1
+    delivered = _emit({
         "ok": True,
         "bytes_read": nbytes,
         "report": report,
@@ -265,8 +267,8 @@ def main(argv: list[str] | None = None) -> int:
     if report["verdict"] == "reject_structure":
         return 1
     if report["verdict"] in {"gaps_for_review", "condition_gaps_for_review"}:
-        return 3
-    return 0
+        return 3 if delivered else 1
+    return 0 if delivered else 1
 
 
 if __name__ == "__main__":

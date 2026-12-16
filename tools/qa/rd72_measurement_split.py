@@ -9,6 +9,7 @@ import sys
 from pathlib import Path
 
 from tools.qa.rd72_measurement_check import assess
+from tools.qa.rd72_measurement_output import write_complete
 from tools.qa.rd72_measurement_conditions import batch_record, explain_flag
 from tools.qa.rd72_measurement_fields import MAX_RECORD_BYTES
 from tools.qa.rd72_measurement_input import MeasurementInputError, parse_record_bytes, read_bounded_file
@@ -22,21 +23,20 @@ REJECT = "reject_structure"
 PENDING = frozenset({"gaps_for_review", "condition_gaps_for_review"})
 
 
-def _emit(payload: dict) -> None:
+def _emit(payload: dict) -> bool:
     text = json.dumps(payload, ensure_ascii=False, sort_keys=True)
     try:
         text.encode(sys.stdout.encoding or "utf-8")
     except UnicodeEncodeError:
         text = json.dumps(payload, ensure_ascii=True, sort_keys=True)
-    print(text)
+    return write_complete(sys.stdout, text + "\n")
 
 
 def _fail(error: str, code: int, record_index: int | None = None) -> int:
     payload = {"ok": False, "error": error, "pilot_write_approved": False}
     if record_index is not None:
         payload["record_index"] = record_index
-    _emit(payload)
-    return code
+    return code if _emit(payload) else 1
 
 
 def _token(text: str | None) -> str | None:
@@ -265,12 +265,12 @@ def main(argv: list[str] | None = None) -> int:
         # First unreadable or unparsable input only. Later files stay unread.
         return _fail(str(error), 2 if str(error) == "cannot_read_input" else 1, i)
     report = screen(entries, explain=explain)
-    _emit(report)
+    delivered = _emit(report)
     if report["verdict"] == "reuse_or_conflict_for_review":
         return 1
     if report["verdict"] == "insufficient_to_claim_independence":
-        return 3
-    return 0
+        return 3 if delivered else 1
+    return 0 if delivered else 1
 
 
 if __name__ == "__main__":
