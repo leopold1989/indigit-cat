@@ -52,12 +52,26 @@ class _Count:
 
     def write(self, data):
         self.writes.append(data)
+        if len(self.writes) > 4:
+            raise RuntimeError("busy write")
         if self.mode == "raise":
             raise OSError("write failed")
         if self.mode == "none":
             return None
         if self.mode == "short":
             return 0
+        if self.mode == "partial":
+            return 1 if len(data) > 1 else 0
+        if self.mode == "bool":
+            return True
+        if self.mode == "float":
+            return float(len(data))
+        if self.mode == "over":
+            return len(data) + 1
+        if self.mode == "neg":
+            return -1
+        if self.mode == "text":
+            return "bad"
         return len(data)
 
     def flush(self):
@@ -395,35 +409,155 @@ class ScreenStreamTests(unittest.TestCase):
         self.assertEqual(self._fd_identity(), before)
 
     def test_custom_count_behavior_and_real_nonblocking_pipe(self):
-        # JSON print() ignores a text write() count when flush succeeds.
-        # HTML checks the binary buffer count. A buffer-less text stream has no HTML path.
+        # A text or buffer count other than the exact character or byte length is a failed delivery.
+        # The same triggers as the prior observation now reject. One write, then a later normal call.
+        before = self._fd_identity()
+        host_out, host_err = sys.stdout, sys.stderr
+        json_run = self._spawn(_VALID, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        html_args = [*_VALID, "--format", "html"]
+        html_run = self._spawn(html_args, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        rejection_run = self._spawn(_INVALID, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        self.assertEqual(json_run.returncode, 0)
+        self.assertEqual(html_run.returncode, 0)
+        self.assertEqual(rejection_run.returncode, 2)
+        json_text = json_run.stdout.decode("ascii")
+        reject_text = rejection_run.stderr.decode("ascii")
+
         observed = {}
         for fmt in ("json", "html"):
-            for mode in ("none", "short", "flush", "raise", "full"):
+            for mode in ("none", "short", "partial", "flush", "raise", "full"):
                 sink = _Count(mode)
                 err = io.StringIO()
-                args = _VALID if fmt == "json" else [*_VALID, "--format", "html"]
-                try:
-                    code = self._direct(args, sink, err)
-                except AttributeError as exc:
-                    code = exc
-                observed[(fmt, mode)] = (code, sink.closed, err.getvalue())
+                args = _VALID if fmt == "json" else html_args
+                code = self._direct(args, sink, err)
+                observed[(fmt, mode)] = (code, sink.closed, err.getvalue(), list(sink.writes))
                 self.assertFalse(sink.closed)
-        for mode in ("none", "short"):
-            self.assertEqual(observed[("json", mode)][0], 0, mode)
-            self.assertEqual(observed[("json", mode)][2], "")
-            self.assertEqual(observed[("html", mode)][0], 1, mode)
-            self.assertIn("output_io", observed[("html", mode)][2])
+        for mode in ("none", "short", "partial"):
+            for fmt in ("json", "html"):
+                code, closed, err, writes = observed[(fmt, mode)]
+                self.assertEqual(code, 1, (fmt, mode))
+                self.assertFalse(closed)
+                self.assertEqual(len(writes), 1, (fmt, mode))
+                self._output_io(err.encode("ascii"))
         for mode in ("flush", "raise"):
             for fmt in ("json", "html"):
-                self.assertEqual(observed[(fmt, mode)][0], 1)
-                self.assertIn("output_io", observed[(fmt, mode)][2])
+                code, closed, err, writes = observed[(fmt, mode)]
+                self.assertEqual(code, 1, (fmt, mode))
+                self.assertFalse(closed)
+                self.assertEqual(len(writes), 1, (fmt, mode))
+                self._output_io(err.encode("ascii"))
         self.assertEqual(observed[("json", "full")][0], 0)
+        self.assertEqual(observed[("json", "full")][3], [json_text])
+        self.assertEqual(len(json_text), len(observed[("json", "full")][3][0]))
+        self.assertTrue(json_text.endswith("\n"))
+        self.assertEqual(observed[("json", "full")][2], "")
         self.assertEqual(observed[("html", "full")][0], 0)
+        self.assertEqual(observed[("html", "full")][3], [html_run.stdout])
+        self.assertEqual(observed[("html", "full")][2], "")
+
+        for mode in ("bool", "float", "over", "neg", "text"):
+            for fmt in ("json", "html"):
+                sink = _Count(mode)
+                err = io.StringIO()
+                args = _VALID if fmt == "json" else html_args
+                with self.subTest(fmt=fmt, mode=mode):
+                    self.assertEqual(self._direct(args, sink, err), 1)
+                    self.assertFalse(sink.closed)
+                    self.assertEqual(len(sink.writes), 1)
+                    self._output_io(err.getvalue().encode("ascii"))
+
         bare = io.StringIO()
-        with self.assertRaises(AttributeError):
-            self._direct([*_VALID, "--format", "html"], bare, io.StringIO())
+        bare_err = io.StringIO()
+        self.assertEqual(self._direct(html_args, bare, bare_err), 1)
+        self._output_io(bare_err.getvalue().encode("ascii"))
         self.assertFalse(bare.closed)
+        self.assertNotIn("AttributeError", bare_err.getvalue())
+
+        for mode in ("none", "short", "partial", "bool", "float", "over", "neg", "text"):
+            sink = _Count(mode)
+            out = io.StringIO()
+            with self.subTest(stream="stderr", mode=mode):
+                self.assertEqual(self._direct(_INVALID, out, sink), 1)
+                self.assertEqual(out.getvalue(), "")
+                self.assertFalse(sink.closed)
+                self.assertEqual(len(sink.writes), 1)
+        counted = _Count("full")
+        self.assertEqual(self._direct(_INVALID, io.StringIO(), counted), 2)
+        self.assertEqual(counted.writes, [reject_text])
+        self.assertTrue(reject_text.endswith("\n"))
+        self.assertFalse(counted.closed)
+
+        for mode in ("none", "short"):
+            with self.subTest(both=mode):
+                out, err = _Count(mode), _Count(mode)
+                self.assertEqual(self._direct(_VALID, out, err), 1)
+                self.assertEqual(len(out.writes), 1)
+                self.assertEqual(len(err.writes), 1)
+                self.assertFalse(out.closed)
+                self.assertFalse(err.closed)
+
+        closed_out = io.StringIO()
+        closed_out.close()
+        closed_err = io.StringIO()
+        self.assertEqual(self._direct(_VALID, closed_out, closed_err), 1)
+        self._output_io(closed_err.getvalue().encode("ascii"))
+        self.assertTrue(closed_out.closed)
+        closed_diag = io.StringIO()
+        closed_diag.close()
+        left = io.StringIO()
+        self.assertEqual(self._direct(_INVALID, left, closed_diag), 1)
+        self.assertEqual(left.getvalue(), "")
+        self.assertTrue(closed_diag.closed)
+
+        class _EncodeFail:
+            def __init__(self):
+                self.closed = False
+                self.writes = 0
+
+            def write(self, data):
+                self.writes += 1
+                raise UnicodeEncodeError("ascii", "\u2603", 0, 1, "ordinal not in range")
+
+            def flush(self):
+                raise AssertionError("flush after encoding failure")
+
+        encoded = _EncodeFail()
+        encode_err = io.StringIO()
+        self.assertEqual(self._direct(_VALID, encoded, encode_err), 1)
+        self.assertEqual(encoded.writes, 1)
+        self.assertFalse(encoded.closed)
+        self._output_io(encode_err.getvalue().encode("ascii"))
+        self.assertNotIn("ordinal", encode_err.getvalue())
+
+        missing_err = io.StringIO()
+        self.assertEqual(self._direct(_VALID, None, missing_err), 1)
+        self._output_io(missing_err.getvalue().encode("ascii"))
+        self.assertEqual(self._direct(_INVALID, io.StringIO(), None), 1)
+        self.assertEqual(self._direct(_VALID, None, None), 1)
+
+        recovered_out, recovered_err = io.StringIO(), io.StringIO()
+        self.assertEqual(self._direct(_VALID, recovered_out, recovered_err), 0)
+        self.assertEqual(recovered_out.getvalue().encode("ascii"), json_run.stdout)
+        self.assertEqual(recovered_err.getvalue(), "")
+        again_out, again_err = io.StringIO(), io.StringIO()
+        self.assertEqual(self._direct(_INVALID, again_out, again_err), 2)
+        self.assertEqual(again_out.getvalue(), "")
+        self.assertEqual(again_err.getvalue().encode("ascii"), rejection_run.stderr)
+        html_buffer = io.BytesIO()
+        html_wrapper = io.TextIOWrapper(html_buffer, encoding="utf-8", newline="\n")
+        html_err = io.StringIO()
+        try:
+            self.assertEqual(self._direct(html_args, html_wrapper, html_err), 0)
+            self.assertEqual(html_err.getvalue(), "")
+            html_wrapper.flush()
+            self.assertEqual(html_buffer.getvalue(), html_run.stdout)
+        finally:
+            self._quiet_close(html_wrapper)
+        self.assertIs(sys.stdout, host_out)
+        self.assertIs(sys.stderr, host_err)
+        self.assertFalse(host_out.closed)
+        self.assertFalse(host_err.closed)
+        self.assertEqual(self._fd_identity(), before)
 
         try:
             read_fd, write_fd, filled = self._filled_pipe()
