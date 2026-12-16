@@ -20,6 +20,7 @@ from tools.design_study.schema import StudyDefinition, StudyPlan
 from tools.qa.rd72_proposal_input import accept_target, load_pilot, load_snapshot, parse_target, require_label, scrub
 
 SCHEMA = "rd72-design-proposal-1"
+_ARG_REASON = "pass exactly one --input and exactly one of --mass-kg or --drag-area-m2"
 _TARGETS = {"mass-kg": "lighter", "drag-area-m2": "lower_drag"}
 _NOTES = (
     "old batch remainder is 0",
@@ -88,25 +89,30 @@ def _assign(document: dict, candidate_id: str, name: str, value: float, previous
     block["value"] = value
 
 
-def _cases(before: StudyPlan, after: StudyPlan, candidate_id: str, name: str, value: float) -> dict[str, int]:
+def _cases(before: StudyPlan, after: StudyPlan, candidate_id: str, name: str, value: float, unit: str) -> dict[str, Any]:
     left = {(case.candidate_id, case.scenario_id): case for case in before.cases}
     right = {(case.candidate_id, case.scenario_id): case for case in after.cases}
-    if set(left) != set(right):
-        raise StudyError(ErrorCode.INPUT, "$.cases", "proposal changed case membership")
-    affected = unchanged = bare = 0
-    for key, old in left.items():
-        new = right[key]
+    if set(left) != set(right) or before.estimated_rows != after.estimated_rows:
+        raise StudyError(ErrorCode.INPUT, "$.cases", "proposal changed case membership or estimated_rows")
+    rows: list[dict[str, Any]] = []
+    unchanged = bare = 0
+    for key in sorted(left):
+        old, new = left[key], right[key]
         old_opts, new_opts = dict(old.options), dict(new.options)
-        names = sorted(set(old_opts) | set(new_opts))
-        diffs = [item for item in names if old_opts.get(item) != new_opts.get(item)]
+        diffs = sorted(item for item in set(old_opts) | set(new_opts) if old_opts.get(item) != new_opts.get(item))
         if diffs:
             if key[0] != candidate_id or diffs != [name] or new_opts.get(name) != value or old.case_id == new.case_id:
                 raise StudyError(ErrorCode.INPUT, "$.cases", "proposal must change one effective option on the target candidate")
-            affected += 1
+            rows.append({
+                "scenario_id": key[1], "candidate_id": key[0],
+                "before_case_id": old.case_id, "after_case_id": new.case_id,
+                "option": name, "before": old_opts[name], "after": new_opts[name], "unit": unit,
+            })
         elif old.case_id != new.case_id:
             bare += 1
         else:
             unchanged += 1
+    affected = len(rows)
     if bare or affected != 4 or unchanged != 8:
         reason = (
             "change swallowed by precision/quantization" if affected == 0 and not bare
@@ -114,6 +120,7 @@ def _cases(before: StudyPlan, after: StudyPlan, candidate_id: str, name: str, va
         )
         raise StudyError(ErrorCode.INPUT, "$.cases", reason)
     return {
+        "affected_cases": rows,
         "affected_case_count": affected,
         "unchanged_case_count": unchanged,
         "case_count": affected + unchanged,
@@ -135,7 +142,7 @@ def _suggestion(study_id: str, name: str, value: float) -> str:
 
 def propose(path: Path, *, mass_kg: str | None = None, drag_area_m2: str | None = None) -> dict[str, Any]:
     if (mass_kg is None) == (drag_area_m2 is None):
-        raise StudyError(ErrorCode.INPUT, "$arguments", "pass exactly one of --mass-kg or --drag-area-m2")
+        raise StudyError(ErrorCode.INPUT, "$arguments", _ARG_REASON)
     name = "mass-kg" if mass_kg is not None else "drag-area-m2"
     flag = "--" + name
     dec, value = parse_target(mass_kg if name == "mass-kg" else drag_area_m2, flag)
@@ -167,7 +174,7 @@ def propose(path: Path, *, mass_kg: str | None = None, drag_area_m2: str | None 
         study.model, study.powertrain, study.study_id, study.limits,
     ):
         raise StudyError(ErrorCode.INPUT, "$", "proposal changed frozen study controls")
-    effect = _cases(make_plan(study), after, candidate_id, name, value)
+    effect = _cases(make_plan(study), after, candidate_id, name, value, current.unit)
     runs = len(after.cases)
     if runs > after.limits.max_cases or after.estimated_invocations > after.limits.max_invocations:
         raise StudyError(ErrorCode.BUDGET, "$.limits", "proposal exceeds frozen plan limits")
@@ -201,6 +208,7 @@ def propose(path: Path, *, mass_kg: str | None = None, drag_area_m2: str | None 
         **effect,
         "estimated_runs": runs,
         "estimated_replays": runs,
+        "estimated_rows": after.estimated_rows,
         "estimated_invocations": after.estimated_invocations,
         "limits": {"max_cases": after.limits.max_cases, "max_invocations": after.limits.max_invocations},
         "invocations_started": 0,
@@ -215,12 +223,16 @@ def propose(path: Path, *, mass_kg: str | None = None, drag_area_m2: str | None 
     }
 
 
+class _Once(argparse.Action):
+    def __call__(self, parser, namespace, values, option_string=None):
+        if getattr(namespace, self.dest, None) is not None:
+            raise StudyError(ErrorCode.INPUT, "$arguments", _ARG_REASON)
+        setattr(namespace, self.dest, values)
+
+
 class _Parser(argparse.ArgumentParser):
     def error(self, message: str) -> None:
-        raise StudyError(
-            ErrorCode.INPUT, "$arguments",
-            "invalid arguments; required: --input FILE and exactly one of --mass-kg or --drag-area-m2; use --help",
-        )
+        raise StudyError(ErrorCode.INPUT, "$arguments", _ARG_REASON)
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -229,9 +241,9 @@ def build_parser() -> argparse.ArgumentParser:
         description="Draft one absolute mass or drag target from the frozen RD72 pilot.",
         allow_abbrev=False,
     )
-    parser.add_argument("--input", required=True, type=Path)
-    parser.add_argument("--mass-kg", default=None)
-    parser.add_argument("--drag-area-m2", default=None)
+    parser.add_argument("--input", required=True, type=Path, action=_Once)
+    parser.add_argument("--mass-kg", default=None, action=_Once)
+    parser.add_argument("--drag-area-m2", default=None, action=_Once)
     return parser
 
 

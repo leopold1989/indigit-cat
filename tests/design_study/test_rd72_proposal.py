@@ -140,6 +140,9 @@ class DesignProposalTests(unittest.TestCase):
 
     def test_mass_and_drag_drafts_validate_plan_preview_and_diff(self) -> None:
         original = json.loads(self.pilot_bytes)
+        original_plan = json.loads(self.design("plan", PILOT).stdout)
+        self.assertEqual(original_plan["estimated_rows"], sum(case["expected_rows"] for case in original_plan["cases"]))
+        before_cases = {(case["candidate_id"], case["scenario_id"]): case for case in original_plan["cases"]}
         for spec in CASES:
             with self.subTest(flag=spec["flag"]):
                 result = self.run_proposal(["--input", str(PILOT), spec["flag"], spec["token"]])
@@ -226,6 +229,9 @@ class DesignProposalTests(unittest.TestCase):
                     self.assertEqual(plan["study_identity"], payload["study_identity"])
                     self.assertEqual(len(plan["cases"]), 12)
                     self.assertEqual(plan["estimated_invocations"], 24)
+                    self.assertEqual(payload["estimated_rows"], plan["estimated_rows"])
+                    self.assertEqual(payload["estimated_rows"], original_plan["estimated_rows"])
+                    self.assertEqual(payload["estimated_rows"], sum(case["expected_rows"] for case in plan["cases"]))
                     options = {(case["candidate_id"], case["scenario_id"]): case["options"] for case in plan["cases"]}
                     self.assertEqual(options[(spec["candidate"], "v60_rr10")][spec["name"]], spec["target"])
                     self.assertEqual(options[("baseline", "v60_rr10")][spec["name"]], spec["baseline"])
@@ -299,6 +305,36 @@ class DesignProposalTests(unittest.TestCase):
                         self.assertEqual(row["options"][spec["name"]]["before"], spec["previous"])
                         self.assertEqual(row["options"][spec["name"]]["after"], spec["target"])
                         self.assertNotEqual(row["before_case_id"], row["after_case_id"])
+                    impact = payload["affected_cases"]
+                    self.assertEqual(len(impact), payload["affected_case_count"])
+                    self.assertEqual(
+                        [(row["candidate_id"], row["scenario_id"]) for row in impact],
+                        [(row["candidate_id"], row["scenario_id"]) for row in option_rows],
+                    )
+                    plan_cases = {(case["candidate_id"], case["scenario_id"]): case for case in plan["cases"]}
+                    changed_keys = {(row["candidate_id"], row["scenario_id"]) for row in changed_rows}
+                    self.assertEqual(changed_keys, {(row["candidate_id"], row["scenario_id"]) for row in impact})
+                    for row, diff_row in zip(impact, option_rows):
+                        self.assertEqual(row["candidate_id"], spec["candidate"])
+                        self.assertEqual(row["option"], spec["name"])
+                        self.assertEqual([row["option"]], sorted(diff_row["options"]))
+                        self.assertEqual(row["before"], diff_row["options"][spec["name"]]["before"])
+                        self.assertEqual(row["after"], diff_row["options"][spec["name"]]["after"])
+                        self.assertEqual(row["unit"], diff_row["options"][spec["name"]]["unit"])
+                        self.assertEqual(row["unit"], spec["unit"])
+                        self.assertEqual(row["before"], spec["previous"])
+                        self.assertEqual(row["after"], spec["target"])
+                        self.assertEqual(row["before_case_id"], diff_row["before_case_id"])
+                        self.assertEqual(row["after_case_id"], diff_row["after_case_id"])
+                        self.assertEqual(before_cases[(row["candidate_id"], row["scenario_id"])]["case_id"], row["before_case_id"])
+                        self.assertEqual(before_cases[(row["candidate_id"], row["scenario_id"])]["options"][spec["name"]], row["before"])
+                        self.assertEqual(plan_cases[(row["candidate_id"], row["scenario_id"])]["case_id"], row["after_case_id"])
+                        self.assertEqual(plan_cases[(row["candidate_id"], row["scenario_id"])]["options"][spec["name"]], row["after"])
+                        self.assertNotEqual(row["before_case_id"], row["after_case_id"])
+                    notes_text = " ".join(payload["notes"]).lower()
+                    self.assertNotIn("winner", notes_text)
+                    self.assertNotIn("power", notes_text)
+                    self.assertNotIn("measured", notes_text)
 
     def test_error_boundaries(self) -> None:
         pilot = ["--input", str(PILOT)]
@@ -350,6 +386,52 @@ class DesignProposalTests(unittest.TestCase):
             _assign(document, "lighter", "mass-kg", 1540.0, 1550.0)
         self.assertIn("measured", assigned.exception.reason)
         self.assertNotIn("measured", json.loads(self.pilot_bytes)["candidates"][1]["overrides"]["mass-kg"]["source"])
+
+    def test_duplicate_flags_share_one_fixed_error_and_do_not_read(self) -> None:
+        missing = Path("/tmp") / "PRIVATE_RD72_G54_PATH" / "no-such-pilot.json"
+        sentinel = "PRIVATE_RD72_G54_VALUE"
+        shapes = (
+            ["--input", str(PILOT), "--input", str(PILOT), "--mass-kg", "1540"],
+            ["--input", str(missing), "--input", str(missing), "--mass-kg", "1540"],
+            ["--input", str(PILOT), "--input=" + str(missing), "--mass-kg", "1540"],
+            ["--input=" + str(PILOT), "--input", str(PILOT), "--drag-area-m2", "0.61"],
+            ["--input", str(PILOT), "--mass-kg", "1540", "--mass-kg", "1540"],
+            ["--input", str(PILOT), "--mass-kg", "1540", "--mass-kg", "1530"],
+            ["--input", str(PILOT), "--mass-kg=1540", "--mass-kg", "1540"],
+            ["--input", str(PILOT), "--mass-kg", "1540", "--mass-kg=1530"],
+            ["--input", str(missing), "--mass-kg", "1540", "--mass-kg=-inf"],
+            ["--input", str(PILOT), "--drag-area-m2", "0.61", "--drag-area-m2", "0.61"],
+            ["--input", str(PILOT), "--drag-area-m2", "0.61", "--drag-area-m2=0.60"],
+            ["--input", str(PILOT), "--drag-area-m2=0.61", "--drag-area-m2", "0.61"],
+            ["--input", str(missing), "--mass-kg", "1540", "--drag-area-m2", "0.61"],
+            ["--input", str(missing)],
+            ["--mass-kg", "1540", "--drag-area-m2", "0.61"],
+            ["--input", str(missing), "--mass-kg", sentinel, "--mass-kg", "1540"],
+            ["--input", str(PILOT), "--mass-kg", "1540", "--drag-area-m2", "0.61"],
+            ["--input", str(PILOT)],
+        )
+        seen: list[str] = []
+        for args in shapes:
+            with self.subTest(args=args):
+                result = self.run_proposal(args)
+                self.assertEqual(result.returncode, 2)
+                self.assertEqual(result.stdout, "")
+                self.assertTrue(result.stderr.isascii())
+                blob = result.stdout + result.stderr
+                self.assertNotIn(str(ROOT), blob)
+                self.assertNotIn("PRIVATE_RD72_G54", blob)
+                self.assertNotIn(sentinel, blob)
+                self.assertNotIn("-inf", blob)
+                self.assertNotIn("Infinity", blob)
+                self.assertNotIn("NaN", blob)
+                payload = json.loads(result.stderr)
+                self.assertEqual(payload["error"]["code"], "invalid_input")
+                self.assertEqual(payload["error"]["path"], "$arguments")
+                self.assertIn("exactly one", payload["error"]["reason"])
+                self.assertEqual(payload["command_status"], "failed")
+                self.assertNotIn(str(missing), blob)
+                seen.append(result.stderr)
+        self.assertEqual(len(set(seen)), 1)
 
     def test_errors_hide_host_paths_and_encodings_roundtrip(self) -> None:
         marker = "PRIVATE_RD72_PROPOSAL_HOST"
