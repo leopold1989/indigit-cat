@@ -10,6 +10,7 @@ from .report_primitives import Html, code, details, facts, join, text
 
 _LABELS = {"baseline": "基准", "lighter": "减重", "lower_drag": "减风阻"}
 _OUTCOMES = {"lighter": "减重", "lower_drag": "减风阻", "tie": "并列", "unknown": "证据不足"}
+_FINDINGS = _OUTCOMES | {"lighter": "减重节省更多", "lower_drag": "减风阻节省更多"}
 
 
 @dataclass(frozen=True)
@@ -36,9 +37,7 @@ class _Row:
 
 
 def _number(value):
-    if type(value) in (float, int) and math.isfinite(value):
-        return value
-    return None
+    return value if type(value) in (float, int) and math.isfinite(value) else None
 
 
 def _index(records, *fields):
@@ -89,9 +88,7 @@ def _speed(row):
 
 def _coefficient(row):
     value = _number(row.comparison["rolling_coefficient"])
-    if value is None:
-        return "缺失"
-    return f"{value:.3f}" if round(value, 3) == value else str(value)
+    return f"{value:.3f}" if value is not None and round(value, 3) == value else text(value).value
 
 
 def _findings(rows):
@@ -104,18 +101,10 @@ def _findings(rows):
             statements.append("缺少初速的工况无法按速度分组。")
             continue
         outcomes = {row.preferred for row in group}
-        if len(outcomes) == 1:
-            outcome = group[0].preferred
-            conclusion = _OUTCOMES[outcome]
-            if outcome in ("lighter", "lower_drag"):
-                conclusion += "节省更多"
-            statements.append(f"{_speed(group[0])} km/h 下，{conclusion}。")
-        else:
-            findings = "，".join(
-                f"滚阻系数为 {_coefficient(row)} 时{_OUTCOMES[row.preferred]}"
-                + ("节省更多" if row.preferred in ("lighter", "lower_drag") else "") for row in group
-            )
-            statements.append(f"{_speed(group[0])} km/h 下，{findings}。")
+        conclusion = _FINDINGS[group[0].preferred]
+        if len(outcomes) > 1:
+            conclusion = "，".join(f"滚阻系数为 {_coefficient(row)} 时{_FINDINGS[row.preferred]}" for row in group)
+        statements.append(f"{_speed(group[0])} km/h 下，{conclusion}。")
         comparable = [row for row in group if row.preferred != "unknown"]
         coefficients = {row.comparison["rolling_coefficient"] for row in comparable}
         if None not in coefficients and len(coefficients) == len(comparable) and len(outcomes - {"unknown"}) > 1:
@@ -124,15 +113,12 @@ def _findings(rows):
 
 
 def _power_cell(value, precision=9):
-    if value is None:
-        return "缺失"
-    return f'<data value="{value}">{value:.{precision}g}</data>'
+    return "缺失" if value is None else f'<data value="{value}">{value:.{precision}g}</data>'
 
 
 def _summary_row(row, index):
-    light, drag = row.saving("lighter"), row.saving("lower_drag")
-    gap = None if row.preferred == "unknown" else abs(light - drag)
-    label = _OUTCOMES[row.preferred]
+    light, drag, choice = row.saving("lighter"), row.saving("lower_drag"), row.preferred
+    gap = None if choice == "unknown" else abs(light - drag)
     scenario = text(row.comparison["scenario_id"]).value
     return (
         f'<tr><th scope="row" data-label="初速 / km/h">{_speed(row)}</th>'
@@ -140,7 +126,7 @@ def _summary_row(row, index):
         f'<td data-label="减重 / W">{_power_cell(light)}</td>'
         f'<td data-label="减风阻 / W">{_power_cell(drag)}</td>'
         f'<td data-label="领先量 / W">{_power_cell(gap, 6)}</td>'
-        f'<td data-label="节省更多"><strong class="{row.preferred}">{label}</strong></td>'
+        f'<td data-label="节省更多"><strong class="{choice}">{_OUTCOMES[choice]}</strong></td>'
         f'<td data-label="工况证据"><a href="#evidence-{index}">{scenario}</a></td></tr>'
     )
 
@@ -149,8 +135,7 @@ def _case_section(row, name):
     case = row.cases.get(name)
     heading = f'<h3>{_LABELS[name]}</h3>'
     if not case:
-        expected = row.comparison[name + "_case_id"]
-        return Html(heading + '<p>缺少匹配案例</p>' + code(expected).value)
+        return Html(heading + '<p>缺少匹配案例</p>' + code(row.comparison[name + "_case_id"]).value)
     values = [("案例 ID", code(case["case_id"]))]
     if "record_status" in case:
         values.append(("记录状态", text(case["record_status"])))
