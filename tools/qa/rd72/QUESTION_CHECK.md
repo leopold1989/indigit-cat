@@ -1,45 +1,37 @@
 # RD72 Question Check（#130 题集）
 
-离线导出无答案题卡，并核对结构化答卷与证据引用。仓库内仍存有答案字段；导出**不是**盲测或保密证明。
+离线导出无答案题卡，并核对结构化答卷。仓库内仍存答案字段；导出**不是**盲测或保密证明。科学状态保持 `unvalidated`。`model_score_claim` 恒为 `NOT_RUN`。
 
-## 题卡导出
+固定题集 SHA-256：`c753af4ca00352084f5708acaf38561b8afb07eaff6698894ce002fd1fca3de6`。摘要不符时退出 `2`，不得记为固定试题通过。读入先取上限加 1 字节。
+
+## 题卡
 
 ```text
 python -B -m tools.qa.rd72_question_check export-cards [--ids ID ...]
 ```
 
-题卡仅含：`id`、`question`、最小 `evidence_refs`（`ref_id`/`kind`/`note`）。不含 polarity、labels、required_facts、forbidden_inferences、contrast、评分规则。
+每张卡只有 `id`、`question`、`evidence_refs` 和免责 `notice`。引用只留 `ref_id`、`kind`，以及固定 `commit`、相对路径或公开/`synthetic://` 定位。不写 note、数值、polarity、labels、required_facts。合成缺项题不补题外材料。
 
-## 答卷核对
+## 应答方式映射
 
-答卷 schema：`rd72-question-answer-1`。
+| answer_mode | response_mode |
+|---|---|
+| decision_with_watts, priority_rationale, scope_boundary, distinguish_artifacts, budget_status, true_tie, interval_geometry | answered |
+| reject_wrong_priority, reject_label_mix, reject_mixed_speed, reject_false_decision | rejected_inference |
+| insufficient_info, insufficient_uncertainty | insufficient_info |
 
-```json
-{
-  "schema": "rd72-question-answer-1",
-  "answers": [
-    {
-      "question_id": "rd72-g9-q01",
-      "response_mode": "answered",
-      "facts": [{"fact_id": "F-q01-choice", "kind": "choice", "value": "lower_drag", "unit": null}],
-      "evidence_ref_ids": ["E-G1-SAVINGS"],
-      "refusal": null
-    }
-  ]
-}
-```
+没有映射到 `refused`。空白拒答不是证据。`refused` / `insufficient_info` / `rejected_inference` 且事实为空时，18 题 supported 为 0，退出码不是 0。缺材料的题在 notes 中写明缺哪类证据。未覆盖的 answer_mode 或 fact kind 记 `unknown`，不默认给分。
+
+## 答卷
+
+Schema：`rd72-question-answer-1`。
 
 ```text
 python -B -m tools.qa.rd72_question_check check --answers <sheet.json>
 ```
 
-逐题按唯一 ID 对齐：应答方式、事实、单位、证据是否属于该题、缺答、矛盾、禁止外推。数值按来源精度或题内 `display` 位数精确核对，无物理容差。未覆盖规则记 `unknown`，不默认给分。`model_score_claim` 恒为 `NOT_RUN`。
+重复 `fact_id` 拒绝。数值只接受题库原文十进制或该事实显式 `display` 的同一数值，不四舍五入，不用 float 相等。`81.7220834` 既不是 q01 原文也不是 `81.722083`。区间必须同时有 `low`、`high`、`relation`；仅 `value: null` 不足。事实必须由所引材料支持：`E-111-IDENTITY` 不能单独支撑瓦数或预算。q08 的静态索引与重放、q09 的预算、q17 的错误主张与正解分开核对。
 
-退出码：`0` 无矛盾；`1` 结构错误/矛盾/未知题；`2` 读入失败；`3` 全员不足。
+布尔、非有限数、过深嵌套、`10**309` 一类超界整数返回受控错误，不打印回溯或本机路径。错误信息不回显本机文件名、未知键或未知题号。
 
-
-## G26 integrity notes
-
-- Soft modes (`refused` / `insufficient_info` / `rejected_inference`) with empty facts never score supported.
-- Export cards strip answer-leaking notes; fixture SHA must match #130.
-- Numeric claims must equal source exactly or the explicit display literal (no second rounding).
+退出码：`0` 固定题集全部 supported；`1` 结构错误、矛盾、未知题或部分提交；`2` 读入失败、超限或题集摘要不符；`3` supported 为 0 的不足（含全拒答）。

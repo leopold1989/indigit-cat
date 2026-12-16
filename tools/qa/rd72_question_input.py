@@ -3,197 +3,253 @@
 from __future__ import annotations
 
 import json
-import math
+import re
+from decimal import Decimal, InvalidOperation
+from pathlib import Path
 from typing import Any
 
 SCHEMA = "rd72-question-answer-1"
 MAX_BYTES = 262_144
 MAX_ANSWERS = 64
 MAX_STRING = 2_048
+MAX_DEPTH = 24
+MAX_TOKEN = 64
 ROOT_KEYS = frozenset({"schema", "answers"})
 ANSWER_KEYS = frozenset({
-    "question_id",
-    "response_mode",
-    "facts",
-    "evidence_ref_ids",
-    "refusal",
+    "question_id", "response_mode", "facts", "evidence_ref_ids", "refusal",
 })
 FACT_KEYS = frozenset({
-    "fact_id", "kind", "value", "unit", "candidate", "scenario", "field", "display",
-    "low", "high", "relation",
+    "fact_id", "kind", "value", "unit", "candidate", "scenario", "field",
+    "display", "speed_label", "role", "low", "high", "relation",
 })
 RESPONSE_MODES = frozenset({
-    "answered",
-    "insufficient_info",
-    "rejected_inference",
-    "refused",
+    "answered", "insufficient_info", "rejected_inference", "refused",
 })
+_NUM = re.compile(r"^-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?$")
+_NONFINITE = frozenset({
+    "nan", "infinity", "+infinity", "-infinity", "inf", "-inf", "+inf",
+})
+_TEXT_KEYS = ("candidate", "scenario", "field", "display", "speed_label", "role", "relation")
+
+
 class QuestionInputError(ValueError):
     """Malformed or oversized answer sheet."""
 
 
-def _reject_dup_keys(pairs: list[tuple[str, Any]]) -> dict:
+class Num(str):
+    """Exact JSON number spelling. Subclass of str so tokens stay comparable."""
+
+
+def read_bounded(path: Path, limit: int) -> bytes:
+    try:
+        handle = path.open("rb")
+    except OSError:
+        raise QuestionInputError("cannot_read_input") from None
+    try:
+        blob = handle.read(limit + 1)
+    except OSError:
+        raise QuestionInputError("cannot_read_input") from None
+    finally:
+        handle.close()
+    if len(blob) > limit:
+        raise QuestionInputError("input exceeds byte budget")
+    return blob
+
+
+def _pairs(pairs: list[tuple[Any, Any]]) -> dict:
     seen: set[str] = set()
     out: dict[str, Any] = {}
     for key, value in pairs:
-        if key in seen:
-            raise QuestionInputError(f"duplicate key: {key}")
+        if not isinstance(key, str) or key in seen:
+            raise QuestionInputError("duplicate key")
         seen.add(key)
         out[key] = value
     return out
 
 
+def _depth_ok(text: str, limit: int = MAX_DEPTH) -> bool:
+    depth = 0
+    in_str = False
+    esc = False
+    for ch in text:
+        if in_str:
+            if esc:
+                esc = False
+            elif ch == "\\":
+                esc = True
+            elif ch == '"':
+                in_str = False
+            continue
+        if ch == '"':
+            in_str = True
+        elif ch in "[{":
+            depth += 1
+            if depth > limit:
+                return False
+        elif ch in "]}" and depth:
+            depth -= 1
+    return True
+
+
 def _req_str(obj: dict, key: str, *, limit: int = MAX_STRING) -> str:
     value = obj.get(key)
-    if not isinstance(value, str) or not value or len(value) > limit or "\x00" in value:
-        raise QuestionInputError(f"{key} must be a non-empty bounded string")
+    if type(value) is not str or not value or len(value) > limit or "\x00" in value:
+        raise QuestionInputError("invalid string")
     return value
 
 
-def _opt_str(obj: dict, key: str) -> str | None:
-    if key not in obj or obj.get(key) is None:
-        return None
-    return _req_str(obj, key)
-
-
-def _finite(value: Any, label: str) -> float:
-    if isinstance(value, bool) or not isinstance(value, (int, float)):
-        raise QuestionInputError(f"{label} must be a finite number (bool rejected)")
+def _number_token(token: str) -> str:
+    if not isinstance(token, str) or token.lower() in _NONFINITE:
+        raise QuestionInputError("non-finite number")
+    if len(token) > MAX_TOKEN or not _NUM.match(token):
+        raise QuestionInputError("number out of range")
     try:
-        if isinstance(value, int) and abs(value) >= 10**100:
-            raise QuestionInputError(f"{label} magnitude exceeds bound")
-        number = float(value)
-    except (OverflowError, ValueError) as error:
-        raise QuestionInputError(f"{label} non-finite or overflowing magnitude") from error
-    if not math.isfinite(number) or abs(number) >= 1e100:
-        raise QuestionInputError(f"{label} must be finite within bound")
-    return number
+        number = Decimal(token)
+    except (InvalidOperation, ValueError, OverflowError):
+        raise QuestionInputError("number out of range") from None
+    if not number.is_finite():
+        raise QuestionInputError("non-finite number")
+    if number.adjusted() > 30:
+        raise QuestionInputError("number out of range")
+    return token
+
+
+def _scalar(value: Any) -> Any:
+    if isinstance(value, bool):
+        raise QuestionInputError("bool rejected")
+    if value is None:
+        return None
+    if isinstance(value, Num):
+        return _number_token(str(value))
+    if type(value) is str:
+        if value.lower() in _NONFINITE:
+            raise QuestionInputError("non-finite number")
+        if _NUM.match(value):
+            return _number_token(value)
+        if len(value) > MAX_STRING or "\x00" in value:
+            raise QuestionInputError("invalid string")
+        return value
+    if isinstance(value, int):
+        try:
+            token = str(value)
+        except OverflowError:
+            raise QuestionInputError("number out of range") from None
+        return _number_token(token)
+    if isinstance(value, float):
+        raise QuestionInputError("non-finite number")
+    raise QuestionInputError("invalid fact value")
 
 
 def _parse_fact(raw: Any) -> dict:
     if not isinstance(raw, dict):
         raise QuestionInputError("fact must be an object")
-    extras = set(raw) - FACT_KEYS
-    if extras:
-        raise QuestionInputError(f"unknown fact fields: {sorted(extras)}")
-    fact_id = _req_str(raw, "fact_id", limit=128)
+    if set(raw) - FACT_KEYS:
+        raise QuestionInputError("unknown field")
     kind = _req_str(raw, "kind", limit=64)
-    entry: dict[str, Any] = {"fact_id": fact_id, "kind": kind}
+    entry: dict[str, Any] = {"fact_id": _req_str(raw, "fact_id", limit=128), "kind": kind}
     if "unit" in raw:
         unit = raw.get("unit")
-        if unit is not None and not isinstance(unit, str):
-            raise QuestionInputError("fact.unit must be string or null")
-        entry["unit"] = unit
-    for key in ("candidate", "scenario", "field", "display", "relation"):
+        if unit is None:
+            entry["unit"] = None
+        else:
+            entry["unit"] = _req_str(raw, "unit", limit=64)
+    for key in _TEXT_KEYS:
         if key in raw and raw[key] is not None:
-            entry[key] = _req_str(raw, key, limit=128)
+            entry[key] = _req_str(raw, key, limit=256)
     for key in ("low", "high"):
         if key in raw and raw[key] is not None:
-            entry[key] = _finite(raw[key], f"{fact_id}.{key}")
-    if "value" not in raw and kind != "interval":
-        raise QuestionInputError(f"fact {fact_id} missing value")
+            token = _scalar(raw[key])
+            if not isinstance(token, str) or not _NUM.match(token):
+                raise QuestionInputError("number out of range")
+            entry[key] = token
     if "value" not in raw:
+        if kind != "interval":
+            raise QuestionInputError("invalid fact value")
         entry["value"] = None
         return entry
     value = raw["value"]
     if isinstance(value, list):
         if len(value) > 32:
-            raise QuestionInputError("fact value list too long")
-        cleaned = []
-        for i, item in enumerate(value):
-            if isinstance(item, bool):
-                raise QuestionInputError(f"{fact_id}[{i}] bool rejected")
-            if isinstance(item, str):
-                if len(item) > MAX_STRING:
-                    raise QuestionInputError(f"{fact_id}[{i}] too long")
-                cleaned.append(item)
-            else:
-                cleaned.append(_finite(item, f"{fact_id}[{i}]"))
-        entry["value"] = cleaned
-    elif isinstance(value, str):
-        if len(value) > MAX_STRING:
-            raise QuestionInputError(f"{fact_id} value too long")
-        entry["value"] = value
-    elif value is None:
-        entry["value"] = None
+            raise QuestionInputError("invalid fact value")
+        entry["value"] = [_scalar(item) for item in value]
     else:
-        entry["value"] = _finite(value, fact_id)
+        entry["value"] = _scalar(value)
     return entry
 
 
 def parse_answer_bytes(data: bytes) -> dict:
     if len(data) > MAX_BYTES:
-        raise QuestionInputError("answer sheet exceeds byte budget")
+        raise QuestionInputError("input exceeds byte budget")
     try:
         raw = data.decode("utf-8")
-    except UnicodeDecodeError as error:
-        raise QuestionInputError("answer sheet is not valid UTF-8") from error
+    except UnicodeDecodeError:
+        raise QuestionInputError("invalid text") from None
     return parse_answer_text(raw)
 
 
 def parse_answer_text(raw: str) -> dict:
     if len(raw.encode("utf-8")) > MAX_BYTES:
-        raise QuestionInputError("answer sheet exceeds byte budget")
+        raise QuestionInputError("input exceeds byte budget")
+    if not _depth_ok(raw):
+        raise QuestionInputError("answer structure too deep")
     try:
-        payload = json.loads(raw, object_pairs_hook=_reject_dup_keys)
-    except json.JSONDecodeError as error:
-        raise QuestionInputError(f"invalid JSON: {error.msg}") from error
-    except RecursionError as error:
-        raise QuestionInputError("answer structure too deep") from error
+        payload = json.loads(raw, parse_float=Num, parse_int=Num, object_pairs_hook=_pairs)
+    except QuestionInputError:
+        raise
+    except RecursionError:
+        raise QuestionInputError("answer structure too deep") from None
+    except OverflowError:
+        raise QuestionInputError("number out of range") from None
+    except json.JSONDecodeError:
+        raise QuestionInputError("invalid JSON") from None
     if not isinstance(payload, dict):
-        raise QuestionInputError("answer root must be an object")
-    extras = set(payload) - ROOT_KEYS
-    missing = ROOT_KEYS - set(payload)
-    if extras:
-        raise QuestionInputError(f"unknown root fields: {sorted(extras)}")
-    if missing:
-        raise QuestionInputError(f"missing root fields: {sorted(missing)}")
+        raise QuestionInputError("invalid answer sheet")
+    if set(payload) - ROOT_KEYS or ROOT_KEYS - set(payload):
+        raise QuestionInputError("unknown field")
     if payload.get("schema") != SCHEMA:
         raise QuestionInputError("unsupported answer schema")
     answers = payload.get("answers")
-    if not isinstance(answers, list) or not answers:
-        raise QuestionInputError("answers must be a non-empty array")
-    if len(answers) > MAX_ANSWERS:
-        raise QuestionInputError("too many answers")
+    if not isinstance(answers, list) or not answers or len(answers) > MAX_ANSWERS:
+        raise QuestionInputError("invalid answer sheet")
     parsed = []
     seen: set[str] = set()
     for item in answers:
-        if not isinstance(item, dict):
-            raise QuestionInputError("answer entry must be an object")
-        extras = set(item) - ANSWER_KEYS
-        if extras:
-            raise QuestionInputError(f"unknown answer fields: {sorted(extras)}")
+        if not isinstance(item, dict) or set(item) - ANSWER_KEYS:
+            raise QuestionInputError("unknown field")
         qid = _req_str(item, "question_id", limit=128)
         if qid in seen:
-            raise QuestionInputError(f"duplicate question_id: {qid}")
+            raise QuestionInputError("duplicate question_id")
         seen.add(qid)
         mode = _req_str(item, "response_mode", limit=64)
         if mode not in RESPONSE_MODES:
-            raise QuestionInputError(f"unknown response_mode: {mode}")
+            raise QuestionInputError("unknown response_mode")
         facts_raw = item.get("facts", [])
         if facts_raw is None:
             facts_raw = []
-        if not isinstance(facts_raw, list):
-            raise QuestionInputError("facts must be an array")
-        if len(facts_raw) > 32:
-            raise QuestionInputError("too many facts in one answer")
-        facts = [_parse_fact(f) for f in facts_raw]
-        refs = item.get("evidence_ref_ids", [])
-        if refs is None:
-            refs = []
-        if not isinstance(refs, list) or len(refs) > 32:
-            raise QuestionInputError("evidence_ref_ids must be a bounded array")
-        ref_ids = []
-        for ref in refs:
-            if not isinstance(ref, str) or not ref or len(ref) > 128:
-                raise QuestionInputError("evidence_ref_ids entries must be short strings")
-            ref_ids.append(ref)
-        refusal = _opt_str(item, "refusal") if "refusal" in item else None
+        if not isinstance(facts_raw, list) or len(facts_raw) > 32:
+            raise QuestionInputError("invalid answer sheet")
+        facts = [_parse_fact(fact) for fact in facts_raw]
+        fact_ids = [fact["fact_id"] for fact in facts]
+        if len(fact_ids) != len(set(fact_ids)):
+            raise QuestionInputError("duplicate fact_id")
+        refs_raw = item.get("evidence_ref_ids", [])
+        if refs_raw is None:
+            refs_raw = []
+        if not isinstance(refs_raw, list) or len(refs_raw) > 32:
+            raise QuestionInputError("invalid answer sheet")
+        refs = []
+        for ref in refs_raw:
+            if type(ref) is not str or not ref or len(ref) > 128:
+                raise QuestionInputError("invalid answer sheet")
+            refs.append(ref)
+        refusal = None
+        if "refusal" in item and item.get("refusal") is not None:
+            refusal = _req_str(item, "refusal")
         parsed.append({
             "question_id": qid,
             "response_mode": mode,
             "facts": facts,
-            "evidence_ref_ids": ref_ids,
+            "evidence_ref_ids": refs,
             "refusal": refusal,
         })
     return {"schema": SCHEMA, "answers": parsed}

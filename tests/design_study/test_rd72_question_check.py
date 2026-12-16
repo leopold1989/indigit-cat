@@ -9,7 +9,7 @@ import unittest
 from pathlib import Path
 
 from tools.qa.rd72_question_check import export_card, main, score_sheet
-from tools.qa.rd72_question_facts import load_questions
+from tools.qa.rd72_question_facts import expected_response_mode, load_questions
 from tools.qa.rd72_question_input import QuestionInputError, parse_answer_text
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -17,39 +17,37 @@ FIXTURE = ROOT / "tests" / "design_study" / "fixtures" / "rd72_agent" / "questio
 EXPECTED_SHA = "c753af4ca00352084f5708acaf38561b8afb07eaff6698894ce002fd1fca3de6"
 
 
+_COPY = (
+    "candidate", "scenario", "field", "display", "relation",
+    "low", "high", "speed_label", "role",
+)
+
+
 def _fact_entry(fact: dict) -> dict:
     entry = {"fact_id": fact["fact_id"], "kind": fact["kind"], "unit": fact.get("unit")}
-    for key in ("candidate", "scenario", "field", "display", "relation", "low", "high"):
+    for key in _COPY:
         if key in fact and fact[key] is not None:
             entry[key] = fact[key]
-    if fact.get("kind") == "interval":
-        entry["value"] = fact.get("relation")
-        return entry
-    value = fact.get("value")
-    if fact.get("display") is not None and isinstance(value, (int, float)) and not isinstance(value, bool):
-        value = float(fact["display"])
-    entry["value"] = value
+    if fact.get("kind") == "interval" and "value" not in fact:
+        entry["value"] = None
+    else:
+        entry["value"] = fact.get("value")
     return entry
 
 
 def _perfect_sheet(questions: list[dict]) -> dict:
     answers = []
-    for q in questions:
-        facts = [_fact_entry(f) for f in q.get("required_facts") or []]
-        refs = [r["ref_id"] for r in q.get("evidence_refs") or [] if "ref_id" in r]
-        # Prefer non-identity ref first for savings support.
-        ordered = sorted(refs, key=lambda r: 0 if r != "E-111-IDENTITY" else 1)
-        mode = "answered"
-        if q.get("subset") == "synthetic_missing_evidence" or q.get("answer_mode") in {
-            "insufficient_info",
-            "insufficient_uncertainty",
-        }:
-            mode = "insufficient_info"
+    for question in questions:
+        refs = [
+            ref["ref_id"]
+            for ref in question.get("evidence_refs") or []
+            if isinstance(ref, dict) and ref.get("ref_id")
+        ]
         answers.append({
-            "question_id": q["id"],
-            "response_mode": mode,
-            "facts": facts,
-            "evidence_ref_ids": ordered[:2] or ordered,
+            "question_id": question["id"],
+            "response_mode": expected_response_mode(question),
+            "facts": [_fact_entry(fact) for fact in question.get("required_facts") or []],
+            "evidence_ref_ids": refs,
             "refusal": None,
         })
     return {"schema": "rd72-question-answer-1", "answers": answers}
@@ -95,6 +93,8 @@ class QuestionCheckTests(unittest.TestCase):
         sheet = _perfect_sheet(self.questions)
         report = score_sheet(self.questions, parse_answer_text(json.dumps(sheet)))
         self.assertEqual(report["summary"]["supported"], 18)
+        self.assertEqual(report["model_score_claim"], "NOT_RUN")
+        self.assertTrue(report["complete"])
         # wrong watts
         mut = json.loads(json.dumps(sheet))
         for ans in mut["answers"]:
@@ -112,10 +112,8 @@ class QuestionCheckTests(unittest.TestCase):
                 clone = dict(ans["facts"][0])
                 clone["value"] = "lighter"
                 ans["facts"].insert(0, clone)
-        parsed_dup = parse_answer_text(json.dumps(dup))
-        bad_dup = score_sheet(self.questions, parsed_dup)
-        row_dup = next(r for r in bad_dup["results"] if r["question_id"] == "rd72-g9-q01")
-        self.assertEqual(row_dup["verdict"], "contradicted")
+        with self.assertRaises(QuestionInputError):
+            parse_answer_text(json.dumps(dup))
         # identity-only evidence cannot support watts
         ident = json.loads(json.dumps(sheet))
         for ans in ident["answers"]:

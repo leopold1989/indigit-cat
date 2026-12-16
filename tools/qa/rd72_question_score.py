@@ -1,85 +1,191 @@
-"""Structured scoring rules for RD72-G26 question sheets."""
+"""Structured scoring for RD72 question sheets. Exact decimals, no float equality."""
 
 from __future__ import annotations
 
-import math
+import re
 from decimal import Decimal, InvalidOperation
 from typing import Any
 
-from tools.qa.rd72_question_facts import allowed_ref_ids, required_fact_map
+from tools.qa.rd72_question_facts import (
+    KNOWN_KINDS,
+    NUMERIC_KINDS,
+    allowed_ref_ids,
+    evidence_supports,
+    expected_response_mode,
+    required_fact_map,
+)
+
+_NUM = re.compile(r"^-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?$")
+_ATTRS = ("candidate", "scenario", "field", "speed_label", "role")
 
 
-def _values_equal(expected: Any, claimed: Any, *, display: str | None) -> tuple[str, str]:
-    if isinstance(expected, (int, float)) and not isinstance(expected, bool):
-        if isinstance(claimed, bool) or not isinstance(claimed, (int, float)):
-            return "contradicted", "numeric fact requires finite number"
+def _dec(value: Any) -> Decimal | None:
+    if isinstance(value, bool) or value is None:
+        return None
+    if isinstance(value, int):
+        token = str(value)
+    elif isinstance(value, str):
+        token = value.strip()
+    else:
+        return None
+    if len(token) > 64 or not _NUM.match(token):
+        return None
+    try:
+        number = Decimal(token)
+    except (InvalidOperation, ValueError, OverflowError):
+        return None
+    if not number.is_finite() or number.adjusted() > 30:
+        return None
+    return number
+
+
+def _attrs(required: dict, claimed: dict) -> tuple[str, str] | None:
+    if "unit" in required:
+        if "unit" not in claimed:
+            return "insufficient", "unit missing"
+        if claimed.get("unit") != required.get("unit"):
+            return "contradicted", "unit mismatch"
+    for key in _ATTRS:
+        if key not in required or required.get(key) is None:
+            continue
+        if claimed.get(key) is None:
+            return "insufficient", "fact attribute missing"
+        if claimed.get(key) != required.get(key):
+            return "contradicted", "fact attribute mismatch"
+    return None
+
+
+def _numeric(required: dict, claimed: dict) -> tuple[str, str]:
+    if claimed.get("value") is None:
+        return "insufficient", "value missing"
+    got = _dec(claimed.get("value"))
+    if got is None:
+        return "contradicted", "numeric fact requires a finite number"
+    src = _dec(required.get("value"))
+    if src is not None and got == src:
+        return "supported", "numeric value equals source"
+    display = required.get("display")
+    if isinstance(display, str):
         try:
-            if not math.isfinite(float(claimed)):
-                return "contradicted", "non-finite claim"
-        except (OverflowError, ValueError):
-            return "contradicted", "overflowing claim"
-        if float(claimed) == float(expected) or claimed == expected:
-            return "supported", "numeric value equals source exactly"
-        if display is not None:
-            try:
-                # Claimed must equal the display literal exactly — no second rounding.
-                if Decimal(str(claimed)) == Decimal(display):
-                    return "supported", "matches explicit display digits"
-            except (InvalidOperation, ValueError, ArithmeticError, OverflowError):
-                return "insufficient", "display digit comparison failed"
-            return "contradicted", "does not match source or display digits"
-        return "contradicted", "numeric value differs from source"
+            if got == Decimal(display):
+                return "supported", "matches explicit display digits"
+        except (InvalidOperation, ValueError):
+            return "insufficient", "display digit comparison failed"
+    return "contradicted", "numeric value differs from source and display"
+
+
+def _interval(required: dict, claimed: dict) -> tuple[str, str]:
+    bad = False
+    missing = False
+    for key in ("low", "high"):
+        if required.get(key) is None:
+            continue
+        if claimed.get(key) is None:
+            missing = True
+        elif _dec(claimed.get(key)) != _dec(required.get(key)):
+            bad = True
+    if required.get("relation") is not None:
+        if claimed.get("relation") is None:
+            missing = True
+        elif claimed.get("relation") != required.get("relation"):
+            bad = True
+    if bad:
+        return "contradicted", "interval endpoint or relation differs"
+    if missing:
+        return "insufficient", "interval needs low, high, and relation"
+    return "supported", "interval low, high, and relation match"
+
+
+def _text(required: dict, claimed: dict) -> tuple[str, str]:
+    expected = required.get("value")
+    got = claimed.get("value")
     if isinstance(expected, list):
-        if claimed == expected:
+        if isinstance(got, list) and [str(item) for item in got] == [str(item) for item in expected]:
             return "supported", "list value matches"
         return "contradicted", "list value differs"
-    if claimed == expected:
+    if got is None:
+        return "insufficient", "value missing"
+    if str(got) == str(expected):
         return "supported", "value matches"
     return "contradicted", "value differs"
 
 
-def _score_fact(required: dict, claimed: dict | None) -> dict:
-    fact_id = required["fact_id"]
-    result = {"fact_id": fact_id, "kind": required.get("kind"), "verdict": "insufficient", "reason": "fact not provided"}
-    if claimed is None:
-        return result
-    if claimed.get("kind") != required.get("kind"):
-        return result | {"verdict": "contradicted", "reason": "fact kind mismatch"}
-    if "unit" in required and required.get("unit") != claimed.get("unit"):
-        return result | {"verdict": "contradicted", "reason": "unit mismatch"}
-    for key in ("candidate", "scenario", "field"):
-        if key in required and required[key] is not None and claimed.get(key) != required[key]:
-            return result | {"verdict": "contradicted", "reason": f"{key} mismatch"}
+def _score_fact(question: dict, required: dict, claimed: dict | None, cited: list[dict]) -> dict:
     kind = required.get("kind")
+    base = {"fact_id": required.get("fact_id"), "kind": kind}
+    if kind not in KNOWN_KINDS:
+        return base | {"verdict": "unknown", "reason": "fact kind not covered"}
+    if claimed is None:
+        return base | {"verdict": "insufficient", "reason": "fact not provided"}
+    if claimed.get("kind") != kind:
+        return base | {"verdict": "contradicted", "reason": "fact kind mismatch"}
+    attr = _attrs(required, claimed)
     if kind == "interval":
-        for endpoint in ("low", "high"):
-            if endpoint not in claimed or claimed.get(endpoint) is None:
-                return result | {"verdict": "insufficient", "reason": f"interval {endpoint} missing"}
-            if claimed.get(endpoint) != required.get(endpoint):
-                return result | {"verdict": "contradicted", "reason": f"interval {endpoint} mismatch"}
-        if "relation" in required:
-            if claimed.get("relation") is None and claimed.get("value") is None:
-                return result | {"verdict": "insufficient", "reason": "interval relation missing"}
-            got = claimed.get("relation", claimed.get("value"))
-            if got != required.get("relation"):
-                return result | {"verdict": "contradicted", "reason": "interval relation mismatch"}
-        return result | {"verdict": "supported", "reason": "interval endpoints and relation match"}
-    verdict, reason = _values_equal(required.get("value"), claimed.get("value"), display=required.get("display"))
-    return result | {"verdict": verdict, "reason": reason}
+        verdict, reason = _interval(required, claimed)
+    elif kind in NUMERIC_KINDS:
+        verdict, reason = _numeric(required, claimed)
+    else:
+        verdict, reason = _text(required, claimed)
+    if verdict == "contradicted" or (attr and attr[0] == "contradicted"):
+        if attr and attr[0] == "contradicted":
+            verdict, reason = attr
+        return base | {"verdict": "contradicted", "reason": reason}
+    if attr:
+        return base | {"verdict": attr[0], "reason": attr[1]}
+    if verdict != "supported":
+        return base | {"verdict": verdict, "reason": reason}
+    if not evidence_supports(question, required, cited):
+        return base | {"verdict": "insufficient", "reason": "cited evidence does not support this fact"}
+    return base | {"verdict": "supported", "reason": reason}
 
 
-def _evidence_supports_savings(refs: list[str], question: dict) -> bool:
-    """Identity-only refs cannot support watt savings."""
-    by_id = {r.get("ref_id"): r for r in (question.get("evidence_refs") or []) if isinstance(r, dict)}
-    kinds = {by_id[r].get("kind") for r in refs if r in by_id}
-    return bool(kinds & {"fixture_commit", "issue_comment"})
+def _forbidden(question: dict, answer: dict) -> bool:
+    banned = [str(item) for item in (question.get("forbidden_inferences") or []) if item]
+    parts: list[str] = []
+    refusal = answer.get("refusal")
+    if isinstance(refusal, str):
+        parts.append(refusal)
+    for fact in answer.get("facts") or []:
+        value = fact.get("value")
+        if isinstance(value, str):
+            parts.append(value)
+        elif isinstance(value, list):
+            parts.extend(str(item) for item in value)
+    text = "\n".join(parts)
+    return any(token in text for token in banned)
+
+
+def _explain(question: dict, out: dict) -> None:
+    required = required_fact_map(question)
+    for fact_id in out["missing_facts"]:
+        fact = required.get(fact_id) or {}
+        if fact.get("kind") == "missing_artifact" and isinstance(fact.get("value"), list):
+            names = ", ".join(str(item) for item in fact["value"])
+            out["notes"].append(f"missing evidence: {names}")
+        elif fact.get("kind") == "interval":
+            out["notes"].append(f"{fact_id} needs low, high, and relation")
+        else:
+            out["notes"].append(f"missing {fact_id}")
+    for row in out["fact_results"]:
+        if row.get("reason") == "cited evidence does not support this fact":
+            out["notes"].append(f"{row.get('fact_id')} is not supported by the cited materials")
+    mode = question.get("answer_mode")
+    if mode == "distinguish_artifacts":
+        out["notes"].append("static index and replay receipt are separate")
+    elif mode == "budget_status":
+        out["notes"].append("budget counts need the budget receipt")
+    elif mode == "reject_false_decision":
+        out["notes"].append("false claim and true choice are separate facts")
+    if question.get("subset") == "synthetic_missing_evidence":
+        out["notes"].append("synthetic subset cannot be back-filled")
 
 
 def score_one(question: dict, answer: dict | None) -> dict:
-    qid = question["id"]
+    expected = expected_response_mode(question)
     out: dict[str, Any] = {
-        "question_id": qid,
+        "question_id": question.get("id"),
         "answer_mode": question.get("answer_mode"),
+        "expected_response_mode": expected,
         "response_mode": None,
         "verdict": "insufficient",
         "missing_facts": [],
@@ -88,93 +194,78 @@ def score_one(question: dict, answer: dict | None) -> dict:
         "forbidden_flags": [],
         "notes": [],
     }
-    if answer is None:
-        out["notes"].append("question unanswered")
+    if expected is None:
+        out["verdict"] = "unknown"
+        out["notes"].append("answer_mode not covered")
         return out
-    mode = answer["response_mode"]
+    if answer is None:
+        out["notes"].append(f"question unanswered; expected response_mode {expected}")
+        out["missing_facts"] = list(required_fact_map(question))
+        _explain(question, out)
+        return out
+    mode = answer.get("response_mode")
     out["response_mode"] = mode
+    if mode != expected:
+        out["notes"].append(
+            f"response_mode {mode} does not match answer_mode {question.get('answer_mode')} -> {expected}"
+        )
+    refusal = answer.get("refusal") or ""
+    if mode == "refused" and not str(refusal).strip():
+        out["notes"].append("blank refusal is not evidence")
+    elif mode == "refused":
+        out["notes"].append("refusal text does not replace required facts")
     allowed = allowed_ref_ids(question)
-    refs = answer.get("evidence_ref_ids") or []
+    refs = list(answer.get("evidence_ref_ids") or [])
     if not refs:
         out["evidence"] = {"ok": False, "reason": "missing evidence_ref_ids"}
+    elif any(ref not in allowed for ref in refs):
+        out["evidence"] = {"ok": False, "reason": "evidence_ref_ids not in this question"}
     else:
-        bad = [r for r in refs if r not in allowed]
-        out["evidence"] = (
-            {"ok": False, "reason": "evidence_ref_ids not in this question", "bad_count": len(bad)}
-            if bad else {"ok": True, "reason": "refs belong to question"}
-        )
-    facts = answer.get("facts") or []
-    seen_ids: set[str] = set()
-    for fact in facts:
-        fid = fact.get("fact_id")
-        if fid in seen_ids:
-            out["forbidden_flags"].append("duplicate_fact_id")
-            out["verdict"] = "contradicted"
-            out["notes"].append("duplicate fact_id rejected")
-            return out
-        seen_ids.add(fid)
-    fact_map = {f["fact_id"]: f for f in facts}
+        out["evidence"] = {"ok": True, "reason": "refs belong to question"}
+    by_ref = {
+        ref.get("ref_id"): ref
+        for ref in (question.get("evidence_refs") or [])
+        if isinstance(ref, dict)
+    }
+    cited = [by_ref[ref] for ref in refs if ref in by_ref]
+    if cited and all(ref.get("kind") == "study_identity" for ref in cited):
+        out["notes"].append("study_identity alone does not support these facts")
     required = required_fact_map(question)
-    for fid, req in required.items():
-        scored = _score_fact(req, fact_map.get(fid))
+    seen: set[str] = set()
+    claimed: dict[str, dict] = {}
+    for fact in answer.get("facts") or []:
+        fact_id = fact.get("fact_id")
+        if fact_id in seen:
+            out["forbidden_flags"].append("duplicate_fact_id")
+        elif isinstance(fact_id, str):
+            seen.add(fact_id)
+            claimed[fact_id] = fact
+        if fact_id not in required:
+            out["forbidden_flags"].append("unknown_fact")
+            if fact.get("kind") in NUMERIC_KINDS or question.get("subset") == "synthetic_missing_evidence":
+                out["forbidden_flags"].append("borrowed_or_invented_numeric")
+    for fact_id, req in required.items():
+        scored = _score_fact(question, req, claimed.get(fact_id), cited)
         out["fact_results"].append(scored)
         if scored["verdict"] == "insufficient":
-            out["missing_facts"].append(fid)
-    for fid in fact_map:
-        if fid not in required:
-            out["notes"].append("unknown fact_id for this question")
-            out["forbidden_flags"].append("cross_question_or_unknown_fact")
-
-    # Blank refusal / empty-fact soft modes never score supported.
-    if mode in {"refused", "insufficient_info", "rejected_inference"} and not facts:
-        out["verdict"] = "insufficient"
-        out["notes"].append(f"{mode} without structured facts is not a scored pass")
-        if mode == "refused" and not (answer.get("refusal") or "").strip():
-            out["notes"].append("blank refusal is not evidence")
-        return out
-
-    if mode == "refused":
-        out["verdict"] = "insufficient"
-        out["notes"].append("refused mode requires question-specific structured refusal facts; not auto-pass")
-        return out
-
-    if mode in {"insufficient_info", "rejected_inference"}:
-        if question.get("subset") == "synthetic_missing_evidence" and any(
-            f.get("kind") in {"saving", "crr_critical", "crr_sample"} for f in facts
-        ):
-            out["verdict"] = "contradicted"
-            out["forbidden_flags"].append("borrowed_or_invented_numeric")
-            return out
-        if not out["evidence"]["ok"]:
-            out["verdict"] = "insufficient"
-            return out
-        if out["forbidden_flags"] or any(r["verdict"] == "contradicted" for r in out["fact_results"]):
-            out["verdict"] = "contradicted"
-            return out
-        need = [f for f, req in required.items() if req.get("kind") in {"sufficiency", "missing_artifact", "status", "policy", "not_supported"}]
-        if need and any(f in out["missing_facts"] for f in need):
-            out["verdict"] = "insufficient"
-            out["notes"].append("missing required sufficiency/policy facts for this mode")
-            return out
-        if not need and out["missing_facts"]:
-            out["verdict"] = "insufficient"
-            return out
-        out["verdict"] = "supported"
-        return out
-
-    # answered
-    if not out["evidence"]["ok"] or not facts:
-        out["verdict"] = "insufficient"
-        return out
-    if any(r.get("kind") == "saving" for r in out["fact_results"]) and not _evidence_supports_savings(refs, question):
-        out["verdict"] = "insufficient"
-        out["notes"].append("evidence kinds cannot support saving_W claims")
-        return out
-    if out["forbidden_flags"] or any(r["verdict"] == "contradicted" for r in out["fact_results"]):
+            out["missing_facts"].append(fact_id)
+    if _forbidden(question, answer):
+        out["forbidden_flags"].append("forbidden_inference_token")
+    verdicts = [row["verdict"] for row in out["fact_results"]]
+    if out["forbidden_flags"] or "contradicted" in verdicts:
         out["verdict"] = "contradicted"
-        return out
-    if out["missing_facts"]:
+    elif "unknown" in verdicts:
+        out["verdict"] = "unknown"
+    elif (
+        mode != expected
+        or "insufficient" in verdicts
+        or not out["evidence"]["ok"]
+        or not answer.get("facts")
+        or (mode == "refused" and not str(refusal).strip())
+    ):
         out["verdict"] = "insufficient"
-        return out
-    out["verdict"] = "supported"
+    else:
+        out["verdict"] = "supported"
+    if out["verdict"] != "supported":
+        _explain(question, out)
     return out
