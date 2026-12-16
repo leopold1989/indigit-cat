@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://indigit-cat.local/qa/rd72/strict-answer.schema.json",
   "title": "rd72-answer-check-1 strict review",
-  "description": "Static shape of one rd72-answer-check-1 object accepted into strict review by tools.qa.rd72_answer_review. Source tree only. This file is not a validator and does not score answers.",
+  "description": "Static shape of one rd72-answer-check-1 object accepted into strict review by tools.qa.rd72_answer_review. Source tree only. This file is not a validator and does not score answers. A matching shape does not prove that numeric values are supported; strict review still verifies the cases, the evidence, and the values.",
   "type": "object",
   "additionalProperties": false,
   "required": ["schema", "study_identity", "index_sha256", "assertions"],
