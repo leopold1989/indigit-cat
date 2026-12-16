@@ -2,6 +2,7 @@
 
 No question ids, no filled sheet, and no vocabulary generated from the bank.
 Ordinary text must be its LF bytes or one uniform CRLF checkout of those bytes.
+A second LF-to-CRLF pass on CRLF bytes is CRCRLF and is not a checkout.
 The question-bank JSONL stays byte-exact. Git is not consulted.
 """
 
@@ -57,6 +58,7 @@ EXPECTED_ROLE_FACTS = frozenset({
 #
 # The nine TEXT_LF paths are ordinary Git text. A checkout may be the LF bytes
 # or the same bytes with every LF written as CRLF and no other change.
+# Replacing LF with CRLF again on that CRLF buffer yields CRCRLF and is rejected.
 # questions.jsonl is -text in
 # tests/design_study/fixtures/rd72_agent/.gitattributes and must match exactly.
 # This module does not read Git config, attributes, or the index.
@@ -281,34 +283,73 @@ class Rd72AnswerTermsTests(unittest.TestCase):
         ))
 
     def test_checkout_counterexamples_on_copies_outside_the_tree(self) -> None:
-        """Byte copies only. This is not a Windows checkout and does not touch Git."""
-        with tempfile.TemporaryDirectory(prefix="rd72-g96-checkout-bytes-") as tmp:
+        """Byte copies only. This is not a Windows checkout and does not touch Git.
+
+        Disk bytes are accepted only after the whole file matches the locked
+        digest as pure LF or as one uniform CRLF checkout. Copies are built
+        from that confirmed LF content. LF-to-CRLF on bytes that are already
+        CRLF is CRCRLF and is a negative example.
+        """
+        with tempfile.TemporaryDirectory(prefix="rd72-g99-checkout-bytes-") as tmp:
             temp = Path(tmp).resolve()
             self.assertFalse(temp.is_relative_to(ROOT.resolve()))
             for relative, digest in TEXT_LF.items():
                 source = ROOT / relative
-                original = source.read_bytes()
-                self.assertTrue(original.endswith(b"\n"), relative)
+                disk = source.read_bytes()
+                self.assertTrue(text_checkout_matches(disk, digest), relative)
+                lf = canonical_lf_bytes(disk)
+                self.assertIsNotNone(lf, relative)
+                assert lf is not None
+                self.assertNotIn(b"\r", lf, relative)
+                self.assertTrue(lf.endswith(b"\n"), relative)
+                self.assertGreaterEqual(lf.count(b"\n"), 2, relative)
+                self.assertEqual(_sha256(lf), digest, relative)
+                crlf = lf.replace(b"\n", b"\r\n")
+                self.assertTrue(_is_uniform_crlf(crlf), relative)
+                self.assertNotIn(b"\r\r", crlf, relative)
+                self.assertEqual(crlf.count(b"\r\n"), lf.count(b"\n"), relative)
+                self.assertNotEqual(_sha256(crlf), digest, relative)
+                self.assertIn(disk, (lf, crlf), relative)
                 dest = temp / relative
                 dest.parent.mkdir(parents=True, exist_ok=True)
-                dest.write_bytes(original)
+                self.assertFalse(dest.resolve().is_relative_to(ROOT.resolve()), relative)
+                dest.write_bytes(lf)
+                self.assertEqual(dest.read_bytes(), lf, relative)
                 self.assertTrue(text_checkout_matches(dest.read_bytes(), digest), relative)
-                crlf = original.replace(b"\n", b"\r\n")
                 dest.write_bytes(crlf)
-                self.assertNotEqual(_sha256(crlf), digest, relative)
+                self.assertEqual(dest.read_bytes(), crlf, relative)
                 self.assertTrue(text_checkout_matches(dest.read_bytes(), digest), relative)
+                crcrlf = crlf.replace(b"\n", b"\r\n")
+                self.assertIn(b"\r\r\n", crcrlf, relative)
+                self.assertEqual(crcrlf.count(b"\r\r\n"), lf.count(b"\n"), relative)
+                self.assertIsNone(canonical_lf_bytes(crcrlf), relative)
+                dest.write_bytes(crcrlf)
+                self.assertEqual(dest.read_bytes(), crcrlf, relative)
+                self.assertFalse(text_checkout_matches(dest.read_bytes(), digest), relative)
+                naive = disk.replace(b"\n", b"\r\n")
+                self.assertEqual(naive, crlf if disk == lf else crcrlf, relative)
+                dest.write_bytes(naive)
+                self.assertEqual(dest.read_bytes(), naive, relative)
+                self.assertEqual(
+                    text_checkout_matches(dest.read_bytes(), digest), disk == lf, relative,
+                )
                 mixed = crlf.replace(b"\r\n", b"\n", 1)
                 dest.write_bytes(mixed)
                 self.assertEqual(_sha256(mixed.replace(b"\r\n", b"\n")), digest, relative)
                 self.assertFalse(text_checkout_matches(dest.read_bytes(), digest), relative)
-                doubled = crlf.replace(b"\r\n", b"\r\r\n", 1)
-                dest.write_bytes(doubled)
-                self.assertEqual(_sha256(doubled.replace(b"\r", b"")), digest, relative)
+                isolated = crlf.replace(b"\r\n", b"\r\r\n", 1)
+                dest.write_bytes(isolated)
+                self.assertIn(b"\r\r\n", isolated, relative)
+                self.assertEqual(_sha256(isolated.replace(b"\r", b"")), digest, relative)
                 self.assertFalse(text_checkout_matches(dest.read_bytes(), digest), relative)
-                dropped = original[:-1]
+                dropped = disk[:-1]
                 dest.write_bytes(dropped)
                 self.assertFalse(text_checkout_matches(dest.read_bytes(), digest), relative)
-                for bom in (b"\xef\xbb\xbf" + original, b"\xef\xbb\xbf" + crlf):
+                for bom in (
+                    b"\xef\xbb\xbf" + disk,
+                    b"\xef\xbb\xbf" + lf,
+                    b"\xef\xbb\xbf" + crlf,
+                ):
                     dest.write_bytes(bom)
                     self.assertFalse(text_checkout_matches(dest.read_bytes(), digest), relative)
                 changed = bytearray(crlf)
@@ -323,28 +364,44 @@ class Rd72AnswerTermsTests(unittest.TestCase):
                 self.assertEqual(len(changed_bytes), len(crlf), relative)
                 dest.write_bytes(changed_bytes)
                 self.assertFalse(text_checkout_matches(dest.read_bytes(), digest), relative)
-                self.assertEqual(_sha256(source.read_bytes()), _sha256(original), relative)
+                self.assertEqual(source.read_bytes(), disk, relative)
             bank = "tests/design_study/fixtures/rd72_agent/questions.jsonl"
             digest = EXACT_LF[bank]
             source = ROOT / bank
-            original = source.read_bytes()
+            disk = source.read_bytes()
+            self.assertEqual(_sha256(disk), digest)
+            self.assertNotIn(b"\r", disk)
+            self.assertTrue(disk.endswith(b"\n"))
+            self.assertGreaterEqual(disk.count(b"\n"), 2)
             dest = temp / bank
             dest.parent.mkdir(parents=True, exist_ok=True)
-            dest.write_bytes(original)
+            self.assertFalse(dest.resolve().is_relative_to(ROOT.resolve()))
+            dest.write_bytes(disk)
+            self.assertEqual(dest.read_bytes(), disk)
             self.assertTrue(exact_checkout_matches(dest.read_bytes(), digest))
-            crlf = original.replace(b"\n", b"\r\n")
+            crlf = disk.replace(b"\n", b"\r\n")
+            self.assertNotIn(b"\r\r", crlf)
             dest.write_bytes(crlf)
-            self.assertTrue(text_checkout_matches(crlf, digest))
+            self.assertEqual(dest.read_bytes(), crlf)
+            self.assertTrue(text_checkout_matches(dest.read_bytes(), digest))
+            self.assertFalse(exact_checkout_matches(dest.read_bytes(), digest))
+            crcrlf = crlf.replace(b"\n", b"\r\n")
+            self.assertIn(b"\r\r\n", crcrlf)
+            self.assertEqual(crcrlf.count(b"\r\r\n"), disk.count(b"\n"))
+            dest.write_bytes(crcrlf)
+            self.assertEqual(dest.read_bytes(), crcrlf)
+            self.assertIsNone(canonical_lf_bytes(crcrlf))
+            self.assertFalse(text_checkout_matches(dest.read_bytes(), digest))
             self.assertFalse(exact_checkout_matches(dest.read_bytes(), digest))
             mixed = crlf.replace(b"\r\n", b"\n", 1)
             dest.write_bytes(mixed)
             self.assertFalse(exact_checkout_matches(dest.read_bytes(), digest))
-            dropped = original[:-1]
+            dropped = disk[:-1]
             dest.write_bytes(dropped)
             self.assertFalse(exact_checkout_matches(dest.read_bytes(), digest))
-            dest.write_bytes(b"\xef\xbb\xbf" + original)
+            dest.write_bytes(b"\xef\xbb\xbf" + disk)
             self.assertFalse(exact_checkout_matches(dest.read_bytes(), digest))
-            changed = bytearray(original)
+            changed = bytearray(disk)
             flipped = False
             for index, byte in enumerate(changed):
                 if 65 <= byte <= 90 or 97 <= byte <= 122:
@@ -353,9 +410,10 @@ class Rd72AnswerTermsTests(unittest.TestCase):
                     break
             self.assertTrue(flipped)
             changed_bytes = bytes(changed)
-            self.assertEqual(len(changed_bytes), len(original))
+            self.assertEqual(len(changed_bytes), len(disk))
             dest.write_bytes(changed_bytes)
             self.assertFalse(exact_checkout_matches(dest.read_bytes(), digest))
+            self.assertEqual(source.read_bytes(), disk)
             self.assertEqual(_sha256(source.read_bytes()), digest)
 
     def test_public_fill_path_reaches_terms(self) -> None:
