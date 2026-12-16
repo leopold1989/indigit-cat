@@ -192,6 +192,7 @@ class StudyPlanDiffTests(unittest.TestCase):
         self.write(self.after, changed)
         payload = self.load_ok(self.run_diff())
         self.assertEqual(payload["independent_physics_change_count"], 2)
+        self.assertEqual(payload["verdict"], "multi_input_change")
         by_name = {item["parameter"]: item for item in payload["independent_physics_changes"]}
         self.assertEqual(by_name["mass-kg"]["unit"], "kg")
         self.assertEqual(by_name["air-density-kg-m3"]["unit"], "kg/m^3")
@@ -205,6 +206,45 @@ class StudyPlanDiffTests(unittest.TestCase):
         )
         self.assertEqual(sample["options"]["mass-kg"]["unit"], "kg")
         self.assertEqual(sample["options"]["air-density-kg-m3"]["unit"], "kg/m^3")
+
+    def test_pilot_mass_scopes_and_shadowed_speed(self) -> None:
+        pilot = json.loads(Path("/data1/rd72/pilot_from_issue.json").read_text(encoding="utf-8"))
+        self.write(self.before, pilot)
+        changed = copy.deepcopy(pilot)
+        changed["baseline"]["mass-kg"]["value"] = 1601
+        for cand in changed["candidates"]:
+            if cand["id"] == "lighter":
+                cand["overrides"]["mass-kg"] = copy.deepcopy(pilot["baseline"]["mass-kg"])
+                cand["overrides"]["mass-kg"]["value"] = 1552
+        self.write(self.after, changed)
+        payload = self.load_ok(self.run_diff())
+        by = {(item["scope"], item["owner_id"], item["parameter"]): item for item in payload["independent_physics_changes"]}
+        baseline_mass = by[("baseline", None, "mass-kg")]
+        lighter_mass = by[("candidate", "lighter", "mass-kg")]
+        self.assertEqual(baseline_mass["affected_case_count"], 8)
+        self.assertEqual(lighter_mass["affected_case_count"], 4)
+        self.assertTrue(all(c["candidate_id"] != "lighter" for c in baseline_mass["affected_cases"]))
+        self.assertTrue(all(c["candidate_id"] == "lighter" for c in lighter_mass["affected_cases"]))
+
+        shadowed = copy.deepcopy(pilot)
+        shadowed["baseline"]["initial-speed"]["value"] = 11
+        self.write(self.after, shadowed)
+        payload = self.load_ok(self.run_diff())
+        self.assertEqual(payload["independent_physics_change_count"], 0)
+        self.assertTrue(payload["shadowed_definition_changes"])
+        self.assertEqual(payload["shadowed_definition_changes"][0]["parameter"], "initial-speed")
+
+        added = copy.deepcopy(pilot)
+        for cand in added["candidates"]:
+            if cand["id"] == "lighter":
+                cand["overrides"]["drag-area-m2"] = copy.deepcopy(pilot["baseline"]["drag-area-m2"])
+                cand["overrides"]["drag-area-m2"]["value"] = 0.61
+        self.write(self.after, added)
+        payload = self.load_ok(self.run_diff())
+        drag = next(item for item in payload["independent_physics_changes"] if item["parameter"] == "drag-area-m2")
+        self.assertEqual(drag["change_kind"], "added")
+        self.assertEqual(drag["affected_case_count"], 4)
+        self.assertIsNotNone(drag["unit"])
 
     def test_snapshot_ignores_post_read_replacement(self) -> None:
         from tools.qa import study_plan_input as spi

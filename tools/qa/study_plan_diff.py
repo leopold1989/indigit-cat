@@ -14,10 +14,10 @@ from typing import Any
 
 from tools.design_study.errors import ErrorCode, StudyError
 from tools.design_study.record_io import MAX_METADATA_BYTES
+from tools.qa.study_plan_effects import effective_physics_changes
 from tools.qa.study_plan_fields import (
     classify_cases,
     classify_definition,
-    independent_physics_changes,
     side_summary,
     verdict_for,
 )
@@ -29,7 +29,8 @@ NOTES = (
     "label or reference text is metadata, not a mechanics formula change",
     "identical or serialization_only does not authorize reuse or recompute",
     "native program, build, index, and budget must still be checked separately",
-    "independent_physics_changes counts each definition parameter once when its value changes",
+    "independent_physics_change_count counts effective option deltas only",
+    "shadowed_definition_changes keep visible definition edits with zero case impact",
 )
 
 
@@ -56,7 +57,9 @@ def compare_paths(before_path: Path, after_path: Path) -> dict[str, Any]:
     cases = classify_cases(
         before_plan, after_plan, before_study=before_study, after_study=after_study
     )
-    independent = independent_physics_changes(before_study, after_study, before_plan, after_plan)
+    independent, shadowed = effective_physics_changes(
+        before_study, after_study, before_plan, after_plan
+    )
     buckets = {
         "physics": bool(cases["option_contract_changes"]) or bool(cases["added"]) or bool(cases["removed"]),
         "provenance": bool(definition["provenance_changes"]),
@@ -65,7 +68,9 @@ def compare_paths(before_path: Path, after_path: Path) -> dict[str, Any]:
     }
     same_bytes = before_sha == after_sha
     same_identity = before_study.study_identity == after_study.study_identity
-    verdict = verdict_for(same_bytes, same_identity, buckets)
+    verdict = verdict_for(
+        same_bytes, same_identity, buckets, independent_physics_count=len(independent)
+    )
     unknown: list[str] = []
     if before_study.schema != after_study.schema:
         unknown.append("schema_mismatch_beyond_supported_longitudinal_compare")
@@ -83,6 +88,7 @@ def compare_paths(before_path: Path, after_path: Path) -> dict[str, Any]:
         "option_contract_changes": cases["option_contract_changes"],
         "independent_physics_changes": independent,
         "independent_physics_change_count": len(independent),
+        "shadowed_definition_changes": shadowed,
         "provenance_changes": definition["provenance_changes"],
         "metadata_changes": definition["metadata_changes"],
         "analysis_changes": definition["analysis_changes"],

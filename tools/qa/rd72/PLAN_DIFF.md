@@ -22,11 +22,14 @@ Each of `before` / `after` reports:
 Inputs are read once under a 262144-byte cap. Oversize inputs fail with
 `resource_budget` and do not invent digests. Host paths are omitted from JSON.
 
-`independent_physics_changes` lists each definition parameter whose **value**
-changed exactly once (with real units such as `kg` / `kg/m^3`, before/after, and
-affected cases). Propagating one baseline change into many planned cases does
-**not** inflate the independent count. Option rows use the same units (not
-`native-option`).
+`independent_physics_changes` lists each **effective** physics edit (value change,
+override add, or override delete) that alters at least one planned case option.
+Units come from the definition; missing units stay `null` (never invent `1`).
+`independent_physics_change_count >= 2` forces top-level `verdict=multi_input_change`
+even when all edits sit in the physics bucket. Definition edits that never change
+any common case option are listed under `shadowed_definition_changes` and do **not**
+inflate the independent count. Affected case lists are scoped to the owner that
+actually changed (baseline vs candidate override vs scenario).
 
 ## Matching and classes
 

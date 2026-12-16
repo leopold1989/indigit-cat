@@ -143,34 +143,11 @@ def independent_physics_changes(
     before_plan: StudyPlan,
     after_plan: StudyPlan,
 ) -> list[dict[str, Any]]:
-    """One entry per definition parameter whose value changed (propagation ≠ new variables)."""
-    left_params, right_params = _param_map(before), _param_map(after)
-    left_cases, right_cases = case_index(before_plan), case_index(after_plan)
-    changes: list[dict[str, Any]] = []
-    for key in sorted(set(left_params) | set(right_params), key=lambda item: (item[0], item[1] or "", item[2])):
-        left, right = left_params.get(key), right_params.get(key)
-        if left is None or right is None:
-            continue
-        if left.value == right.value:
-            continue
-        name = key[2]
-        affected = []
-        for case_key in sorted(set(left_cases) & set(right_cases)):
-            left_opts = dict(left_cases[case_key].options)
-            right_opts = dict(right_cases[case_key].options)
-            if left_opts.get(name) != right_opts.get(name):
-                affected.append({"candidate_id": case_key[0], "scenario_id": case_key[1]})
-        changes.append({
-            "scope": key[0],
-            "owner_id": key[1],
-            "parameter": name,
-            "unit": left.unit or right.unit or "1",
-            "before": left.value,
-            "after": right.value,
-            "affected_cases": affected,
-            "affected_case_count": len(affected),
-        })
-    return changes
+    """Effective physics deltas only (add/delete/value with non-empty case impact)."""
+    from tools.qa.study_plan_effects import effective_physics_changes
+
+    effective, _shadowed = effective_physics_changes(before, after, before_plan, after_plan)
+    return effective
 
 
 def classify_cases(
@@ -224,7 +201,7 @@ def classify_cases(
                     name: {
                         "before": left_opts.get(name),
                         "after": right_opts.get(name),
-                        "unit": units.get(name, "1"),
+                        "unit": units.get(name),
                     }
                     for name in names if left_opts.get(name) != right_opts.get(name)
                 }
@@ -247,12 +224,15 @@ def verdict_for(
     same_bytes: bool,
     same_identity: bool,
     buckets: dict[str, bool],
+    *,
+    independent_physics_count: int = 0,
 ) -> str:
     if same_bytes:
         return "identical"
     if same_identity:
         return "serialization_only"
     active = sum(1 for flag in buckets.values() if flag)
-    if active >= 2:
+    # Two distinct effective physics parameters count as multi even in one bucket.
+    if independent_physics_count >= 2 or active >= 2:
         return "multi_input_change"
     return "controlled_change"

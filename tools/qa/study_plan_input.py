@@ -32,14 +32,23 @@ def load_side_snapshot(path: Path) -> tuple[str, StudyDefinition, StudyPlan]:
     digest = hashlib.sha256(data).hexdigest()
     fd, raw_name = tempfile.mkstemp(prefix="plan-diff-", suffix=".json")
     tmp = Path(raw_name)
+    study: StudyDefinition | None = None
+    plan: StudyPlan | None = None
+    load_error: BaseException | None = None
     try:
         with os.fdopen(fd, "wb") as handle:
             handle.write(data)
         study = load_definition(tmp)
         plan = make_plan(study)
-    finally:
-        try:
-            tmp.unlink(missing_ok=True)
-        except OSError:
-            pass
+    except BaseException as error:
+        load_error = error
+    try:
+        if tmp.exists():
+            tmp.unlink()
+    except OSError as error:
+        if load_error is None:
+            raise StudyError(ErrorCode.IO, "$input", f"temp snapshot cleanup failed: {error.errno}") from error
+    if load_error is not None:
+        raise load_error
+    assert study is not None and plan is not None
     return digest, study, plan
