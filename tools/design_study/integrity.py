@@ -3,11 +3,12 @@ from pathlib import Path
 
 from .errors import ErrorCode, StudyError
 from .execution_evidence import CaseEvidence, ExecutionEvidence, load_evidence
+from .json_input import object_at, parse_json
 from .metrics import summarize
 from .process import measured_bytes
-from .record_io import MAX_MANIFEST_BYTES, artifact, document, encoded_index, local_path, publish
+from .record_io import MAX_MANIFEST_BYTES, artifact, artifact_bytes, encoded_index, local_path, publish
 from .record_types import CaseRecord, RecordStatus, StudyIndex
-from .records import read_native
+from .records import _native_from_bytes
 from .schema import StudyCase
 
 
@@ -16,11 +17,14 @@ def _case(root: Path, evidence: ExecutionEvidence, plan_case: StudyCase, executi
     status, reason = RecordStatus.INVALID, ""
     hashes = False
     try:
-        csv_info = artifact(root, execution.csv, evidence.plan.limits.max_csv_bytes)
-        manifest_info = artifact(root, execution.manifest, MAX_MANIFEST_BYTES)
-        manifest = document(root, execution.manifest, MAX_MANIFEST_BYTES)
+        csv_info, csv_data = artifact_bytes(root, execution.csv, evidence.plan.limits.max_csv_bytes)
+        manifest_info, manifest_data = artifact_bytes(root, execution.manifest, MAX_MANIFEST_BYTES)
+        manifest = object_at(parse_json(manifest_data, max_bytes=MAX_MANIFEST_BYTES, allow_empty_strings=True),
+                             execution.manifest)
         hashes = manifest.get("csv_sha256") == csv_info.sha256 and manifest.get("csv_bytes") == csv_info.size_bytes
-        recording = read_native(root, evidence.plan, plan_case, execution.csv, execution.manifest)
+        recording = _native_from_bytes(evidence.plan, plan_case, execution.csv, execution.manifest,
+                                       csv_info, csv_data, manifest_info, manifest_data)
+        del csv_data, manifest_data
         complete = not recording.partial and execution.status == "completed"
         status = RecordStatus.COMPLETE if complete else RecordStatus.PARTIAL
         reason = "" if complete else execution.reason or "native accepted prefix or incomplete execution"

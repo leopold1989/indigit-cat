@@ -9,7 +9,7 @@ from .errors import ErrorCode, StudyError
 from .json_input import JsonObject, array, boolean, fields, number, parse_json, text
 from .native_contracts import DP54, ELECTRIC_EMPTY, EXTENDED_DEFAULTS, columns
 from .record_io import MAX_MANIFEST_BYTES, artifact_bytes, integer
-from .record_types import NativeRecording
+from .record_types import Artifact, NativeRecording
 from .schema import StudyCase, StudyPlan
 
 MANIFEST_FIELDS: Final = ("manifest_schema", "entry_point", "model", "csv_schema", "model_version", "options", "events",
@@ -62,8 +62,14 @@ def manifest_options(manifest: JsonObject, plan: StudyPlan, case: StudyCase) -> 
 
 
 def read_native(root: Path, plan: StudyPlan, case: StudyCase, csv_relative: str, manifest_relative: str) -> NativeRecording:
+    """Read and validate one local CSV and manifest. Callers cannot pass a snapshot or skip checks."""
     csv_info, csv_data = artifact_bytes(root, csv_relative, plan.limits.max_csv_bytes)
     manifest_info, manifest_data = artifact_bytes(root, manifest_relative, MAX_MANIFEST_BYTES)
+    return _native_from_bytes(plan, case, csv_relative, manifest_relative, csv_info, csv_data, manifest_info, manifest_data)
+
+
+def _native_from_bytes(plan: StudyPlan, case: StudyCase, csv_relative: str, manifest_relative: str,
+                       csv_info: Artifact, csv_data: bytes, manifest_info: Artifact, manifest_data: bytes) -> NativeRecording:
     manifest = fields(parse_json(manifest_data, max_bytes=MAX_MANIFEST_BYTES, allow_empty_strings=True),
                       MANIFEST_FIELDS, manifest_relative)
     del manifest_data
