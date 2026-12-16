@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import sys
 from pathlib import Path
@@ -367,6 +368,36 @@ class _Parser(argparse.ArgumentParser):
         raise StudyError(ErrorCode.INPUT, "$arguments", _ARG_REASON)
 
 
+def _emit(payload: dict[str, Any]) -> int:
+    """Write one diagnostic object. 2 means stderr accepted it; 1 means it did not."""
+    try:
+        print(_dump(payload), file=sys.stderr)
+        sys.stderr.flush()
+    except (OSError, ValueError, AttributeError):
+        return 1
+    return 2
+
+
+def _sink_failed_stdio() -> None:
+    # python -m failure tail only. Shutdown flushes a dead buffer, ignores OSError, and exits 120.
+    try:
+        null = os.open(os.devnull, os.O_WRONLY)
+        try:
+            if null < 3:
+                spare = os.dup(null)
+                os.close(null)
+                null = spare
+            for number in (1, 2):
+                try:
+                    os.dup2(null, number)
+                except OSError:
+                    pass
+        finally:
+            os.close(null)
+    except OSError:
+        return
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = _Parser(
         prog="python -B -m tools.qa.rd72_proposal_screen",
@@ -389,13 +420,11 @@ def main(argv: list[str] | None = None) -> int:
         result = screen(source, mass_kg=args.mass_kg, drag_area_m2=args.drag_area_m2)
         output = render_html(result) if args.format == "html" else _dump(result)
     except StudyError as error:
-        print(_dump(_fail(error.path, scrub(error.reason, source), code=str(error.code))), file=sys.stderr)
-        return 2
+        return _emit(_fail(error.path, scrub(error.reason, source), code=str(error.code)))
     except SystemExit as error:
         return 0 if error.code in (0, None) else 2
     except OSError:
-        print(_dump(_fail("$input", "input read failed", code=str(ErrorCode.IO))), file=sys.stderr)
-        return 2
+        return _emit(_fail("$input", "input read failed", code=str(ErrorCode.IO)))
     try:
         if args.format == "html":
             # Bypass the host's locale encoding and newline translation for HTML only.
@@ -408,18 +437,13 @@ def main(argv: list[str] | None = None) -> int:
             sys.stdout.flush()
         return 0
     except (OSError, UnicodeError):
-        # A failed buffered JSON flush must not recur at interpreter shutdown.
-        try:
-            sys.stdout.close()
-        except (OSError, UnicodeError):
-            pass
-        try:
-            print(_dump(_fail("$stdout", "output write failed", code="output_io")), file=sys.stderr)
-            sys.stderr.flush()
-        except (OSError, UnicodeError):
-            pass  # Both streams are unavailable; the nonzero exit remains observable.
+        # The caller still owns stdout. A failed diagnostic stays exit 1 either way.
+        _emit(_fail("$stdout", "output write failed", code="output_io"))
         return 1
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    status = main()
+    if status == 1:
+        _sink_failed_stdio()
+    raise SystemExit(status)
