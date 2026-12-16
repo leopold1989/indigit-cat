@@ -1,0 +1,282 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://indigit-cat.local/qa/rd72/longitudinal-road-load-brief-1.schema.json",
+  "title": "longitudinal-road-load-brief-1",
+  "description": "Offline contract for tools.design_study road-load --format brief. Stdlib tests validate a subset; no third-party validator is required. Cross-field identity and reference integrity must be checked by a trusted reader (see AGENT_TOOL.md).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "study_identity",
+    "index_sha256",
+    "record_integrity_complete",
+    "execution",
+    "scientific_validation",
+    "index_numerical_reproduction",
+    "units",
+    "scope",
+    "case_evidence",
+    "comparisons",
+    "measurement_findings",
+    "replay"
+  ],
+  "properties": {
+    "schema": {
+      "type": "string",
+      "const": "longitudinal-road-load-brief-1",
+      "description": "Unknown versions must stop inference."
+    },
+    "study_identity": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "index_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "record_integrity_complete": { "type": "boolean" },
+    "execution": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "sha256", "status"],
+      "properties": {
+        "path": { "type": "string", "minLength": 1 },
+        "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "status": { "type": "string", "minLength": 1 }
+      }
+    },
+    "scientific_validation": {
+      "type": "string",
+      "enum": ["unvalidated", "validated", "failed"]
+    },
+    "index_numerical_reproduction": {
+      "type": "string",
+      "enum": ["not_checked", "reproduced", "mismatch", "unknown"]
+    },
+    "units": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["savings_W", "initial_speed_mps", "rolling_coefficient", "force", "time"],
+      "properties": {
+        "savings_W": { "type": "string", "const": "W" },
+        "initial_speed_mps": { "type": "string", "const": "m/s" },
+        "rolling_coefficient": { "type": "string", "const": "1" },
+        "force": { "type": "string", "const": "N" },
+        "time": { "type": "string", "const": "s" }
+      }
+    },
+    "scope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "conditions",
+        "comparison",
+        "varied_parameters",
+        "case_csv_path",
+        "case_manifest_path",
+        "csv_columns",
+        "row_index"
+      ],
+      "properties": {
+        "conditions": { "type": "string" },
+        "comparison": { "type": "string" },
+        "varied_parameters": {
+          "type": "object",
+          "additionalProperties": { "type": "string" },
+          "required": ["lighter", "lower_drag"]
+        },
+        "case_csv_path": { "type": "string" },
+        "case_manifest_path": { "type": "string" },
+        "csv_columns": {
+          "type": "array",
+          "items": { "type": "string" },
+          "minItems": 1
+        },
+        "row_index": { "type": "string" }
+      }
+    },
+    "case_evidence": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": { "pattern": "^[0-9a-f]{64}$" },
+      "additionalProperties": { "$ref": "#/$defs/caseEvidence" }
+    },
+    "comparisons": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/comparison" }
+    },
+    "measurement_findings": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/finding" }
+    },
+    "replay": { "$ref": "#/$defs/replay" }
+  },
+  "$defs": {
+    "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "finiteNumber": {
+      "type": "number",
+      "not": { "enum": ["NaN"] }
+    },
+    "caseEvidence": {
+      "type": "object",
+      "required": ["record_status", "status", "row_index", "csv_sha256", "manifest_sha256"],
+      "properties": {
+        "record_status": {
+          "type": "string",
+          "enum": ["complete", "missing", "partial", "invalid"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["available", "unavailable", "unknown"]
+        },
+        "row_index": { "type": ["integer", "null"], "minimum": 0 },
+        "csv_sha256": {
+          "oneOf": [
+            { "$ref": "#/$defs/sha256" },
+            { "type": "null" }
+          ]
+        },
+        "manifest_sha256": {
+          "oneOf": [
+            { "$ref": "#/$defs/sha256" },
+            { "type": "null" }
+          ]
+        },
+        "reason": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "comparison": {
+      "type": "object",
+      "required": [
+        "scenario_id",
+        "initial_speed_mps",
+        "rolling_coefficient",
+        "preferred",
+        "case_ids",
+        "savings_W"
+      ],
+      "properties": {
+        "scenario_id": { "type": "string", "minLength": 1 },
+        "initial_speed_mps": { "type": "number" },
+        "rolling_coefficient": { "type": "number" },
+        "preferred": {
+          "type": "string",
+          "enum": ["lighter", "lower_drag", "tie", "unknown"]
+        },
+        "case_ids": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["baseline", "lighter", "lower_drag"],
+          "properties": {
+            "baseline": { "type": ["string", "null"] },
+            "lighter": { "type": ["string", "null"] },
+            "lower_drag": { "type": ["string", "null"] }
+          }
+        },
+        "savings_W": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["lighter", "lower_drag"],
+          "properties": {
+            "lighter": { "type": ["number", "null"] },
+            "lower_drag": { "type": ["number", "null"] }
+          }
+        },
+        "unavailable_savings": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "required": ["status", "reason"],
+            "properties": {
+              "status": { "type": "string" },
+              "reason": {}
+            }
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "finding": {
+      "type": "object",
+      "required": ["status", "scenario_ids"],
+      "properties": {
+        "status": {
+          "type": "string",
+          "enum": [
+            "strict_reversal",
+            "tie_boundary",
+            "same_direction",
+            "mixed_inputs",
+            "insufficient_evidence"
+          ]
+        },
+        "scenario_ids": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "comparison_group_id": { "type": ["string", "null"] },
+        "differing_inputs": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "initial_speed_mps": { "type": ["number", "null"] },
+        "recommended_parameter": { "type": ["string", "null"] },
+        "reason": { "type": "string" }
+      },
+      "additionalProperties": true
+    },
+    "replay": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "receipts",
+        "invocations_consumed",
+        "invocations_remaining",
+        "lock_present",
+        "unreceipted_sequences",
+        "missing_result_sequences"
+      ],
+      "properties": {
+        "status": {
+          "type": "string",
+          "enum": ["not_checked", "receipt_verified"],
+          "description": "receipt_verified means archived receipts validated; not full index reproduction."
+        },
+        "receipts": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["path", "sha256", "state", "sequences", "invocations_consumed_at_receipt"],
+            "properties": {
+              "path": { "type": "string" },
+              "sha256": { "$ref": "#/$defs/sha256" },
+              "state": {
+                "type": "string",
+                "enum": ["reproduced", "mismatch", "unknown"]
+              },
+              "sequences": {
+                "type": "array",
+                "items": { "type": "integer", "minimum": 1 }
+              },
+              "invocations_consumed_at_receipt": { "type": "integer", "minimum": 0 }
+            },
+            "additionalProperties": false
+          }
+        },
+        "invocations_consumed": { "type": "integer", "minimum": 0 },
+        "invocations_remaining": { "type": "integer", "minimum": 0 },
+        "lock_present": { "type": "boolean" },
+        "unreceipted_sequences": {
+          "type": "array",
+          "items": { "type": "integer", "minimum": 1 }
+        },
+        "missing_result_sequences": {
+          "type": "array",
+          "items": { "type": "integer", "minimum": 1 }
+        }
+      }
+    }
+  }
+}
