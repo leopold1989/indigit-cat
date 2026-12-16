@@ -1,8 +1,6 @@
 """One absolute design target on stdin; the original planner computes impact.
 
-The operator passes the local pilot. The model submits four strings and does not
-supply a path, a host command, or a result. This module does not write files,
-start a solver, or widen the frozen proposal checks.
+The operator passes the local pilot. The model submits four strings and does not supply a path, a host command, or a result. This module does not write files, start a solver, or widen the frozen proposal checks.
 """
 
 from __future__ import annotations
@@ -18,9 +16,12 @@ from typing import Any
 
 from tools.design_study.errors import StudyError
 from tools.qa.rd72_proposal import propose
+from tools.qa.rd72_proposal_screen import _project
 
 _OUT = "rd72-design-intent-review-1"
 _IN = "rd72-design-intent-1"
+_SCREEN = "rd72-design-intent-screen-1"
+_SCREEN_SCHEMA = "rd72-proposal-screen-1"
 _PAIRS = {"mass-kg": "kg", "drag-area-m2": "m^2"}
 _TARGET = re.compile(r"[0-9]+(?:\.[0-9]+)?\Z")
 _FIELDS = frozenset({"schema", "parameter", "target", "unit"})
@@ -47,6 +48,7 @@ _PROJECTED = (
 _ERRORS = frozenset({"invalid_arguments", "invalid_intent", "rejected_proposal", "input_io"})
 _STDIN_MAX = 4096
 _STDOUT_MAX = 8192
+_SCREEN_MAX = 16384
 
 
 class _Args(Exception):
@@ -68,18 +70,27 @@ class _Once(argparse.Action):
         setattr(namespace, self.dest, values)
 
 
+class _Switch(argparse.Action):
+    def __call__(self, parser, namespace, values, option_string=None):
+        if getattr(namespace, self.dest, False) is True or values not in (None, []):
+            raise _Args()
+        setattr(namespace, self.dest, True)
+
+
 class _Parser(argparse.ArgumentParser):
     def error(self, message: str) -> None:
         raise _Args()
 
 
-def _arguments(argv: list[str]) -> Path:
+def _arguments(argv: list[str]) -> tuple[Path, bool]:
     parser = _Parser(prog="python -B -m tools.qa.rd72_design_intent", add_help=False, allow_abbrev=False)
     parser.add_argument("--input", required=True, type=Path, action=_Once)
-    source = parser.parse_args(argv).input
-    if not isinstance(source, Path):
+    parser.add_argument("--include-screen", nargs=0, default=False, action=_Switch)
+    parsed = parser.parse_args(argv)
+    source = parsed.input
+    if not isinstance(source, Path) or parsed.include_screen not in (False, True):
         raise _Args()
-    return source
+    return source, parsed.include_screen is True
 
 
 def _read_once() -> bytes:
@@ -155,11 +166,52 @@ def _review(raw: bytes, proposal: dict[str, Any]) -> dict[str, Any]:
     return body
 
 
-def _success_text(body: dict[str, Any]) -> str:
+def _success_text(body: dict[str, Any], limit: int = _STDOUT_MAX) -> str:
     line = json.dumps(body, ensure_ascii=True, sort_keys=True, allow_nan=False, separators=(",", ":")) + "\n"
-    if len(line.encode("ascii")) > _STDOUT_MAX:
+    if len(line.encode("ascii")) > limit:
         raise OSError("bounded output")
     return line
+
+
+def _same(review: dict[str, Any], screen: object) -> None:
+    original = review.get("original") if isinstance(review, dict) else None
+    rows = screen.get("scenarios") if isinstance(screen, dict) else None
+    cases = review.get("affected_cases") if isinstance(review, dict) else None
+    fresh = review.get("study_identity")
+    agreed = (
+        isinstance(screen, dict) and isinstance(original, dict) and isinstance(rows, list) and isinstance(cases, list)
+        and len(rows) == len(cases) == 4 and fresh not in (None, original.get("study_identity"))
+        and screen.get("schema") == _SCREEN_SCHEMA and screen.get("scope") == "analytical_initial_road_load_only"
+        and original.get("study_identity") == screen.get("original_study_identity")
+        and original.get("source_sha256") == screen.get("source_sha256") and fresh == screen.get("proposal_study_identity")
+        and screen.get("parameter") == review.get("parameter") and screen.get("source") == "assumed"
+        and screen.get("results") == review.get("results") == "unknown"
+        and screen.get("scientific_validation") == review.get("scientific_validation") == "unvalidated"
+        and screen.get("invocations_started") == review.get("invocations_started") == review.get("newly_started") == 0
+        and screen.get("further_runs_authorized") is review.get("further_runs_authorized") is False
+        and screen.get("pilot_write_approved") is review.get("pilot_write_approved") is False
+    )
+    if not agreed:
+        raise ValueError("screen")
+    try:
+        left = {(row["scenario_id"], row["before_case_id"], row["after_case_id"], row["candidate_id"]) for row in rows}
+        right = {(case["scenario_id"], case["before_case_id"], case["after_case_id"], case["candidate_id"]) for case in cases}
+    except (TypeError, KeyError, AttributeError):
+        raise ValueError("screen") from None
+    if left != right or len(left) != 4:
+        raise ValueError("screen")
+
+
+def _bundle(raw: bytes, proposal: dict[str, Any]) -> dict[str, Any]:
+    review = _review(raw, proposal)
+    try:
+        screen = _project(proposal)
+    except StudyError:
+        raise
+    except (Exception, SystemExit):
+        raise ValueError("screen") from None
+    _same(review, screen)
+    return {"schema": _SCREEN, "review": review, "screen": screen}
 
 
 def _error_text(code: str) -> str:
@@ -213,10 +265,14 @@ def _fail(code: str) -> int:
 
 def main(argv: list[str] | None = None) -> int:
     try:
-        source = _arguments(list(sys.argv[1:] if argv is None else argv))
+        source, include = _arguments(list(sys.argv[1:] if argv is None else argv))
         raw = _read_once()
         parameter, target = _intent(raw)
-        text = _success_text(_review(raw, _plan(source, parameter, target)))
+        proposal = _plan(source, parameter, target)
+        if include:
+            text = _success_text(_bundle(raw, proposal), _SCREEN_MAX)
+        else:
+            text = _success_text(_review(raw, proposal))
     except _Args:
         return _fail("invalid_arguments")
     except _Stdin:
