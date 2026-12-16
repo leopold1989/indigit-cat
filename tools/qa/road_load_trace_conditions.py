@@ -1,92 +1,99 @@
-"""Prove road-grade / wind / throttle / brake conditions with study-identity bind."""
+"""Bind undifferentiated road-load domain reasons to one inspected summary.
+
+Grade comes only from expanded plan-case options after the definition, plan
+case id, and index all match that summary. Exception text is never a grade proof.
+"""
 
 from __future__ import annotations
 
+import hashlib
+import re
 from pathlib import Path
 from typing import Any
 
 from tools.design_study.definition import load_definition
 from tools.design_study.errors import StudyError
+from tools.design_study.integrity import inspect_study
 from tools.design_study.planning import make_plan
-from tools.design_study.schema import StudyDefinition, StudyPlan
+from tools.design_study.record_io import encoded_index
+
+GENERIC_DOMAIN = (
+    "initial road load requires positive speed, flat road, no wind and zero throttle/brake"
+)
+_LEGAL = re.compile(r"[A-Za-z0-9_-]{1,64}\Z")
+_READ_ERRORS = (StudyError, OSError, ValueError, TypeError, KeyError, UnicodeError)
 
 
-def _param_value(parameters, name: str) -> Any | None:
-    for item in parameters:
-        if item.name == name:
-            return item.value
+def id_kind(value: object) -> str | None:
+    """Classify a request id. None means it may be echoed; other tokens must not be."""
+    if not isinstance(value, str) or any(ord(char) < 32 for char in value):
+        return "illegal"
+    path_like = (
+        "/" in value or "\\" in value or ".." in value or value.startswith(".")
+        or (len(value) > 1 and value[1] == ":")
+    )
+    if path_like:
+        return "path_like"
+    if len(value) > 64:
+        return "overlong"
+    if _LEGAL.fullmatch(value) is None:
+        return "illegal"
     return None
 
 
-def resolved_option(study: StudyDefinition, candidate_id: str, scenario_id: str, name: str) -> Any | None:
-    """Merge baseline → scenario → candidate overrides for one option name."""
-    value = _param_value(study.baseline, name)
-    scenario = next((item for item in study.scenarios if item.id == scenario_id), None)
-    candidate = next((item for item in study.candidates if item.id == candidate_id), None)
-    if scenario is None or candidate is None:
+def rejected_ids(scenario_id: object, candidate_id: object) -> dict[str, str]:
+    kinds = {}
+    for name, value in (("scenario_id", scenario_id), ("candidate_id", candidate_id)):
+        kind = id_kind(value)
+        if kind:
+            kinds[name] = kind
+    return kinds
+
+
+def _column(options: list[dict[str, Any]], name: str) -> list[float] | None:
+    if any(name not in item for item in options):
         return None
-    override = _param_value(scenario.overrides, name)
-    if override is not None:
-        value = override
-    override = _param_value(candidate.overrides, name)
-    if override is not None:
-        value = override
-    return value
+    return [float(item[name]) for item in options]
 
 
-def condition_status(
-    root: Path,
-    candidate_id: str,
-    scenario_id: str,
-    *,
-    expected_identity: str | None = None,
-    expected_index_sha256: str | None = None,
-    study: StudyDefinition | None = None,
-    plan: StudyPlan | None = None,
-) -> tuple[str, str] | None:
-    """Return (data_status, reason) when domain conditions block savings; else None.
-
-    When ``expected_identity`` is set, a second read that does not match the
-    inspected summary identity is refused — never emit B's grade reason for A's
-    numbers. ``non_zero_grade`` only when proven road-grade != 0 for the pair.
-    """
+def bound_domain(root: Path, summary: dict[str, Any], candidate_id: str, scenario_id: str) -> tuple[str, str] | None:
+    """Specific domain status from plan-case options, or None when the read does not bind."""
     try:
-        if study is None:
-            study = load_definition(root / "definition.json")
-        if plan is None:
-            plan = make_plan(study)
-    except (StudyError, OSError):
-        return "unavailable", "cannot verify scenario conditions from archived definition"
-    if expected_identity is not None and study.study_identity != expected_identity:
-        return "unavailable", "condition read identity does not match inspected summary"
-    if study.study_identity != plan.study_identity:
-        return "unavailable", "definition/plan identity mismatch while checking conditions"
-    if candidate_id not in {item.id for item in study.candidates}:
-        return "unknown_id", "candidate_id missing from definition"
-    if scenario_id not in {item.id for item in study.scenarios}:
-        return "unknown_id", "scenario_id missing from definition"
-    # Bind to plan case ids present for this identity (no homemade merge).
-    plan_keys = {(case.candidate_id, case.scenario_id) for case in plan.cases}
-    if ("baseline", scenario_id) not in plan_keys or (candidate_id, scenario_id) not in plan_keys:
-        return "unknown_id", "requested pair not present in bound plan cases"
-
-    fields = ("road-grade", "wind", "throttle", "brake", "initial-speed")
-    values: dict[str, list[Any]] = {name: [] for name in fields}
+        definition = load_definition(root / "definition.json")
+        plan = make_plan(definition)
+        index = inspect_study(root)
+    except _READ_ERRORS:
+        return None
+    identity = summary.get("study_identity")
+    if definition.study_identity != identity or plan.study_identity != identity or index.study_identity != identity:
+        return None
+    if hashlib.sha256(encoded_index(index)).hexdigest() != summary.get("index_sha256"):
+        return None
+    planned = {(case.candidate_id, case.scenario_id): case for case in plan.cases}
+    seen = {(case.get("candidate_id"), case.get("scenario_id")): case for case in summary.get("cases") or []}
+    indexed = {(case.candidate_id, case.scenario_id): case.case_id for case in index.cases}
+    options: list[dict[str, Any]] = []
     for cid in ("baseline", candidate_id):
-        for name in fields:
-            value = resolved_option(study, cid, scenario_id, name)
-            if value is None:
-                return "inapplicable", "incomplete condition fields for requested pair"
-            values[name].append(value)
-
-    if any(float(value) != 0 for value in values["road-grade"]):
+        key = (cid, scenario_id)
+        plan_case, prior = planned.get(key), seen.get(key)
+        if plan_case is None or prior is None or plan_case.case_id != prior.get("case_id"):
+            return None
+        if indexed.get(key) != plan_case.case_id:
+            return None
+        options.append(dict(plan_case.options))
+    grade, speed, wind, throttle, brake = (
+        _column(options, name) for name in ("road-grade", "initial-speed", "wind", "throttle", "brake")
+    )
+    if None in (grade, speed, wind, throttle, brake):
+        return None
+    if any(value != 0 for value in grade):
         return "non_zero_grade", "checked road-grade is non-zero for this scenario pair"
-    if any(float(value) <= 0 for value in values["initial-speed"]):
+    if any(value <= 0 for value in speed):
         return "inapplicable", "initial-speed is not positive for this scenario pair"
-    if any(float(value) != 0 for value in values["wind"]):
+    if any(value != 0 for value in wind):
         return "inapplicable", "wind is non-zero on flat road for this scenario pair"
-    if any(float(value) != 0 for value in values["throttle"]):
+    if any(value != 0 for value in throttle):
         return "inapplicable", "throttle is non-zero for this scenario pair"
-    if any(float(value) != 0 for value in values["brake"]):
+    if any(value != 0 for value in brake):
         return "inapplicable", "brake is non-zero for this scenario pair"
     return None
