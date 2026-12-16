@@ -1,17 +1,36 @@
-"""Bounded decimal-literal parsing for RD72 interval CLI bounds."""
+"""Input parsing and safe definition diagnostics for the RD72 interval CLI."""
 
 from __future__ import annotations
 
 import re
 from fractions import Fraction
 
+from tools.design_study.errors import ErrorCode, StudyError
+
 # Optional leading sign, digits, optional fraction; no exponent (avoids float coercion traps).
 _DECIMAL = re.compile(r"^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$")
+_DEFINITION_FIELD = re.compile(r"\$(?:\.[A-Za-z0-9_-]+|\[[0-9]+\])*")
 MAX_LITERAL_CHARS = 64
 
 
 class BoundInputError(ValueError):
     """User Crr bound is not a safe decimal literal."""
+
+
+def definition_diagnostic(error: StudyError) -> tuple[str, str, str]:
+    if error.code == ErrorCode.IO:
+        if isinstance(error.__cause__, FileNotFoundError):
+            reason = "definition file not found"
+        elif isinstance(error.__cause__, PermissionError):
+            reason = "permission denied reading definition file"
+        else:
+            reason = "could not read definition file"
+        return "io", "$input", reason
+
+    path = error.path if _DEFINITION_FIELD.fullmatch(error.path) else "$input"
+    # The definition reader includes the rejected enum value in this diagnostic.
+    reason = "unsupported value" if error.reason.startswith("unsupported value: ") else error.reason
+    return str(error.code), path, reason
 
 
 def parse_crr_literal(raw: str | None, *, field: str) -> Fraction | None:

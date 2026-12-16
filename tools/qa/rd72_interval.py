@@ -2,18 +2,17 @@
 
 from __future__ import annotations
 
-import argparse
-import re
 import json
 import sys
 from fractions import Fraction
 from pathlib import Path
 from typing import Any
 
+from tools.design_study.cli import ArgumentParser
 from tools.design_study.definition import load_definition
 from tools.design_study.errors import StudyError
 from tools.design_study.planning import make_plan
-from tools.qa.rd72_interval_input import BoundInputError, pair_bounds
+from tools.qa.rd72_interval_input import BoundInputError, definition_diagnostic, pair_bounds
 from tools.qa.rd72_interval_math import (
     G,
     G_SOURCE,
@@ -71,20 +70,8 @@ def analyze(
         definition = load_definition(input_path)
         bound = bind_study(definition, make_plan(definition))
     except StudyError as error:
-        alias = _input_alias(Path(input_path))
-        code = str(error.code)
-        # Map IO/budget failures to stable reasons without host paths or errno text.
-        if code in {"input_io", "io"} or "No such file" in error.reason or "Errno" in error.reason:
-            return _fail("$input", f"definition missing_or_unreadable: {alias}", code="io")
-        reason = error.reason
-        for token in (str(Path(input_path).resolve()), str(input_path)):
-            if token and token in reason:
-                reason = reason.replace(token, alias)
-        reason = re.sub(r"(?i)(?:[A-Za-z]:)?(?:[/\\][^\s\"']+)+", alias, reason)
-        return _fail("$input", reason, code=code)
-    except OSError as error:
-        kind = "permission_denied" if getattr(error, "errno", None) in {13, 1} else "missing_or_unreadable"
-        return _fail("$input", f"definition {kind}: {_input_alias(Path(input_path))}", code="io")
+        code, path, reason = definition_diagnostic(error)
+        return _fail(path, reason, code=code)
     except (ValueError, ZeroDivisionError):
         return _fail("$input", "invalid definition content", code="invalid_input")
 
@@ -242,8 +229,8 @@ def analyze(
         "note": "Exit code is command success only; classification stays unvalidated.",
     }
 
-def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog="python -B -m tools.qa.rd72_interval")
+def build_parser() -> ArgumentParser:
+    parser = ArgumentParser(prog="python -B -m tools.qa.rd72_interval", allow_abbrev=False)
     parser.add_argument("--input", required=True, type=Path)
     parser.add_argument("--crr-min", default=None)
     parser.add_argument("--crr-max", default=None)
@@ -253,9 +240,12 @@ def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     try:
         args = parser.parse_args(argv)
+    except StudyError as error:
+        result = _fail(error.path, "pass --input FILE and supported options (see --help)")
     except SystemExit as error:
         return EXIT_FAIL if error.code else EXIT_OK
-    result = analyze(args.input, args.crr_min, args.crr_max)
+    else:
+        result = analyze(args.input, args.crr_min, args.crr_max)
     print(json.dumps(result, allow_nan=False, sort_keys=True), file=sys.stdout)
     return EXIT_OK if result.get("command_status") == "ok" else EXIT_FAIL
 

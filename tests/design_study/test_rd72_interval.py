@@ -3,11 +3,14 @@
 from __future__ import annotations
 
 import copy
+import errno
 import json
 import math
 import tempfile
 import unittest
+from contextlib import redirect_stderr, redirect_stdout
 from fractions import Fraction
+from io import StringIO
 from pathlib import Path
 from unittest.mock import patch
 
@@ -281,6 +284,67 @@ class Rd72IntervalCliTests(unittest.TestCase):
         self.assertTrue(notes)
         self.assertTrue(all("most likely" not in note.lower() for note in notes))
 
+    def test_definition_io_diagnostics_distinguish_missing_permission_and_other_errors(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="PRIVATE_IO_MARKER_") as temporary:
+            filename = Path(temporary).resolve() / "missing-definition.json"
+            missing = interval.analyze(filename, None, None)
+            self.assertEqual(missing["error"], {
+                "code": "io", "path": "$input", "reason": "definition file not found",
+            })
+            self.assertNotIn("PRIVATE_IO_MARKER_", json.dumps(missing))
+
+            for failure, reason in (
+                (PermissionError(errno.EACCES, "private system error text", filename),
+                 "permission denied reading definition file"),
+                (OSError(errno.EIO, "private system error text", filename), "could not read definition file"),
+            ):
+                with self.subTest(error=type(failure).__name__), patch.object(Path, "open", side_effect=failure):
+                    result = interval.analyze(filename, None, None)
+                    self.assertEqual(result["error"], {"code": "io", "path": "$input", "reason": reason})
+                    payload = json.dumps(result)
+                    self.assertNotIn("PRIVATE_IO_MARKER_", payload)
+                    self.assertNotIn("private system error text", payload)
+
+    def test_wrong_definition_unit_preserves_field_and_expected_si_unit(self) -> None:
+        data = copy.deepcopy(self.raw)
+        data["baseline"]["air-density-kg-m3"]["unit"] = "g/cm^3"
+        with tempfile.TemporaryDirectory(prefix="PRIVATE_UNIT_MARKER_") as temporary:
+            filename = write_json(data, Path(temporary))
+            result = interval.analyze(filename, None, None)
+        self.assertEqual(result["error"], {
+            "code": "invalid_input", "path": "$.baseline.air-density-kg-m3.unit",
+            "reason": "exact SI unit required: kg/m^3",
+        })
+        self.assertEqual(result["diagnostics"], [result["error"]["reason"]])
+        self.assertNotIn("PRIVATE_UNIT_MARKER_", json.dumps(result))
+
+    def test_definition_content_cannot_echo_paths_in_unknown_fields_or_enum_values(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="PRIVATE_VALUE_MARKER_") as temporary:
+            folder = Path(temporary).resolve()
+            unrelated_path = str(folder / "private-other-file.txt")
+            for data, field, reason in (
+                (self.raw | {unrelated_path: True}, "$input", "unknown field"),
+                (self.raw | {"model": unrelated_path}, "$.model", "unsupported value"),
+            ):
+                with self.subTest(field=field):
+                    filename = write_json(data, folder)
+                    result = interval.analyze(filename, None, None)
+                    self.assertEqual(result["error"], {"code": "invalid_input", "path": field, "reason": reason})
+                    self.assertNotIn("PRIVATE_VALUE_MARKER_", json.dumps(result))
+
+    def test_malformed_cli_arguments_report_structured_json_without_echoing_paths(self) -> None:
+        unexpected = self.pilot.resolve().parent / "PRIVATE_CLI_MARKER" / "unexpected.json"
+        for args in ([], ["--input"], ["--input", str(self.pilot), str(unexpected)]):
+            with self.subTest(args=args), redirect_stdout(StringIO()) as stdout, redirect_stderr(StringIO()) as stderr:
+                self.assertEqual(interval.main(args), 2)
+                result = json.loads(stdout.getvalue())
+                self.assertEqual(result["command_status"], "failed")
+                self.assertEqual(result["error"]["code"], "invalid_input")
+                self.assertEqual(result["error"]["path"], "$arguments")
+                self.assertIn("--input", result["error"]["reason"])
+                self.assertNotIn("PRIVATE_CLI_MARKER", stdout.getvalue())
+                self.assertEqual(stderr.getvalue(), "")
+
+
 if __name__ == "__main__":
     unittest.main()
-
