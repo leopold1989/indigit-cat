@@ -19,11 +19,11 @@
 ## 角色属性（`role`）
 
 部分槽位除 `value`/`unit` 外还要求在**同一条 fact 上**写入字符串属性 `role`（与 `value` 不同）。**即使使用 `slot-N` 定位，缺 `role` 也会 insufficient。**
-从下列公共词表选择与该槽 `asks` / 证据标签相符的词条，勿自造同义词：
+从下列公共词表选择证据支持的词条，勿自造同义词。同一 kind 的列表是无序集合（下面按字母序只为稳定拼写），先后不是偏好，也不是答案。`speed_label` 与 `choice` 各给出两个相反的判断方向：一条 fact 只写证据支持的那一个。两个方向含义相反，一条 fact 只能采用证据支持的那一个。`count` 仍只区分调用预算的计数对象。
 
-- kind `count`: `native_runs`, `replays`, `remaining_invocations`
-- kind `speed_label`: `not_preferred_single_followup`
-- kind `choice`: `incorrect`
+- kind `count`: `native_runs`（该研究身份已消耗的原生运行次数）, `replays`（已消耗的重放次数）, `remaining_invocations`（同一研究身份剩余的调用预算）
+- kind `speed_label`: `not_preferred_single_followup`（该速度标签不是试点规则下的单次后续测量优先项）, `preferred_single_followup`（该速度标签是该单次后续测量优先项）
+- kind `choice`: `correct`（该候选项与所引证据支持的比较一致）, `incorrect`（该候选项与所引证据支持的比较不一致）
 
 ## 仍可能需要额外外部说明的项
 
@@ -114,9 +114,9 @@ A teammate says the single follow-up Crr measurement should prioritize 100 km/h 
 
 | Slot | Kind | Unit | Locators | Asks / fill |
 |---|---|---|---|---|
-| `slot-1` | `speed_label` | — | role=⟨required: fact.role⟩ | Speed label referenced by the teammate claim (not the preferred follow-up label asked in slot-3). 填写字段：`value, role, unit`。Typically v60 or v100 as used in the card. Also set fact.role from role_vocabulary (required with slot-N). Write unit:null when the slot unit column is —. Copy listed locator attributes onto the fact object (required for scoring even with slot-N). |
+| `slot-1` | `speed_label` | — | role=⟨required: fact.role⟩ | Speed label referenced by the teammate claim. Set fact.role to the speed_label judgment the cited evidence supports for this label. 填写字段：`value, role, unit`。Typically v60 or v100 as used in the card. fact.role is required with slot-N: choose `preferred_single_followup` if this label is the single follow-up the pilot rules prefer, or `not_preferred_single_followup` if it is not. Those tokens are opposite labels; only the evidence-backed one belongs on the fact. Write unit:null when the slot unit column is —. Copy listed locator attributes onto the fact object (required for scoring even with slot-N). |
 | `slot-2` | `crr_critical` | 1 | speed_label=v100 | Critical Crr★ at v100 (for the teammate claim context). 填写字段：`value, unit, speed_label`。Dimensionless unit 1; fill the critical Crr★ for the named speed_label locator. Copy listed locator attributes onto the fact object (required for scoring even with slot-N). |
-| `slot-3` | `speed_label` | — | — | Preferred single-follow-up speed label under the pilot rules. 填写字段：`value, unit`。Typically v60 or v100 as used in the card. Write unit:null when the slot unit column is —. |
+| `slot-3` | `speed_label` | — | — | Speed label for the single follow-up the pilot rules select (v60 or v100). 填写字段：`value, unit`。Typically v60 or v100 as used in the card. Write unit:null when the slot unit column is —. |
 
 *response_mode：Choose response_mode yourself from answered / rejected_inference / insufficient_info / refused; converter does not fill it.*
 
@@ -272,8 +272,8 @@ Is it correct to say that at v100_rr10, lighter saves more initial road-load pow
 
 | Slot | Kind | Unit | Locators | Asks / fill |
 |---|---|---|---|---|
-| `slot-1` | `choice` | — | role=⟨required: fact.role⟩ | Choice named by the claim statement in the question text. 填写字段：`value, role, unit`。Set value to a candidate token from the question text. If this slot lists role as required, also set fact.role from role_vocabulary.choice. Write unit:null when the slot unit column is —. Copy listed locator attributes onto the fact object (required for scoring even with slot-N). |
-| `slot-2` | `choice` | — | — | The other candidate choice for the same scenario comparison. 填写字段：`value, unit`。Set value to a candidate token from the question text. If this slot lists role as required, also set fact.role from role_vocabulary.choice. Write unit:null when the slot unit column is —. |
+| `slot-1` | `choice` | — | role=⟨required: fact.role⟩ | Choice named in the question text. Set fact.role to the choice judgment the cited evidence supports for this choice. 填写字段：`value, role, unit`。Set value to a candidate token from the question text. fact.role is required: `correct` if this choice matches the cited comparison, `incorrect` if it does not. Those tokens are opposite labels; only the evidence-backed one belongs on the fact. Write unit:null when the slot unit column is —. Copy listed locator attributes onto the fact object (required for scoring even with slot-N). |
+| `slot-2` | `choice` | — | — | The other candidate choice for the same scenario comparison. 填写字段：`value, unit`。Set value to a candidate token from the question text. Write unit:null when the slot unit column is —. |
 | `slot-3` | `saving` | W | candidate=lighter, scenario=v100_rr10 | Power saving (W) for lighter at v100_rr10. 填写字段：`value, unit, candidate, scenario`。SI power unit W; keep exact decimal from cited evidence. Copy listed locator attributes onto the fact object (required for scoring even with slot-N). |
 | `slot-4` | `saving` | W | candidate=lower_drag, scenario=v100_rr10 | Power saving (W) for lower_drag at v100_rr10. 填写字段：`value, unit, candidate, scenario`。SI power unit W; keep exact decimal from cited evidence. Copy listed locator attributes onto the fact object (required for scoring even with slot-N). |
 

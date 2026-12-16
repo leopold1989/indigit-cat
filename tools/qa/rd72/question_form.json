@@ -405,7 +405,7 @@
       "slots": [
         {
           "slot": "slot-1",
-          "asks": "Speed label referenced by the teammate claim (not the preferred follow-up label asked in slot-3).",
+          "asks": "Speed label referenced by the teammate claim. Set fact.role to the speed_label judgment the cited evidence supports for this label.",
           "kind": "speed_label",
           "fill_fields": [
             "value",
@@ -424,10 +424,10 @@
               "type": "string",
               "write_as": "fact.role",
               "domain": "role_vocabulary",
-              "note": "Required even with slot-N; omit → insufficient. Choose token from role_vocabulary matching this slot's asks."
+              "note": "Required even with slot-N; omit → insufficient. speed_label lists both judgment directions as an unordered pair; write the one the evidence supports. Only one direction belongs on the fact."
             }
           },
-          "fill_notes": "Typically v60 or v100 as used in the card. Also set fact.role from role_vocabulary (required with slot-N). Write unit:null when the slot unit column is —. Copy listed locator attributes onto the fact object (required for scoring even with slot-N).",
+          "fill_notes": "Typically v60 or v100 as used in the card. fact.role is required with slot-N: choose preferred_single_followup if this label is the single follow-up the pilot rules prefer, or not_preferred_single_followup if it is not. Those tokens are opposite labels; only the evidence-backed one belongs on the fact. Write unit:null when the slot unit column is —. Copy listed locator attributes onto the fact object (required for scoring even with slot-N).",
           "must_be_filled_by_answerer": true
         },
         {
@@ -453,7 +453,7 @@
         },
         {
           "slot": "slot-3",
-          "asks": "Preferred single-follow-up speed label under the pilot rules.",
+          "asks": "Speed label for the single follow-up the pilot rules select (v60 or v100).",
           "kind": "speed_label",
           "fill_fields": [
             "value",
@@ -1238,7 +1238,7 @@
       "slots": [
         {
           "slot": "slot-1",
-          "asks": "Choice named by the claim statement in the question text.",
+          "asks": "Choice named in the question text. Set fact.role to the choice judgment the cited evidence supports for this choice.",
           "kind": "choice",
           "fill_fields": [
             "value",
@@ -1257,10 +1257,10 @@
               "type": "string",
               "write_as": "fact.role",
               "domain": "role_vocabulary",
-              "note": "Required even with slot-N; omit → insufficient. Choose token from role_vocabulary matching this slot's asks."
+              "note": "Required even with slot-N; omit → insufficient. choice lists both judgment directions as an unordered pair; write the one the evidence supports. Only one direction belongs on the fact."
             }
           },
-          "fill_notes": "Set value to a candidate token from the question text. If this slot lists role as required, also set fact.role from role_vocabulary.choice. Write unit:null when the slot unit column is —. Copy listed locator attributes onto the fact object (required for scoring even with slot-N).",
+          "fill_notes": "Set value to a candidate token from the question text. fact.role is required: correct if this choice matches the cited comparison, incorrect if it does not. Those tokens are opposite labels; only the evidence-backed one belongs on the fact. Write unit:null when the slot unit column is —. Copy listed locator attributes onto the fact object (required for scoring even with slot-N).",
           "must_be_filled_by_answerer": true
         },
         {
@@ -1277,7 +1277,7 @@
           },
           "unit": null,
           "locators": {},
-          "fill_notes": "Set value to a candidate token from the question text. If this slot lists role as required, also set fact.role from role_vocabulary.choice. Write unit:null when the slot unit column is —.",
+          "fill_notes": "Set value to a candidate token from the question text. Write unit:null when the slot unit column is —.",
           "must_be_filled_by_answerer": true
         },
         {
@@ -1380,7 +1380,7 @@
     }
   ],
   "role_vocabulary": {
-    "description": "String attribute written on each fact as `role` when a slot marks role required. Distinct from `value`. Required even when addressing the slot as slot-N. Pick the token that matches the slot asks / evidence labels; do not invent synonyms.",
+    "description": "String attribute written on each fact as `role` when a slot marks role required. Distinct from `value`. Required even when addressing the slot as slot-N. Each token list is an unordered set: array order is alphabetical for a stable spelling only, not a ranking and not an answer key. speed_label and choice each list both judgment directions. The two directions are opposite labels; write the one the cited evidence supports. Do not invent synonyms. Only one direction belongs on a given fact. count tokens keep their call-budget meanings.",
     "tokens": {
       "count": [
         "native_runs",
@@ -1388,11 +1388,28 @@
         "remaining_invocations"
       ],
       "speed_label": [
-        "not_preferred_single_followup"
+        "not_preferred_single_followup",
+        "preferred_single_followup"
       ],
       "choice": [
+        "correct",
         "incorrect"
       ]
+    },
+    "meanings": {
+      "count": {
+        "native_runs": "Count of native runs already consumed for this study identity.",
+        "replays": "Count of replays already consumed for this study identity.",
+        "remaining_invocations": "Remaining invocation budget for the same study identity."
+      },
+      "speed_label": {
+        "not_preferred_single_followup": "This speed label is not the single follow-up the pilot rules prefer.",
+        "preferred_single_followup": "This speed label is the single follow-up the pilot rules prefer."
+      },
+      "choice": {
+        "correct": "This choice matches the comparison supported by the cited evidence.",
+        "incorrect": "This choice does not match the comparison supported by the cited evidence."
+      }
     }
   }
 }

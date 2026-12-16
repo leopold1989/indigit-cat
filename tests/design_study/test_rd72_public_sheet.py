@@ -90,6 +90,65 @@ def _to_slot_answer_sheet(native: dict, *, drop_listed_roles: bool = False) -> d
     return {"schema": "rd72-question-submission-1", "answers": answers}
 
 
+_JUDGMENT_DIRECTIONS = {
+    "choice": frozenset({"correct", "incorrect"}),
+    "speed_label": frozenset({
+        "not_preferred_single_followup",
+        "preferred_single_followup",
+    }),
+}
+
+
+def _directions_balanced(tokens: dict, blank: str) -> bool:
+    """Both public materials name every judgment direction. Order is irrelevant."""
+    for kind, expected in _JUDGMENT_DIRECTIONS.items():
+        if set(tokens.get(kind) or []) != expected:
+            return False
+        for token in expected:
+            if f"`{token}`" not in blank:
+                return False
+    return True
+
+
+def _set_roles(sheet: dict, changes: dict[tuple[str, str], str | None]) -> dict:
+    body = json.loads(json.dumps(sheet))
+    for answer in body["answers"]:
+        for fact in answer["facts"]:
+            key = (answer["question_id"], fact.get("slot"))
+            if key not in changes:
+                continue
+            updated = changes[key]
+            if updated is None:
+                fact.pop("role", None)
+            else:
+                fact["role"] = updated
+    return body
+
+
+def _grade_subprocess(sheet: dict) -> tuple[int, dict]:
+    """Convert a slot sheet and score it with the real grader process."""
+    with tempfile.TemporaryDirectory() as tmp:
+        path = Path(tmp) / "sheet.json"
+        path.write_text(json.dumps(sheet), encoding="utf-8")
+        converted = subprocess.run(
+            [sys.executable, "-B", "-m", "tools.qa.rd72_question_submission",
+             "--fixture", str(FIXTURE), "convert", "--sheet", str(path)],
+            cwd=ROOT, capture_output=True, check=False,
+        )
+        if converted.returncode != 0:
+            detail = (converted.stderr or converted.stdout).decode("utf-8", "replace")
+            raise AssertionError(f"convert failed: {detail}")
+        out = Path(tmp) / "answers.json"
+        out.write_bytes(converted.stdout)
+        graded = subprocess.run(
+            [sys.executable, "-B", "-m", "tools.qa.rd72_question_check",
+             "check", "--answers", str(out)],
+            cwd=ROOT, capture_output=True, check=False,
+        )
+        payload = json.loads(graded.stdout.decode("utf-8"))
+        return graded.returncode, payload["report"]
+
+
 def _sheet_from_public_form(form: dict, native_by_id: dict) -> dict:
     """Fill only attributes the public form lists (plus response_mode/evidence from oracle)."""
     answers = []
@@ -367,6 +426,112 @@ class PublicBlankSheetTests(unittest.TestCase):
                 next(r["verdict"] for r in bad_report["results"] if r["question_id"] == "rd72-g9-q01"),
                 "supported",
             )
+
+    def test_judgment_directions_are_balanced_and_regress_if_either_missing(self):
+        tokens = self.form["role_vocabulary"]["tokens"]
+        meanings = self.form["role_vocabulary"]["meanings"]
+        self.assertEqual(
+            tokens["count"],
+            ["native_runs", "replays", "remaining_invocations"],
+        )
+        self.assertEqual(set(meanings["count"]), set(tokens["count"]))
+        self.assertTrue(_directions_balanced(tokens, self.blank_text))
+        self.assertIn("unordered", self.form["role_vocabulary"]["description"])
+        self.assertIn("无序集合", self.blank_text)
+        for gloss in (
+            "该速度标签不是试点规则下的单次后续测量优先项",
+            "该速度标签是该单次后续测量优先项",
+            "该候选项与所引证据支持的比较一致",
+            "该候选项与所引证据支持的比较不一致",
+        ):
+            self.assertIn(gloss, self.blank_text)
+        self.assertNotIn("not the preferred follow-up", self.blank_text)
+        self.assertNotIn("not the preferred follow-up", self.form_text)
+        self.assertNotIn("equally correct", self.blank_text.lower())
+        self.assertNotIn("equally correct", self.form_text.lower())
+        required = []
+        for question, row in zip(self.questions, self.form["questions"]):
+            self.assertEqual(row["question"], question["question"])
+            self.assertIn(question["question"], self.blank_text)
+            for slot in row["slots"]:
+                role = (slot.get("locators") or {}).get("role")
+                if isinstance(role, dict) and role.get("required"):
+                    required.append((row["question_id"], slot["slot"]))
+        self.assertEqual(required, [
+            ("rd72-g9-q06", "slot-1"),
+            ("rd72-g9-q09", "slot-1"),
+            ("rd72-g9-q09", "slot-2"),
+            ("rd72-g9-q09", "slot-3"),
+            ("rd72-g9-q17", "slot-1"),
+        ])
+        for kind, expected in _JUDGMENT_DIRECTIONS.items():
+            self.assertEqual(tokens[kind], sorted(expected))
+            self.assertEqual(set(meanings[kind]), expected)
+            glosses = list(meanings[kind].values())
+            self.assertEqual(len(set(glosses)), 2)
+            for gloss in glosses:
+                self.assertIn(gloss, self.form_text)
+                self.assertGreater(len(gloss), 20)
+            for token in expected:
+                self.assertIn(f"`{token}`", self.blank_text)
+                self.assertIn(f'"{token}"', self.form_text)
+                reduced = {key: list(value) for key, value in tokens.items()}
+                reduced[kind] = [item for item in reduced[kind] if item != token]
+                self.assertFalse(_directions_balanced(reduced, self.blank_text), token)
+                self.assertFalse(
+                    _directions_balanced(tokens, self.blank_text.replace(f"`{token}`", "")),
+                    token,
+                )
+
+    def test_subprocess_role_flips_and_public_fill(self):
+        native = _perfect_native(self.questions)
+        perfect = _to_slot_answer_sheet(native)
+        q06 = ("rd72-g9-q06", "slot-1")
+        q17 = ("rd72-g9-q17", "slot-1")
+        cases = (
+            ("perfect", perfect, 0, 18, 0, 0, set()),
+            (
+                "q06-preferred",
+                _set_roles(perfect, {q06: "preferred_single_followup"}),
+                1, 17, 1, 0, {"rd72-g9-q06"},
+            ),
+            (
+                "q17-correct",
+                _set_roles(perfect, {q17: "correct"}),
+                1, 17, 1, 0, {"rd72-g9-q17"},
+            ),
+            (
+                "both-flipped",
+                _set_roles(perfect, {
+                    q06: "preferred_single_followup",
+                    q17: "correct",
+                }),
+                1, 16, 2, 0, {"rd72-g9-q06", "rd72-g9-q17"},
+            ),
+            (
+                "drop-both-roles",
+                _set_roles(perfect, {q06: None, q17: None}),
+                1, 16, 0, 2, {"rd72-g9-q06", "rd72-g9-q17"},
+            ),
+        )
+        for name, sheet, code, supported, contradicted, insufficient, bad_ids in cases:
+            got_code, report = _grade_subprocess(sheet)
+            summary = report["summary"]
+            self.assertEqual(got_code, code, name)
+            self.assertEqual(summary["supported"], supported, name)
+            self.assertEqual(summary["contradicted"], contradicted, name)
+            self.assertEqual(summary["insufficient"], insufficient, name)
+            if bad_ids:
+                kind = "insufficient" if insufficient else "contradicted"
+                found = {row["question_id"] for row in report["results"] if row["verdict"] == kind}
+                self.assertEqual(found, bad_ids, name)
+
+        by_id = {item["question_id"]: item for item in native["answers"]}
+        code, report = _grade_subprocess(_sheet_from_public_form(self.form, by_id))
+        self.assertEqual(code, 0)
+        self.assertEqual(report["summary"]["supported"], 18)
+        self.assertEqual(report["summary"]["contradicted"], 0)
+        self.assertEqual(report["summary"]["insufficient"], 0)
 
     def test_docs_do_not_import_scoring_modules_at_answerer_runtime(self):
         self.assertTrue(BLANK.is_file())
