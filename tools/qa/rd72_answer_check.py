@@ -141,24 +141,38 @@ def check_assertion(brief: dict, assertion: dict) -> dict:
             result["reason"] = f"brief index status is {actual!r}"
         return result
 
-    # replay_receipt_state
+    # replay_receipt_state — optional receipt_sha256 XOR receipt_index (default 0)
     replay = brief.get("replay") or {}
-    receipts = replay.get("receipts") or []
-    index = assertion["receipt_index"]
+    receipts = list(replay.get("receipts") or [])
+    cited = assertion.get("receipt_sha256")
     result["refs"] = {
         "replay_status": replay.get("status"),
         "receipt_count": len(receipts),
-        "receipt_index": index,
     }
     if not receipts:
         result["verdict"] = "insufficient"
         result["reason"] = "no replay receipts in brief"
         return result
-    if index >= len(receipts):
-        result["verdict"] = "insufficient"
-        result["reason"] = "receipt_index out of range"
-        return result
-    receipt = receipts[index]
+    if cited is not None:
+        result["refs"]["receipt_sha256"] = cited
+        hits = [(i, row) for i, row in enumerate(receipts) if row.get("sha256") == cited]
+        if len(hits) != 1:
+            result["verdict"] = "insufficient"
+            result["reason"] = (
+                "receipt_sha256 matches multiple receipts; refusing to guess"
+                if hits else "receipt_sha256 not found among brief receipts"
+            )
+            return result
+        index, receipt = hits[0]
+    else:
+        index = assertion["receipt_index"]
+        if index >= len(receipts):
+            result["refs"]["receipt_index"] = index
+            result["verdict"] = "insufficient"
+            result["reason"] = "receipt_index out of range"
+            return result
+        receipt = receipts[index]
+    result["refs"]["receipt_index"] = index
     result["refs"]["receipt_path"] = receipt.get("path")
     result["refs"]["receipt_state"] = receipt.get("state")
     result["refs"]["receipt_sha256"] = receipt.get("sha256")
