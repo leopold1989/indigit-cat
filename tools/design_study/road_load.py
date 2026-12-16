@@ -1,8 +1,11 @@
 """Read initial flat-road resistance power from verified native legacy cases."""
 
+from collections import defaultdict
+from dataclasses import replace
 import hashlib
 import math
 from pathlib import Path
+from typing import Iterator, Literal, TypedDict
 
 from .definition import load_definition
 from .errors import ErrorCode, StudyError
@@ -13,10 +16,29 @@ from .planning import make_plan
 from .record_io import artifact, encoded_index, local_path
 from .record_types import CaseRecord, MetricState, RecordStatus
 from .records import read_native
-from .schema import Model, StudyCase, StudyPlan
+from .schema import Model, StudyCase, StudyDefinition, StudyPlan
 
 
 VARIANTS = {"lighter": "mass-kg", "lower_drag": "drag-area-m2"}
+_ROLES = ("baseline", *VARIANTS)
+_ROLLING = "rolling-coefficient"
+
+
+class _EvidencePoint(TypedDict):
+    scenario_id: str
+    rolling_coefficient: float | None
+    preferred: str
+    case_ids: dict[str, str | None]
+
+
+class _MeasurementFinding(TypedDict):
+    status: Literal["strict_reversal", "same_direction", "tie_boundary", "mixed_inputs", "insufficient_evidence"]
+    reason: str
+    comparison_group_id: str | None
+    initial_speed_mps: float | None
+    differing_inputs: list[str]
+    recommended_parameter: str | None
+    points: list[_EvidencePoint]
 
 
 def _initial_power(root: Path, plan: StudyPlan, case: StudyCase, record: CaseRecord) -> dict:
@@ -24,6 +46,8 @@ def _initial_power(root: Path, plan: StudyPlan, case: StudyCase, record: CaseRec
         "case_id": case.case_id, "candidate_id": case.candidate_id, "scenario_id": case.scenario_id,
         "record_status": record.status, "status": MetricState.UNKNOWN, "reason": record.reason,
         "speed_mps": None, "rolling_x_N": None, "aero_x_N": None, "power_W": None, "row_index": None,
+        "csv_path": record.csv.path if record.csv and record.hash_matches else None,
+        "manifest_path": record.manifest.path if record.manifest and record.semantic_matches else None,
         "csv_sha256": record.csv.sha256 if record.csv and record.hash_matches else None,
         "manifest_sha256": record.manifest.sha256 if record.manifest and record.semantic_matches else None,
     }
@@ -94,6 +118,89 @@ def _saving(scenario_id: str, candidate_id: str, execution_status: str,
     }
 
 
+def _finding(status, reason, rows, group_id=None, differing_inputs=()) -> _MeasurementFinding:
+    return {
+        "status": status, "reason": reason, "comparison_group_id": group_id,
+        "initial_speed_mps": rows[0]["initial_speed_mps"], "differing_inputs": list(differing_inputs),
+        "recommended_parameter": _ROLLING if status == "strict_reversal" else None,
+        "points": [{
+            "scenario_id": row["scenario_id"], "rolling_coefficient": row["rolling_coefficient"],
+            "preferred": row["preferred"], "case_ids": {name: row[name + "_case_id"] for name in _ROLES},
+        } for row in sorted(rows, key=lambda row: row["scenario_id"])],
+    }
+
+
+def _controlled_findings(rows, group_id) -> Iterator[_MeasurementFinding]:
+    """Classify one frozen set of controls at its distinct sampled coefficients."""
+    coefficients = defaultdict(list)
+    for row in rows:
+        coefficients[row["rolling_coefficient"]].append(row)
+    strict, ties = [], []
+    for repeated in coefficients.values():
+        winners = {row["preferred"] for row in repeated}
+        if len(winners) > 1:
+            yield _finding("insufficient_evidence", "相同输入的记录给出了互相矛盾的排序。", repeated, group_id)
+        elif winners == {"tie"}:
+            ties.extend(repeated)
+        else:
+            strict.extend(repeated)
+    if ties:
+        yield _finding("tie_boundary", "部分样本的未舍入节省量并列。", ties + strict, group_id)
+    if len({row["rolling_coefficient"] for row in strict}) > 1:
+        if {row["preferred"] for row in strict} == set(VARIANTS):
+            yield _finding("strict_reversal", "只改变滚阻系数时，两项方案的排序反转。", strict, group_id)
+        else:
+            yield _finding("same_direction", "这些已测滚阻系数下，同一方案节省更多。", strict, group_id)
+    elif strict and not ties:
+        yield _finding("insufficient_evidence", "相同控制变量下只有一个可用的滚阻系数。", strict, group_id)
+
+
+def _measurement_findings(definition: StudyDefinition, planned, comparisons) -> list[_MeasurementFinding]:
+    """Bind rolling-coefficient evidence to declared controls and checked cases."""
+    findings, controls = [], {}
+    baseline = {parameter.name: parameter for parameter in definition.baseline}
+    candidates = {variant.id: baseline | {p.name: p for p in variant.overrides} for variant in definition.candidates}
+    scenarios = {variant.id: {p.name: p for p in variant.overrides} for variant in definition.scenarios}
+    rows = {row["scenario_id"]: row for row in comparisons}
+    for scenario, row in rows.items():
+        if row["preferred"] == "unknown":
+            findings.append(_finding("insufficient_evidence", row["reason"], [row]))
+            continue
+        control = {}
+        for name in _ROLES:
+            case = planned[name, scenario]
+            sources = candidates[name] | scenarios[scenario]
+            control[f"{name}.model"] = (definition.model, definition.powertrain, case.contract)
+            for option, value in case.options:
+                metadata = sources[option]
+                control[f"{name}.{option}"] = replace(metadata, value=None if option == _ROLLING else value)
+        controls[scenario] = control
+
+    declared = set()
+    for group in definition.comparison_groups:
+        if not (set(_ROLES).issubset(group.candidate_ids) and set(VARIANTS.values()).issubset(group.varied_parameters)):
+            continue
+        by_speed = defaultdict(lambda: defaultdict(list))
+        for scenario in group.scenario_ids:
+            if scenario in controls:
+                declared.add(scenario)
+                by_speed[rows[scenario]["initial_speed_mps"]][tuple(controls[scenario].items())].append(rows[scenario])
+        for cohorts in by_speed.values():
+            for cohort in cohorts.values():
+                findings.extend(_controlled_findings(cohort, group.id))
+            points = [row for cohort in cohorts.values() for row in cohort]
+            if len(cohorts) > 1 and len({row["rolling_coefficient"] for row in points}) > 1:
+                first, *other = cohorts
+                changed = {key for signature in other for (key, value), (_, previous) in zip(signature, first, strict=True)
+                           if value != previous}
+                findings.append(_finding("mixed_inputs", "其他输入或来源也有差异，无法将跨组排序归因于滚阻系数。",
+                                         points, group.id, sorted(changed)))
+    for scenario in controls.keys() - declared:
+        findings.append(_finding("insufficient_evidence", "缺少同时声明两项基准对照的比较组。", [rows[scenario]]))
+    return sorted(findings, key=lambda f: (tuple(p["scenario_id"] for p in f["points"]),
+                                          f["comparison_group_id"] or "", f["status"]))
+
+
 def road_load_summary(root: Path) -> dict:
     """Summarize baseline, lighter and lower_drag cases without changing archived evidence."""
     root = root.resolve()
@@ -156,4 +263,5 @@ def road_load_summary(root: Path) -> dict:
         "execution_status": index.execution_status, "record_integrity_complete": index.complete,
         "numerical_reproduction": index.numerical_reproduction, "scientific_validation": index.scientific_validation,
         "cases": list(cases.values()), "savings": savings, "comparisons": comparisons,
+        "measurement_findings": _measurement_findings(definition, planned, comparisons),
     }

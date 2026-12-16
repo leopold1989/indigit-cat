@@ -10,7 +10,6 @@ from .report_primitives import Html, code, details, facts, join, text
 
 _LABELS = {"baseline": "基准", "lighter": "减重", "lower_drag": "减风阻"}
 _OUTCOMES = {"lighter": "减重", "lower_drag": "减风阻", "tie": "并列", "unknown": "证据不足"}
-_FINDINGS = _OUTCOMES | {"lighter": "减重节省更多", "lower_drag": "减风阻节省更多"}
 
 
 @dataclass(frozen=True)
@@ -81,35 +80,34 @@ def _available(item, field):
             and ("record_status" not in item or item["record_status"] == "complete"))
 
 
-def _speed(row):
-    value = _number(row.comparison["initial_speed_mps"])
+def _speed(value):
+    value = _number(value)
     return f"{value * 3.6:.8g}" if value is not None else "缺失"
 
 
-def _coefficient(row):
-    value = _number(row.comparison["rolling_coefficient"])
+def _coefficient(value):
+    value = _number(value)
     return f"{value:.3f}" if value is not None and round(value, 3) == value else text(value).value
 
 
-def _findings(rows):
-    by_speed = {}
-    for row in rows:
-        by_speed.setdefault(row.comparison["initial_speed_mps"], []).append(row)
+def _findings(rows, findings) -> str:
+    if not findings:
+        reason = "旧摘要缺少控制变量证据，无法判断滚阻系数对排序的影响。" if rows else "暂无可比较的工况。"
+        return f'<p class="finding" data-status="insufficient_evidence">{reason}</p>'
+    indexed = {row.comparison["scenario_id"]: i for i, row in enumerate(rows)}
     statements = []
-    for speed, group in by_speed.items():
-        if speed is None:
-            statements.append("缺少初速的工况无法按速度分组。")
-            continue
-        outcomes = {row.preferred for row in group}
-        conclusion = _FINDINGS[group[0].preferred]
-        if len(outcomes) > 1:
-            conclusion = "，".join(f"滚阻系数为 {_coefficient(row)} 时{_FINDINGS[row.preferred]}" for row in group)
-        statements.append(f"{_speed(group[0])} km/h 下，{conclusion}。")
-        comparable = [row for row in group if row.preferred != "unknown"]
-        coefficients = {row.comparison["rolling_coefficient"] for row in comparable}
-        if None not in coefficients and len(coefficients) == len(comparable) and len(outcomes - {"unknown"}) > 1:
-            statements.append("此速度下，不同滚阻系数对应不同排序，建议优先补测滚阻系数。")
-    return " ".join(statements) or "暂无可比较的工况。"
+    for finding in findings:
+        status, speed = text(finding["status"]).value, _speed(finding["initial_speed_mps"])
+        links = []
+        for point in finding["points"]:
+            name = point["scenario_id"]
+            coefficient = _coefficient(point["rolling_coefficient"])
+            links.append(f'<a href="#evidence-{indexed[name]}">{text(name).value}（{coefficient} · {_OUTCOMES[point["preferred"]]}）</a>')
+        context = " · ".join(filter(None, (finding["comparison_group_id"], ", ".join(finding["differing_inputs"]))))
+        hint = "建议优先补测滚阻系数。" if finding["recommended_parameter"] == "rolling-coefficient" else ""
+        statements.append(f'<p class="finding" data-status="{status}">{speed} km/h　{text(finding["reason"]).value}{hint} '
+                          f'{"；".join(links)} <small>{text(context).value}</small></p>')
+    return "".join(statements)
 
 
 def _power_cell(value, precision=9):
@@ -121,8 +119,8 @@ def _summary_row(row, index):
     gap = None if choice == "unknown" else abs(light - drag)
     scenario = text(row.comparison["scenario_id"]).value
     return (
-        f'<tr><th scope="row" data-label="初速 / km/h">{_speed(row)}</th>'
-        f'<td data-label="滚阻系数">{_coefficient(row)}</td>'
+        f'<tr><th scope="row" data-label="初速 / km/h">{_speed(row.comparison["initial_speed_mps"])}</th>'
+        f'<td data-label="滚阻系数">{_coefficient(row.comparison["rolling_coefficient"])}</td>'
         f'<td data-label="减重 / W">{_power_cell(light)}</td>'
         f'<td data-label="减风阻 / W">{_power_cell(drag)}</td>'
         f'<td data-label="领先量 / W">{_power_cell(gap, 6)}</td>'
@@ -158,11 +156,13 @@ def _case_section(row, name):
     if case["status"] != "available":
         values.append(("读数原因", text(case["reason"])))
     values.extend((("CSV SHA-256", code(case["csv_sha256"])), ("manifest SHA-256", code(case["manifest_sha256"]))))
+    values.extend((label, code(case[key])) for key, label in (("csv_path", "CSV"), ("manifest_path", "manifest")) if case.get(key))
     return Html(heading + facts(values).value)
 
 
 def _evidence(row, index):
-    label = f'{row.comparison["scenario_id"]}　{_speed(row)} km/h　·　滚阻系数 {_coefficient(row)}'
+    label = (f'{row.comparison["scenario_id"]}　{_speed(row.comparison["initial_speed_mps"])} km/h　'
+             f'·　滚阻系数 {_coefficient(row.comparison["rolling_coefficient"])}')
     sections = join(Html("<article>" + _case_section(row, name).value + "</article>") for name in _LABELS)
     reason = row.comparison["reason"] if row.preferred == row.comparison["preferred"] else "同工况证据不完整，无法确认排序。"
     body = Html('<p class="reason">' + text(reason).value
@@ -190,7 +190,7 @@ def render_road_load(summary: dict) -> str:
 <body><main>
 <header><div class="line"><span>纵向设计研究</span><span>未校准研究原型</span></div>
 <h1>减重与减风阻的初始阻力功率对比</h1>
-<p class="finding">{text(_findings(rows)).value}</p></header>
+{_findings(rows, summary.get("measurement_findings"))}</header>
 <div class="scroll" tabindex="0" role="region" aria-label="同工况初始阻力功率节省量">
 <table><caption>相对同工况基准的初始阻力功率节省量</caption>
 <thead><tr><th scope="col">初速 / km/h</th><th scope="col">滚阻系数</th>
