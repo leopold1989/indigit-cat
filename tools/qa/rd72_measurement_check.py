@@ -31,12 +31,9 @@ _MAX_SPEED_DIGITS = 64  # coefficient digits and |exponent| cap (no unbounded bi
 
 
 def _emit(payload: dict) -> None:
-    text = json.dumps(payload, ensure_ascii=False, sort_keys=True)
-    try:
-        text.encode(sys.stdout.encoding or "utf-8")
-    except UnicodeEncodeError:
-        text = json.dumps(payload, ensure_ascii=True, sort_keys=True)
-    print(text)
+    # Always ASCII-safe JSON (\\uXXXX). Hosts like PowerShell 5.1 pipes must not
+    # replace non-ASCII with '?'; parsed values stay intact after json.loads.
+    print(json.dumps(payload, ensure_ascii=True, sort_keys=True))
 
 
 def _speed_as_fraction(speed) -> Fraction | None:

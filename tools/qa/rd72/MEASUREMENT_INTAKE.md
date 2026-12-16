@@ -39,4 +39,8 @@ python -B -m tools.qa.rd72_measurement_check --input <记录.json>
 | 1 | 结构、单位或语义矛盾拒绝，或非法 JSON / 越界数值 |
 | 2 | 读入失败 |
 
-`pilot_write_approved` 恒为 `false`。输出含 `bytes_read`；私人路径型 `record_id` 不回显。受限 stdout 编码（如 `PYTHONIOENCODING=ascii`）下整份 JSON 使用 `\uXXXX` 转义，保持可解析且不抛编码异常；错误路径同样不回显本机路径或原始自由文本。
+`pilot_write_approved` 恒为 `false`。输出含 `bytes_read`；私人路径型 `record_id` 不回显。
+
+### 管道约定
+
+成功与结构化失败的 stdout **一律**为 ASCII 安全 JSON（非 ASCII 以 `\uXXXX` 转义）。这样经 PowerShell 5.1 等默认窄编码管道传递时，原始字节仍可被 ASCII 解码，下游 `json.loads` 还原的标识与符号与源值一致。不猜测或改写宿主终端编码；错误路径同样不回显本机路径或原始自由文本。
