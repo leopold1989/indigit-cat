@@ -11,7 +11,7 @@ python -B -m tools.qa.rd72_interval --input <pilot.json> --crr-min 0.010 --crr-m
 ```
 
 - 仅向 stdout 打印稳定有限 JSON（`allow_nan=false`，键排序）。
-- 通过 `tools.design_study.definition.load_definition` 与 `planning.make_plan` 绑定研究身份  
+- 通过 `tools.design_study.definition.load_definition` 与 `planning.make_plan` 绑定研究身份
   `d4807a7a9e7bf18cb1f9bddc67a11a324099308785ea8a80e9d1bb4723f0c933`。
 - 核对空气密度、质量差、CdA 差与正初速来自同一对照；平路、无风。
 - 不得执行外部命令或原生求解器。
@@ -68,3 +68,7 @@ C_{rr}^{\star}(v) = \frac{\tfrac12\, \rho\, \Delta(C_dA)\, v^{2}}{\Delta m\, g}
 ## 5. 范围声明
 
 结果仅适用于本题初始阻力功率对照；`scientific_validation` 保持 `unvalidated`。不得把推导当作额外原生点或直接预测能耗。
+
+## G15 精度
+
+`--crr-min`/`--crr-max` 按十进制字面值解析为精确有理数后再比较与显示；禁止先转 float 合并端点。越界、逆序、非法字面值返回结构化 JSON 与退出码 2；`input` 仅回显文件名。

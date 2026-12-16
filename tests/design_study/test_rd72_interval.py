@@ -202,6 +202,51 @@ class Rd72IntervalCliTests(unittest.TestCase):
         self.assertEqual(code_bad, 2)
         self.assertEqual(code_oor, 2)
 
+    def test_cli_precision_cross_reverse_and_ood_literals(self) -> None:
+        """G15: float collapse must not merge distinct literals around critical / OOD."""
+        cross_min = "0.0104096030074830191417"
+        cross_max = "0.0104096030074830191419"
+        from io import StringIO
+        from contextlib import redirect_stdout, redirect_stderr
+
+        stdout, stderr = StringIO(), StringIO()
+        with redirect_stdout(stdout), redirect_stderr(stderr):
+            code = interval.main(
+                ["--input", str(self.pilot), "--crr-min", cross_min, "--crr-max", cross_max]
+            )
+        self.assertEqual(code, 0)
+        body = json.loads(stdout.getvalue())
+        self.assertEqual(body["interval_relation"], interval.REL_CROSS)
+        self.assertEqual(body["crr_interval"]["min_text"], cross_min)
+        self.assertEqual(body["crr_interval"]["max_text"], cross_max)
+        self.assertNotEqual(body["crr_interval"]["min_text"], body["crr_interval"]["max_text"])
+        self.assertNotIn(str(self.pilot.resolve()), stdout.getvalue())
+        self.assertEqual(stderr.getvalue(), "")
+
+        with patch("sys.stdout", new=StringIO()) as out, patch("sys.stderr", new=StringIO()):
+            code_rev = interval.main(
+                ["--input", str(self.pilot), "--crr-min", cross_max, "--crr-max", cross_min]
+            )
+            rev = json.loads(out.getvalue())
+        self.assertEqual(code_rev, 2)
+        self.assertEqual(rev["command_status"], "failed")
+
+        with patch("sys.stdout", new=StringIO()) as out, patch("sys.stderr", new=StringIO()):
+            code_ood = interval.main(
+                ["--input", str(self.pilot), "--crr-min", "0.01", "--crr-max", "0.0200000000000000001"]
+            )
+            ood = json.loads(out.getvalue())
+        self.assertEqual(code_ood, 2)
+        self.assertEqual(ood["error"]["code"], "out_of_domain")
+
+        with patch("sys.stdout", new=StringIO()) as out, patch("sys.stderr", new=StringIO()):
+            code_bad = interval.main(
+                ["--input", str(self.pilot), "--crr-min", "not-a-number", "--crr-max", "0.01"]
+            )
+            bad = json.loads(out.getvalue())
+        self.assertEqual(code_bad, 2)
+        self.assertEqual(bad["command_status"], "failed")
+
     def test_synthetic_definition_with_direct_math(self) -> None:
         temporary = tempfile.TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
