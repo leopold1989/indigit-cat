@@ -31,7 +31,8 @@ def local_path(root: Path, relative: str) -> Path:
     return path
 
 
-def artifact(root: Path, relative: str, maximum: int) -> Artifact:
+def artifact_bytes(root: Path, relative: str, maximum: int) -> tuple[Artifact, bytes]:
+    """Bind artifact metadata to one bounded read, without retaining a cache."""
     path = local_path(root, relative)
     if path.stat().st_size > maximum:
         raise StudyError(ErrorCode.BUDGET, relative, "artifact byte budget exceeded")
@@ -39,7 +40,11 @@ def artifact(root: Path, relative: str, maximum: int) -> Artifact:
         data = stream.read(maximum + 1)
     if len(data) > maximum:
         raise StudyError(ErrorCode.BUDGET, relative, "artifact grew beyond byte budget")
-    return Artifact(relative, len(data), hashlib.sha256(data).hexdigest())
+    return Artifact(relative, len(data), hashlib.sha256(data).hexdigest()), data
+
+
+def artifact(root: Path, relative: str, maximum: int) -> Artifact:
+    return artifact_bytes(root, relative, maximum)[0]
 
 
 def document(root: Path, relative: str, maximum: int = MAX_METADATA_BYTES) -> JsonObject:
