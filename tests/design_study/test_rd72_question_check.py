@@ -365,6 +365,18 @@ class Rd72QuestionCheckTests(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertEqual(json.dumps(base, sort_keys=True), json.dumps(body, sort_keys=True))
 
+    def test_fact_role_mismatch_is_contradicted(self) -> None:
+        sheet = self.clone()
+        self.fact(sheet, "rd72-g9-q17", "F-q17-false-claim")["role"] = "preferred"
+        body, code = evaluate(self.rows, sheet)
+        self.assertEqual(code, 1)
+        self.assert_only(body, "rd72-g9-q17", "contradicted")
+        dropped = self.clone()
+        self.fact(dropped, "rd72-g9-q09", "F-q09-runs").pop("role")
+        body, code = evaluate(self.rows, dropped)
+        self.assertEqual(code, 1)
+        self.assertNotEqual(self.verdict(body, "rd72-g9-q09"), "supported")
+
     def test_replay_requires_separate_receipt(self) -> None:
         sheet = self.clone()
         del self.fact(sheet, "rd72-g9-q08", "F-q08-replay")["requires"]

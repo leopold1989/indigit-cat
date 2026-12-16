@@ -20,7 +20,7 @@ DISCLAIMER = (
 MATERIAL_KEYS = ("ref_id", "kind", "commit", "path", "locator", "value")
 CONTENT_KEYS = (
     "value", "unit", "low", "high", "relation", "candidate",
-    "scenario", "field", "speed_label", "requires",
+    "scenario", "field", "speed_label", "requires", "role",
 )
 KNOWN_KINDS = frozenset({
     "choice", "count", "crr_critical", "crr_sample", "forbidden_label", "index_field",
@@ -85,14 +85,6 @@ def numeric_tokens(fact: dict) -> set[Decimal]:
     return found
 
 
-def _plain(value: Any) -> Any:
-    if isinstance(value, Lit):
-        return str(value)
-    if isinstance(value, list):
-        return [_plain(item) for item in value]
-    return value
-
-
 def compare(expected: Any, got: Any, display: str | None) -> bool | None:
     if isinstance(expected, Lit):
         return numbers_match(got, str(expected), display)
@@ -153,18 +145,7 @@ def judge_fact(expected: dict, submitted: dict | None, qid: str) -> dict:
         verdict = "missing"
     else:
         verdict = "supported"
-    out: dict[str, Any] = {"fact_id": fact_id, "reasons": reasons, "verdict": verdict}
-    if verdict == "supported":
-        out["checked"] = [key for key in CONTENT_KEYS if key in expected]
-    elif verdict == "contradicted":
-        detail = {
-            key: {"expected": _plain(expected.get(key)), "got": _plain(submitted.get(key))}
-            for key in CONTENT_KEYS
-            if f"mismatch:{key}" in reasons or f"absent:{key}" in reasons
-        }
-        if detail:
-            out["detail"] = detail
-    return out
+    return {"fact_id": fact_id, "reasons": reasons, "verdict": verdict}
 
 
 def load_questions(path: Path | None = None) -> list[dict]:
@@ -228,6 +209,8 @@ def export_document(rows: list[dict]) -> dict:
         "disclaimer": DISCLAIMER,
         "model_scoring": "NOT_RUN",
         "questions_sha256": QUESTIONS_SHA256,
+        "answers_remain_in_repository": True,
+        "blind_test_proof": False,
         "schema": "rd72-question-card-export-1",
         "scientific_validation": "unvalidated",
         "study_identity": STUDY_IDENTITY,

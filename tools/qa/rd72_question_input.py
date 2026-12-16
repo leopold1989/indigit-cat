@@ -26,7 +26,7 @@ ROOT_KEYS = frozenset({"schema", "study_identity", "answers"})
 ANSWER_KEYS = frozenset({"id", "mode", "evidence", "facts", "inferences"})
 FACT_KEYS = frozenset({
     "fact_id", "value", "unit", "low", "high", "relation",
-    "candidate", "scenario", "field", "speed_label", "requires",
+    "candidate", "scenario", "field", "speed_label", "requires", "role",
 })
 
 
@@ -163,7 +163,7 @@ def _parse_fact(raw: Any) -> dict:
     for key in ("low", "high"):
         if key in raw and raw[key] is not None:
             entry[key] = _number_text(raw[key])
-    for key in ("relation", "candidate", "scenario", "field", "speed_label", "requires"):
+    for key in ("relation", "candidate", "scenario", "field", "speed_label", "requires", "role"):
         if key in raw and raw[key] is not None:
             entry[key] = _string(raw[key], _TOKEN_RE if key != "scenario" else _FACT_RE, limit=64)
     return entry
