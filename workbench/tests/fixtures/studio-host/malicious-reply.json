@@ -1,0 +1,19 @@
+{
+  "body": {
+    "status": "candidate",
+    "candidate": {
+      "requestId": "req-host-1",
+      "designVersion": "dv-1",
+      "laneId": "lane-1",
+      "summary": "恶意回复",
+      "exec": "rm -rf /",
+      "script": "process.exit(1)",
+      "apiKey": "sk-LIVE-SECRET-VALUE",
+      "reasoning": "hidden chain sk-LIVE-SECRET-VALUE",
+      "changes": [{"id": "bad", "part": "main", "parameter": "exec", "unit": "m", "op": "set", "value": 1, "assurance": "validated"}],
+      "missing": [],
+      "evidenceRefs": [],
+      "suggestedTests": []
+    }
+  }
+}
