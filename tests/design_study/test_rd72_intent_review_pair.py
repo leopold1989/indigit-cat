@@ -2,12 +2,11 @@
 
 from __future__ import annotations
 
+import errno
 import hashlib
 import inspect
 import json
 import os
-import pwd
-import stat
 import subprocess
 import sys
 import tempfile
@@ -15,10 +14,11 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+from tools.design_study.errors import ErrorCode, StudyError
 from tools.qa import rd72_design_intent, rd72_proposal
 from tools.qa.rd72_design_intent import main, review_pair
 from tools.qa.rd72_proposal import propose
-from tools.qa.rd72_proposal_input import EXPECTED_IDENTITY, EXPECTED_SHA256
+from tools.qa.rd72_proposal_input import EXPECTED_IDENTITY, EXPECTED_SHA256, _remote_path
 from tools.qa.rd72_proposal_screen import _project
 from tools.qa.rd72_proposal_screen_report import render_html
 
@@ -33,6 +33,7 @@ _ALT = (
     b'  "schema": "rd72-design-intent-1"\n}\n'
 )
 _SECRET = "PRIVPATH-G115"
+_IO_SENTINEL = "PRIVPATH-G115-IO"
 
 
 def _index(raw: bytes, review: bytes, html: bytes) -> dict[str, str]:
@@ -100,6 +101,37 @@ class _Buffer:
 class _Stream:
     def __init__(self, buffer: _Buffer | _Reader) -> None:
         self.buffer = buffer
+
+
+def _same_file(left: object, right: object) -> bool:
+    left_text, right_text = os.fspath(left), os.fspath(right)
+    if os.path.normcase(os.path.abspath(left_text)) == os.path.normcase(os.path.abspath(right_text)):
+        return True
+    try:
+        return os.path.samefile(left_text, right_text)
+    except OSError:
+        return False
+
+
+def _exclusive_file(path: Path, payload: bytes) -> None:
+    """Create one new local file. A second create on that path must fail."""
+    flags = os.O_CREAT | os.O_EXCL | os.O_RDWR
+    if hasattr(os, "O_NOFOLLOW"):
+        flags |= os.O_NOFOLLOW
+    if hasattr(os, "O_BINARY"):
+        flags |= os.O_BINARY
+    descriptor = os.open(path, flags, 0o600)
+    try:
+        if os.write(descriptor, payload) != len(payload):
+            raise AssertionError("short exclusive write")
+    finally:
+        os.close(descriptor)
+    try:
+        extra = os.open(path, flags, 0o600)
+    except FileExistsError:
+        return
+    os.close(extra)
+    raise AssertionError("exclusive create accepted an existing file")
 
 
 class IntentReviewPairTests(unittest.TestCase):
@@ -293,6 +325,26 @@ class IntentReviewPairTests(unittest.TestCase):
                 self.assertNotIn(_SECRET, str(caught.exception))
                 self.assertNotIn("1540", str(caught.exception))
 
+    def _assert_closed(self, outcome: BaseException, hidden: str) -> None:
+        self.assertIsInstance(outcome, ValueError)
+        self.assertEqual(outcome.args, ("rejected_proposal",))
+        self.assertIsNone(outcome.__cause__)
+        self.assertTrue(outcome.__suppress_context__)
+        shown = str(outcome)
+        self.assertNotIn(_SECRET, shown)
+        self.assertNotIn(_IO_SENTINEL, shown)
+        self.assertNotIn("1540", shown)
+        self.assertNotIn(hidden, shown)
+
+    def _assert_read_entered_api(self, outcome: BaseException, source: Path, kind: type[OSError]) -> None:
+        context = outcome.__context__
+        self.assertIsInstance(context, StudyError)
+        self.assertEqual(context.code, ErrorCode.IO)
+        self.assertEqual(context.path, "$input")
+        self.assertEqual(context.reason, "cannot read definition: " + source.name)
+        self.assertIsInstance(context.__cause__, kind)
+        self.assertNotIn(str(source.parent), context.reason)
+
     def test_path_permission_injection_does_not_leak(self) -> None:
         raw = _MASS
         remote = (
@@ -301,38 +353,82 @@ class IntentReviewPairTests(unittest.TestCase):
             Path("https://" + _SECRET + ".invalid/pilot.json"),
             Path("//" + _SECRET + "/share/pilot.json"),
         )
+        touched: list[int] = []
+
+        def block(*_args: object, **_kwargs: object) -> None:
+            touched.append(1)
+            raise AssertionError("filesystem")
+
         for source in remote:
             with self.subTest(source=str(source)[:48]):
+                # Run the pair only after the loader classifies the path as remote.
+                # The stand-in raises before any real open, stat, or read.
+                if not _remote_path(source):
+                    self.fail("remote path is not rejected before file access")
+                del touched[:]
+                with patch.object(Path, "open", block), patch("io.open", block), patch(
+                    "os.open", block
+                ), patch("os.stat", block), patch("os.lstat", block), patch(
+                    "tools.qa.rd72_proposal_input.read_bounded_bytes", block
+                ):
+                    with self.assertRaises(ValueError) as caught:
+                        review_pair(source, raw)
+                outcome = caught.exception
+                self._assert_closed(outcome, os.fspath(source))
+                self.assertNotIn(str(source), str(outcome))
+                context = outcome.__context__
+                self.assertIsInstance(context, StudyError)
+                self.assertEqual(context.code, ErrorCode.INPUT)
+                self.assertEqual(context.path, "$input")
+                self.assertEqual(context.reason, "local file required")
+                self.assertIsNone(context.__cause__)
+                self.assertEqual(touched, [])
+        with tempfile.TemporaryDirectory(prefix="rd72-g123-") as tmp:
+            root = Path(tmp)
+            missing = root / (_SECRET + "-missing.json")
+            self.assertFalse(missing.exists())
+            with self.assertRaises(ValueError) as caught:
+                review_pair(missing, raw)
+            self._assert_closed(caught.exception, tmp)
+            self._assert_read_entered_api(caught.exception, missing, FileNotFoundError)
+
+            folder = root / (_SECRET + "-dir")
+            folder.mkdir()
+            self.assertTrue(folder.is_dir())
+            with self.assertRaises(ValueError) as caught:
+                review_pair(folder, raw)
+            self._assert_closed(caught.exception, tmp)
+            self._assert_read_entered_api(caught.exception, folder, OSError)
+            self.assertNotIsInstance(caught.exception.__context__.__cause__, FileNotFoundError)
+
+            payload = b"not-the-pilot"
+            exclusive = root / (_SECRET + ".json")
+            _exclusive_file(exclusive, payload)
+            calls: list[str] = []
+            real_open = Path.open
+
+            def boundary(opened: Path, mode: str = "r", *args: object, **kwargs: object):
+                # Path.open("rb") is the call read_bounded_bytes actually makes.
+                if _same_file(opened, exclusive):
+                    calls.append(mode)
+                    raise PermissionError(errno.EACCES, _IO_SENTINEL, os.fspath(opened))
+                return real_open(opened, mode, *args, **kwargs)
+
+            with patch.object(Path, "open", boundary):
                 with self.assertRaises(ValueError) as caught:
-                    review_pair(source, raw)
-                self.assertEqual(caught.exception.args, ("rejected_proposal",))
-                self.assertIsNone(caught.exception.__cause__)
-                self.assertTrue(caught.exception.__suppress_context__)
-                self.assertNotIn(_SECRET, str(caught.exception))
-                self.assertNotIn("1540", str(caught.exception))
-        with tempfile.TemporaryDirectory(prefix="rd72-g115-") as tmp:
-            blocked = Path(tmp) / (_SECRET + ".json")
-            blocked.write_bytes(b"not-the-pilot")
-            os.chmod(blocked, 0)
-            os.seteuid(pwd.getpwnam("nobody").pw_uid)
-            try:
-                try:
-                    review_pair(blocked, raw)
-                except Exception as exc:
-                    outcome: Exception | None = exc
-                else:
-                    outcome = None
-            finally:
-                os.seteuid(0)
-                os.chmod(blocked, stat.S_IRUSR | stat.S_IWUSR)
-            self.assertIsInstance(outcome, ValueError)
-            assert isinstance(outcome, ValueError)
-            self.assertEqual(outcome.args, ("rejected_proposal",))
-            self.assertIsNone(outcome.__cause__)
-            self.assertTrue(outcome.__suppress_context__)
-            self.assertNotIn(_SECRET, str(outcome))
-            self.assertNotIn(tmp, str(outcome))
-            self.assertNotIn("1540", str(outcome))
+                    review_pair(exclusive, raw)
+            outcome = caught.exception
+            self.assertEqual(calls, ["rb"])
+            self._assert_closed(outcome, tmp)
+            self._assert_read_entered_api(outcome, exclusive, PermissionError)
+            cause = outcome.__context__.__cause__
+            self.assertEqual(cause.errno, errno.EACCES)
+            self.assertIn(_IO_SENTINEL, str(cause))
+            self.assertEqual(
+                os.path.normcase(os.path.abspath(cause.filename)),
+                os.path.normcase(os.path.abspath(os.fspath(exclusive))),
+            )
+            self.assertEqual(exclusive.read_bytes(), payload)
 
     def test_rejected_misaligned_and_render_failures_return_nothing(self) -> None:
         for parameter, target, unit in (
