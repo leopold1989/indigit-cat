@@ -71,6 +71,122 @@
 
 缺密度来源、时段或有效边界时停止。缺 S 或环境可比依据时停止。方向未核清、边界非有限或逆序、目标密度非正、速度非正时停止。精度不足以确认符号或相等也停止补证。此处由工程师手算，区间计算不会自动执行。intake 不读取这张卡，也不会把结果写入 pilot。卡片不作导入配置。科学状态保持 unvalidated。
 
+### 假设例：交叉端点，不要同向相减
+
+本段是 `assumed` 算术例，不是实测，也不能开成仪器规格。不能声称已经测到这些牛顿值，不能把共同误差当成已经抵消。两侧测量滚阻时的空气密度不是这里的共同目标，不要分别乘到两侧的 CdA 上。缺任一侧原件、有效区间的含义，或速度、方法与修正口径不可比时停止，禁止把未知写成 0。上面的空表仍全部保持“缺失”。这些数不要写回空表，也不要交给外部模型。
+
+同一正速度取冻结试点 `v60_rr10` 的 SI 初速，不从 `v60` 标签换算。`v60_rr12` 只是同速度的另一个名义 Crr 标签，不是第二份独立实测。共同目标取闭区间 [1.1, 1.2] kg/m³。它在冻结声明范围之内，但不是把声明范围 [1, 1.3] 填进来。
+
+两侧整车滚阻大小都是正向闭区间，单位 N：lower_drag 为 [12, 14]，lighter 为 [8, 11]。按既有 S = R_lower_drag − R_lighter，必须用交叉端点。
+
+| 算法 | 下端 N | 上端 N | 交给函数的闭区间 |
+|---|---|---|---|
+| 交叉端点 | 12−11 = 1 | 14−8 = 6 | [1, 6] |
+| 同向端相减 | 12−8 = 4 | 14−11 = 3 | 4>3，倒序，先拒绝 |
+
+同向差如果改排成 [3, 4]，会漏掉交叉端 1 N 和 6 N，并给出确定推荐。交叉端 [1, 6] 的保守包络跨过 0，应当停止，不能把停止说成现场已经翻转。只把 lower_drag 上界从 14 N 收到 12 N（其余三端不动）得到 S∈[1, 4]，可以确定方向。只把 lighter 上界从 11 N 收到 9 N（其余三端不动）得到 S∈[3, 6]，仍然跨过 0，仍然停止。lighter 整段缺失时若写成 0，会变成 S∈[12, 14]，那不是本例允许的算法。
+
+下面复用 `paired_density(pilot, scenario_id, s_lower=None, s_upper=None, *, rho_lower=None, rho_upper=None)` 和冻结试点。输入是完整精确数。不在这里把浮点手算后再转成 `Fraction`。判定用返回的 `Fraction` 与 0 比较。另有一个点：S=5 N 且共同目标固定为 1.2 kg/m³。精确 D 大于 0，不是触零；六位小数显示却是 0.000000。那个显示不参与判定，也不再转回 `Fraction`。
+
+```python
+from fractions import Fraction
+
+from tools.qa.rd72_paired_force import PairedDensityRejected, paired_density
+
+# assumed 例。S 已按上表手算，这里不再把浮点转成分数。
+pilot = "tools/qa/rd72/pilot.json"
+scenario = "v60_rr10"
+rho_lower = Fraction("1.1")
+rho_upper = Fraction("1.2")
+
+
+def call(s_lower, s_upper):
+    result = paired_density(
+        pilot,
+        scenario,
+        s_lower,
+        s_upper,
+        rho_lower=rho_lower,
+        rho_upper=rho_upper,
+    )
+    low = result["d_interval_W"]["lower"]
+    high = result["d_interval_W"]["upper"]
+    if type(low) is not Fraction or type(high) is not Fraction:
+        raise SystemExit("D is not an exact Fraction")
+    return result
+
+
+wrong = call(Fraction(3), Fraction(4))
+right = call(Fraction(1), Fraction(6))
+tight = call(Fraction(1), Fraction(4))
+still = call(Fraction(3), Fraction(6))
+filled = call(Fraction(12), Fraction(14))
+assert wrong["recommendation"] == "lower_drag"
+assert wrong["interval_relation"] == "strictly one side"
+assert right["recommendation"] is None
+assert right["interval_relation"] == "crosses"
+assert right["selection"] is None
+assert right["field_reversal_asserted"] is False
+assert tight["recommendation"] == "lower_drag"
+assert tight["interval_relation"] == "strictly one side"
+assert still["recommendation"] is None
+assert still["interval_relation"] == "crosses"
+assert filled["recommendation"] == "lighter"
+missing = paired_density(pilot, scenario, rho_lower=rho_lower, rho_upper=rho_upper)
+assert missing["d_interval_W"] is None
+assert missing["s_interval_N"] is None
+assert missing["recommendation"] is None
+assert missing["interval_relation"] == "unknown"
+assert missing["supplements"] == ("rolling_difference_S",)
+labels = right["nominal_crr_context"]["same_speed_labels"]
+assert {item["scenario_id"] for item in labels} == {"v60_rr10", "v60_rr12"}
+assert all(item["used_in_S"] is False for item in labels)
+assert right["measurement_verified"] is False
+assert right["authenticity_confirmed"] is False
+assert right["per_vehicle_density"] is False
+assert right["nominal_mass_term_added"] is False
+assert right["force_applied"] is False
+assert right["scientific_validation"] == "unvalidated"
+point = paired_density(
+    pilot,
+    scenario,
+    Fraction(5),
+    Fraction(5),
+    rho_lower=Fraction("1.2"),
+    rho_upper=Fraction("1.2"),
+)
+assert type(point["d_interval_W"]["lower"]) is Fraction
+assert point["d_interval_W"]["lower"] > 0
+assert point["d_interval_W"]["lower"] != 0
+assert point["interval_relation"] == "strictly one side"
+assert point["recommendation"] == "lower_drag"
+assert point["touch_side"] is None
+shown = format(float(point["d_interval_W"]["lower"]), ".6f")
+assert shown == "0.000000"
+assert point["d_interval_W"]["lower"] != Fraction(shown)
+try:
+    paired_density(
+        pilot,
+        scenario,
+        Fraction(4),
+        Fraction(3),
+        rho_lower=rho_lower,
+        rho_upper=rho_upper,
+    )
+except PairedDensityRejected as rejected:
+    assert str(rejected) == "invalid_bound"
+else:
+    raise SystemExit("reversed interval was accepted")
+print("wrong", wrong["interval_relation"], wrong["recommendation"])
+print("right", right["interval_relation"], "stop")
+print("tight_one", tight["interval_relation"], tight["recommendation"])
+print("other_one", still["interval_relation"], "stop")
+print("filled_zero", filled["recommendation"])
+print("missing", missing["interval_relation"], missing["supplements"][0])
+```
+
+复制运行后，标准输出六行依次是 `wrong strictly one side lower_drag`、`right crosses stop`、`tight_one strictly one side lower_drag`、`other_one crosses stop`、`filled_zero lighter`、`missing unknown rolling_difference_S`。标准错误为空。两车功率要在每个滚阻端点和每个密度端点上分别计算再相减。八个角的最小、最大功率差等于交叉包络。只取同向端的角会全部为正，从而漏掉变号的角。本段不新写解析器，不填实测卡片，不改入口。
+
 ## 本机预检与交接
 
 回到[单条 intake](MEASUREMENT_INTAKE.md)、[标定/留出 split](MEASUREMENT_SPLIT.md)和[分批说明](MEASUREMENT_BATCHES.md)。每条 JSON 沿用[空白模板](measurement.blank.json)，未知用 null。卡片中的参数来源仅用 official_spec、measured、calibrated、estimated、assumed，用途在 engineering_review、calibration、holdout、archive_only 中选一。卡片不增 schema，不由工具读取或自动写回。
