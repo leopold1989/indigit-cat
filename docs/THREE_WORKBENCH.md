@@ -7,6 +7,7 @@
 | `/` 的浏览器实验 | 双车比较、直线轨迹、独立风洞估算、数据池 | `generic-awd-1.0.0` 由 Web Worker 固定步积分，Python 标准库独立复算。输入为 `assumed`，输出为 `estimated`，科学状态为 `unvalidated` |
 | 主服务的可选 `/api/v1/` 接口 | 按已有会话连接本地原生服务 | 需要显式的 `WORKBENCH_SERVICE_SESSION` 等会话配置。启动网页不会自动取得原生计算原件 |
 | [`/studio` 教学造型](#studio) | 整车、机盖与独立直四机构 | C++ 导出展示数据，Three.js 绘制。无求解或气动映射资格 |
+| [`/studio` 设计集成](#studio-design) | 同一原创车尾上的原版、A、B、C | 工程候选。科学状态保持 `unvalidated`，不是科学验收 |
 
 要比较减重和减风阻的**初始阻力功率**，请使用[设计研究工具](../tools/design_study/README.md#rd72)读取已核验的原生研究目录。浏览器导出的实验 JSON、样本 CSV 和教学显示包不能替代研究目录。
 
@@ -58,6 +59,44 @@ npm run studio
 - **几何身份**　原创展示几何为 `original-sculpted-fastback-display-v1`。闭合工程几何 `original-sculpted-fastback-engineering-v2` 只含壳体和四条轮胎。展示姿态不改工程几何，不生成 CdA 或 CFD 数据。显示包的 `solverReady` 与 `mapEligible` 都是 `false`。
 
 源码见 [Studio 服务](../workbench/studio-service.mjs)和[姿态约束](../workbench/src/studio-session.ts)。桌面参考入口见 [Qt 造型工作室](MODEL_STUDIO.md)。
+
+<a id="studio-design"></a>
+
+## 工作室设计集成
+
+这条候选接在现有 `/studio` 上。它选择原创车尾，接受“比较两款尾唇，含安装件 ≤3 kg，保留尾门开合与尾灯区域”，给出可编辑的原版、A 和 B，在同一视角对照，显示一条有效质疑，拒绝高度冲突，并在明确批准 A 的高度与 B 的展长后生成 C。源版本仍可打开。撤销、重做和重新打开走同一条设计记录。
+
+改一个尺寸会使绑定该版本的证据失效。旋转镜头不会。质量按显式实体体积、密度和安装件质量给出依据；尾门间隙和阻力在没有同版本证据时保持未知。机盖动画不是尾门开合，外形也不能写成 CdA。离线包接受完整字节，并拒绝被改过的一行。没有宿主时仍可直接编辑，调用不会发出。
+
+科学状态保持 `unvalidated`。本地双路是离线替身，不是真实双模型。没有真人会话时人工试验为 `NOT_RUN`。没有原生展示导出器、浏览器或 `DISPLAY` 时，对应项分别记 `NOT_RUN` 或 `BLOCKED`，不能用测试替身充当实车画面，也不能把工程通过写成科学验收。
+
+### 复现
+
+从 `workbench/`：
+
+```sh
+npm run build
+npm run studio
+```
+
+打开 <http://127.0.0.1:4173/studio>。右侧需求栏点击“运行首版集成”。然后：
+
+1. 底部版本条应有原版、A、B、C。点原版确认源版本仍能打开，再用撤销、重做和“重新打开”。
+2. 点“比较”，原版、A、B 使用同一视角。质疑写在需求栏，高度冲突被拒绝。
+3. 点“检查”，查看质量依据、未知尾门间隙和未知阻力。
+4. 离线包一栏写出完整包通过、改动行被拒绝。摘要只检查一致性。
+
+离线工程检查：
+
+```sh
+node --test tests/studio-design-integration.test.ts
+node --test tests/studio-design-evaluation.test.mjs
+node --test tests/studio-design-browser.integration.mjs
+```
+
+`studio-design-evaluation.test.mjs` 是 G4 的可执行检查。浏览器文件在没有 Chrome 或 `DISPLAY` 时把浏览器和截图记为 `NOT_RUN`，不代替上面的离线测试。证据写在仓库外的 `studio/G11-evidence/`。
+
+组合入口是 [connect.ts](../workbench/src/studio-design/connect.ts)。比较模块仍不调用 `chooseCandidate`；已有版本的打开接在集成层。C 只在预览并明确批准后写入。
 
 <a id="使用闭环"></a>
 

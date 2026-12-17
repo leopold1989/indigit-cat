@@ -3,16 +3,18 @@ import {STUDIO_MOUNTS} from './editor-contract.ts';
 import type {DesignViewport, MountPresence, StudioEditorHooks} from './editor-contract.ts';
 import {DesignEditor, memoryDesignStore} from './editor.ts';
 import type {DesignStore} from './editor.ts';
+import {mountStudioIntegration} from './integration-mount.ts';
+import type {StudioIntegrationMount} from './integration-mount.ts';
 
 /**
- * G5 manual-mode composition entry.
- * Builds and operates with no G8, G9, or G10 panel loaded.
- * G11 may append wiring after `connectManualStudio`. Do not remove this function.
+ * Composition entry. `connectManualStudio` still builds when later panels are absent.
  *
  * Mount contract (elements are created by studio.html / studio-main):
- * - G8: #studio-mount-compare, #studio-mount-candidates. Hooks: subscribeSelection, subscribeVersion, cameraSnapshot, chooseCandidate.
+ * - G8 fills #studio-mount-compare and #studio-mount-candidates and does not call chooseCandidate.
+ *   Opening an existing revision is wired here, because that hook writes the open design.
+ *   A missing slot is withheld. C is created by explicit review approval, not by a compare click.
  * - G9: #studio-mount-requirements. The manual lock remains in #studio-editor.
- * - G10: #studio-mount-packet. Use applyPreview and the saved document text. Do not write this file.
+ * - G10: #studio-mount-packet. The integration calls exportReviewPacket and recheckReviewPacket.
  * - Placeholders carry data-studio-placeholder="g5" and may be replaced.
  */
 export type ConnectManualOptions = {
@@ -30,6 +32,7 @@ export type ManualStudio = {
   readonly foundMounts: MountPresence;
   readonly editor: DesignEditor;
   readonly hooks: StudioEditorHooks;
+  readonly integration: StudioIntegrationMount | null;
   dispose(): void;
 };
 
@@ -43,11 +46,16 @@ export function connectManualStudio(options: ConnectManualOptions = {}): ManualS
   });
   if (options.fixture === 'synthetic') editor.openSyntheticFixture();
   const hooks = editor.hooks();
+  const integration = options.root ? mountStudioIntegration({editor, root: options.root}) : null;
   return {
     mounts: STUDIO_MOUNTS,
     foundMounts: mountPresence(options.root),
     editor,
     hooks,
-    dispose(): void { editor.dispose(); },
+    integration,
+    dispose(): void {
+      integration?.dispose();
+      editor.dispose();
+    },
   };
 }
