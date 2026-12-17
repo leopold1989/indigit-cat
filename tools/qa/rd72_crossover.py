@@ -12,6 +12,7 @@ from typing import Any
 from tools.design_study.cli import ArgumentParser
 from tools.design_study.errors import ErrorCode, StudyError
 from tools.qa.rd72_interval_input import definition_diagnostic
+from tools.qa.rd72_output import write_complete
 from tools.qa.rd72_interval_math import (
     G,
     G_SOURCE,
@@ -141,13 +142,13 @@ def _fail(json_path: str, reason: str, *, code: str = "invalid_input", study_ide
     return payload
 
 
-def _emit(payload: dict) -> None:
+def _emit(payload: dict) -> bool:
     text = json.dumps(payload, allow_nan=False, sort_keys=True)
     try:
         text.encode(sys.stdout.encoding or "utf-8")
     except UnicodeEncodeError:
         text = json.dumps(payload, allow_nan=False, ensure_ascii=True, sort_keys=True)
-    print(text, file=sys.stdout)
+    return write_complete(sys.stdout, text + "\n")
 
 
 def _scenario_crr_pair(definition) -> tuple[Fraction, Fraction]:
@@ -266,7 +267,8 @@ def main(argv: list[str] | None = None) -> int:
         return EXIT_FAIL if error.code else EXIT_OK
     else:
         result = analyze(args.input)
-    _emit(result)
+    if not _emit(result):
+        return 1
     return EXIT_OK if result.get("command_status") == "ok" else EXIT_FAIL
 
 

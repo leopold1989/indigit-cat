@@ -12,6 +12,7 @@ from tools.design_study.cli import ArgumentParser
 from tools.design_study.errors import ErrorCode, StudyError
 from tools.design_study.parameters import OPTION_NAMES
 from tools.qa.rd72_equivalence_calculation import calculate
+from tools.qa.rd72_output import write_complete
 from tools.qa.rd72_interval import EXPECTED_STUDY_IDENTITY
 from tools.qa.rd72_interval_input import definition_diagnostic
 from tools.qa.study_plan_input import load_side_snapshot
@@ -104,14 +105,10 @@ def main(argv: list[str] | None = None) -> int:
             except (ArithmeticError, KeyError, TypeError, ValueError):
                 result = _failure("invalid_input", "$report", "cannot render equivalence snapshot")
             else:
-                try:
-                    sys.stdout.buffer.write(document.encode("utf-8"))
-                except (OSError, UnicodeError):
-                    return 1
-                return 0
-    try:
-        print(json.dumps(result, sort_keys=True, ensure_ascii=True, allow_nan=False))
-    except (OSError, UnicodeError):
+                payload = document.encode("utf-8")
+                return 0 if write_complete(sys.stdout.buffer, payload) else 1
+    text = json.dumps(result, sort_keys=True, ensure_ascii=True, allow_nan=False) + "\n"
+    if not write_complete(sys.stdout, text):
         return 1
     return 0 if result["command_status"] == "ok" else 2
 

@@ -14,6 +14,7 @@ from pathlib import Path
 
 from tools.design_study.errors import ErrorCode, StudyError
 from tools.design_study.road_load import road_load_summary
+from tools.qa.rd72_output import write_complete
 
 from .rd72_reference import load_table
 
@@ -351,14 +352,16 @@ def main(argv: list[str] | None = None) -> int:
         if portable:
             args, unknown = parser.parse_known_args(argv)
             if unknown:
-                print(PORTABLE_USAGE, file=sys.stderr)
-                return EXIT_USAGE
+                usage = PORTABLE_USAGE + "\n"
+                return EXIT_USAGE if write_complete(sys.stderr, usage) else 1
         else:
             args = parser.parse_args(argv)
     except SystemExit as error:
         return EXIT_USAGE if error.code else EXIT_OK
     result = compare(args.study, args.reference_dir, portable=args.portable)
-    print(json.dumps(result, allow_nan=False, sort_keys=True))
+    text = json.dumps(result, allow_nan=False, sort_keys=True) + "\n"
+    if not write_complete(sys.stdout, text):
+        return 1
     return EXIT_OK if result["command_status"] == "ok" else EXIT_USAGE
 
 

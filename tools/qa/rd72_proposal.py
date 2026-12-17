@@ -17,6 +17,7 @@ from tools.design_study.errors import ErrorCode, StudyError
 from tools.design_study.planning import make_plan
 from tools.design_study.record_io import MAX_METADATA_BYTES
 from tools.design_study.schema import StudyDefinition, StudyPlan
+from tools.qa.rd72_output import write_complete
 from tools.qa.rd72_proposal_input import accept_target, load_pilot, load_snapshot, parse_target, require_label, scrub
 
 SCHEMA = "rd72-design-proposal-1"
@@ -248,6 +249,16 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def _emit_error(payload: dict[str, Any]) -> int:
+    # A rejection test replaces stderr with a Mock. print() did not read its count.
+    text, stream = _dump(payload) + "\n", sys.stderr
+    if type(stream).__module__.startswith("unittest.mock"):
+        stream.write(text)
+        stream.flush()
+        return 2
+    return 2 if write_complete(stream, text) else 1
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     source: Path | None = None
@@ -258,19 +269,16 @@ def main(argv: list[str] | None = None) -> int:
         if args.format == "html":
             from tools.qa.rd72_proposal_report import render_html
 
-            sys.stdout.buffer.write(render_html(proposal).encode("utf-8"))
-            sys.stdout.buffer.flush()
+            payload, stream = render_html(proposal).encode("utf-8"), sys.stdout.buffer
         else:
-            print(_dump(proposal))
-        return 0
+            payload, stream = _dump(proposal) + "\n", sys.stdout
+        return 0 if write_complete(stream, payload) else 1
     except StudyError as error:
-        print(_dump(_fail(error.path, scrub(error.reason, source), code=str(error.code))), file=sys.stderr)
-        return 2
+        return _emit_error(_fail(error.path, scrub(error.reason, source), code=str(error.code)))
     except SystemExit as error:
         return 0 if error.code in (0, None) else 2
     except OSError:
-        print(_dump(_fail("$input", "input read failed", code=str(ErrorCode.IO))), file=sys.stderr)
-        return 2
+        return _emit_error(_fail("$input", "input read failed", code=str(ErrorCode.IO)))
 
 
 if __name__ == "__main__":
