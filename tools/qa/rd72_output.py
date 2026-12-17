@@ -23,3 +23,15 @@ def write_complete(stream, payload: str | bytes) -> bool:
     except (OSError, UnicodeError, ValueError):
         return False
     return True
+
+
+def binary_interface(stream):
+    """Return the explicit binary interface, or None when it is missing or refuses.
+
+    AttributeError, OSError, and ValueError from the getter are refusal.
+    Any other exception propagates. The caller keeps the stream.
+    """
+    try:
+        return stream.buffer
+    except (AttributeError, OSError, ValueError):
+        return None

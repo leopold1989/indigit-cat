@@ -17,7 +17,7 @@ from tools.design_study.errors import ErrorCode, StudyError
 from tools.design_study.planning import make_plan
 from tools.design_study.record_io import MAX_METADATA_BYTES
 from tools.design_study.schema import StudyDefinition, StudyPlan
-from tools.qa.rd72_output import write_complete
+from tools.qa.rd72_output import binary_interface, write_complete
 from tools.qa.rd72_proposal_input import accept_target, load_pilot, load_snapshot, parse_target, require_label, scrub
 
 SCHEMA = "rd72-design-proposal-1"
@@ -269,10 +269,10 @@ def main(argv: list[str] | None = None) -> int:
         if args.format == "html":
             from tools.qa.rd72_proposal_report import render_html
 
-            payload, stream = render_html(proposal).encode("utf-8"), sys.stdout.buffer
-        else:
-            payload, stream = _dump(proposal) + "\n", sys.stdout
-        return 0 if write_complete(stream, payload) else 1
+            payload = render_html(proposal).encode("utf-8")
+            binary = binary_interface(sys.stdout)
+            return 0 if binary is not None and write_complete(binary, payload) else 1
+        return 0 if write_complete(sys.stdout, _dump(proposal) + "\n") else 1
     except StudyError as error:
         return _emit_error(_fail(error.path, scrub(error.reason, source), code=str(error.code)))
     except SystemExit as error:
