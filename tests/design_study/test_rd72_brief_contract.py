@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import ast
 from collections import Counter
+import codecs
 import csv
 import errno
 import hashlib
@@ -617,16 +618,31 @@ def _windows_child_environment(*, utf8: bool) -> dict[str, str]:
     return env
 
 
+def _stdio_encoding_name(token: str) -> str:
+    """Canonical name CPython stores on stdio. Not an alias list and not stderr.
+
+    codecs.lookup is the stdlib registry. cp936 and gbk are one codec; the
+    wrapper label is only the registry name.
+    """
+    if not token or any(char in token for char in "\r\n'\"\\"):
+        raise AssertionError("encoding must be one plain token")
+    try:
+        name = codecs.lookup(token).name
+    except LookupError as exc:
+        raise AssertionError("encoding is not known to this interpreter") from exc
+    if not name or any(char in name for char in "\r\n'\"\\"):
+        raise AssertionError("encoding must be one plain token")
+    return name
+
+
 def _windows_stdio_encoding(env: dict[str, str]) -> str:
     """Name CPython stores on a redirected TextIOWrapper. Not sliced from stderr."""
     if sys.platform != "win32":
         raise AssertionError("Windows stdio encoding is not a cross-platform rule")
     token = env.get("PYTHONIOENCODING", "").split(":", 1)[0]
-    if token:
-        return token
-    if env.get("PYTHONUTF8") == "1":
-        return "utf-8"
-    return locale.getencoding()
+    if not token:
+        token = "utf-8" if env.get("PYTHONUTF8") == "1" else locale.getencoding()
+    return _stdio_encoding_name(token)
 
 
 def _windows_errno_22_text() -> str:
@@ -1495,6 +1511,64 @@ sys.exit(status)
                     self._assert_windows_closed_pipe_bytes(
                         blob, encoding=encoding, errno_text=errno_text, main_returned=main_returned,
                     )
+
+    def test_encoding_alias_is_not_the_closed_pipe_label(self) -> None:
+        # cp936 and gbk are one codec. The diagnostic keeps only the registry name.
+        # The child is a normal pipe, not the closed-pipe failure, and this process
+        # does not change locale or its own stdio.
+        self.assertEqual(_stdio_encoding_name("cp936"), "gbk")
+        self.assertNotEqual("cp936", "gbk")
+        self.assertEqual(_stdio_encoding_name("utf-8"), "utf-8")
+        env = _environment()
+        for key in ("PYTHONIOENCODING", "PYTHONUTF8", "PYTHONUNBUFFERED"):
+            env.pop(key, None)
+        env["PYTHONIOENCODING"] = "cp936"
+        observed = subprocess.run(
+            [
+                sys.executable,
+                "-B",
+                "-c",
+                "import sys\n"
+                "sys.stdout.write(sys.stdout.encoding + '\\n' + sys.stderr.encoding)\n",
+            ],
+            cwd=REPO,
+            env=env,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            check=False,
+        )
+        self.assertEqual(observed.returncode, 0)
+        self.assertEqual(observed.stderr, b"")
+        name = _stdio_encoding_name("cp936")
+        self.assertEqual(observed.stdout, (name + "\n" + name).encode("ascii"))
+        errno_text = "Invalid argument"
+        canonical = _windows_closed_pipe_record(
+            encoding=name, errno_text=errno_text, main_returned=None,
+        )
+        alias = _windows_closed_pipe_record(
+            encoding="cp936", errno_text=errno_text, main_returned=None,
+        )
+        utf8_alias = _windows_closed_pipe_record(
+            encoding="utf8", errno_text=errno_text, main_returned=None,
+        )
+        self.assertNotEqual(alias, canonical)
+        self.assertIn(b"encoding='gbk'", canonical)
+        self.assertIn(b"encoding='cp936'", alias)
+        self.assertNotIn(b"encoding='cp936'", canonical)
+        self._assert_windows_closed_pipe_bytes(
+            canonical, encoding=name, errno_text=errno_text, main_returned=None,
+        )
+        with self.assertRaises(AssertionError):
+            self._assert_windows_closed_pipe_bytes(
+                alias, encoding=name, errno_text=errno_text, main_returned=None,
+            )
+        with self.assertRaises(AssertionError):
+            self._assert_windows_closed_pipe_bytes(
+                utf8_alias,
+                encoding=_stdio_encoding_name("utf-8"),
+                errno_text=errno_text,
+                main_returned=None,
+            )
 
     def _observe_buffered_closed_pipe(
         self, study: Path, *, env: dict[str, str] | None = None,
