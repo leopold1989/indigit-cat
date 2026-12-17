@@ -9,12 +9,35 @@
 </head>
 <body>
 <header class="studio-top">
-  <div><strong>造型工作室</strong><span>原创外形 · 已有机构运动 · 只读显示</span></div>
+  <div><strong>造型工作室</strong><span>原创外形 · 可编辑尾唇 · 科学状态 unvalidated</span></div>
   <div class="studio-badges"><span>科学验收 EXCLUDED</span><span>不是车辆验证</span><a href="/">实验工作台</a></div>
 </header>
-<p class="studio-banner">这里加载 C++ model-studio 已经生成的整车、座舱、机舱和 I4 教学机构。播放只改变机盖角度或教学曲轴相位。solverReady 与 mapEligible 保持 false，不读取 data/baseline，也不把画面当成科学验收。</p>
-<div id="studio-app"></div>
-<footer class="studio-gaps">后续缺口（本次不补几何）：model-studio 没有悬架绘制；没有车门开闭；座舱里的座椅块和方向盘环是静态件，没有座椅机构或转向连杆运动。这些都不会在本页被假造成完整底盘。</footer>
+<p class="studio-banner">这里加载 C++ model-studio 已经生成的整车、座舱、机舱和 I4 教学机构。播放只改变机盖角度或教学曲轴相位。尾唇编辑进入设计记录，不读取 data/baseline。solverReady 与 mapEligible 保持 false。没有原生展示素材时保留诊断；合成夹具只用于离线复核，不能代替实车身验收。</p>
+<div id="studio-app">
+  <div class="studio-modes" role="tablist" aria-label="工作室模式">
+    <button id="studio-mode-design" type="button" role="tab" aria-selected="true" aria-controls="studio-stage">设计</button>
+    <button id="studio-mode-compare" type="button" role="tab" aria-selected="false" aria-controls="studio-mount-compare">比较</button>
+    <button id="studio-mode-check" type="button" role="tab" aria-selected="false" aria-controls="studio-mount-checks">检查</button>
+  </div>
+  <section class="studio-stage" id="studio-stage">
+    <div id="studio-view"></div>
+    <div id="studio-mount-compare" data-studio-mount="compare" hidden></div>
+    <output id="studio-status" role="status"></output>
+    <output id="studio-frame"></output>
+  </section>
+  <aside id="studio-rail">
+    <section id="studio-session" aria-label="机构与视图"></section>
+    <section id="studio-editor" aria-label="尾唇尺寸"></section>
+    <section id="studio-mount-requirements" data-studio-mount="requirements" aria-label="需求"></section>
+    <section id="studio-mount-candidates" data-studio-mount="candidates" aria-label="候选"></section>
+    <section id="studio-mount-checks" data-studio-mount="checks" aria-label="检查结果"></section>
+    <section id="studio-mount-packet" data-studio-mount="packet" aria-label="离线评审包"></section>
+    <div id="studio-groups"></div>
+    <output id="studio-selection"></output>
+  </aside>
+  <nav id="studio-version-strip" aria-label="版本"></nav>
+</div>
+<footer class="studio-gaps">后续缺口（本次不补几何）：model-studio 没有悬架绘制；没有车门开闭；座舱里的座椅块和方向盘环是静态件。尾门间隙、质量和气动证据保持未知，机盖动画不是尾门开合。</footer>
 <script type="module" src="/dist/studio-main.js"></script>
 </body>
 </html>
