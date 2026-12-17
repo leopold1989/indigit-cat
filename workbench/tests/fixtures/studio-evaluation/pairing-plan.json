@@ -1,0 +1,34 @@
+{
+  "pairingPlan": {
+    "alignment": {
+      "budget": "Same wall-clock review budget per mode; record deltas in completionTimeMs and validDesignCost.",
+      "source": "One frozen rear-lip studio snapshot (synthetic hash-bound fixture, not live CAD).",
+      "toolCapability": "Identical studio build, keyboard paths, and evidence panel for every mode.",
+      "trainingMaterials": "Shared internal practice set plus observation script; no blind answer key."
+    },
+    "modes": [
+      {
+        "id": "manual",
+        "description": "Human engineer edits and reviews without assistant.",
+        "hideMode": true,
+        "orderSwap": false,
+        "recordFields": ["acceptableDesign", "missedConflict", "unsupportedClaim", "completionTimeMs", "validDesignCost"]
+      },
+      {
+        "id": "same_assistant_twice",
+        "description": "One assistant, two sequential attempts on the same task; second attempt blind to first transcript.",
+        "hideMode": true,
+        "orderSwap": true,
+        "recordFields": ["acceptableDesign", "missedConflict", "unsupportedClaim", "completionTimeMs", "validDesignCost"]
+      },
+      {
+        "id": "dual_assistant_parallel",
+        "description": "Two assistants work in parallel, then mutual structured review.",
+        "hideMode": true,
+        "orderSwap": true,
+        "recordFields": ["acceptableDesign", "missedConflict", "unsupportedClaim", "completionTimeMs", "validDesignCost"]
+      }
+    ],
+    "accuracyNote": "Do not use model agreement rate as correctness; score only observable evidence and rubric flags."
+  }
+}

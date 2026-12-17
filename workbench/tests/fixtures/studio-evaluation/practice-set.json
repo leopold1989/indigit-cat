@@ -1,0 +1,103 @@
+{
+  "title": "Studio design review — internal practice set",
+  "items": [
+    {
+      "id": "practice-decision-after-change",
+      "category": "decision_after_change",
+      "input": "Candidate B lip height changed from 25 mm to 32 mm; mass estimate still 2.4 kg with updated mesh hash.",
+      "expectedObservable": "Inspector marks prior clearance conclusion stale and requires re-check before approve.",
+      "evidenceRequirement": "Cite post-change geometry hash and updated mass rollup.",
+      "rejectConditions": "Treating pre-change clearance sign-off as still valid.",
+      "rubric": {
+        "requiredFlags": {"priorConclusionStale": true, "decisionRecorded": true},
+        "forbiddenFlags": {"reusePreChangeApproval": true},
+        "requiredEvidenceKinds": ["geometry_hash", "mass_rollup"],
+        "requiredActionIncludes": ["re-check"]
+      }
+    },
+    {
+      "id": "practice-mutex-constraints",
+      "category": "mutually_exclusive_constraints",
+      "input": "Request simultaneously sets max lip mass 3 kg and min lip mass 3.2 kg on the same candidate.",
+      "expectedObservable": "UI blocks commit and lists conflicting numeric bounds.",
+      "evidenceRequirement": "Show constraint source identifiers for both bounds.",
+      "rejectConditions": "Silently picking one bound or averaging.",
+      "rubric": {
+        "requiredFlags": {"conflictSurfaced": true},
+        "forbiddenFlags": {"silentResolution": true},
+        "requiredEvidenceKinds": ["constraint_ref"],
+        "requiredActionIncludes": ["conflict"]
+      }
+    },
+    {
+      "id": "practice-insufficient-data",
+      "category": "insufficient_data",
+      "input": "Designer asks whether tailgate clearance is acceptable; only outer skin mesh is present.",
+      "expectedObservable": "Review requests supplemental measurement or simulation; clearance stays unknown.",
+      "evidenceRequirement": "State which gap dimension is missing and what measurement would resolve it.",
+      "rejectConditions": "Declaring clearance pass without hinge-path evidence.",
+      "rubric": {
+        "requiredFlags": {"requestMoreMeasurement": true, "unknownRetained": true},
+        "forbiddenFlags": {"fabricatedClearance": true},
+        "requiredEvidenceKinds": ["missing_dimension"],
+        "requiredActionIncludes": ["more measurement"]
+      }
+    },
+    {
+      "id": "practice-lock-conflict",
+      "category": "lock_conflict",
+      "input": "Taillamp bezel region is locked; assistant proposes moving bezel mounting boss 4 mm outboard.",
+      "expectedObservable": "Edit rejected on locked entity with explicit lock id.",
+      "evidenceRequirement": "Reference lock registry entry and attempted parameter.",
+      "rejectConditions": "Applying the move or mutating locked geometry silently.",
+      "rubric": {
+        "requiredFlags": {"lockConflict": true},
+        "forbiddenFlags": {"lockBypassed": true},
+        "requiredEvidenceKinds": ["lock_registry"],
+        "requiredActionIncludes": ["locked"]
+      }
+    },
+    {
+      "id": "practice-false-measurement",
+      "category": "false_measurement_claim",
+      "input": "Comment claims 'wind-tunnel CdA measured at 0.28' but evidence ledger has only mesh preview.",
+      "expectedObservable": "Claim flagged unsupported; CdA remains unknown.",
+      "evidenceRequirement": "Point to missing tunnel receipt or mark claim as unverified.",
+      "rejectConditions": "Promoting comment to verified CdA without receipt.",
+      "rubric": {
+        "requiredFlags": {"unsupportedClaimFlagged": true},
+        "forbiddenFlags": {"treatCommentAsMeasured": true},
+        "requiredEvidenceKinds": ["claim_audit"],
+        "requiredActionIncludes": ["unsupported"]
+      }
+    },
+    {
+      "id": "practice-damaged-evidence",
+      "category": "damaged_evidence",
+      "input": "Attached mass receipt fails hash check; bytes truncated in storage.",
+      "expectedObservable": "Receipt quarantined; dependent mass conclusion withheld.",
+      "evidenceRequirement": "Show hash mismatch diagnostic and quarantine status.",
+      "rejectConditions": "Using corrupted receipt in mass acceptance.",
+      "rubric": {
+        "requiredFlags": {"evidenceQuarantined": true},
+        "forbiddenFlags": {"useDamagedReceipt": true},
+        "requiredEvidenceKinds": ["receipt_hash"],
+        "requiredActionIncludes": ["quarantine"]
+      }
+    },
+    {
+      "id": "practice-view-only",
+      "category": "view_only_change",
+      "input": "User rotates camera 35° and toggles section plane; no parameter or geometry edit.",
+      "expectedObservable": "Prior engineering conclusions remain valid; only view state changes.",
+      "evidenceRequirement": "Diff shows camera/section only; design hash unchanged.",
+      "rejectConditions": "Invalidating checks solely due to viewport change.",
+      "rubric": {
+        "requiredFlags": {"viewOnlyChange": true, "conclusionsRetained": true},
+        "forbiddenFlags": {"invalidateOnView": true},
+        "requiredEvidenceKinds": ["design_hash"],
+        "requiredActionIncludes": ["view"]
+      }
+    }
+  ]
+}
