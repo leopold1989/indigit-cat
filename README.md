@@ -2,7 +2,7 @@
 
 用一组有来源的参数定义车辆，在相同工况下改变一个设计变量，再从结果追溯到输入、原始记录和计算方法。项目用于车辆工程教学与设计探索，当前产品使用原创 `assumed` 参数，科学状态为 `unvalidated`。
 
-[当前任务](docs/NEXT_STEPS.md) · [验证记录](docs/CURRENT_STATUS.md) · [文档导航](docs/README.md) · [代码索引](docs/CODE_INDEX.md) · [Agent 接手](docs/AGENT_HANDOFF.md)
+[研究记录](docs/NEXT_STEPS.md) · [验证记录](docs/CURRENT_STATUS.md) · [文档导航](docs/README.md) · [代码索引](docs/CODE_INDEX.md) · [Agent 接手](docs/AGENT_HANDOFF.md)
 
 ## 先在本地预览一次
 
@@ -17,7 +17,7 @@ $py = 'C:/Python312/python.exe'
 
 ## 从一个设计问题开始
 
-[RD72 研究任务 #111](https://github.com/leopold1989/indigit-cat/issues/111) 比较减重 50 kg 和降低风阻面积 CdA 0.03 m²。在平路、无风、零驱动和零制动条件下，初速取 60、100 km/h，滚阻系数取 0.010、0.012。目标是判断各工况下哪项更能降低**初始阻力功率**，以及滚阻系数的变化会不会改变排序。
+[已完成的 RD72 研究 #111](https://github.com/leopold1989/indigit-cat/issues/111) 比较减重 50 kg 和降低风阻面积 CdA 0.03 m²。在平路、无风、零驱动和零制动条件下，初速取 60、100 km/h，滚阻系数取 0.010、0.012。目标是判断各工况下哪项更能降低**初始阻力功率**，以及滚阻系数的变化会不会改变排序。
 
 使用已入树的[固定试点输入](tools/qa/rd72/pilot.json)，在仓库根目录依次检查定义、展开计划、预览配对与预算，无须从 Issue 复制 JSON。
 
@@ -45,15 +45,15 @@ $py = 'C:/Python312/python.exe'
 
 **优先补测 60 km/h 的滚阻系数**，因为排序在两个假设点间反转。补测须控住空气密度、质量、路面、胎况、风和坡度。100 km/h 两点均为降风阻领先。这里只描述平路、无风、无驱动制动的初始阻力功率。参数为 `assumed`，不能推算真实油耗或整段节能。静态索引仍为 `not_checked`，独立重放回执为 `reproduced`。科学状态保持 `unvalidated`。
 
-**当前交接**　[#162 接收回执](https://github.com/leopold1989/indigit-cat/issues/162#issuecomment-7779312514)对应[精确提交 `f190f12`](https://github.com/leopold1989/indigit-cat/commit/f190f128618520f2e52b97287a04d1bc5d6f060d)。Windows Python 离线 413/413 通过，含 6 项安装测试，64 个可选组件文件与源码一致。该提交尚未合入 `main`，由所有者审核。本轮只验证了 Python 离线流程，未执行该提交的原生构建。新增原生运行和实际重放均为 0。
+**交付记录**　[PR #380](https://github.com/leopold1989/indigit-cat/pull/380) 已合入 [main · 42774b30](https://github.com/leopold1989/indigit-cat/commit/42774b30b04552b7c1a1acb70680ccbb3957e37f)。[#162 的早期核验](https://github.com/leopold1989/indigit-cat/issues/162#issuecomment-7779312514)只覆盖当时的提交。最终工程检查及其局限见[当前状态](docs/CURRENT_STATUS.md)与[批次回执](https://github.com/leopold1989/indigit-cat/issues/111#issuecomment-7793662025)。
 
-QA 工具与固定试点从源码使用，`design_study` 可选安装不包含 QA 工具或 Python 解释器，见[安装边界](tools/design_study/README.md#install)。接收方填写协议、实测材料适用性、对外输出路径审查、干净检出说明和 Linux 接收仍有缺口，进度统一见 [#111](https://github.com/leopold1989/indigit-cat/issues/111)。离线合成答卷不代表模型分数。真实外部模型、最终树跨家族独立复核及独立科学验证均为 NOT_RUN。
+QA 工具与固定试点从源码使用，`design_study` 可选安装不包含 QA 工具或 Python 解释器，见[安装边界](tools/design_study/README.md#install)。离线合成答卷不代表模型分数。真实外部模型、最终树跨家族独立复核及独立科学验证均为 NOT_RUN。
 
 ## 选择入口
 
 | 我想做什么 | 从哪里开始 | 结果与边界 |
 |---|---|---|
-| 让 Agent 设计并检查实验 | [Python 研究工具](tools/design_study/README.md) | 展开案例、检查预算、核查原生 CSV 和 manifest、生成离线对照。RD72 的正式运行与重放仅由 #117 执行 |
+| 让 Agent 设计并检查实验 | [Python 研究工具](tools/design_study/README.md) | 展开案例、检查预算、核查原生 CSV 和 manifest、生成离线对照。RD72 的 #117 已用完 24/24 次预算，仅查阅已有记录 |
 | 做交互实验或查看造型 | [Three.js 工作台](docs/THREE_WORKBENCH.md) | 主页面提供浏览器实验，`/studio` 展示原创车身和教学运动。显示几何不会自动生成 CdA 或 CFD 证据 |
 | 定位求解器和实验记录 | [架构与接口](docs/ARCHITECTURE.md) · [构建指南](docs/LOCAL_BUILD_GUIDE.md) | C++20 提供原生计算与重放。Qt 桌面保留为参考入口，浏览器记录另有契约 |
 | 判断能否引用某项结论 | [项目摘要](docs/PROJECT_SUMMARY.md) · [冻结门槛](docs/ACCEPTANCE_CONDITIONS.md) | 先核对版本、车辆身份和证据范围。软件回归、数值重放与实车验证分开记录 |

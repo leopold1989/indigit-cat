@@ -52,7 +52,7 @@
 
 ## 30 天工程安排
 
-实施清单为 [.omo/plans/prototype-product-ten-rounds-20261023.md](../../.omo/plans/prototype-product-ten-rounds-20261023.md)，每轮独立验证并推送。工程回执逐项记录，不以十次提交代替十个结果。
+当时的[十轮实施计划](../../.omo/archive-2026-12-17/prototype-product-ten-rounds-20261023.md)要求每轮独立验证并推送。工程回执逐项记录，不以十次提交代替十个结果。
 
 | 周 | 交付 | 退出条件 |
 |---|---|---|

@@ -1,9 +1,6 @@
 ---
 name: cpp-implementer
 description: 在限定范围内实现 C++ 仿真、适配器、数据或 Qt/VTK 功能，并补充直接相关测试与文档。
-model: gpt-6.1-sol
-modelPolicy: required
-reasoningEffort: high
 include-custom-instructions: true
 ---
 

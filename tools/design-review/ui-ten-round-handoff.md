@@ -1,6 +1,6 @@
 # Qt 十轮显示优化交接
 
-任务：[REQ-026](../../docs/requirements/REQ-026.md)；计划：[十轮计划](../../.omo/ui-optimization-prompt.md)。起点 `6639a2e`。仅在 `codex/ui-ten-rounds-20261018` 本地提交，不推送/合并。科学状态不变；**未经独立复核**。
+任务：[REQ-026](../../docs/requirements/REQ-026.md)；计划：[十轮计划](../../docs/archive/2026-12-17/omo/ui-optimization-prompt.md)。起点 `6639a2e`。仅在 `codex/ui-ten-rounds-20261018` 本地提交，不推送/合并。科学状态不变；**未经独立复核**。
 
 最终检查入口：[原生截图 HTML](ui-optimization.html)、[工程证据与 78/100 自评](ui-optimization-evidence.md)。测量代码 `fe83273`，全套 202/202；普通/大视口各三次完整烟流 CPU P95 最大 16.303 ms，反馈三次 P95 最大 0.0888 ms。原失败及早期低值的负载限制见下文，不用历史低值替代最终结果。
 

@@ -86,7 +86,7 @@ CMakeLists.txt                      # 优先复用已有测试注册，非必要
 
 **Structure Decision**: 不搬迁 src/include/adapters，不建立新公共库。索引按源码与实际注册描述状态，不复制架构文档中的未来能力。README 导航入口由 vehicle-lead 串行更新。
 
-最新 main 已把中性车身回调抽取到 include/vehicle/neutral_body.hpp，由 Qt 和 src/geometry_export.cpp 共用；这是既有成果，不能再列成本功能精简收益。索引须覆盖 tools/body_geometry/package.py、对应 C++/Python 测试及可选预览工具。新归档中的 REQ/DES 历史编号不能替代同号正式文档或用来分配新编号，详见 [集成清单](../../docs/REMAINING_CODE_INTEGRATION.md)。
+最新 main 已把中性车身回调抽取到 include/vehicle/neutral_body.hpp，由 Qt 和 src/geometry_export.cpp 共用；这是既有成果，不能再列成本功能精简收益。索引须覆盖 tools/body_geometry/package.py、对应 C++/Python 测试及可选预览工具。新归档中的 REQ/DES 历史编号不能替代同号正式文档或用来分配新编号，详见 [集成清单](../../docs/archive/2026-12-17/REMAINING_CODE_INTEGRATION.md)。
 
 ## 实施顺序与写入边界
 

@@ -1,16 +1,8 @@
-"""Code mirror of docs/MODEL_ROUTING.md; no automatic authorization.
+"""Identity checks for the optional lab's experiment routes.
 
-By user decision (2026-10-24) the allowed agent models are ``gpt-6.1-sol``,
-``gpt-6-astra`` (production hard problems only) and
-``deepseek/deepseek-v4-flash``.  ``deepseek-v4-pro`` and the GLM family are
-retired for all agent and lab live dispatch.  Every module that pins a model slug, family,
-provider, adapter, reasoning effort or identity expectation reads it from
-here so a stale reference cannot survive in one corner of the lab.
-
-``CURRENT_ROUTES`` describes the optional lab's roles. A is disabled; B retains
-its historical provider/adapter/effort contract. It is not the agent dispatch table.  ``ROLE_PROFILES`` describes the repository
-agent routing table that the Codex TOML cards, the Copilot CLI profiles and
-the routing documents all mirror.
+A is disabled. B retains the historical provider, adapter and effort needed
+to interpret recorded experiments. Repository agent profiles are separate
+and leave model selection to the authorized runtime.
 """
 
 import re
@@ -19,9 +11,6 @@ from .errors import LabError
 from .json_types import JsonObject
 
 EFFORT = 'high'
-
-#: Reasoning effort for location searches and command logs.
-EFFORT_LOW = 'low'
 
 #: Slugs that must never be dispatched, routed to, or silently fallen back to.
 RETIRED_SLUGS = ('gpt-6-sol', 'gpt-6-luna', 'gpt-5.6-sol',
@@ -49,22 +38,6 @@ CURRENT_ROUTES: JsonObject = {
 }
 
 ROLES = ('A', 'B')
-
-#: Repository agent routing table.  Values are (model, reasoning effort).
-#: Codex TOML cards use the provider-qualified slug; Copilot CLI profiles use
-#: the bare model name of the same entry.
-ROLE_PROFILES: JsonObject = {
-    'vehicle-lead': ('gpt-6.1-sol', EFFORT),
-    'requirements-analyst': ('gpt-6.1-sol', EFFORT),
-    'physics-architect': ('gpt-6.1-sol', EFFORT),
-    'cpp-implementer': ('gpt-6.1-sol', EFFORT),
-    'ux-designer': ('gpt-6.1-sol', EFFORT),
-    'simulation-reviewer': ('deepseek/deepseek-v4-flash', EFFORT),
-    'twin-validation-pm': ('deepseek/deepseek-v4-flash', EFFORT),
-    'reference-researcher': ('deepseek/deepseek-v4-flash', EFFORT),
-    'code-explorer': ('deepseek/deepseek-v4-flash', EFFORT_LOW),
-    'build-runner': ('deepseek/deepseek-v4-flash', EFFORT_LOW),
-}
 
 
 def route(role: str) -> JsonObject:

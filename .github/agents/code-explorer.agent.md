@@ -1,9 +1,6 @@
 ---
 name: code-explorer
 description: 只读定位 C++ 仿真代码、配置、测试与跨文件关系，不修改工程。
-model: deepseek-v4-flash
-modelPolicy: required
-reasoningEffort: low
 tools: ["read", "search"]
 include-custom-instructions: true
 ---

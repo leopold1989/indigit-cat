@@ -1,9 +1,6 @@
 ---
 name: requirements-analyst
 description: 将项目目标转成编号需求，写明冻结验收引用、排除项与依赖；不实现代码。
-model: gpt-6.1-sol
-modelPolicy: required
-reasoningEffort: high
 tools: ["read", "search", "edit"]
 include-custom-instructions: true
 ---

@@ -1,30 +1,30 @@
 # Agent 接手入口
 
-接手时先确认用户分配的工作、GitHub 子单和实际检出。当前研究围绕[四工况设计实验 #111](https://github.com/leopold1989/indigit-cat/issues/111)展开。只需查进度时读[下一步](NEXT_STEPS.md)，只需查测试证据时读[当前状态](CURRENT_STATUS.md)。
+先核对用户本次请求、实际分支和工作区变更。若有明确委派的工单，核对其状态、范围和现有回执。不要从旧计划、归档、示例提示词或上次会话推定本次任务。
 
 ## 1. 先读什么
 
-1. [AGENTS](../AGENTS.md) 与 [项目指令](../.github/copilot-instructions.md)规定写入责任、物理约定和证据要求。[模型路由](MODEL_ROUTING.md)区分任务要求与本地配置。
+1. [AGENTS](../AGENTS.md) 和[项目契约](../.github/copilot-instructions.md)规定写入责任、物理约定和证据要求。需要委派时查[授权和运行边界](MODEL_ROUTING.md)。
 2. [ENVIRONMENT](ENVIRONMENT.md)和[本地构建指南](LOCAL_BUILD_GUIDE.md)列出工具、前置条件及历史环境。先核实解释器和工作树，不能假定工具随 clone 安装。
 3. [PRD](PRD.md) 与 [ACCEPTANCE_CONDITIONS](ACCEPTANCE_CONDITIONS.md)规定产品范围和冻结门槛。[架构](ARCHITECTURE.md)区分实际入口与候选路线。
-4. 处理设计研究时，读 [REQ-039](requirements/REQ-039.md)、[运行与导出指南](../tools/design_study/README.md#rd72)和子单最新回执。其他任务按[代码索引](CODE_INDEX.md)找对应需求、实现和测试。
+4. 用[代码索引](CODE_INDEX.md)定位相关实现和测试。需要核对既有结论时查[当前状态](CURRENT_STATUS.md)和对应版本的证据。归档仅用于追溯。
 
-## 2. 本次交接的版本与证据边界
+## 2. 版本、权限与交接
 
 ```sh
 git status --short --branch
 git worktree list
 git log -5 --oneline
 git rev-parse HEAD
-git merge-base --is-ancestor 37ce67238f7c6db9ee0a49b9c114e162375d5084 HEAD
 ```
 
-最后一条用于检查当前检出是否包含 RD72 的固定集成提交。退出 0 表示包含，1 表示不是祖先，其他错误应查明对象是否存在、是否为浅克隆。包含提交也不能证明手头的可执行文件来自该工作树。
+有指定基线时再核对提交的祖先关系。提交相符不代表手头的二进制来自该检出。不要覆盖其他工作者的未提交改动。
 
-- **领取**　只在分配给自己的子单中按正文领取，先读现有评论。核对最早有效的 `CLAIM`，续接沿用同一条回执。记录工作树、分支、基线 SHA 和写入范围。Issue 不指定具体模型版本。回执要求的实际模型与 effort 无法核实时写 `unknown`。
-- **权限**　RD72 的 [#114](https://github.com/leopold1989/indigit-cat/issues/114) 只做独立解析对照。[#117](https://github.com/leopold1989/indigit-cat/issues/117) 是唯一可启动本批原生运行和重放的任务，须先核对收据、复用资格和预算。其他任务可以预览、做离线测试和读取已存在的研究。不得把旧脚本当成自动领单或重跑授权。
-- **验证**　用固定输入比较 `plan` 和 `preview` 的研究身份、案例及配对。对现有研究先 `inspect`，再生成 `road-load` JSON 或 HTML。报告另存到研究目录之外，保留原始记录、索引和重放账本。工作台导出和裸 JSON 不能直接充当该研究目录。
-- **交接**　更新原回执，保留首次时间，写明提交、变更路径、命令、退出码、证据摘要和未执行项。按 `PASS / FAIL / BLOCKED / NOT_RUN` 区分结果。RD72 免除额外独立复核，科学状态保持 `unvalidated`。
+- **范围**　有领取流程时，只在已分配且开放的工单上按约定操作，先读已有评论，续接保留原回执与首次时间。记录工作树、分支、基线和允许改动的路径。
+- **权限**　历史授权限于原任务。旧命令不自动授权推送、领单、调用外部服务、消费预算或重跑实验。
+- **验证**　按本次验收条件运行相关检查。保留原始输入、首败和未执行项，记录提交、变更路径、命令、退出码和证据。区分工程交付、复现和科学验证。
+
+**仅在维护 RD72 时查阅。** [四工况研究](https://github.com/leopold1989/indigit-cat/issues/111#issuecomment-7793662025) 已结束。原生运行与重放共 24/24 次，原件和台账只读。核对已有结果时，按 [REQ-039](requirements/REQ-039.md) 与[研究指南](../tools/design_study/README.md#rd72)读取，输出另存到研究目录之外。
 
 ## 3. 稳定源码地图
 

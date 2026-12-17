@@ -2,6 +2,10 @@
 
 源版本：`87522611aa2335dc431785bebe182470f6555788`。这些文件是整理前的完整正文，包含过期说法、错误、失败记录、历史命令和待审核建议；**不能直接当作当前工程状态或执行授权**。现行阅读从 [文档导航](../../README.md) 开始；修正摘要也在那里。
 
+## 技能链接迁移
+
+[原技能目录](original/.github/skills/README.md)按清单保留原文。其中两条相对链接只在[迁移前的版本](https://github.com/leopold1989/indigit-cat/blob/42774b30b04552b7c1a1acb70680ccbb3957e37f/docs/archive/2026-10-18/original/.github/skills/README.md)指向旧位置。当前副本见 [nuwa](../2026-12-17/skills/nuwa/SKILL.md) 和 [bobby-axelrod-perspective](../2026-12-17/skills/bobby-axelrod-perspective/SKILL.md)。
+
 ## 保存方式
 
 - `original/` 按原仓库相对路径镜像被编辑的文档；源文件没有从现行路径删除。
@@ -22,4 +26,4 @@
 | [MODEL_ROUTING](original/docs/MODEL_ROUTING.md) | 历史账号目录、派发失败/成功、个人 CLI 配置与恢复方法 |
 | [项目指令](original/.github/copilot-instructions.md) / [ENVIRONMENT](original/docs/ENVIRONMENT.md) | 整理前契约与参考机清单，便于核对缩写是否改变边界 |
 
-其他全部被改文档的原件见 manifest 或[逐文件文档清单](../../DOCUMENTATION_INVENTORY.csv)。归档文件不继续追加当前进度；现行说明通过相对链接引用它。
+其他全部被改文档的原件见 manifest 或[逐文件文档清单](../2026-12-17/DOCUMENTATION_INVENTORY-2026-10-18.csv)。归档文件不继续追加当前进度；现行说明通过相对链接引用它。

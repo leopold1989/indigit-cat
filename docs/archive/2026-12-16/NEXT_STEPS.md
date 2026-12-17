@@ -68,11 +68,11 @@ GPT 家族额度当前不可用，`deepseek-v4-pro` 按用户决定停用。现�
 
 ## 2026-10-23：十轮纵向原型研究工作流
 
-用户授权拉取 main、新分支实施十轮增量、每轮推送并将验证后的候选集成 main。[十轮计划](../../../.omo/plans/prototype-product-ten-rounds-20261023.md)、已批准的 [REQ-039](../../requirements/REQ-039.md) 和 [商业假设提案](../../business/PROTOTYPE_GO_TO_MARKET_20261023.md) 已随 `eb65117` 推送到 main 与 `codex/prototype-product-10rounds-20261023`。商业提案仍待用户审核，没有发送客户、投资人消息或改变项目许可。
+用户授权拉取 main、新分支实施十轮增量、每轮推送并将验证后的候选集成 main。[十轮计划](../../../.omo/archive-2026-12-17/prototype-product-ten-rounds-20261023.md)、已批准的 [REQ-039](../../requirements/REQ-039.md) 和 [商业假设提案](../../business/PROTOTYPE_GO_TO_MARKET_20261023.md) 已随 `eb65117` 推送到 main 与 `codex/prototype-product-10rounds-20261023`。商业提案仍待用户审核，没有发送客户、投资人消息或改变项目许可。
 
 本月增量为现有 C++ 纵向模型上的参数研究：严格定义与工况模板、受限真实求解、记录完整性及 replay、四态目标判定、可行方案 Pareto、预声明扰动敏感性、离线报告和可验证资料包。任意组件布置及完整热/悬架原型仍属于 [REQ-038](../../requirements/REQ-038.md)，不能用标量扫描冒充完成。当前工程交付轮次 **7/10**：R1 `7040e83` 严格定义及规划、R2 `fb3a654` 四套 ICE/EV 受控模板、R3 `0de9de8` + `35781b6` 有界原生执行、R4 `0daea88` 记录完整性/指标来源/有界数值重放、R5 `79275ea` 四态工程目标判定、R6 `854ee422` 可行方案 Pareto 比较、R7 `f0ad9d4` 预声明单因素敏感性均已推送任务分支。R3 开发复核发现的构建日志关联漏洞已修复；各轮同族复核通过，科学与独立把关未关闭。
 
-R4 有69/69 Python、9/9原生定向回归及当前提交真实 CLI 证据：28项指标与原CSV吻合，四例重放通过；只改速度并刷新哈希后，完整性检查仍通过而数值重放正确报告不一致。原始扩展模型加速输入的 StepExhaustion 原因尚未建立、未修复，后续滑行正例不替代该失败；最终提交的扩展模型重放覆盖限制见 [R4复核](../../../.omo/evidence/prototype-product-ten-rounds-20261023/r4/code-review.md)。R5 最终84/84 Python、15/15定向测试及8例新原生执行通过；当前 CLI 明确区分pass/fail/unknown/inapplicable，缺记录和无必需目标不能成为可行方案，可选目标失败不推翻已通过的必需约束，见 [R5真实验收](../../../.omo/evidence/prototype-product-ten-rounds-20261023/r5/root-qa.md)。这些是事前声明的假设工程练习门槛，不是科学验收；本轮未新增C++构建或CTest。R6 最终98/98 Python、14/14定向测试通过，12例新原生执行支撑实际比较；根代理从原CSV独立复算的7组前沿、24项观测一致，四个研究目录未被分析修改。并列方案保留，失败工况和缺失记录不进入前沿；EV滑行轮功均为0J，不宣称观察到非平凡双目标取舍。见 [R6验收](../../../.omo/evidence/prototype-product-ten-rounds-20261023/r6/root-qa.md)。R7 最终117/117 Python、19/19定向测试通过，12例新原生运行支撑显式基准/真实扰动幅度、带单位差商和匹配家族排序；根代理独立CSV复算及缺基准反例均吻合。实际研究未观察到排序翻转，数值稳健性仍不可判定，见 [R7验收](../../../.omo/evidence/prototype-product-ten-rounds-20261023/r7/root-qa.md)。R8 离线报告尚待样式策略和Vessel验收覆盖选择；执行细节见 [检查点](../../../.omo/notepads/prototype-product-ten-rounds-20261023.md)。main 的并行 `09f2713` 证据文档更新已拉取保留，产品增量将在最终集成时进入 main。
+R4 有69/69 Python、9/9原生定向回归及当前提交真实 CLI 证据：28项指标与原CSV吻合，四例重放通过；只改速度并刷新哈希后，完整性检查仍通过而数值重放正确报告不一致。原始扩展模型加速输入的 StepExhaustion 原因尚未建立、未修复，后续滑行正例不替代该失败；最终提交的扩展模型重放覆盖限制见 [R4复核](../../../.omo/evidence/prototype-product-ten-rounds-20261023/r4/code-review.md)。R5 最终84/84 Python、15/15定向测试及8例新原生执行通过；当前 CLI 明确区分pass/fail/unknown/inapplicable，缺记录和无必需目标不能成为可行方案，可选目标失败不推翻已通过的必需约束，见 [R5真实验收](../../../.omo/evidence/prototype-product-ten-rounds-20261023/r5/root-qa.md)。这些是事前声明的假设工程练习门槛，不是科学验收；本轮未新增C++构建或CTest。R6 最终98/98 Python、14/14定向测试通过，12例新原生执行支撑实际比较；根代理从原CSV独立复算的7组前沿、24项观测一致，四个研究目录未被分析修改。并列方案保留，失败工况和缺失记录不进入前沿；EV滑行轮功均为0J，不宣称观察到非平凡双目标取舍。见 [R6验收](../../../.omo/evidence/prototype-product-ten-rounds-20261023/r6/root-qa.md)。R7 最终117/117 Python、19/19定向测试通过，12例新原生运行支撑显式基准/真实扰动幅度、带单位差商和匹配家族排序；根代理独立CSV复算及缺基准反例均吻合。实际研究未观察到排序翻转，数值稳健性仍不可判定，见 [R7验收](../../../.omo/evidence/prototype-product-ten-rounds-20261023/r7/root-qa.md)。R8 离线报告尚待样式策略和Vessel验收覆盖选择；执行细节见 [检查点](../2026-12-17/omo/notepads/prototype-product-ten-rounds-20261023.md)。main 的并行 `09f2713` 证据文档更新已拉取保留，产品增量将在最终集成时进入 main。
 
 R8A 报告数据层已以 `e2446bb` 推送任务分支：冻结快照中的目标、前沿和所有预声明敏感度共用同一份核验记录，篡改/未知格式拒绝，缺失/部分结果不升为成功。最终10/10定向及127/127 Python测试通过；根代理在四套真实归档上核对23条CSV观测和一条缺失记录、两个拒绝反例，六树读取前后不变，同族复核通过，见 [R8A验收](../../../.omo/evidence/prototype-product-ten-rounds-20261023/r8/snapshot/root-qa.md)。这是库级前置增量，**仍为7/10**，不是HTML报告或Vessel验收完成；完整R8仍等待样式及浏览器覆盖选择，R9/R10/main集成未完成。本次未新增原生求解、replay、C++构建或CTest。
 
@@ -90,7 +90,7 @@ R8A 报告数据层已以 `e2446bb` 推送任务分支：冻结快照中的目�
 
 ## 2026-10-22：自主交付与远程检查点
 
-用户最新授权：自主执行后续工程任务，每个任务完成即推送，优先在额度耗尽前保存到仓库；可以降低重复测试频率。执行提示词见 [LangGPT 自主交付](../../agents/autonomous-cfd-delivery.langgpt.md)。此授权覆盖下方 S1 历史记录中的“不 push”，不授予自动合并 main、放宽科学门槛、跨家族验收或任意外部发布权限。
+用户最新授权：自主执行后续工程任务，每个任务完成即推送，优先在额度耗尽前保存到仓库；可以降低重复测试频率。执行提示词见 [LangGPT 自主交付](../2026-12-17/prompts/autonomous-cfd-delivery.langgpt.md)。此授权覆盖下方 S1 历史记录中的“不 push”，不授予自动合并 main、放宽科学门槛、跨家族验收或任意外部发布权限。
 
 已有 CFD 分支 `codex/cfd-integration-design-20261022` 已成功推送；远程 SHA 实际核验为 `c85fbf5ff5f26f6ca2d3819624a6d15cad63c795`。推送前 Python 3.12.6 的 S1 套件 51/51 通过、`git diff --check` 退出 0。main 未改变，用户 `car-data/Mean Results` 保持本地。
 

@@ -1,11 +1,11 @@
 # 文档导航与核对说明
 
-先按问题选择入口。实际任务进度看 [GitHub #111](https://github.com/leopold1989/indigit-cat/issues/111)，项目长期目标看 [PRD](PRD.md) 和 [战略](STRATEGY.md)。
+从当前任务所需的模块开始。协作规则看 [AGENTS](../AGENTS.md)，进度以本次委派和对应开放工单为准。[已完成的四工况研究](https://github.com/leopold1989/indigit-cat/issues/111#issuecomment-7793662025)仅供追溯。长期目标见 [PRD](PRD.md) 和 [战略](STRATEGY.md)。
 
 | 要解决的问题 | 入口 | 查到哪里为止 |
 |---|---|---|
 | 我想复现减重与减风阻的比较 | [研究指南](../tools/design_study/README.md#rd72) · [REQ-039](requirements/REQ-039.md) | 先校验、计划和预览。在已有研究上读取报告，按工况 ID 找案例和原始记录 |
-| 哪些工作已交付，哪些还缺证据 | [项目摘要](PROJECT_SUMMARY.md) · [当前状态](CURRENT_STATUS.md) · [下一步](NEXT_STEPS.md) | 先分清源码、执行、科学与外发状态，再看相应提交和回执 |
+| 哪些工作已交付，哪些还缺证据 | [项目摘要](PROJECT_SUMMARY.md) · [当前状态](CURRENT_STATUS.md) · [已完成研究](NEXT_STEPS.md) | 先分清源码、执行、科学与外发状态，再看相应提交和回执 |
 | 我接手哪个任务，能写哪些文件 | [接手顺序](AGENT_HANDOFF.md) · [AGENTS](../AGENTS.md) | 核实子单、写入范围、原始输入与调用预算 |
 | 我想使用工作台或运行原生程序 | [Three.js 与 Studio](THREE_WORKBENCH.md) · [构建指南](LOCAL_BUILD_GUIDE.md) · [环境](ENVIRONMENT.md) | 区分浏览器实验、教学造型、无桌面求解和 Qt 参考入口 |
 | 如何定位代码与测试 | [代码索引](CODE_INDEX.md) · [架构](ARCHITECTURE.md) | 先看入口和记录合同，再查对应测试的运行前提 |
@@ -26,11 +26,11 @@
 
 | 入口 | 用途 |
 |---|---|
-| [NEXT_STEPS](NEXT_STEPS.md) / [PROJECT_SUMMARY](PROJECT_SUMMARY.md) | 当前队列 / 源码、执行、科学、交付、商业五类状态 |
+| [NEXT_STEPS](NEXT_STEPS.md) / [PROJECT_SUMMARY](PROJECT_SUMMARY.md) | 研究记录与后续建议 / 源码、执行、科学、交付、商业五类状态 |
 | [STRATEGY](STRATEGY.md) / [OWNER_ACTIONS](OWNER_ACTIONS.md) | 既有决定与待审提案 / 需要具体环境、身份或授权的事项 |
 | [PRD](PRD.md) / [ACCEPTANCE_CONDITIONS](ACCEPTANCE_CONDITIONS.md) | 产品范围、冻结门槛与适用条件 |
 | [AGENTS](../AGENTS.md) / [项目指令](../.github/copilot-instructions.md) | 角色写入范围、物理与数据契约、按需复核和科学证据 |
-| [ENVIRONMENT](ENVIRONMENT.md) / [MODEL_ROUTING](MODEL_ROUTING.md) | 参考机工具清单 / 仓内模型声明及历史入口限制 |
+| [ENVIRONMENT](ENVIRONMENT.md) / [MODEL_ROUTING](MODEL_ROUTING.md) | 参考机工具清单 / 分工、授权和历史入口限制 |
 | [替代参考环境](REFERENCE_ENVIRONMENT.md) | Linux 与 Mac 的工具、核心包回执和复现步骤。独立干净机证据仍缺，Windows 打包延后 |
 | [EXTERIOR_DESIGN_IP](EXTERIOR_DESIGN_IP.md) | 原创外形与对外使用边界；本轮不作新的法律结论 |
 
@@ -98,10 +98,11 @@
 
 ## 本轮纠正了什么
 
-2026-12-16 核对了研究命令、可选安装、车辆身份、工作台入口和任务分工。原来同一页混列的三类信息分别放在[工程证据](CURRENT_STATUS.md)、[待办与责任](NEXT_STEPS.md)和[有日期的旧记录](archive/2026-12-16/README.md)。本次整理未重算历史结果，也未改写冻结门槛或科学状态。
+2026-12-16 核对了研究命令、可选安装、车辆身份、工作台入口和任务分工。原来同一页混列的三类信息分别放在[工程证据](CURRENT_STATUS.md)、[研究结果与后续建议](NEXT_STEPS.md)和[有日期的旧记录](archive/2026-12-16/README.md)。本次整理未重算历史结果，也未改写冻结门槛或科学状态。
 
 ## 无损归档与维护
 
+- [2026-12-17 历史计划、提示词与旧交接记录](archive/2026-12-17/README.md)按原版本保存。仅在追溯来源时查阅。新任务从[接手说明](AGENT_HANDOFF.md)开始。
 - [2026-12-16 接手材料](archive/2026-12-16/README.md)保留旧排期、旧状态摘要与自动复核提案。历史命令不授予新的执行权限。
-- [2026-10-18 整理前原文](archive/2026-10-18/README.md)、[当时的清单](DOCUMENTATION_INVENTORY.csv)与[归档摘要](archive/2026-10-18/manifest.json)只覆盖当时的文件。[当时的修正记录](https://github.com/leopold1989/indigit-cat/blob/40b2c7790c520db00cfb2cf53e60890162e591cd/docs/README.md#本轮纠正了什么)和 [REV-021](reviews/REV-021.md)保留原审核范围。
+- [2026-10-18 整理前原文](archive/2026-10-18/README.md)、[当时的清单](archive/2026-12-17/DOCUMENTATION_INVENTORY-2026-10-18.csv)与[归档摘要](archive/2026-10-18/manifest.json)只覆盖当时的文件。[当时的修正记录](https://github.com/leopold1989/indigit-cat/blob/40b2c7790c520db00cfb2cf53e60890162e591cd/docs/README.md#本轮纠正了什么)和 [REV-021](reviews/REV-021.md)保留原审核范围。
 - 后续更新时，操作命令写在对应模块说明，实测结果写在绑定版本的回执，任务变更写在子单。导航页只链接到这些来源。
