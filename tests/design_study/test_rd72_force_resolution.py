@@ -25,6 +25,11 @@ REF = ROOT / "tools" / "qa" / "rd72" / "PAIRED_FORCE_REFERENCE.md"
 PILOT = ROOT / "tools" / "qa" / "rd72" / "pilot.json"
 ATTRIBUTES = PILOT.parent / ".gitattributes"
 PARENT = "a510e5a61a568a1478309e487f228064a12b19b0"
+HISTORICAL_CHILD = "3c9a7ec84f69e8ba6df8df4b4c1bc0b6239b2b7f"
+PAIRED_PATHS = (
+    "tools/qa/rd72_paired_force.py",
+    "tools/qa/rd72/PAIRED_FORCE.md",
+)
 PREFIX_SHA256 = "e9ef30403ecb6f268381b328118a0ad4e11122c1d26f77cfd208eab2a5d04597"
 PILOT_SHA256 = "8ccda10c0b00d7e08bb2e118bf48c72f2564a7674f301882e9481e8a89d23d38"
 STUDY_IDENTITY = "d4807a7a9e7bf18cb1f9bddc67a11a324099308785ea8a80e9d1bb4723f0c933"
@@ -116,6 +121,59 @@ def git_blob(spec: str) -> bytes:
     if proc.returncode != 0:
         raise AssertionError((proc.returncode, proc.stderr))
     return proc.stdout
+
+
+def git_show(spec: str) -> bytes:
+    proc = subprocess.run(
+        ["git", "-C", str(ROOT), "--no-pager", "show", "--no-textconv", spec],
+        capture_output=True,
+    )
+    if proc.returncode != 0 or proc.stderr != b"":
+        raise AssertionError((proc.returncode, proc.stderr))
+    return proc.stdout
+
+
+def commit_under_test() -> str:
+    """Full SHA of this checkout. It is not the historical child pin."""
+    proc = subprocess.run(
+        ["git", "-C", str(ROOT), "rev-parse", "--verify", "--end-of-options", "HEAD"],
+        capture_output=True,
+    )
+    if proc.returncode != 0 or proc.stderr != b"":
+        raise AssertionError((proc.returncode, proc.stderr))
+    if len(proc.stdout) != 41 or proc.stdout[-1:] != b"\n":
+        raise AssertionError(proc.stdout)
+    token = proc.stdout[:-1]
+    if len(token) != 40 or any(byte not in b"0123456789abcdef" for byte in token):
+        raise AssertionError(token)
+    return token.decode("ascii")
+
+
+def show_paired(commit: str, relative: str) -> bytes:
+    if commit == "HEAD":
+        raise AssertionError("HEAD is not a historical commit pin")
+    if len(commit) != 40 or any(char not in "0123456789abcdef" for char in commit):
+        raise AssertionError(commit)
+    if relative not in PAIRED_PATHS:
+        raise AssertionError(relative)
+    return git_show(f"{commit}:{relative}")
+
+
+def paired_history_unchanged(child: str, relative: str) -> bool:
+    """True only when this published child commit still has the parent blob.
+
+    The child argument is a commit id. The symbol HEAD is refused so a later
+    checkout cannot redefine the #348 historical fact.
+    """
+    return show_paired(child, relative) == show_paired(PARENT, relative)
+
+
+def paired_checkout_matches(disk: bytes, commit_blob: bytes) -> bool:
+    """Accept the commit blob, or one uniform CRLF image of that blob."""
+    logical = canonical_lf_bytes(disk)
+    if logical is None:
+        return False
+    return logical == commit_blob
 
 
 def terminating_places(value: Fraction) -> int | None:
@@ -354,15 +412,86 @@ class ForceResolutionTest(unittest.TestCase):
         translated = pilot_disk.replace(b"\n", b"\r\n")
         self.assertNotEqual(translated, pilot_blob)
         self.assertEqual(canonical_lf_bytes(translated), pilot_disk)
-        for relative in ("tools/qa/rd72_paired_force.py", "tools/qa/rd72/PAIRED_FORCE.md"):
-            disk = canonical_lf_bytes((ROOT / relative).read_bytes())
-            blob = git_blob(f"{PARENT}:{relative}")
-            self.assertEqual(disk, blob, relative)
-            self.assertNotIn(b"\r", blob, relative)
         self.assertEqual(self.logical.count(b"rd72-paired-force-reference-1"), 1)
         self.assertEqual(self.logical.count(b"rd72-paired-force-resolution-1"), 1)
         self.assertEqual(self.logical.count(b"\n## 7. "), 1)
         self.assertIn(b"006ae6951e83bd0f0942fb4506d784cb521103981d96074dec03a94344959d6a", self.prefix)
+
+    def test_paired_history_is_348_and_checkout_matches_commit_under_test(self) -> None:
+        head = commit_under_test()
+        self.assertNotEqual(head, "HEAD")
+        with self.assertRaises(AssertionError):
+            paired_history_unchanged("HEAD", PAIRED_PATHS[0])
+        with self.assertRaises(AssertionError) as missing:
+            git_show(f"{'0' * 40}:tools/qa/rd72_paired_force.py")
+        self.assertNotEqual(missing.exception.args[0][0], 0)
+        for relative in PAIRED_PATHS:
+            parent = show_paired(PARENT, relative)
+            historical = show_paired(HISTORICAL_CHILD, relative)
+            self.assertNotIn(b"\r", parent, relative)
+            self.assertEqual(historical, parent, relative)
+            self.assertTrue(paired_history_unchanged(HISTORICAL_CHILD, relative), relative)
+            current = show_paired(head, relative)
+            disk = (ROOT / relative).read_bytes()
+            self.assertTrue(paired_checkout_matches(disk, current), relative)
+            self.assertEqual(canonical_lf_bytes(disk), current, relative)
+            self.assertTrue(paired_checkout_matches(current, current), relative)
+            crlf = current.replace(b"\n", b"\r\n")
+            self.assertTrue(paired_checkout_matches(crlf, current), relative)
+            self.assertEqual(canonical_lf_bytes(crlf), current, relative)
+            self.assertNotEqual(crlf, current, relative)
+            crcrlf = crlf.replace(b"\n", b"\r\n")
+            self.assertIn(b"\r\r\n", crcrlf, relative)
+            self.assertIsNone(canonical_lf_bytes(crcrlf), relative)
+            self.assertFalse(paired_checkout_matches(crcrlf, current), relative)
+            mixed = crlf.replace(b"\r\n", b"\n", 1)
+            self.assertIsNone(canonical_lf_bytes(mixed), relative)
+            self.assertFalse(paired_checkout_matches(mixed, current), relative)
+            one_crcrlf = current.replace(b"\n", b"\r\r\n", 1)
+            self.assertIsNone(canonical_lf_bytes(one_crcrlf), relative)
+            self.assertFalse(paired_checkout_matches(one_crcrlf, current), relative)
+            parent_flip = next(index for index, byte in enumerate(parent) if byte not in (0x0A, 0x0D))
+            wrong = bytearray(parent)
+            wrong[parent_flip] ^= 0x01
+            self.assertNotEqual(bytes(wrong), historical, relative)
+            self.assertFalse(paired_checkout_matches(bytes(wrong), current), relative)
+            current_flip = next(index for index, byte in enumerate(current) if byte not in (0x0A, 0x0D))
+            polluted = bytearray(current)
+            polluted[current_flip] ^= 0x01
+            self.assertFalse(paired_checkout_matches(bytes(polluted), current), relative)
+
+    def test_evolved_paired_blob_matches_its_own_commit_not_the_parent(self) -> None:
+        for relative in PAIRED_PATHS:
+            parent = show_paired(PARENT, relative)
+            evolved = parent.replace(b"\n", b"\npaired-scope\n", 1)
+            self.assertNotEqual(evolved, parent, relative)
+            self.assertNotEqual(canonical_lf_bytes(evolved), parent, relative)
+            self.assertTrue(paired_checkout_matches(evolved, evolved), relative)
+            crlf = evolved.replace(b"\n", b"\r\n")
+            self.assertTrue(paired_checkout_matches(crlf, evolved), relative)
+            self.assertEqual(canonical_lf_bytes(crlf), evolved, relative)
+            self.assertFalse(paired_checkout_matches(evolved, parent), relative)
+            self.assertFalse(paired_checkout_matches(crlf, parent), relative)
+            crcrlf = crlf.replace(b"\n", b"\r\n")
+            self.assertFalse(paired_checkout_matches(crcrlf, evolved), relative)
+            self.assertIsNone(canonical_lf_bytes(crcrlf), relative)
+            mixed = crlf.replace(b"\r\n", b"\n", 1)
+            self.assertFalse(paired_checkout_matches(mixed, evolved), relative)
+            self.assertTrue(paired_history_unchanged(HISTORICAL_CHILD, relative), relative)
+
+    def test_mutated_original_prefix_table_is_rejected(self) -> None:
+        prefix_blob = git_blob(f"{PARENT}:tools/qa/rd72/PAIRED_FORCE_REFERENCE.md")
+        self.assertEqual(self.prefix, prefix_blob)
+        self.assertEqual(_sha256(self.prefix), PREFIX_SHA256)
+        token = b"`lighter`"
+        offset = self.prefix.index(token)
+        self.assertLess(offset, len(self.prefix))
+        mutated = bytearray(self.prefix)
+        mutated[offset + 1] = ord("L")
+        logical = canonical_lf_bytes(bytes(mutated))
+        self.assertEqual(logical, bytes(mutated))
+        self.assertNotEqual(logical, prefix_blob)
+        self.assertNotEqual(_sha256(bytes(mutated)), PREFIX_SHA256)
 
     def test_table_matches_recomputed_full_powers(self) -> None:
         self.assertTrue(self.section.startswith(HEADING))
