@@ -4,6 +4,10 @@ Reads the frozen pilot's original decimal tokens. Does not import the
 single-scenario equivalence page or a reverse-design interface, and does
 not write the pilot. Status of every figure here is assumed, analytical,
 and unvalidated.
+
+Ordinary source and Markdown may be a clean LF or CRLF checkout. The
+gitattributes-locked pilot remains the original LF blob. Native validate
+and plan text are compared as exact platform bytes.
 """
 
 from __future__ import annotations
@@ -40,6 +44,18 @@ MASS_STEP = Fraction(1)
 CDA_STEP = Fraction(1, 1000)
 RECORD_START = "RD72-G118-RECORD"
 RECORD_END = "RD72-G118-END"
+# LF blob of ALL_CASE_TARGET_REFERENCE.md. A CRLF checkout is that image
+# with each LF written as CRLF and no other change. 31 of its lines are empty.
+NOTE_LF_SHA256 = "7fe93b63dc0334103f6ad1c6fc81362b31e197c0fd7c65b3dcae62128577d6e4"
+NOTE_EMPTY_LINES = 31
+_STREAM_LF_SHA256 = {
+    "validate": "5d03b15df0ee238b928d2d5422d1ea55a5f03b75bf0b90ba1f85a0c62c6fd7bf",
+    "plan": "1137e7d71967b0f1534c328665a653e2fdfc16f68d5a7ec01856577f614b8a16",
+}
+_STREAM_CRLF_SHA256 = {
+    "validate": "ce07e56799de322e14c6047cd4912487557524fd40ef6b530dc8c3d2308b3bfb",
+    "plan": "555c4b65e8aef240d505ffd09bb0b16ad559df9231dd6520b2e1256a83b3efd4",
+}
 
 
 def as_fraction(value: object) -> Fraction:
@@ -61,14 +77,171 @@ def as_fraction(value: object) -> Fraction:
 
 
 def require_lf(data: bytes) -> bytes:
-    """Accept one platform LF image. CRLF, a bare CR, and a missing final LF fail."""
+    """Accept the locked LF blob. CRLF, a bare CR, CRCRLF, and a missing final LF fail."""
     if data.startswith(b"\xef\xbb\xbf"):
         raise ValueError("BOM")
+    if b"\r\r\n" in data:
+        raise ValueError("CRCRLF")
     if b"\r" in data:
         raise ValueError("CR is not the Linux LF image")
     if not data.endswith(b"\n"):
         raise ValueError("missing final LF")
     return data
+
+
+def _ordinary_separator(data: bytes) -> bytes:
+    """Return b'\\n' or b'\\r\\n' after proving the buffer is one clean checkout.
+
+    Mixed newlines, a bare CR, CRCRLF, a BOM, and a missing final newline fail
+    before the buffer is split. The buffer is not rewritten here.
+    """
+    if data.startswith(b"\xef\xbb\xbf"):
+        raise ValueError("BOM")
+    if b"\r\r\n" in data:
+        raise ValueError("CRCRLF")
+    crlf = lf = bare = 0
+    index = 0
+    size = len(data)
+    while index < size:
+        if data[index] == 13:
+            if index + 1 < size and data[index + 1] == 10:
+                crlf += 1
+                index += 2
+            else:
+                bare += 1
+                index += 1
+            continue
+        if data[index] == 10:
+            lf += 1
+        index += 1
+    if bare:
+        raise ValueError("bare CR")
+    if crlf and lf:
+        raise ValueError("mixed LF and CRLF")
+    if crlf == 0 and lf == 0 or not data.endswith(b"\r\n" if crlf else b"\n"):
+        raise ValueError("missing final newline")
+    sep = b"\r\n" if crlf else b"\n"
+    parts = data.split(sep)
+    if not parts or parts[-1] != b"" or sep.join(parts) != data:
+        raise ValueError("missing final newline")
+    for part in parts[:-1]:
+        if b"\r" in part or b"\n" in part:
+            raise ValueError("CRCRLF")
+    return sep
+
+
+def ordinary_lines(data: bytes) -> list[str]:
+    """Split one clean LF or CRLF checkout.
+
+    The input buffer is not rewritten or stripped. A verified separator is
+    consumed only as the separator, so an extra empty line stays empty.
+    Corrupt UTF-8 fails instead of being replaced.
+    """
+    sep = _ordinary_separator(data)
+    lines: list[str] = []
+    for part in data.split(sep)[:-1]:
+        try:
+            lines.append(part.decode("utf-8"))
+        except UnicodeDecodeError as exc:
+            raise ValueError("corrupt input") from exc
+    return lines
+
+
+def _logical_text(lines: list[str]) -> str:
+    return "\n".join(lines) + "\n"
+
+
+def _note_text(data: bytes) -> str:
+    lines = ordinary_lines(data)
+    if sum(line == "" for line in lines) > NOTE_EMPTY_LINES:
+        raise ValueError("extra blank line")
+    text = _logical_text(lines)
+    if "\r" in text or hashlib.sha256(text.encode("utf-8")).hexdigest() != NOTE_LF_SHA256:
+        raise ValueError("tampered note")
+    return text
+
+
+def _host_kind() -> str:
+    if os.linesep == "\n":
+        return "lf"
+    if os.linesep == "\r\n":
+        return "crlf"
+    raise AssertionError("unsupported newline " + repr(os.linesep))
+
+
+def _other_kind(kind: str) -> str:
+    if kind == "lf":
+        return "crlf"
+    if kind == "crlf":
+        return "lf"
+    raise AssertionError(kind)
+
+
+def _stream_sha(command: str, kind: str) -> str:
+    table = _STREAM_LF_SHA256 if kind == "lf" else _STREAM_CRLF_SHA256
+    return table[command]
+
+
+def _encode_logical(text: str, kind: str) -> bytes:
+    """Encode one already-clean LF document as LF or CRLF bytes.
+
+    This builds an expectation. It does not repair an untrusted buffer.
+    """
+    if "\r" in text or not text.endswith("\n"):
+        raise ValueError("logical LF text")
+    raw = text.encode("utf-8")
+    if kind == "lf":
+        return raw
+    if kind == "crlf":
+        return raw.replace(b"\n", b"\r\n")
+    raise ValueError(kind)
+
+
+def _validate_logical() -> str:
+    return json.dumps(
+        {
+            "case_count": 12,
+            "status": "valid",
+            "study_id": "planning_comparison_1216",
+            "study_identity": EXPECTED_IDENTITY,
+        },
+        ensure_ascii=True,
+        sort_keys=True,
+    ) + "\n"
+
+
+def _wrong_endings(text: str) -> tuple[tuple[str, bytes], ...]:
+    lf = text.encode("utf-8")
+    mixed = lf.replace(b"\n", b"\r\n", 1)
+    if lf.count(b"\n") == 1:
+        mixed += b"\n"
+    return (
+        ("mixed LF and CRLF", mixed),
+        ("bare CR", lf.replace(b"\n", b"\r")),
+        ("CRCRLF", lf.replace(b"\n", b"\r\r\n")),
+    )
+
+
+def _damage_crlf(data: bytes, label: str) -> bytes:
+    if label == "mixed LF and CRLF":
+        return data.replace(b"\r\n", b"\n", 1)
+    if label == "bare CR":
+        return data.replace(b"\r\n", b"\r")
+    if label == "CRCRLF":
+        return data.replace(b"\r\n", b"\r\r\n")
+    raise AssertionError(label)
+
+
+def _native_text_bytes(text: str) -> bytes:
+    """Bytes a native text stream writes when newline translation is on."""
+    buffer = io.BytesIO()
+    wrapper = io.TextIOWrapper(buffer, encoding="utf-8", newline=None)
+    try:
+        wrapper.write(text)
+        wrapper.flush()
+        return buffer.getvalue()
+    finally:
+        wrapper.detach()
 
 
 def _pairs(pairs: list[tuple[str, object]]) -> dict[str, object]:
@@ -486,22 +659,31 @@ class AllCaseTargetReferenceTests(unittest.TestCase):
         self.assertEqual(PILOT.read_bytes(), self.pilot_bytes)
 
     def test_note_records_the_recomputed_rationals(self) -> None:
-        if os.linesep != "\n":
-            self.skipTest("Windows newline image of the note is NOT_RUN on this host")
-        note = require_lf(NOTE.read_bytes()).decode("utf-8")
-        self.assertEqual(extract_record(note), published_record(self.pilot_bytes))
+        checkout = NOTE.read_bytes()
+        text = _note_text(checkout)
+        logical = text.encode("utf-8")
+        crlf = _encode_logical(text, "crlf")
+        self.assertEqual(_note_text(crlf), text)
+        self.assertIn(checkout, (logical, crlf))
+        self.assertNotEqual(logical, crlf)
+        record = published_record(self.pilot_bytes)
+        self.assertEqual(extract_record(text), record)
+        raw_crlf = crlf.decode("utf-8")
+        self.assertTrue(any(line.endswith("\r") for line in raw_crlf.split("\n")))
+        with self.assertRaises(ValueError):
+            extract_record(raw_crlf)
         for phrase in (
             "assumed", "analytical", "unvalidated", "9.80665",
             "没有现场概率", "相等不算严格领先", "不修改",
         ):
-            self.assertIn(phrase, note)
+            self.assertIn(phrase, text)
         for column in self.columns:
             step = MASS_STEP if column.parameter == "mass-kg" else CDA_STEP
-            self.assertIn(_token(column.target, step), note)
-            self.assertIn(column.control[0].scenario_id, note)
-            self.assertIn(_frac(column.open_bound), note)
-            self.assertIn(_frac(column.min_margin), note)
-            self.assertIn(_frac(column.one_less_margin), note)
+            self.assertIn(_token(column.target, step), text)
+            self.assertIn(column.control[0].scenario_id, text)
+            self.assertIn(_frac(column.open_bound), text)
+            self.assertIn(_frac(column.min_margin), text)
+            self.assertIn(_frac(column.one_less_margin), text)
 
     def test_enumeration_matches_full_power_and_one_step_loses(self) -> None:
         self.assertEqual([column.name for column in self.columns], [
@@ -701,28 +883,51 @@ class AllCaseTargetReferenceTests(unittest.TestCase):
         self.assertIn("no-op", ctx.exception.reason)
 
     def test_validate_and_plan_keep_separate_lf_streams(self) -> None:
-        if os.linesep != "\n":
-            self.skipTest("Windows stream newline recheck is NOT_RUN on this host")
+        kind = _host_kind()
+        other = _other_kind(kind)
+        seen: dict[str, bytes] = {}
         for command in ("validate", "plan"):
             proc = subprocess.run(
                 [sys.executable, "-B", "-m", "tools.design_study", command,
                  "--input", "tools/qa/rd72/pilot.json"],
                 cwd=ROOT, capture_output=True, check=False,
             )
-            self.assertEqual(proc.returncode, 0)
+            self.assertEqual(proc.returncode, 0, msg=command)
             self.assertEqual(proc.stderr, b"")
-            self.assertNotIn(b"\r", proc.stdout)
-            self.assertTrue(proc.stdout.endswith(b"\n"))
+            if command == "validate":
+                text = _validate_logical()
+            else:
+                text = _logical_text(ordinary_lines(proc.stdout))
+            host = _encode_logical(text, kind)
+            reverse = _encode_logical(text, other)
+            self.assertEqual(proc.stdout, host)
+            self.assertEqual(proc.stdout, _native_text_bytes(text))
+            self.assertNotEqual(proc.stdout, reverse)
+            self.assertEqual(hashlib.sha256(text.encode("utf-8")).hexdigest(), _stream_sha(command, "lf"))
+            self.assertEqual(hashlib.sha256(host).hexdigest(), _stream_sha(command, kind))
+            self.assertEqual(hashlib.sha256(reverse).hexdigest(), _stream_sha(command, other))
+            self.assertEqual(ordinary_lines(host), ordinary_lines(reverse))
+            self.assertEqual(host.decode("utf-8").splitlines(), reverse.decode("utf-8").splitlines())
+            self.assertNotEqual(host.decode("utf-8").split("\n"), reverse.decode("utf-8").split("\n"))
             copied = io.StringIO()
             copied.write(proc.stdout.decode("utf-8"))
             self.assertEqual(copied.getvalue().encode("utf-8"), proc.stdout)
-            crlf = proc.stdout.replace(b"\n", b"\r\n")
-            bare = proc.stdout.replace(b"\n", b"\r")
-            self.assertNotEqual(proc.stdout, crlf)
-            self.assertNotEqual(proc.stdout, bare)
-            self.assertEqual(proc.stdout.decode("utf-8").splitlines(), crlf.decode("utf-8").splitlines())
-            self.assertNotEqual(proc.stdout.decode("utf-8").split("\n"), crlf.decode("utf-8").split("\n"))
-            payload = json.loads(proc.stdout)
+            memory = io.StringIO()
+            memory.write(text)
+            self.assertEqual(memory.getvalue(), text)
+            self.assertNotIn("\r", memory.getvalue())
+            binary = io.BytesIO()
+            binary.write(reverse)
+            self.assertEqual(binary.getvalue(), reverse)
+            self.assertNotEqual(binary.getvalue(), proc.stdout)
+            extra = _encode_logical(text + "\n", kind)
+            self.assertNotEqual(extra, proc.stdout)
+            self.assertGreater(ordinary_lines(extra).count(""), ordinary_lines(proc.stdout).count(""))
+            for label, bad in _wrong_endings(text):
+                self.assertNotEqual(bad, proc.stdout, msg=command + " " + label)
+                with self.assertRaisesRegex(ValueError, label):
+                    ordinary_lines(bad)
+            payload = json.loads(text)
             self.assertEqual(payload["study_identity"], EXPECTED_IDENTITY)
             self.assertEqual(payload["study_id"], "planning_comparison_1216")
             if command == "validate":
@@ -732,30 +937,15 @@ class AllCaseTargetReferenceTests(unittest.TestCase):
                 self.assertEqual(len(payload["cases"]), 12)
                 self.assertEqual(payload["estimated_invocations"], 24)
                 self.assertEqual(payload["estimated_rows"], 48)
+            seen[command] = proc.stdout
+        self.assertNotEqual(seen["validate"], seen["plan"])
         native = io.TextIOWrapper(io.BytesIO(b"v100_rr10\r\n"), encoding="utf-8", newline=None).read()
         memory = io.StringIO()
         memory.write("v100_rr10\n")
-        binary = b"v100_rr10\r\n".decode("utf-8")
+        binary_text = b"v100_rr10\r\n".decode("utf-8")
         self.assertEqual(native, memory.getvalue())
-        self.assertNotEqual(binary, native)
-        self.assertEqual(binary.encode("utf-8"), b"v100_rr10\r\n")
-        image = NOTE.read_bytes()
-        require_lf(image)
-        for bad in (image.replace(b"\n", b"\r\n"), image.replace(b"\n", b"\r")):
-            self.assertNotEqual(bad, image)
-            with self.assertRaises(ValueError):
-                require_lf(bad)
-        for bad in (self.pilot_bytes.replace(b"\n", b"\r\n"), self.pilot_bytes.replace(b"\n", b"\r")):
-            self.assertNotEqual(hashlib.sha256(bad).hexdigest(), EXPECTED_SHA256)
-            with self.assertRaises(ValueError):
-                require_lf(bad)
-            with tempfile.TemporaryDirectory() as directory:
-                path = Path(directory) / "pilot.json"
-                path.write_bytes(bad)
-                with self.assertRaises(StudyError) as ctx:
-                    load_pilot(path)
-            self.assertEqual(ctx.exception.code, ErrorCode.INPUT)
-            self.assertIn("SHA-256", ctx.exception.reason)
+        self.assertNotEqual(binary_text, native)
+        self.assertEqual(binary_text.encode("utf-8"), b"v100_rr10\r\n")
 
     def test_source_tokens_and_this_module_stay_independent(self) -> None:
         self.assertIn(b"16.666666666666668", self.pilot_bytes)
@@ -765,17 +955,114 @@ class AllCaseTargetReferenceTests(unittest.TestCase):
         self.assertNotIn(Fraction(250, 9), speeds)
         for _, speed, _ in self.pilot.scenarios:
             self.assertEqual(Fraction(str(float(speed))), speed)
-        text = require_lf(Path(__file__).read_bytes()).decode("utf-8")
-        for line in text.split("\n"):
-            stripped = line.lstrip()
-            if stripped.startswith(("import ", "from ")):
-                for banned in ("rd72_equivalence", "rd72_interval", "saving_mass", "saving_drag"):
-                    self.assertNotIn(banned, stripped)
+        checkout = Path(__file__).read_bytes()
+        lines = ordinary_lines(checkout)
+        text = _logical_text(lines)
+        logical = text.encode("utf-8")
+        crlf = _encode_logical(text, "crlf")
+        self.assertIn(checkout, (logical, crlf))
+        self.assertEqual(ordinary_lines(crlf), lines)
+        self.assertNotIn("skip" + "Test", text)
+        self.assertNotIn("git " + "show", text)
+        self.assertNotIn("git " + "cat-file", text)
+        for image_lines in (lines, ordinary_lines(crlf)):
+            for line in image_lines:
+                head = line.lstrip()
+                if head.startswith(("import ", "from ")):
+                    for banned in ("rd72_equivalence", "rd72_interval", "saving_mass", "saving_drag"):
+                        self.assertNotIn(banned, head)
         for banned in ("1547.9519849" + "63", "0.6211804" + "57", "EQUIVALENCE" + ".md"):
             self.assertNotIn(banned, text)
         duplicate = b'{"a": 1, "a": 2}\n'
-        with self.assertRaises(ValueError):
-            _decimal_document(duplicate)
+        for image in (duplicate, duplicate.replace(b"\n", b"\r\n")):
+            with self.assertRaises(ValueError):
+                _decimal_document(image)
+
+    def test_checkout_identity_accepts_only_clean_lf_or_crlf(self) -> None:
+        text = _note_text(NOTE.read_bytes())
+        logical = text.encode("utf-8")
+        crlf = _encode_logical(text, "crlf")
+        self.assertEqual(ordinary_lines(logical), ordinary_lines(crlf))
+        for image in (logical, crlf):
+            self.assertEqual(_note_text(image), text)
+            for label, bad in _wrong_endings(text):
+                damaged = bad if image is logical else _damage_crlf(crlf, label)
+                self.assertNotEqual(damaged, image)
+                with self.assertRaisesRegex(ValueError, label):
+                    ordinary_lines(damaged)
+            missing = image[:-1] if image is logical else image[:-2]
+            with self.assertRaisesRegex(ValueError, "missing final newline"):
+                ordinary_lines(missing)
+            with self.assertRaisesRegex(ValueError, "BOM"):
+                ordinary_lines(b"\xef\xbb\xbf" + image)
+        extra = logical.replace(b"\n", b"\n\n", 1)
+        extra_crlf = crlf.replace(b"\r\n", b"\r\n\r\n", 1)
+        self.assertGreater(ordinary_lines(extra).count(""), NOTE_EMPTY_LINES)
+        self.assertGreater(ordinary_lines(extra_crlf).count(""), NOTE_EMPTY_LINES)
+        for image in (extra, extra_crlf):
+            with self.assertRaisesRegex(ValueError, "extra blank line"):
+                _note_text(image)
+        at = logical.find(b"unvalidated")
+        self.assertGreaterEqual(at, 0)
+        tampered = bytearray(logical)
+        tampered[at] = ord("x")
+        tampered_bytes = bytes(tampered)
+        for image in (tampered_bytes, _encode_logical(tampered_bytes.decode("utf-8"), "crlf")):
+            with self.assertRaisesRegex(ValueError, "tampered note"):
+                _note_text(image)
+        corrupt = bytearray(logical)
+        corrupt[at] = 0xFF
+        with self.assertRaisesRegex(ValueError, "corrupt input"):
+            ordinary_lines(bytes(corrupt))
+        record = published_record(self.pilot_bytes)
+        body = RECORD_START + "\n" + record + RECORD_END + "\n"
+        self.assertEqual(extract_record(body), record)
+        with self.assertRaisesRegex(ValueError, "record body"):
+            extract_record(body.replace("gravity=", "\ngravity=", 1))
+        attrs = ROOT / "tools" / "qa" / "rd72" / ".gitattributes"
+        attr_lines = ordinary_lines(attrs.read_bytes())
+        self.assertIn("pilot.json -text linguist-generated", attr_lines)
+        self.assertEqual(
+            ordinary_lines(_encode_logical(_logical_text(attr_lines), "crlf")),
+            attr_lines,
+        )
+        self.assertEqual(hashlib.sha256(self.pilot_bytes).hexdigest(), EXPECTED_SHA256)
+        self.assertEqual(require_lf(self.pilot_bytes), self.pilot_bytes)
+        self.assertEqual(ordinary_lines(self.pilot_bytes.replace(b"\n", b"\r\n")), ordinary_lines(self.pilot_bytes))
+        with self.assertRaisesRegex(ValueError, "CRCRLF"):
+            require_lf(self.pilot_bytes.replace(b"\n", b"\r\r\n"))
+        for bad in (
+            self.pilot_bytes.replace(b"\n", b"\r\n"),
+            self.pilot_bytes.replace(b"\n", b"\r"),
+            self.pilot_bytes.replace(b"\n", b"\r\r\n"),
+        ):
+            self.assertNotEqual(hashlib.sha256(bad).hexdigest(), EXPECTED_SHA256)
+            with self.assertRaises(ValueError):
+                require_lf(bad)
+            with self.assertRaisesRegex(ValueError, "SHA-256"):
+                load_raw_pilot(bad)
+            with tempfile.TemporaryDirectory() as directory:
+                path = Path(directory) / "pilot.json"
+                path.write_bytes(bad)
+                with self.assertRaises(StudyError) as ctx:
+                    load_pilot(path)
+            self.assertEqual(ctx.exception.code, ErrorCode.INPUT)
+            self.assertIn("SHA-256", ctx.exception.reason)
+        token_at = self.pilot_bytes.find(b"16.666666666666668")
+        self.assertGreaterEqual(token_at, 0)
+        changed = bytearray(self.pilot_bytes)
+        changed[token_at] = ord("9")
+        changed_bytes = bytes(changed)
+        self.assertEqual(require_lf(changed_bytes), changed_bytes)
+        with self.assertRaisesRegex(ValueError, "SHA-256"):
+            load_raw_pilot(changed_bytes)
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "pilot.json"
+            path.write_bytes(changed_bytes)
+            with self.assertRaises(StudyError) as ctx:
+                load_pilot(path)
+        self.assertEqual(ctx.exception.code, ErrorCode.INPUT)
+        self.assertIn("SHA-256", ctx.exception.reason)
 
 
 if __name__ == "__main__":
