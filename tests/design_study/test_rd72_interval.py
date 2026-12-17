@@ -7,6 +7,7 @@ import errno
 import hashlib
 import json
 import math
+import os
 import subprocess
 import sys
 import tempfile
@@ -384,6 +385,18 @@ _DEFAULT_JSON_SHA256 = "a7705dedab0b1bebde5d6c02006570c3e744f8704a4ebd9fc4278759
 _REVERSED_JSON_SHA256 = "68885cfb57bc02b79ffec949b92cb7cde43fdc0726bc7aa1bf6d1ac91ad7b79f"
 _HTML_SHA256 = "bf8c0766e432f36b75afd6c5d798ad7cb2fe8da97727ce88a7980ae6c4a6e503"
 _HELP_SHA256 = "689ce6e0597179b980ba1cea196ab303f48d2f08a77be110e1b257f4a4f8e4cb"
+# CRLF digests are the frozen LF documents with each LF replaced by CRLF.
+# They are not taken from a subprocess and do not replace the LF digests.
+_SHARED_JSON_CRLF_SHA256 = "426d01f4bab4ee17bf1a90df356fe91fa8acfee6753165ad5808d1c6b0ae020b"
+_DEFAULT_JSON_CRLF_SHA256 = "41d18ce904d77af557d6404a64d6659722613107447c48590a83ec99d9588514"
+_REVERSED_JSON_CRLF_SHA256 = "6091d6bf636136441d5d1eff5826503e0db902b25d82c0012284f8a7b289d727"
+_CANDIDATE_JSON_CRLF_SHA256 = "ff17b4ac42c0e1b56bf80be37cff60c9934bfd17716247372c184ffde091a194"
+_HELP_CRLF_SHA256 = "ab82f9a5fcba8ccf01adaa19e07e3dfe70c1726b537f5aa136dd88fbbb8754a6"
+_HELP_COLUMNS = "80"
+_LF_NEWLINE = "\n"
+_CRLF_NEWLINE = "\r\n"
+_SYNTHETIC_LF = "alpha\nbeta\n"
+_SYNTHETIC_LF_SHA256 = "e49c81e2d2f84e259d40e2fb8192f3bcd198b355184845d76d8f58807d0d78ee"
 
 
 def _canonical(payload: dict) -> str:
@@ -393,6 +406,104 @@ def _canonical(payload: dict) -> str:
 def _sha256(payload: str | bytes) -> str:
     raw = payload.encode("utf-8") if isinstance(payload, str) else payload
     return hashlib.sha256(raw).hexdigest()
+
+
+def _platform_text_newline() -> str:
+    """newline=None writes os.linesep. The choice is not taken from captured bytes."""
+    newline = os.linesep
+    if newline not in (_LF_NEWLINE, _CRLF_NEWLINE):
+        raise AssertionError(f"platform newline is not LF or CRLF: {newline!r}")
+    return newline
+
+
+def _lf_reference(text: str, frozen: str) -> bytes:
+    if "\r" in text:
+        raise AssertionError("LF reference contains CR")
+    raw = text.encode("utf-8")
+    if _sha256(raw) != frozen:
+        raise AssertionError("LF reference does not match the frozen digest")
+    return raw
+
+
+def _native_from_lf(lf: bytes, newline: str) -> bytes:
+    if newline not in (_LF_NEWLINE, _CRLF_NEWLINE):
+        raise AssertionError(f"newline policy is not predetermined: {newline!r}")
+    if b"\r" in lf:
+        raise AssertionError("LF reference contains CR")
+    if newline == _LF_NEWLINE:
+        return lf
+    return lf.replace(b"\n", b"\r\n")
+
+
+def _inverse_native(native: bytes, newline: str) -> bytes:
+    """Recover LF only when every newline is exactly the predetermined policy."""
+    if newline == _LF_NEWLINE:
+        if b"\r" in native:
+            raise AssertionError("LF stream contains CR")
+        return native
+    if newline != _CRLF_NEWLINE:
+        raise AssertionError(f"newline policy is not predetermined: {newline!r}")
+    restored = bytearray()
+    index = 0
+    limit = len(native)
+    while index < limit:
+        byte = native[index]
+        if byte == 0x0D:
+            if index + 1 >= limit or native[index + 1] != 0x0A:
+                raise AssertionError("CR is not paired with LF")
+            restored.append(0x0A)
+            index += 2
+            continue
+        if byte == 0x0A:
+            raise AssertionError("bare LF in a CRLF stream")
+        restored.append(byte)
+        index += 1
+    text = bytes(restored)
+    if text.replace(b"\n", b"\r\n") != native:
+        raise AssertionError("CRLF inverse does not round-trip")
+    return text
+
+
+def _text_stream_errors(stdout: bytes, stderr: bytes, returncode: int, *,
+                        lf_text: str, frozen: str, newline: str, status: int) -> list[str]:
+    errors: list[str] = []
+    if returncode != status:
+        errors.append("returncode")
+    if stderr != b"":
+        errors.append("stderr")
+    try:
+        lf = _lf_reference(lf_text, frozen)
+    except AssertionError:
+        errors.append("reference")
+        return errors
+    try:
+        expected = _native_from_lf(lf, newline)
+    except AssertionError:
+        errors.append("policy")
+        return errors
+    try:
+        restored = _inverse_native(stdout, newline)
+    except AssertionError:
+        errors.append("translation")
+        restored = None
+    if stdout != expected:
+        errors.append("native")
+    if restored is None:
+        return errors
+    if restored != lf:
+        errors.append("inverse")
+    if _sha256(restored) != frozen:
+        errors.append("digest")
+    return errors
+
+
+def _help_lf_text() -> str:
+    width = int(_HELP_COLUMNS)
+    with patch("shutil.get_terminal_size", return_value=os.terminal_size((width, 24))):
+        text = interval.build_parser().format_help()
+    if "\r" in text or len(text.encode("utf-8")) != 640 or _sha256(text) != _HELP_SHA256:
+        raise AssertionError("help LF reference is not the established 640-byte document")
+    return text
 
 
 class _TextSink:
@@ -675,16 +786,18 @@ class Rd72IntervalJsonWriteTests(unittest.TestCase):
                 self.assertEqual(follow.getvalue(), expected)
 
     def test_platform_newlines_use_the_text_stream(self) -> None:
-        lf = self.shared.encode("utf-8")
+        lf = _lf_reference(self.shared, _SHARED_JSON_SHA256)
+        platform = _platform_text_newline()
         translated = (
-            ("\n", lf),
-            ("\r\n", self.shared.replace("\n", "\r\n").encode("utf-8")),
-            (None, lf),
+            ("\n", _LF_NEWLINE),
+            ("\r\n", _CRLF_NEWLINE),
+            (None, platform),
         )
-        for newline, expected in translated:
-            with self.subTest(newline=repr(newline)):
+        for wrapper_newline, policy in translated:
+            with self.subTest(newline=repr(wrapper_newline), policy=repr(policy)):
+                expected = _native_from_lf(lf, policy)
                 raw = BytesIO()
-                wrapper = TextIOWrapper(raw, encoding="utf-8", newline=newline)
+                wrapper = TextIOWrapper(raw, encoding="utf-8", newline=wrapper_newline)
                 code, err, identity = self._call(self.shared_args, wrapper)
                 self.assertFalse(wrapper.closed)
                 wrapper.flush()
@@ -694,7 +807,27 @@ class Rd72IntervalJsonWriteTests(unittest.TestCase):
                 self.assertEqual(err, "")
                 self.assertTrue(identity)
                 self.assertEqual(data, expected)
+                self.assertEqual(_inverse_native(data, policy), lf)
                 self.assertEqual(_sha256(lf), _SHARED_JSON_SHA256)
+
+    def test_crlf_references_come_from_the_frozen_lf_documents(self) -> None:
+        help_text = _help_lf_text()
+        rows = (
+            (self.shared, _SHARED_JSON_SHA256, _SHARED_JSON_CRLF_SHA256, 3646, 3647),
+            (self.default, _DEFAULT_JSON_SHA256, _DEFAULT_JSON_CRLF_SHA256, 2609, 2610),
+            (self.reversed_text, _REVERSED_JSON_SHA256, _REVERSED_JSON_CRLF_SHA256, 438, 439),
+            (self.candidate, _CANDIDATE_JSON_SHA256, _CANDIDATE_JSON_CRLF_SHA256, 5659, 5660),
+            (help_text, _HELP_SHA256, _HELP_CRLF_SHA256, 640, 655),
+        )
+        for text, lf_digest, crlf_digest, lf_size, crlf_size in rows:
+            with self.subTest(lf_digest=lf_digest):
+                lf = _lf_reference(text, lf_digest)
+                crlf = _native_from_lf(lf, _CRLF_NEWLINE)
+                self.assertEqual((_sha256(lf), len(lf)), (lf_digest, lf_size))
+                self.assertEqual((_sha256(crlf), len(crlf)), (crlf_digest, crlf_size))
+                self.assertEqual(_inverse_native(crlf, _CRLF_NEWLINE), lf)
+                self.assertEqual(_native_from_lf(lf, _LF_NEWLINE), lf)
+                self.assertNotEqual(crlf, lf)
 
     def test_html_one_byte_writes_match_the_original_document(self) -> None:
         from tools.qa.rd72_interval_report import render_html
@@ -715,29 +848,104 @@ class Rd72IntervalJsonWriteTests(unittest.TestCase):
         from tools.qa.rd72_interval_report import render_html
 
         html = render_html(interval.analyze(PUBLIC_PILOT, "0.010", "0.012")).encode("utf-8")
+        self.assertEqual((_sha256(html), len(html)), (_HTML_SHA256, 11440))
+        self.assertNotIn(b"\r", html)
+        self.assertIn(b"\n", html)
+        self.assertNotEqual(_sha256(html.replace(b"\n", b"\r\n")), _HTML_SHA256)
+        newline = _platform_text_newline()
+        help_text = _help_lf_text()
+        columns_before = os.environ.get("COLUMNS")
         cases = (
-            ("shared", self.shared_args, 0, self.shared.encode("utf-8"), _SHARED_JSON_SHA256),
-            ("explicit-json", self.shared_args + ["--format", "json"], 0, self.shared.encode("utf-8"), _SHARED_JSON_SHA256),
-            ("default", self.default_args, 0, self.default.encode("utf-8"), _DEFAULT_JSON_SHA256),
-            ("reversed", self.reversed_args, 2, self.reversed_text.encode("utf-8"), _REVERSED_JSON_SHA256),
-            ("candidate", self.candidate_args, 0, self.candidate.encode("utf-8"), _CANDIDATE_JSON_SHA256),
-            ("html", self.shared_args + ["--format", "html"], 0, html, _HTML_SHA256),
-            ("help", ["--help"], 0, None, _HELP_SHA256),
+            ("shared", self.shared_args, 0, self.shared, _SHARED_JSON_SHA256, False),
+            ("explicit-json", self.shared_args + ["--format", "json"], 0, self.shared, _SHARED_JSON_SHA256, False),
+            ("default", self.default_args, 0, self.default, _DEFAULT_JSON_SHA256, False),
+            ("reversed", self.reversed_args, 2, self.reversed_text, _REVERSED_JSON_SHA256, False),
+            ("candidate", self.candidate_args, 0, self.candidate, _CANDIDATE_JSON_SHA256, False),
+            ("help", ["--help"], 0, help_text, _HELP_SHA256, True),
         )
-        for name, args, status, expected, digest in cases:
-            with self.subTest(name=name):
+        for name, args, status, lf_text, digest, pin_columns in cases:
+            with self.subTest(name=name, newline=repr(newline)):
+                env = None
+                if pin_columns:
+                    env = os.environ.copy()
+                    env["COLUMNS"] = _HELP_COLUMNS
                 process = subprocess.run(
                     [sys.executable, "-B", "-m", "tools.qa.rd72_interval", *args],
                     cwd=ROOT,
                     capture_output=True,
                     timeout=60,
                     check=False,
+                    env=env,
                 )
-                self.assertEqual(process.returncode, status)
-                self.assertEqual(process.stderr, b"")
-                self.assertEqual(_sha256(process.stdout), digest)
-                if expected is not None:
-                    self.assertEqual(process.stdout, expected)
+                errors = _text_stream_errors(
+                    process.stdout, process.stderr, process.returncode,
+                    lf_text=lf_text, frozen=digest, newline=newline, status=status,
+                )
+                self.assertEqual(errors, [])
+        with self.subTest(name="html"):
+            process = subprocess.run(
+                [sys.executable, "-B", "-m", "tools.qa.rd72_interval", *self.shared_args, "--format", "html"],
+                cwd=ROOT,
+                capture_output=True,
+                timeout=60,
+                check=False,
+            )
+            self.assertEqual(process.returncode, 0)
+            self.assertEqual(process.stderr, b"")
+            self.assertEqual(process.stdout, html)
+            self.assertEqual(_sha256(process.stdout), _HTML_SHA256)
+        self.assertEqual(os.environ.get("COLUMNS"), columns_before)
+
+    def test_both_newline_policies_reject_synthetic_anomalies(self) -> None:
+        text = _SYNTHETIC_LF
+        frozen = _SYNTHETIC_LF_SHA256
+        lf = _lf_reference(text, frozen)
+        self.assertEqual(lf, b"alpha\nbeta\n")
+        for policy in (_LF_NEWLINE, _CRLF_NEWLINE):
+            good = _native_from_lf(lf, policy)
+            with self.subTest(policy=repr(policy), case="exact"):
+                self.assertEqual(_text_stream_errors(
+                    good, b"", 0, lf_text=text, frozen=frozen, newline=policy, status=0,
+                ), [])
+            other = _CRLF_NEWLINE if policy == _LF_NEWLINE else _LF_NEWLINE
+            alien = _native_from_lf(lf, other)
+            self.assertNotEqual(alien, good)
+            samples = {
+                "other-policy": alien,
+                "mixed": b"alpha\r\nbeta\n",
+                "crcrlf": b"alpha\r\r\nbeta\r\r\n",
+                "missing-tail": good[:-len(policy.encode("ascii"))],
+                "extra-blank": good + policy.encode("ascii"),
+                "wrong-body": good.replace(b"beta", b"BETA", 1),
+            }
+            broken_translation = {"other-policy", "mixed", "crcrlf"}
+            for case, payload in samples.items():
+                with self.subTest(policy=repr(policy), case=case):
+                    errors = _text_stream_errors(
+                        payload, b"", 0, lf_text=text, frozen=frozen, newline=policy, status=0,
+                    )
+                    self.assertIn("native", errors)
+                    if case in broken_translation:
+                        self.assertIn("translation", errors)
+                    else:
+                        self.assertNotIn("translation", errors)
+                        self.assertIn("digest", errors)
+            with self.subTest(policy=repr(policy), case="returncode"):
+                errors = _text_stream_errors(
+                    good, b"", 2, lf_text=text, frozen=frozen, newline=policy, status=0,
+                )
+                self.assertEqual(errors, ["returncode"])
+            with self.subTest(policy=repr(policy), case="stderr"):
+                errors = _text_stream_errors(
+                    good, b"leak", 0, lf_text=text, frozen=frozen, newline=policy, status=0,
+                )
+                self.assertEqual(errors, ["stderr"])
+            with self.subTest(policy=repr(policy), case="swapped-streams"):
+                errors = _text_stream_errors(
+                    b"", good, 0, lf_text=text, frozen=frozen, newline=policy, status=0,
+                )
+                self.assertIn("stderr", errors)
+                self.assertIn("native", errors)
 
 
 if __name__ == "__main__":
