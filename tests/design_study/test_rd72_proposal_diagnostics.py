@@ -87,6 +87,20 @@ class ProposalDiagnosticTests(unittest.TestCase):
         self.assertNotIn(str(relative.absolute().parent.parent), redacted)
         self.assertIn("the word target stays", redacted)
 
+    def test_native_and_forward_slash_paths_keep_public_text(self) -> None:
+        relative = Path("子 目录") / "target"
+        for path in (relative, relative.absolute(), Path("C:secret") / "target"):
+            with self.subTest(path=str(path)):
+                absolute = path.absolute()
+                message = f"{absolute} {absolute.as_posix()} {path} {path.as_posix()} target --mass-kg"
+                self.assertEqual(scrub(message, path), "$input $input $input $input target --mass-kg")
+        if os.sep == "/":
+            name = r"a\e"
+            self.assertEqual(scrub(name, Path(name)), name)
+            self.assertEqual(scrub(_READ + name, Path(name)), _READ + "$input")
+        else:
+            self.assertEqual(scrub(r"keep\this", Path("\\")), r"keep\this")
+
     def test_cli_fixed_errors_match_across_names(self) -> None:
         commands = (("proposal", propose_main), ("screen", screen_main))
         proposal_keys = {
