@@ -20,6 +20,7 @@ import errno
 import hashlib
 import json
 import os
+import re
 import stat
 from contextlib import redirect_stderr, redirect_stdout
 from copy import deepcopy
@@ -570,6 +571,13 @@ def _output_io_body(reason: str) -> bytes:
     return json.dumps(payload, sort_keys=True).encode("ascii")
 
 
+# CPython 3.12 writes this when flushing stdout fails after SystemExit, then uses status 120.
+_STDOUT_FINALIZER = re.compile(
+    r"Exception ignored in: <_io\.TextIOWrapper name='<stdout>' mode='w' encoding='[^']*'>\r?\n"
+    r"OSError: \[Errno 22\][^\r\n]*\r?\n\Z"
+)
+
+
 def _close_forces(options):
     """Synthetic near-tie used by test_road_load_brief to reach strict_reversal."""
     delta = 1e-10 if float(options["rolling-coefficient"]) == 0.012 else -1e-10
@@ -657,15 +665,21 @@ class Rd72BriefContractTests(unittest.TestCase):
             self.assertTrue(first.stderr.isascii())
             self.assertEqual(first.stderr.count(b"\n"), 1)
             payload = json.loads(first.stderr.decode("ascii"))
+            records, rest = _prefix_records(first.stderr, 1)
+            self.assertEqual(rest, b"")
+            self.assertEqual(json.loads(records[0].decode("ascii")), payload)
             self.assertEqual(set(payload), {"error"})
             self.assertEqual(set(payload["error"]), {"code", "path", "reason"})
             return payload["error"]
         self.assertEqual(first.stderr, b"")
         self.assertTrue(first.stdout.isascii())
         self.assertEqual(first.stdout.count(b"\n"), 1)
+        records, rest = _prefix_records(first.stdout, 1)
+        self.assertEqual(rest, b"")
         second = run_brief(study)
         self.assertEqual(second.stdout, first.stdout)
         brief = json.loads(first.stdout.decode("ascii"))
+        self.assertEqual(json.loads(records[0].decode("ascii")), brief)
         self.assertEqual(validate_against_schema(brief, self.schema), [])
         verdict = read_brief(brief, study)
         self.assertEqual(verdict.action, "use", verdict.reasons)
@@ -975,6 +989,9 @@ class Rd72BriefContractTests(unittest.TestCase):
                 self.assertEqual(proc.stdout, b"")
                 self.assertNotIn(b"usage:", proc.stderr)
                 payload = json.loads(proc.stderr.decode("ascii"))
+                records, rest = _prefix_records(proc.stderr, 1)
+                self.assertEqual(rest, b"")
+                self.assertEqual(json.loads(records[0].decode("ascii")), payload)
                 self.assertEqual(payload["error"]["code"], "invalid_input")
                 self.assertEqual(payload["error"]["path"], "$arguments")
                 self.assertIn(reason, payload["error"]["reason"])
@@ -1066,6 +1083,84 @@ class Rd72BriefContractTests(unittest.TestCase):
             self.assertEqual(collapsed, body + b"\n")
             with self.assertRaises(AssertionError):
                 _prefix_records(item, 1)
+
+    def _require_one_record(self, blob: bytes) -> bytes:
+        records, rest = _prefix_records(blob, 1)
+        self.assertEqual(rest, b"")
+        return records[0]
+
+    def test_live_records_reject_foreign_missing_mixed_and_suffix_bytes(self) -> None:
+        # Real host records stay exact. Simulated CRLF, a missing newline, mixed
+        # newlines, a second document, and a suffix are not accepted, even where
+        # json.loads succeeds. Schema and the trusted reader still run.
+        ending = _platform_newline()
+        study = self.study()
+        normal = run_brief(study)
+        self.assertEqual((normal.returncode, normal.stderr), (0, b""))
+        normal_body = self._require_one_record(normal.stdout)
+        brief = json.loads(normal_body.decode("ascii"))
+        self.assertEqual(validate_against_schema(brief, self.schema), [])
+        self.assertEqual(read_brief(brief, study).action, "use")
+        self.assertTrue(brief["record_integrity_complete"])
+        self.assertTrue(all(row["preferred"] != "unknown" for row in brief["comparisons"]))
+
+        unknown_study = self.study()
+        missing = next(case for case in inspect_study(unknown_study).cases if case.candidate_id == "baseline")
+        (unknown_study / missing.csv.path).unlink()
+        unknown = run_brief(unknown_study)
+        self.assertEqual((unknown.returncode, unknown.stderr), (1, b""))
+        unknown_body = self._require_one_record(unknown.stdout)
+        unknown_brief = json.loads(unknown_body.decode("ascii"))
+        self.assertEqual(validate_against_schema(unknown_brief, self.schema), [])
+        self.assertEqual(read_brief(unknown_brief, unknown_study).action, "use")
+        self.assertFalse(unknown_brief["record_integrity_complete"])
+        self.assertIn("unknown", {row["preferred"] for row in unknown_brief["comparisons"]})
+
+        rejected = run_brief(self.workspace() / "absent-study")
+        self.assertEqual(rejected.returncode, 2)
+        self.assertEqual(rejected.stdout, b"")
+        error_body = self._require_one_record(rejected.stderr)
+        self.assertEqual(json.loads(error_body.decode("ascii"))["error"]["code"], "input_io")
+
+        exact = normal_body + ending
+        self.assertEqual(json.loads(normal_body), json.loads(exact + b" "))
+        for label, blob in (
+            ("missing-newline", normal_body),
+            ("suffix-space", exact + b" "),
+            ("two-documents", exact + exact),
+            ("interior-newline", normal_body[:1] + b"\n" + normal_body[1:] + ending),
+            ("cr-before-ending", normal_body + b"\r" + ending),
+        ):
+            with self.subTest(label=label):
+                with self.assertRaises(AssertionError):
+                    self._require_one_record(blob)
+        foreign = [normal_body + item for item in (b"\n", b"\r\n", b"\r\r\n") if normal_body + item != exact]
+        self.assertGreaterEqual(len(foreign), 2)
+        for item in foreign:
+            with self.subTest(foreign=item[-4:]):
+                self.assertEqual(json.loads(item), brief)
+                with self.assertRaises(AssertionError):
+                    self._require_one_record(item)
+
+        early = self.failing_stdout(study, buffered=True)
+        self.assertNotEqual(early.returncode, 0)
+        self.assertEqual(early.stdout, b"")
+        early_records, early_rest = _prefix_records(early.stderr, 2)
+        self.assertEqual(early_records[0], _output_io_body("rd72-write-failure"))
+        self.assertEqual(early_records[1], b'{"main_returned": 1}')
+        self.assertEqual(early.stderr.count(b"output_io"), 1)
+        self.assertNotIn(b"output_io", early_rest)
+        with self.assertRaises(json.JSONDecodeError):
+            json.loads(early.stdout)
+        late = self.late_flush_stdout(study)
+        self.assertNotEqual(late.returncode, 0)
+        self.assertEqual(late.stdout, b"")
+        late_records, late_rest = _prefix_records(late.stderr, 2)
+        self.assertEqual(late_records[0], b'{"main_returned": 0}')
+        self.assertNotIn(b"output_io", late.stderr)
+        self.assertIn(b"rd72-write-failure", late_rest)
+        with self.assertRaises(json.JSONDecodeError):
+            json.loads(late.stdout)
 
     def failing_stdout(self, study: Path, *, buffered: bool) -> subprocess.CompletedProcess:
         # write() raises. The explicit flush inside main() observes a buffered sink immediately.
@@ -1169,9 +1264,68 @@ sys.exit(status)
         before = self._stdio_identity()
         proc = self._closed_stdout_pipe(study, unbuffered=False)
         self._assert_isolated(before)
-        self.assertEqual(proc.returncode, 1)
         self.assertIsNone(proc.stdout)
-        self._one_output_io(proc.stderr, reason=None)
+        if sys.platform != "win32":
+            # Linux CPython 3.12: the flush inside main() is the final status.
+            self.assertEqual(proc.returncode, 1)
+            self._one_output_io(proc.stderr, reason=None)
+            return
+        # Windows CPython 3.12: main() returns 1, then finalization flushes the
+        # same buffer and sys.exit changes the process status to 120.
+        self._assert_windows_buffered_closed_pipe(proc, main_returned=None)
+        before = self._stdio_identity()
+        observed = self._observe_buffered_closed_pipe(study)
+        self._assert_isolated(before)
+        self._assert_windows_buffered_closed_pipe(observed, main_returned=1)
+
+    def _assert_windows_buffered_closed_pipe(self, proc: subprocess.CompletedProcess, *, main_returned: int | None) -> None:
+        self.assertEqual(sys.platform, "win32")
+        self.assertEqual(proc.returncode, 120)
+        self.assertIsNone(proc.stdout)
+        count = 1 if main_returned is None else 2
+        records, rest = _prefix_records(proc.stderr, count)
+        self.assertEqual(proc.stderr.count(b"output_io"), 1)
+        self.assertNotIn(b"output_io", rest)
+        self.assertNotIn(b"longitudinal-road-load-brief-1", proc.stderr)
+        payload = json.loads(records[0].decode("ascii"))
+        self.assertEqual(payload["error"]["code"], "output_io")
+        self.assertEqual(payload["error"]["path"], "$stdout")
+        self.assertIn("[Errno 22]", payload["error"]["reason"])
+        self.assertNotIn("\n", payload["error"]["reason"])
+        self.assertNotIn("\r", payload["error"]["reason"])
+        if main_returned is None:
+            self.assertNotIn(b"main_returned", proc.stderr)
+        else:
+            self.assertEqual(records[1], json.dumps({"main_returned": main_returned}).encode("ascii"))
+            self.assertEqual(main_returned, 1)
+            self.assertNotIn(b"main_returned", rest)
+        self.assertRegex(rest.decode("latin-1"), _STDOUT_FINALIZER)
+        with self.assertRaises(json.JSONDecodeError):
+            json.loads(proc.stdout or b"")
+
+    def _observe_buffered_closed_pipe(self, study: Path) -> subprocess.CompletedProcess:
+        # Same closed pipe as the -m command. The label records main()'s return.
+        # sys.stdout is the pipe. No hook is installed and no borrowed stream is closed.
+        script = (
+            "import json, sys\n"
+            "from tools.design_study.cli import main\n"
+            "status = main()\n"
+            "print(json.dumps({'main_returned': status}), file=sys.stderr, flush=True)\n"
+            "sys.exit(status)\n"
+        )
+        read_end, write_end = os.pipe()
+        os.close(read_end)
+        try:
+            return subprocess.run(
+                [sys.executable, "-B", "-c", script, *_command(study)[4:]],
+                cwd=REPO,
+                env=_environment(),
+                stdout=write_end,
+                stderr=subprocess.PIPE,
+                check=False,
+            )
+        finally:
+            os.close(write_end)
 
     def test_dev_full_is_output_io_when_the_character_device_exists(self) -> None:
         device = Path("/dev/full")
