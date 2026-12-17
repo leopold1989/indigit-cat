@@ -1,9 +1,14 @@
 """Projection faults stay distinct from proposal rejection.
 
-StringIO keeps the logical LF. Native text uses os.linesep. The command writes
-an explicit binary stream, so a host newline conversion is a different channel.
-On this Linux host the selected bytes are LF. CRLF and bare CR are counterexamples.
-Comparisons use the raw bytes. strip() collapses those endings and is not acceptance.
+_write encodes text and writes those bytes to stream.buffer. review_pair's two
+return values, the in-memory buffer, and the proposal HTML stay that LF image
+on every host. StringIO(newline=None) keeps the characters it is given; it does
+not write os.linesep and is not a host text stream. Host text is a TextIOWrapper
+over BytesIO: newline="\\n" and newline="\\r\\n" are the two legal images, and
+newline=None writes this process's text newline. CR, a mixed ending, and CRCRLF are not images
+of the document. Ordinary source and Markdown may be uniform LF or one uniform
+CRLF checkout. The pilot stays the locked LF blob. Comparisons use the raw
+bytes. strip() collapses a single ending and is not acceptance.
 """
 
 from __future__ import annotations
@@ -12,7 +17,6 @@ import hashlib
 import inspect
 import io
 import json
-import os
 import subprocess
 import sys
 import unittest
@@ -45,6 +49,60 @@ _REAL_REJECTIONS = (
 def _intent(parameter: str, target: str, unit: str) -> bytes:
     body = {"schema": "rd72-design-intent-1", "parameter": parameter, "target": target, "unit": unit}
     return json.dumps(body, ensure_ascii=True, separators=(",", ":")).encode("ascii")
+
+
+def _sha256(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+
+def _uniform_crlf(data: bytes) -> bool:
+    """True when every newline is CRLF. A bare CR or a bare LF is false."""
+    if b"\n" not in data:
+        return False
+    index = 0
+    size = len(data)
+    while index < size:
+        if data[index] == 0x0D:
+            if index + 1 >= size or data[index + 1] != 0x0A:
+                return False
+            index += 2
+            continue
+        if data[index] == 0x0A:
+            return False
+        index += 1
+    return True
+
+
+def _canonical_lf(data: bytes) -> bytes | None:
+    """LF bytes, or the LF bytes behind one uniform CRLF checkout.
+
+    A BOM, a bare CR, mixed endings, or CRCRLF returns None. CR bytes are not
+    stripped unless the whole buffer is uniform CRLF.
+    """
+    if data.startswith(b"\xef\xbb\xbf"):
+        return None
+    if b"\r" not in data:
+        return data
+    if not _uniform_crlf(data):
+        return None
+    restored = data.replace(b"\r\n", b"\n")
+    if b"\r" in restored or restored.count(b"\n") != data.count(b"\n"):
+        return None
+    return restored
+
+
+def _stringio_text(logical: str, newline: str | None) -> str:
+    buffer = io.StringIO(newline=newline)
+    buffer.write(logical)
+    return buffer.getvalue()
+
+
+def _wrapper_bytes(logical: str, newline: str | None) -> bytes:
+    raw = io.BytesIO()
+    wrapper = io.TextIOWrapper(raw, encoding="utf-8", newline=newline)
+    wrapper.write(logical)
+    wrapper.flush()
+    return raw.getvalue()
 
 
 class _Reader:
@@ -99,37 +157,103 @@ class ReviewPairErrorTests(unittest.TestCase):
             code = main(["--include-screen", "--input", str(PILOT)])
         return code, b"".join(out.chunks), b"".join(err.chunks), reader
 
+    def _text_checkout(self, data: bytes, label: str) -> str:
+        view = _canonical_lf(data)
+        if view is None:
+            self.fail(f"{label} is not uniform LF or CRLF")
+        self.assertNotIn(b"\r", view, label)
+        self.assertIn(b"\n", view, label)
+        crlf = view.replace(b"\n", b"\r\n")
+        crcrlf = crlf.replace(b"\n", b"\r\n")
+        mixed = crlf.replace(b"\r\n", b"\n", 1)
+        self.assertTrue(_uniform_crlf(crlf), label)
+        self.assertEqual(_canonical_lf(crlf), view, label)
+        self.assertIn(data, (view, crlf), label)
+        self.assertIn(b"\r\r\n", crcrlf, label)
+        self.assertIsNone(_canonical_lf(crcrlf), label)
+        self.assertNotEqual(crcrlf, view, label)
+        self.assertNotEqual(crcrlf, crlf, label)
+        self.assertIsNone(_canonical_lf(mixed), label)
+        self.assertNotIn(mixed, (view, crlf), label)
+        return view.decode("utf-8")
+
     def _lock_lf(self, blob: bytes, *, single_line: bool) -> None:
         self.assertIsInstance(blob, bytes)
-        self.assertEqual(os.linesep, "\n")
         self.assertNotIn(b"\r", blob)
         self.assertTrue(blob.endswith(b"\n"))
         logical = blob.decode("utf-8")
+        lf = logical.encode("utf-8")
+        crlf = lf.replace(b"\n", b"\r\n")
+        crcrlf = crlf.replace(b"\n", b"\r\n")
+        self.assertEqual(blob, lf)
         held = io.StringIO(newline="\n")
         held.write(logical)
         self.assertEqual(held.getvalue().encode("utf-8"), blob)
-        native = io.StringIO(newline=None)
-        native.write(logical)
-        self.assertEqual(native.getvalue().encode("utf-8"), blob)
-        crlf = io.StringIO(newline="\r\n")
-        crlf.write(logical)
+        character = io.StringIO(newline=None)
+        character.write(logical)
+        self.assertEqual(character.getvalue().encode("utf-8"), blob)
+        self.assertNotIn("\r", character.getvalue())
+        crlf_io = io.StringIO(newline="\r\n")
+        crlf_io.write(logical)
         bare = io.StringIO(newline="\r")
         bare.write(logical)
-        crlf_bytes = crlf.getvalue().encode("utf-8")
+        crlf_bytes = crlf_io.getvalue().encode("utf-8")
         cr_bytes = bare.getvalue().encode("utf-8")
+        self.assertEqual(crlf_bytes, crlf)
+        self.assertEqual(_stringio_text(logical, "\r\n").encode("utf-8"), crlf_bytes)
         self.assertNotEqual(blob, crlf_bytes)
         self.assertNotEqual(blob, cr_bytes)
+        self.assertNotEqual(blob, crcrlf)
         self.assertNotEqual(hashlib.sha256(blob).hexdigest(), hashlib.sha256(crlf_bytes).hexdigest())
         self.assertNotEqual(hashlib.sha256(blob).hexdigest(), hashlib.sha256(cr_bytes).hexdigest())
+        self.assertNotEqual(_sha256(blob), _sha256(crcrlf))
+        self.assertIn(b"\r\r\n", crcrlf)
+        self.assertIsNone(_canonical_lf(crcrlf))
+        self.assertEqual(_canonical_lf(crlf), lf)
+        self.assertEqual(_wrapper_bytes(logical, "\n"), lf)
+        self.assertEqual(_wrapper_bytes(logical, "\r\n"), crlf)
+        probe = _wrapper_bytes("\n", None)
+        self.assertIn(probe, (b"\n", b"\r\n"))
+        host = _wrapper_bytes(logical, None)
+        self.assertEqual(host, logical.replace("\n", probe.decode("ascii")).encode("utf-8"))
+        self.assertEqual(character.getvalue().encode("utf-8") == host, probe == b"\n")
+        if probe == b"\r\n":
+            self.assertEqual(host, crlf)
+            self.assertNotEqual(blob, host)
+        else:
+            self.assertEqual(host, lf)
+            self.assertNotEqual(host, crlf)
+        binary = io.BytesIO()
+        self.assertEqual(binary.write(lf), len(lf))
+        self.assertEqual(binary.getvalue(), blob)
+        other = io.BytesIO()
+        self.assertEqual(other.write(crlf), len(crlf))
+        self.assertEqual(other.getvalue(), crlf)
+        self.assertNotEqual(binary.getvalue(), other.getvalue())
+        translated = io.TextIOWrapper(io.BytesIO(crcrlf), encoding="utf-8", newline=None).read()
+        self.assertNotEqual(translated, logical)
+        self.assertNotEqual(translated.encode("utf-8"), lf)
+        self.assertNotEqual(translated.encode("utf-8"), crlf)
+        kept = io.TextIOWrapper(io.BytesIO(crcrlf), encoding="utf-8", newline="").read()
+        self.assertEqual(kept.encode("utf-8"), crcrlf)
+        self.assertNotEqual(kept, logical)
+        if lf.count(b"\n") >= 2:
+            mixed = lf.replace(b"\n", b"\r\n", 1)
+            self.assertIsNone(_canonical_lf(mixed))
+            self.assertNotEqual(blob, mixed)
+            self.assertNotEqual(mixed, lf)
+            self.assertNotEqual(mixed, crlf)
         if single_line:
             self.assertEqual(blob.count(b"\n"), 1)
             self.assertEqual(logical.count("\n"), 1)
             self.assertEqual(blob.strip(), crlf_bytes.strip())
             self.assertEqual(blob.strip(), cr_bytes.strip())
+            self.assertEqual(blob.strip(), crcrlf.strip())
+            self.assertNotEqual(blob, crcrlf)
 
     def test_boundary_stays_on_project_and_the_note_names_each_class(self) -> None:
         self.assertEqual(tuple(inspect.signature(review_pair).parameters), ("source", "raw"))
-        source = MODULE.read_text(encoding="utf-8")
+        source = self._text_checkout(MODULE.read_bytes(), "module")
         bundle = source.split("def _bundle", 1)[1].split("def _error_text", 1)[0]
         command = source.split("def main", 1)[1].split("def review_pair", 1)[0]
         pair = source.split("def review_pair", 1)[1]
@@ -140,7 +264,22 @@ class ReviewPairErrorTests(unittest.TestCase):
         self.assertIn("_bundle(raw, proposal)", command)
         self.assertNotIn("keep_faults", command)
         self.assertIn("keep_faults=True", pair)
-        text = DOC.read_text(encoding="utf-8")
+        text = self._text_checkout(DOC.read_bytes(), "note")
+        attributes = self._text_checkout(
+            (ROOT / "tools" / "qa" / "rd72" / ".gitattributes").read_bytes(), "attributes"
+        )
+        self.assertIn("pilot.json -text linguist-generated", attributes.splitlines())
+        self.assertNotIn(b"\r", self.pilot_bytes)
+        self.assertIn(b"\n", self.pilot_bytes)
+        self.assertEqual(_sha256(self.pilot_bytes), EXPECTED_SHA256)
+        pilot_crlf = self.pilot_bytes.replace(b"\n", b"\r\n")
+        pilot_crcrlf = pilot_crlf.replace(b"\n", b"\r\n")
+        self.assertEqual(_canonical_lf(pilot_crlf), self.pilot_bytes)
+        self.assertNotEqual(pilot_crlf, self.pilot_bytes)
+        self.assertNotEqual(_sha256(pilot_crlf), EXPECTED_SHA256)
+        self.assertIn(b"\r\r\n", pilot_crcrlf)
+        self.assertIsNone(_canonical_lf(pilot_crcrlf))
+        self.assertNotEqual(_sha256(pilot_crcrlf), EXPECTED_SHA256)
         for phrase in (
             "RuntimeError",
             "SystemExit",
@@ -216,6 +355,12 @@ class ReviewPairErrorTests(unittest.TestCase):
                 self._lock_lf(review, single_line=True)
                 self._lock_lf(html, single_line=False)
                 self._lock_lf(proc.stdout, single_line=True)
+                sink = _Stream(_Buffer())
+                rd72_design_intent._write(sink, review.decode("ascii"))
+                written = b"".join(sink.buffer.chunks)
+                self.assertEqual(written, review)
+                self.assertNotIn(b"\r", written)
+                self.assertTrue(written.endswith(b"\n"))
                 payload = json.loads(review.decode("ascii"))
                 self.assertEqual(payload["review"]["scientific_validation"], "unvalidated")
                 self.assertIs(payload["review"]["pilot_write_approved"], False)
