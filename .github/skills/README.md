@@ -1,22 +1,10 @@
-# Agent Skills — Numerical, Physics & Delivery
+# 车辆仿真工程技能
 
-> 文档整理注（2026-10-18）：技能是辅助参考，当前源码/数据状态以 [文档导航](../../docs/README.md) 与项目契约为准。第三方 nuwa 的逐字收录正文保留；其中 COMMUNITY / CONTRIBUTING 链接指原上游社区文件，本仓未随附，不能视为本项目的现成入口。
+按任务选择方法，验收依据见[项目契约](../copilot-instructions.md)和[文档导航](../../docs/README.md)。技能说明不分配任务，也不授权调用外部服务。
 
-C++20 vehicle digital-twin 的数值、物理与工程交付 skills。格式遵守开放 SKILL.md 约定；工程交付技能可用于其他仿真和科学可视化项目。末节另列非工程技能（人物/元技能），不参与项目验收与把关。
+## 仓库位置
 
-## 发现机制（Discovery）
-
-| 工具 | 仓内位置 | 用户级位置 |
-|---|---|---|
-| GitHub Copilot CLI | `.github/skills/<name>/SKILL.md`（本仓） | `~/.copilot/skills/` |
-| Codex | `.agents/skills/<name>/SKILL.md`（需核对本地发现配置；Git 中的实际文件位于 `.github/skills`） | `~/.agents/skills/` |
-| Claude Code / opencode | `.claude/skills/`、`.opencode/skills/` | 同左 |
-
-下表 skill 文件随 Git 提供，无需另外下载或全局安装；文件存在与工具实际发现是两件事。Copilot CLI 的实际加载及解析错误可用 `copilot skill list` 检查。文末外部仓库仅为主题/结构参考，不是待安装依赖。
-
-**本地发现配置**：2026-10-16 核查当前 checkout，未发现 `.agents/skills`；`.gitignore` 忽略 `/.agents/`，历史工作区的目录联接不会随 clone 自动建立。本次不创建或修改工具配置；按实际可用工具的技能清单确认发现状态，也可显式读取下表链接。frontmatter 使用 `name`、`description` 必需字段及受支持的可选字段，技能内容不绑定单一 agent 工具。
-
-工程现状与本次技能的检查记录见[项目总结](../../docs/PROJECT_SUMMARY.md)。不同工作区的发现配置须分别核实，不能仅凭仓库有文件宣称技能已加载。
+本仓技能位于 `.github/skills/<name>/SKILL.md`。[opencode.json](../../opencode.json) 将此目录列为技能来源。其他工具能发现哪些技能，以当前工作区实际加载的清单为准。
 
 ## 清单
 
@@ -33,15 +21,7 @@ C++20 vehicle digital-twin 的数值、物理与工程交付 skills。格式遵�
 | `spectral-analysis` | FFT/PSD/加窗/采样定理 | 遥测与测功信号处理 |
 | `tire-model-pacejka` | Magic Formula MF5.2/6.1 纯滑移+复合滑移 | 侧向模型、每个力一次施加 |
 | `vehicle-aero` | 阻力/升力、参考面积、Cd 来源 | 气动系数只许 official_spec/measured |
-
-## 非工程技能
-
-不属于工程数值/交付清单，不参与项目红线判定；来源与限制单独标注。
-
-| Skill | 用途 | 来源与限制 |
-|---|---|---|
-| [nuwa](nuwa/SKILL.md) | 女娲造人：人名/主题 → 深度调研 → 可运行的人物思维 Skill | 第三方技能逐字收录（MIT，花叔 Huashu），随附 LICENSE |
-| [bobby-axelrod-perspective](bobby-axelrod-perspective/SKILL.md) | Bobby "Axe" Axelrod（《亿万》）视角的决策/博弈顾问（角色扮演） | 由本仓以 nuwa 流程生成；仅短引语与派生统计入库，原始字幕语料在仓外（`D:/axe-corpus`），不入库 |
+| [cross-model-synthetic-data](cross-model-synthetic-data/SKILL.md) | 合成数据的来源分级、区间与用途限制 | 仅供方法参考，旧运行流程停用，生成值不能作为科学验收证据 |
 
 ## 格式规则
 
@@ -58,4 +38,4 @@ C++20 vehicle digital-twin 的数值、物理与工程交付 skills。格式遵�
 - `synthetic-sciences/openscience`（Apache-2.0）— 物理 skill 主题
 - `K-Dense-AI/scientific-agent-skills`（MIT）— 单位与不确定度 skill 主题
 
-工程清单之外另含第三方收录：`nuwa/` 为 alchaincyf/nuwa-skill（MIT，花叔 Huashu）的逐字收录，LICENSE 随目录保留；`bobby-axelrod-perspective/` 为经该技能流程生成的本仓内容，含《亿万》短引语与出处标注，原始转录语料不入库。
+已移出技能目录的两个非工程条目及第三方 MIT 许可证见[历史归档](../../docs/archive/2026-12-17/README.md)。

@@ -90,5 +90,5 @@ Spec Kit 要求派发研究代理。两次 `code-explorer`（DeepSeek V4 Flash /
 - 界面/数据处理索引须补充这一共享回调链，以及 [package.py](../../tools/body_geometry/package.py) 的 `export/check_binding/main`、[export_scene_preview.py](../../tools/export_scene_preview.py) 的 `export`。几何 ID/源哈希绑定与独占输出是应保留的实际契约，本次不改几何/网格算法或文件格式。
 - 测试索引须增加 [body_geometry_tests.cpp](../../tests/body_geometry_tests.cpp) 的 `scene.body_master_patches`，以及 [test_package.py](../../tools/body_geometry/test_package.py) 和 body_geometry 同目录其他 test_*.py；它们不在 tests/design_study 的发现范围内。Python 几何模块、可选 Qt 预览和实际外部网格/CFD 任务分列。
 - [body_geometry README](../../tools/body_geometry/README.md) 明确区分未封闭 display master、独立 sealed candidate 和局部 repair。源码集成、几何哈希相同或 synthetic fixture 通过不等于 CFD 边界完备或 mapEligible。
-- [集成清单](../../docs/REMAINING_CODE_INTEGRATION.md) 的历史构建/测试通过与剩余失败只作原作者记录，本次未复跑。归档到 docs/archive 的 REQ/DES/EVD/REV 不作为当前批准文件；索引须保留完整归档路径，避免同号误认。
+- [集成清单](../../docs/archive/2026-12-17/REMAINING_CODE_INTEGRATION.md) 的历史构建/测试通过与剩余失败只作原作者记录，本次未复跑。归档到 docs/archive 的 REQ/DES/EVD/REV 不作为当前批准文件；索引须保留完整归档路径，避免同号误认。
 - 新源码进入六领域审计/导航范围；新归档与生成数据仍排除精简。未因这次更新增加第三项实现或启动 CFD/几何计算。

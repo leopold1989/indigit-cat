@@ -1,7 +1,7 @@
 ---
 name: cross-model-synthetic-data
 description: >-
-  Guidance for clearly labelled assumed or estimated vehicle data and uncertainty. GLM is retired; the former two-model execution workflow is disabled until an authorized replacement is defined.
+  Guidance for clearly labelled assumed or estimated vehicle data and uncertainty. The historical workflow is disabled. This reference grants no execution authority.
 metadata:
   unit-system: SI
   status: historical-workflow-disabled
@@ -9,7 +9,7 @@ metadata:
 
 # Cross-Model Synthetic Data（多模型交叉模拟数据）
 
-> 2026-10-29：GLM 全面停用，旧 A/B 执行流程暂停；不得派发 GLM，也不得自动选择替代模型。现行规则见 [MODEL_ROUTING](../../../docs/MODEL_ROUTING.md)。以下仅为方法与历史证据，不授权外部调用。
+> 旧 A/B 流程已停用。仅可查阅方法和历史证据。遵守[停用范围与拒绝处理](../../../docs/MODEL_ROUTING.md)，不得自动选择替代模型或据此发起外部调用。
 
 Purpose: 为拿不到真实数据的量生成「有来源等级 + 有区间」的模拟估计，供显示、教学、开发、鲁棒性测试和降阶模型先验使用；**不生成科学验收证据**。本 skill 只规定协议，不产生任何数值本身。
 
@@ -27,9 +27,9 @@ Purpose: 为拿不到真实数据的量生成「有来源等级 + 有区间」�
 - 来源等级与验证状态分开记录；任何操作都不升级来源等级。
 - 引用本 skill 时必须同时遵守 `parameter-calibration` 和 `uncertainty-propagation` skill。
 
-## 3. 历史模型分工与当前状态
+## 3. 证据边界
 
-2026-10-24 的 A 为 GLM、B 为 DeepSeek Flash，第三审计模型预留；这只是历史配置。2026-10-29 用户决定 GLM 全面停用，A 无获准替代，整个 A/B 运行流程暂停。历史输出保留且不得升级为科学验收；当前规则以 MODEL_ROUTING 为准。
+旧分工只适用于原记录。保留原始输出和来源标记，不能据此升级任何科学验收状态。
 
 ## 4. 历史流程（暂停，不执行）
 
@@ -41,8 +41,8 @@ Purpose: 为拿不到真实数据的量生成「有来源等级 + 有区间」�
 
 ## 5. 输出卡格式
 
-每张卡必填：`quantity, unit, provenanceClass(assumed|estimated), methodA, methodB, center, range[lo,hi], crossModelAgreement(high|medium|low|disagree), sensitivity, purpose(display|dev|prior|robustness only), sourceBasis, date, notFor(validation)`。第三审计模型未启用时，`crossModelAgreement` 最高只能填 `low`，并在卡上写明“未经独立复核 / 待 GPT 复核”。
+每张卡必填：`quantity, unit, provenanceClass(assumed|estimated), methodA, methodB, center, range[lo,hi], crossModelAgreement(high|medium|low|disagree), sensitivity, purpose(display|dev|prior|robustness only), sourceBasis, date, notFor(validation)`。第三审计模型未启用时，`crossModelAgreement` 最高只能填 `low`，并在卡上写明“未经独立复核”。
 
-## 6. 历史模型提示词（暂停，不执行）
+## 6. 历史提示词
 
-见 [references/model-prompts.md](references/model-prompts.md)。历史 A/B 提示词仅供追溯，不得派发 GLM 或擅自选择替代。
+[原始提示词](../../../docs/archive/2026-12-17/prompts/model-prompts.md)仅供追溯，旧分工和调用指令已失效。

@@ -1,10 +1,18 @@
 # 当前工程状态与接手边界
 
-**核对日期为 2026-12-16。** 本页按提交记录工程结果。计划与责任见[下一步](NEXT_STEPS.md)，在线进度见 [#111](https://github.com/leopold1989/indigit-cat/issues/111)。复用任何结果前，先对照自己的 `git rev-parse HEAD`、工作树、输入、构建收据与原件摘要。
+**2026-12-17 更新。** 按实际任务和[当前检出](AGENT_HANDOFF.md)核对版本。下列结果各自绑定原始提交、输入和执行条件，不能跨版本沿用。
 
 ## RD72 设计研究
 
-实现从 [`40b2c77`](https://github.com/leopold1989/indigit-cat/commit/40b2c7790c520db00cfb2cf53e60890162e591cd) 出发。[集成提交 `37ce67238f7c6db9ee0a49b9c114e162375d5084`](https://github.com/leopold1989/indigit-cat/commit/37ce67238f7c6db9ee0a49b9c114e162375d5084) 是本次验证的源码身份。后续文档提交、分支名和合并提交都不能替代该身份。
+[PR #380](https://github.com/leopold1989/indigit-cat/pull/380) 已合入 [main · 42774b30](https://github.com/leopold1989/indigit-cat/commit/42774b30b04552b7c1a1acb70680ccbb3957e37f)。[批次回执](https://github.com/leopold1989/indigit-cat/issues/111#issuecomment-7793662025)记录了 261 个已完成子单和 3 个不采用的提案。原工单不再派发。
+
+- [原生记录](https://github.com/leopold1989/indigit-cat/issues/117#issuecomment-7766483956)与[独立解析对照](https://github.com/leopold1989/indigit-cat/issues/114#issuecomment-7764672280)已交付。12 次运行和 12 次重放共使用 24/24 次预算。历史索引中的 `not_checked` 与独立回执的 `reproduced` 分开记录。保留原件，禁止重跑。
+- [代码版本 0e869d5a](https://github.com/leopold1989/indigit-cat/commit/0e869d5af3676802e78dc37af92ec5ebc9f2f2a1) 的 Windows 离线测试 1,139 项通过，4 项条件跳过，0 失败。此后只加入 [EVD-039](evidence/EVD-039.md)，54 项复测通过。最终合并树与候选一致。该轮没有运行正式产品构建、Qt 或 CTest。
+- [#346](https://github.com/leopold1989/indigit-cat/issues/346)、[#378](https://github.com/leopold1989/indigit-cat/issues/378) 的合成输出短写风险仅完成调查。科学状态仍为 `unvalidated`。需要核对结果时查阅[适用范围与读数](NEXT_STEPS.md)。
+
+### 2026-12-16 首轮工程记录
+
+实现从 [`40b2c77`](https://github.com/leopold1989/indigit-cat/commit/40b2c7790c520db00cfb2cf53e60890162e591cd) 出发。[集成提交 `37ce67238f7c6db9ee0a49b9c114e162375d5084`](https://github.com/leopold1989/indigit-cat/commit/37ce67238f7c6db9ee0a49b9c114e162375d5084) 是下表早期验证的源码身份。后续文档提交、分支名和合并提交都不能替代该身份。
 
 | 检查项 | 结果与证据 | 适用范围 |
 |---|---|---|
@@ -14,8 +22,8 @@
 | CLI 与可选安装 | [#116 完整回执](https://github.com/leopold1989/indigit-cat/issues/116#issuecomment-7763185530) · Windows，Python 3.12.6、CMake 3.31.6、MinGW 13.1.0、Ninja | 设计研究 220 项测试通过，0 跳过。63 个安装文件与源码逐字节一致，源码树外 JSON 与 HTML 一致。计数仅含 `tests/design_study` |
 | 全仓格式（项目版本） | [Windows x64 工具与复现步骤](ENVIRONMENT.md#format-windows) · 2026-12-16 在固定提交 `37ce672` 使用 clang-format 18.1.3，`format-check` 退出 0 | 只读检查。未改动 C++ 源文件，未据此推断数值正确性 |
 | 全仓格式（另一版本） | [#116 初次记录](https://github.com/leopold1989/indigit-cat/issues/116#issuecomment-7763185530) · clang-format 23.1.3，`format-check` 退出 1 | 与原 C++ 基线逐项相同的 22 处诊断。`src/desktop.cpp` 16、`src/wheel_contact.cpp` 4、`src/manifest.cpp` 1、`tests/tire_tests.cpp` 1 |
-| 试点运行和重放 | [#117](https://github.com/leopold1989/indigit-cat/issues/117) 待交付，Codex 子单实际运行和重放各 0 次 | 不能从软件测试推出四个工况的胜者。重放以单独回执为准，研究索引的 `not_checked` 不随之改写 |
-| 独立解析对照 | [#114](https://github.com/leopold1989/indigit-cat/issues/114) 待交付 | 没有解析差异结论。独立解析计算与代码复核是两件事 |
+| 试点运行和重放 | [#117](https://github.com/leopold1989/indigit-cat/issues/117#issuecomment-7766483956) 在此早期快照中为 0 次运行和 0 次重放 | 后续已完成，见本节顶部。旧快照不代表可用预算 |
+| 独立解析对照 | [#114](https://github.com/leopold1989/indigit-cat/issues/114#issuecomment-7764672280) 在此早期快照中尚无差异结论 | 后续已完成，解析计算与代码复核分别记录 |
 | 科学验收 | `unvalidated`，本轮科学验收 `EXCLUDED` | 参数为 `assumed`。未作实车校准、独立留出验证或科研发布审批 |
 
 ## 其他已合入的能力与限制
@@ -39,7 +47,7 @@
 | Linux CTest | 同一轮：379 = 372 `fast` + 7 `long`，未标签 0。`fast` 372/372，71 s。`long` 7/7 均有最终断言并通过：`suspension.refinement` 7133 s，`prototype_drive.coupled_pitch` 6241 s，`suspension.coupled_energy` 1079 s，`prototype_powertrain.integration_refinement` 921 s，`suspension.static_equilibrium` 689 s，`suspension.accel_brake` 106 s，`suspension.left_right` 101 s。本机命令见[本机构建指南](LOCAL_BUILD_GUIDE.md)。证据同上。 |
 | Linux Workbench | 同一提交 `a7e4f38` 的 Python 3.12.6 重跑：[云端运行](https://cursor.com/agents/bc-858ece60-e04a-5871-9b5e-1b6b747332f4)、[摘要 `verify_a7e4f38_py3126_summary.md`](https://drive.google.com/file/d/10ANyjk3KGLbPkStVkP36LMYl1JwAc3k2/view)、[日志 `wb-check-py3126.log`](https://drive.google.com/file/d/14JLprxJNfZ1ucbQZlJ-F3wvFOeFPBwUH/view)（目录 [2026-11-13 复验](https://drive.google.com/drive/folders/1jLX_j72pFdCT0kyPwpb5k-m_j9rDLhdZ)）。官方 CPython 3.12.6，`python --version` 为 `Python 3.12.6`。`cd workbench && npm ci && npm run check` 退出 0。`tsc` 通过；Node 报告 478 项、471 通过、0 失败、7 跳过（约 24.8 s）；`check-reference.mjs` 20 项 OK。此前 8 项失败现已通过。7 项跳过为 Windows 原生夹具（缺少 pywin32、MinGW、`taskkill`、`rtk`）。15 个 `.mjs` QA 文件仍不计入 Node 计数。`npm ci` 打印 EBADENGINE（包要求 Node 24.20.0，运行环境为 22.23.4），未使本次失败。该次 `a7e4f38` 记录的默认解释器是 PATH 上的 `python`，且须为 3.12.6。其后 `workbench/tests/records.test.ts` 与 `workbench/server.mjs` 改为与 [Workbench 测试说明](../workbench/tests/README.md) 及 `check-reference.mjs` 相同：有 `WORKBENCH_PYTHON` 就用它，否则 Windows 用 `python`、其他平台用 `python3`。`server.mjs` 仍要求所选解释器报告 Python 3.12.6。2026-11-14 Linux 复跑：PATH 没有 `python`，`python3` 为官方 CPython 3.12.6（源码包 MD5 `c2f1dd5c8807ee50b778684b7958ee28`），Node v22.23.4；`npm run check` 退出 0。`tsc` 通过；Node 478 项、471 通过、0 失败、7 跳过（约 22.8 s）；`check-reference.mjs` 20 项 OK。EBADENGINE 仍出现（包要求 Node 24.20.0，运行环境为 22.23.4），未使本次失败。 |
 | 格式 | `a7e4f38` 未重跑 `format-check`，状态为未验证。当时关联的 [#14](https://github.com/leopold1989/indigit-cat/issues/14) 已关闭。证据：上述云端运行与 Drive 摘要未包含格式检查日志。 |
-| 原型计划 / Task 16 | [源计划](../.omo/plans/automotive-prototype-design-20261023.md) 与[账本状态](../.omo/evidence/remaining-prototype-tasks-20261111/macos-task16-a5-single-vector-20261112/status.json)：closed **21** / partial **15** / open **0**。Task 16 为 **partial**，单工况全向量收敛未证实，**0.1% 温度门未批准**，科学验收 **EXCLUDED**。[macOS 21/21](../.omo/evidence/remaining-prototype-tasks-20261111/macos-task16-a5-single-vector-20261112/qa.md) 是定向回归子集，不是 Linux 379 项全量。 |
+| 原型计划 / Task 16 | [源计划](../.omo/archive-2026-12-17/automotive-prototype-design-20261023.md) 与[账本状态](../.omo/evidence/remaining-prototype-tasks-20261111/macos-task16-a5-single-vector-20261112/status.json)：closed **21** / partial **15** / open **0**。Task 16 为 **partial**，单工况全向量收敛未证实，**0.1% 温度门未批准**，科学验收 **EXCLUDED**。[macOS 21/21](../.omo/evidence/remaining-prototype-tasks-20261111/macos-task16-a5-single-vector-20261112/qa.md) 是定向回归子集，不是 Linux 379 项全量。 |
 | 当时的工作台定位 | 当时的交互开发面向 [Three.js Workbench](THREE_WORKBENCH.md)，Qt 桌面作参考。原生求解器也为当前设计研究提供记录。各入口边界见 [ARCHITECTURE](ARCHITECTURE.md)。 |
 
 2026-11-13 核心求解器工程状态见 [核心物理求解器工程报告](design/SOLVER_CORE_REPORT_2026-11-13.md)：自写降阶求解器存在，联合 DP54 已接入 prototype；单工况全向量收敛未建立。Task 16 仍为 partial，0.1% 温度门未批准，科学验收 **EXCLUDED**。以下历史记录不覆盖该报告绑定的源码与实测身份。
@@ -52,7 +60,7 @@
 
 当时 CI 平台账单/额度阻塞，steps=[]，未执行测试；独立科学复核、实车 holdout 和 CFD 准入均未完成。不得降低冻结门槛或把软件回归当成科学准确性。历史失败、超时、回执和不同基线的旧结果须保留。
 
-2026-10-29 的角色配置与模型停用决定见 [MODEL_ROUTING](MODEL_ROUTING.md)。实验室 A 无替代，live A/B 停用。历史配置和旧回执仅供追溯，实际调用仍须另有适用授权及可用性证据。
+[运行边界](MODEL_ROUTING.md)列出既有停用范围。实验室 A 无替代，live A/B 停用。历史配置和旧回执仅供追溯，实际调用仍须另有适用授权及可用性证据。
 
 原始计划和有日期的任务记录仍保留，阅读时区分当时事实、现行契约和待实现需求。业务和策略草案不因记录在此而获得批准。
 
