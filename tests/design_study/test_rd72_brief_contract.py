@@ -19,6 +19,7 @@ import csv
 import errno
 import hashlib
 import json
+import locale
 import os
 import re
 import stat
@@ -571,11 +572,71 @@ def _output_io_body(reason: str) -> bytes:
     return json.dumps(payload, sort_keys=True).encode("ascii")
 
 
-# CPython 3.12 writes this when flushing stdout fails after SystemExit, then uses status 120.
-_STDOUT_FINALIZER = re.compile(
-    r"Exception ignored in: <_io\.TextIOWrapper name='<stdout>' mode='w' encoding='[^']*'>\r?\n"
-    r"OSError: \[Errno 22\][^\r\n]*\r?\n\Z"
-)
+# Windows redirected text uses CRLF. This is not os.linesep and not a Linux rule.
+_WINDOWS_CLOSED_PIPE_NEWLINE = b"\r\n"
+
+
+def _windows_closed_pipe_record(*, encoding: str, errno_text: str, main_returned: int | None) -> bytes:
+    """Exact stderr image for the Windows buffered closed pipe.
+
+    The caller supplies the encoding name and the errno 22 text. Nothing is
+    read from a captured diagnostic, the host locale, or os.linesep.
+    """
+    if not encoding or any(char in encoding for char in "\r\n'\"\\"):
+        raise AssertionError("encoding must be one plain token")
+    if not errno_text or any(char in errno_text for char in "\r\n"):
+        raise AssertionError("errno text must be one line")
+    reason = f"[Errno 22] {errno_text}"
+    lines = [
+        json.dumps(
+            {"error": {"code": "output_io", "path": "$stdout", "reason": reason}},
+            ensure_ascii=True,
+            sort_keys=True,
+        )
+    ]
+    if main_returned is not None:
+        lines.append(json.dumps({"main_returned": main_returned}, ensure_ascii=True))
+    lines.append(
+        "Exception ignored in: <_io.TextIOWrapper name='<stdout>' mode='w' encoding='%s'>"
+        % encoding
+    )
+    lines.append("OSError: [Errno 22] %s" % errno_text)
+    encoded = [line.encode("ascii") for line in lines]
+    return _WINDOWS_CLOSED_PIPE_NEWLINE.join(encoded) + _WINDOWS_CLOSED_PIPE_NEWLINE
+
+
+def _windows_child_environment(*, utf8: bool) -> dict[str, str]:
+    """Default Windows stdio, or UTF-8 on this child only. Not used elsewhere."""
+    if sys.platform != "win32":
+        raise AssertionError("Windows child environment is not a cross-platform rule")
+    env = _environment()
+    env.pop("PYTHONIOENCODING", None)
+    env.pop("PYTHONUTF8", None)
+    if utf8:
+        env["PYTHONIOENCODING"] = "utf-8"
+    return env
+
+
+def _windows_stdio_encoding(env: dict[str, str]) -> str:
+    """Name CPython stores on a redirected TextIOWrapper. Not sliced from stderr."""
+    if sys.platform != "win32":
+        raise AssertionError("Windows stdio encoding is not a cross-platform rule")
+    token = env.get("PYTHONIOENCODING", "").split(":", 1)[0]
+    if token:
+        return token
+    if env.get("PYTHONUTF8") == "1":
+        return "utf-8"
+    return locale.getencoding()
+
+
+def _windows_errno_22_text() -> str:
+    """Full errno 22 text from this Windows interpreter, not a slice of stderr."""
+    if sys.platform != "win32":
+        raise AssertionError("Windows errno text is not a cross-platform rule")
+    text = os.strerror(22)
+    if not text or any(char in text for char in "\r\n"):
+        raise AssertionError("errno 22 text is not one line")
+    return text
 
 
 def _close_forces(options):
@@ -1235,14 +1296,16 @@ sys.exit(status)
         with self.assertRaises(json.JSONDecodeError):
             json.loads(proc.stdout)
 
-    def _closed_stdout_pipe(self, study: Path, *, unbuffered: bool) -> subprocess.CompletedProcess:
+    def _closed_stdout_pipe(
+        self, study: Path, *, unbuffered: bool, env: dict[str, str] | None = None,
+    ) -> subprocess.CompletedProcess:
         read_end, write_end = os.pipe()
         os.close(read_end)
         try:
             return subprocess.run(
                 _command(study, unbuffered=unbuffered),
                 cwd=REPO,
-                env=_environment(),
+                env=_environment() if env is None else env,
                 stdout=write_end,
                 stderr=subprocess.PIPE,
                 check=False,
@@ -1262,48 +1325,180 @@ sys.exit(status)
     def test_buffered_closed_stdout_pipe_is_output_io_exit_one(self) -> None:
         study = self.study()
         before = self._stdio_identity()
-        proc = self._closed_stdout_pipe(study, unbuffered=False)
-        self._assert_isolated(before)
-        self.assertIsNone(proc.stdout)
         if sys.platform != "win32":
+            proc = self._closed_stdout_pipe(study, unbuffered=False)
+            self._assert_isolated(before)
+            self.assertIsNone(proc.stdout)
             # Linux CPython 3.12: the flush inside main() is the final status.
             self.assertEqual(proc.returncode, 1)
             self._one_output_io(proc.stderr, reason=None)
             return
         # Windows CPython 3.12: main() returns 1, then finalization flushes the
         # same buffer and sys.exit changes the process status to 120.
-        self._assert_windows_buffered_closed_pipe(proc, main_returned=None)
-        before = self._stdio_identity()
-        observed = self._observe_buffered_closed_pipe(study)
+        # stdout was closed before start, so None is not a measured empty buffer.
+        default_env = _windows_child_environment(utf8=False)
+        errno_text = _windows_errno_22_text()
+        encoding = _windows_stdio_encoding(default_env)
+        proc = self._closed_stdout_pipe(study, unbuffered=False, env=default_env)
         self._assert_isolated(before)
-        self._assert_windows_buffered_closed_pipe(observed, main_returned=1)
+        self._assert_windows_buffered_closed_pipe(
+            proc, encoding=encoding, errno_text=errno_text, main_returned=None,
+        )
+        before = self._stdio_identity()
+        observed = self._observe_buffered_closed_pipe(study, env=default_env)
+        self._assert_isolated(before)
+        self._assert_windows_buffered_closed_pipe(
+            observed, encoding=encoding, errno_text=errno_text, main_returned=1,
+        )
+        utf8_env = _windows_child_environment(utf8=True)
+        before = self._stdio_identity()
+        utf8_proc = self._closed_stdout_pipe(study, unbuffered=False, env=utf8_env)
+        self._assert_isolated(before)
+        self.assertIsNone(utf8_proc.stdout)
+        self._assert_windows_buffered_closed_pipe(
+            utf8_proc,
+            encoding=_windows_stdio_encoding(utf8_env),
+            errno_text=errno_text,
+            main_returned=None,
+        )
 
-    def _assert_windows_buffered_closed_pipe(self, proc: subprocess.CompletedProcess, *, main_returned: int | None) -> None:
+    def _assert_windows_closed_pipe_bytes(
+        self, stderr: bytes, *, encoding: str, errno_text: str, main_returned: int | None,
+    ) -> None:
+        expected = _windows_closed_pipe_record(
+            encoding=encoding, errno_text=errno_text, main_returned=main_returned,
+        )
+        self.assertEqual(stderr, expected)
+
+    def _assert_windows_buffered_closed_pipe(
+        self, proc: subprocess.CompletedProcess, *, encoding: str, errno_text: str, main_returned: int | None,
+    ) -> None:
         self.assertEqual(sys.platform, "win32")
         self.assertEqual(proc.returncode, 120)
         self.assertIsNone(proc.stdout)
-        count = 1 if main_returned is None else 2
-        records, rest = _prefix_records(proc.stderr, count)
-        self.assertEqual(proc.stderr.count(b"output_io"), 1)
-        self.assertNotIn(b"output_io", rest)
-        self.assertNotIn(b"longitudinal-road-load-brief-1", proc.stderr)
-        payload = json.loads(records[0].decode("ascii"))
-        self.assertEqual(payload["error"]["code"], "output_io")
-        self.assertEqual(payload["error"]["path"], "$stdout")
-        self.assertIn("[Errno 22]", payload["error"]["reason"])
-        self.assertNotIn("\n", payload["error"]["reason"])
-        self.assertNotIn("\r", payload["error"]["reason"])
-        if main_returned is None:
-            self.assertNotIn(b"main_returned", proc.stderr)
-        else:
-            self.assertEqual(records[1], json.dumps({"main_returned": main_returned}).encode("ascii"))
+        if main_returned is not None:
             self.assertEqual(main_returned, 1)
-            self.assertNotIn(b"main_returned", rest)
-        self.assertRegex(rest.decode("latin-1"), _STDOUT_FINALIZER)
-        with self.assertRaises(json.JSONDecodeError):
-            json.loads(proc.stdout or b"")
+        self._assert_windows_closed_pipe_bytes(
+            proc.stderr, encoding=encoding, errno_text=errno_text, main_returned=main_returned,
+        )
 
-    def _observe_buffered_closed_pipe(self, study: Path) -> subprocess.CompletedProcess:
+    def test_windows_closed_pipe_record_rejects_contaminated_bytes(self) -> None:
+        # Published Windows images. They are not this host's locale or linesep.
+        errno_text = "Invalid argument"
+        reason = '[Errno 22] Invalid argument'
+        error = (
+            '{"error": {"code": "output_io", "path": "$stdout", "reason": "%s"}}' % reason
+        ).encode("ascii")
+        marker = b'{"main_returned": 1}'
+        final_gbk = b"Exception ignored in: <_io.TextIOWrapper name='<stdout>' mode='w' encoding='gbk'>"
+        final_utf8 = b"Exception ignored in: <_io.TextIOWrapper name='<stdout>' mode='w' encoding='utf-8'>"
+        oserror = b"OSError: [Errno 22] Invalid argument"
+        crlf = b"\r\n"
+
+        def joined(*parts: bytes) -> bytes:
+            return crlf.join(parts) + crlf
+
+        gbk_plain = joined(error, final_gbk, oserror)
+        gbk_marked = joined(error, marker, final_gbk, oserror)
+        utf8_plain = joined(error, final_utf8, oserror)
+        utf8_marked = joined(error, marker, final_utf8, oserror)
+        accepted = (
+            ("gbk-plain", gbk_plain, "gbk", None),
+            ("gbk-marked", gbk_marked, "gbk", 1),
+            ("utf8-plain", utf8_plain, "utf-8", None),
+            ("utf8-marked", utf8_marked, "utf-8", 1),
+        )
+        for label, blob, encoding, main_returned in accepted:
+            with self.subTest(label=label):
+                self._assert_windows_closed_pipe_bytes(
+                    blob, encoding=encoding, errno_text=errno_text, main_returned=main_returned,
+                )
+                self.assertNotEqual(blob.replace(crlf, b"\n"), blob)
+                self.assertNotEqual(blob.replace(crlf, b"\r\r\n"), blob)
+
+        def other_error(text: str) -> bytes:
+            return json.dumps(
+                {"error": {"code": "output_io", "path": "$stdout", "reason": text}},
+                ensure_ascii=True,
+                sort_keys=True,
+            ).encode("ascii")
+
+        rejected = {
+            "cleanup-mixed-lf-crlf": error + crlf + final_gbk + b"\n" + oserror + crlf,
+            "cleanup-crcrlf": error + crlf + final_gbk + b"\r\r\n" + oserror + crlf,
+            "all-lf": gbk_plain.replace(crlf, b"\n"),
+            "bytes-before-cleanup": gbk_plain.replace(b"Exception ignored", b"\x00Exception ignored", 1),
+            "diagnostic-prefix": gbk_plain.replace(
+                b"Exception ignored", b"diagnostic-prefix\r\nException ignored", 1,
+            ),
+            "prefix-before-record": b"Fatal Python error: sink\r\n" + gbk_plain,
+            "arbitrary-errno-22": joined(
+                other_error("[Errno 22] The parameter is incorrect"),
+                final_gbk,
+                b"OSError: [Errno 22] The parameter is incorrect",
+            ),
+            "extra-reason-text": joined(
+                other_error("[Errno 22] Invalid argument extra"),
+                final_gbk,
+                oserror,
+            ),
+            "extra-outer-field": joined(
+                json.dumps(
+                    {
+                        "error": {
+                            "code": "output_io",
+                            "path": "$stdout",
+                            "reason": reason,
+                        },
+                        "extra": 1,
+                    },
+                    ensure_ascii=True,
+                    sort_keys=True,
+                ).encode("ascii"),
+                final_gbk,
+                oserror,
+            ),
+            "extra-inner-field": joined(
+                json.dumps(
+                    {
+                        "error": {
+                            "code": "output_io",
+                            "extra": 1,
+                            "path": "$stdout",
+                            "reason": reason,
+                        },
+                    },
+                    ensure_ascii=True,
+                    sort_keys=True,
+                ).encode("ascii"),
+                final_gbk,
+                oserror,
+            ),
+            "bytes-before-marker": gbk_marked.replace(marker, b"xx" + marker, 1),
+            "line-after-marker": gbk_marked.replace(
+                marker + crlf, marker + crlf + b"diagnostic-prefix" + crlf, 1,
+            ),
+            "marked-checked-as-plain": gbk_marked,
+            "plain-checked-as-marked": gbk_plain,
+            "utf8-image-as-gbk": utf8_plain,
+        }
+        for label, blob in rejected.items():
+            with self.subTest(label=label):
+                self.assertIn(b"[Errno 22]", blob)
+                main_returned = 1 if label in {
+                    "bytes-before-marker",
+                    "line-after-marker",
+                    "plain-checked-as-marked",
+                } else None
+                encoding = "gbk"
+                with self.assertRaises(AssertionError):
+                    self._assert_windows_closed_pipe_bytes(
+                        blob, encoding=encoding, errno_text=errno_text, main_returned=main_returned,
+                    )
+
+    def _observe_buffered_closed_pipe(
+        self, study: Path, *, env: dict[str, str] | None = None,
+    ) -> subprocess.CompletedProcess:
         # Same closed pipe as the -m command. The label records main()'s return.
         # sys.stdout is the pipe. No hook is installed and no borrowed stream is closed.
         script = (
@@ -1319,7 +1514,7 @@ sys.exit(status)
             return subprocess.run(
                 [sys.executable, "-B", "-c", script, *_command(study)[4:]],
                 cwd=REPO,
-                env=_environment(),
+                env=_environment() if env is None else env,
                 stdout=write_end,
                 stderr=subprocess.PIPE,
                 check=False,
