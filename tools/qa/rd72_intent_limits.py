@@ -21,7 +21,7 @@ from typing import Any, NoReturn
 from tools.design_study.errors import ErrorCode, StudyError
 from tools.qa.rd72_all_case_targets import SCHEMA as _ALL_CASE_SCHEMA
 from tools.qa.rd72_all_case_targets import all_case_targets
-from tools.qa.rd72_design_intent import _IN, _Intent, _PAIRS, _intent
+from tools.qa.rd72_design_intent import _IN, _Intent, _PAIRS, _STDIN_MAX, _intent
 from tools.qa.rd72_proposal_input import _json_decimal, accept_target, parse_target, scrub
 
 SCHEMA = "rd72-intent-limits-1"
@@ -33,18 +33,78 @@ _EXPERIMENT = (
 _GRID_POWER = "teaching_grid_target_not_the_submitted_target"
 
 
-def _scrub_text(text: str, path: Path, raw: bytes) -> str:
-    cleaned = scrub(text, path)
-    name = path.name
-    if name and name not in {".", ".."}:
-        cleaned = cleaned.replace(name, "$input")
+_PARAMETER_FLAGS = frozenset({"--mass-kg", "--drag-area-m2"})
+_READ_PREFIX = "cannot read definition: "
+
+
+def _redact_intent(text: str, raw: bytes) -> str:
     try:
         decoded = raw.decode("utf-8")
     except UnicodeError:
-        decoded = ""
-    if decoded:
-        cleaned = cleaned.replace(decoded, "$intent")
-    return cleaned
+        return text
+    if not decoded:
+        return text
+    return text.replace(decoded, "$intent")
+
+
+def _business_locator(text: str) -> bool:
+    """Canonical parameter flags and JSON pointers, not filesystem paths."""
+    if text in _PARAMETER_FLAGS:
+        return True
+    return text.startswith("$") and "/" not in text and "\\" not in text
+
+
+def _bare_relative(path: Path) -> bool:
+    rendered = str(path)
+    if path.is_absolute() or not rendered or rendered in {".", ".."}:
+        return False
+    return "/" not in rendered and "\\" not in rendered
+
+
+def _absolute_forms(path: Path) -> list[str]:
+    forms: list[str] = []
+
+    def add(item: str) -> None:
+        if not item or item in forms:
+            return
+        core = item.replace("/", "").replace("\\", "")
+        if not core or ("/" not in item and "\\" not in item):
+            return
+        forms.append(item)
+
+    try:
+        add(str(path.absolute()))
+    except (OSError, RuntimeError, ValueError):
+        pass
+    try:
+        add(str(path.resolve()))
+    except (OSError, RuntimeError, ValueError):
+        pass
+    if path.is_absolute():
+        add(str(path))
+    forms.sort(key=len, reverse=True)
+    return forms
+
+
+def _redact_read_name(text: str, path: Path) -> str:
+    name = path.name
+    if not name or name in {".", ".."}:
+        return text
+    if text.startswith(_READ_PREFIX) and text[len(_READ_PREFIX):] == name:
+        return _READ_PREFIX + "$input"
+    return text
+
+
+def _scrub_text(text: str, path: Path, raw: bytes) -> str:
+    cleaned = _redact_intent(text, raw)
+    if _business_locator(cleaned):
+        return cleaned
+    if _bare_relative(path):
+        for item in _absolute_forms(path):
+            cleaned = cleaned.replace(item, "$input")
+    else:
+        cleaned = scrub(cleaned, path)
+    return _redact_read_name(cleaned, path)
 
 
 def _reraise(error: StudyError, path: Path, raw: bytes) -> NoReturn:
@@ -166,11 +226,16 @@ def intent_limits(path: Path, raw: bytes) -> dict[str, Any]:
     the unchanged opponent. Zero is equality and does not pass. Negative has
     not reached the boundary. The watt margin of the teaching-grid target is
     kept beside this distance and is not replaced by it.
+
+    Empty bytes and anything longer than ``_STDIN_MAX`` are rejected on the
+    original length, before decode, hash, parse, or the pilot read.
     """
     if not isinstance(path, Path):
         raise TypeError("path must be pathlib.Path")
     if not isinstance(raw, bytes):
         raise TypeError("raw intent must be bytes")
+    if not raw or len(raw) > _STDIN_MAX:
+        raise StudyError(ErrorCode.INPUT, "$intent", "invalid design intent") from None
     try:
         parameter, token = _intent(raw)
     except _Intent:

@@ -20,10 +20,10 @@ from unittest.mock import patch
 
 from tools.design_study.errors import ErrorCode, StudyError
 from tools.qa.rd72_all_case_targets import all_case_targets
-from tools.qa.rd72_design_intent import _intent
+from tools.qa.rd72_design_intent import _STDIN_MAX, _intent
 from tools.qa.rd72_intent_limits import intent_limits
 from tools.qa.rd72_proposal import propose
-from tools.qa.rd72_proposal_input import EXPECTED_IDENTITY, EXPECTED_SHA256, accept_target, parse_target
+from tools.qa.rd72_proposal_input import EXPECTED_IDENTITY, EXPECTED_SHA256, accept_target, parse_target, scrub
 from tools.qa.rd72_proposal_screen import screen
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -515,6 +515,279 @@ class IntentLimitTests(unittest.TestCase):
                 intent_limits(PILOT, illegal)
         self.assertEqual(caught.exception.path, "$intent")
         self.assertNotIn(b"\r\r\n", str(caught.exception).encode("utf-8"))
+
+    def test_byte_ceiling_uses_stdin_max_before_decode(self) -> None:
+        self.assertEqual(_STDIN_MAX, 4096)
+        source = Path(inspect.getfile(intent_limits)).read_text(encoding="utf-8")
+        self.assertLess(source.index("len(raw) > _STDIN_MAX"), source.index("parameter, token = _intent(raw)"))
+        self.assertNotIn("strip(", source)
+        body = intent("mass-kg", "1455")
+        plain = intent_limits(PILOT, body)
+
+        def sized(count: int, tail: bytes = b"", *, lead: bytes = b"") -> bytes:
+            filler = count - len(body) - len(tail) - len(lead)
+            self.assertGreaterEqual(filler, 0)
+            raw = lead + body + (b" " * filler) + tail
+            self.assertEqual(len(raw), count)
+            return raw
+
+        accepted = (
+            sized(4095),
+            sized(4096),
+            sized(4096, b"\n"),
+            sized(4096, b"\r\n"),
+            sized(4096, b"\r\r\n"),
+            sized(4096, lead=b" \t"),
+        )
+        from tools.qa.rd72_proposal_input import read_bounded_bytes as real_read
+
+        digests = []
+        for raw in accepted:
+            calls = {"read": 0}
+
+            def read(path, **kwargs):
+                calls["read"] += 1
+                return real_read(path, **kwargs)
+
+            with patch("tools.qa.rd72_intent_limits._intent", wraps=_intent) as parsed, \
+                    patch("tools.qa.rd72_proposal_input.read_bounded_bytes", read), \
+                    patch("tools.qa.rd72_intent_limits.all_case_targets", wraps=all_case_targets) as bounds:
+                result = intent_limits(PILOT, raw)
+            self.assertEqual(parsed.call_count, 1)
+            self.assertEqual(bounds.call_count, 1)
+            self.assertEqual(calls["read"], 1)
+            self.assertEqual(result["target"], plain["target"])
+            self.assertIs(type(result["target"]), Fraction)
+            self.assertEqual(result["target_token"], "1455")
+            self.assertEqual(result["intent_summary"]["target"], "1455")
+            self.assertEqual(result["intent_summary"]["schema"], "rd72-design-intent-1")
+            self.assertEqual(result["intent_summary"]["intent_sha256"], hashlib.sha256(raw).hexdigest())
+            self.assertNotEqual(result["intent_summary"]["intent_sha256"], hashlib.sha256(body).hexdigest())
+            self.assertEqual(result["scientific_validation"], "unvalidated")
+            self.assertEqual(
+                [item["parameter_margin"] for item in result["apertures"]["nominal_density"]["rows"]],
+                [item["parameter_margin"] for item in plain["apertures"]["nominal_density"]["rows"]],
+            )
+            digests.append(result["intent_summary"]["intent_sha256"])
+        self.assertEqual(len(set(digests)), len(accepted))
+
+        def reject(raw: bytes) -> StudyError:
+            with patch("tools.qa.rd72_intent_limits._intent", side_effect=AssertionError("decoded")), \
+                    patch("tools.qa.rd72_intent_limits.all_case_targets", side_effect=AssertionError("targets")), \
+                    patch("tools.qa.rd72_proposal_input.read_bounded_bytes", side_effect=AssertionError("read")), \
+                    patch("tools.qa.rd72_intent_limits.hashlib.sha256", side_effect=AssertionError("hashed")):
+                with self.assertRaises(StudyError) as caught:
+                    intent_limits(PILOT, raw)
+            self.assertEqual(caught.exception.code, ErrorCode.INPUT)
+            self.assertEqual(caught.exception.path, "$intent")
+            self.assertEqual(caught.exception.reason, "invalid design intent")
+            rendered = str(caught.exception)
+            self.assertNotIn(str(PILOT), rendered)
+            if not raw.startswith(b"\xff"):
+                self.assertNotIn(body.decode("ascii"), rendered)
+            return caught.exception
+
+        reject(b"")
+        for tail in (b"", b" ", b"\n", b"\r\n", b"\r\r\n"):
+            reject(sized(4097, tail))
+        reject(b"\xff" * 4097)
+        with patch("tools.qa.rd72_intent_limits._intent", wraps=_intent) as parsed, \
+                patch("tools.qa.rd72_proposal_input.read_bounded_bytes", side_effect=AssertionError("read")):
+            with self.assertRaises(StudyError) as caught:
+                intent_limits(PILOT, b"\xff" * 4096)
+        self.assertEqual(parsed.call_count, 1)
+        self.assertEqual(caught.exception.path, "$intent")
+        with patch("tools.qa.rd72_proposal_input.read_bounded_bytes", side_effect=AssertionError("read")), \
+                patch("tools.qa.rd72_intent_limits.all_case_targets", side_effect=AssertionError("targets")):
+            with self.assertRaises(StudyError) as caught:
+                intent_limits(PILOT, b" " * 4096)
+        self.assertEqual(caught.exception.path, "$intent")
+        with self.assertRaises(TypeError):
+            intent_limits(PILOT, body.decode("ascii"))
+        with self.assertRaises(TypeError):
+            intent_limits(PILOT, bytearray(body))
+
+    def test_short_filenames_keep_parameter_diagnostics(self) -> None:
+        def parent_damage(text: str, path: Path, raw: bytes) -> str:
+            cleaned = scrub(text, path)
+            name = path.name
+            if name and name not in {".", ".."}:
+                cleaned = cleaned.replace(name, "$input")
+            try:
+                decoded = raw.decode("utf-8")
+            except UnicodeError:
+                decoded = ""
+            if decoded:
+                cleaned = cleaned.replace(decoded, "$intent")
+            return cleaned
+
+        samples = (
+            intent("mass-kg", "999"),
+            intent("mass-kg", "1550"),
+            intent("mass-kg", "1600"),
+            intent("drag-area-m2", "0.62"),
+        )
+        canonical = []
+        for raw in samples:
+            with self.assertRaises(StudyError) as caught:
+                intent_limits(PILOT, raw)
+            canonical.append(caught.exception)
+        self.assertEqual(canonical[0].path, "--mass-kg")
+        self.assertIn("[1000.0, 2000.0]", canonical[0].reason)
+        self.assertNotIn("$input", canonical[0].path)
+        self.assertNotIn("$input", canonical[0].reason)
+
+        names = ("a", "e", "target", "mass", "kg", "range", "0", "1000", "m")
+        previous = Path.cwd()
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            secret = root / "s3cr3t-token"
+            nested = secret / "sub"
+            nested.mkdir(parents=True)
+            copies = []
+            for name in names:
+                path = secret / name
+                path.write_bytes(self.pilot_bytes)
+                copies.append(path)
+            spaced = secret / "pilot copy.json"
+            spaced.write_bytes(self.pilot_bytes)
+            longer = secret / ("frozen-pilot-" + ("n" * 40) + ".json")
+            longer.write_bytes(self.pilot_bytes)
+            relative = nested / "kg"
+            relative.write_bytes(self.pilot_bytes)
+            for path, raw, expected in (
+                (copy, sample, canon)
+                for copy in copies
+                for sample, canon in zip(samples, canonical)
+            ):
+                with self.assertRaises(StudyError) as caught:
+                    intent_limits(path, raw)
+                self.assertEqual(caught.exception.code, expected.code)
+                self.assertEqual(caught.exception.path, expected.path)
+                self.assertEqual(caught.exception.reason, expected.reason)
+                rendered = str(caught.exception)
+                self.assertNotIn(str(path), rendered)
+                self.assertNotIn("s3cr3t-token", rendered)
+                self.assertNotIn(raw.decode("ascii"), rendered)
+                if expected.path == "--mass-kg" and path.name in {"a", "e", "target", "mass", "kg"}:
+                    damaged_path = parent_damage(expected.path, path, raw)
+                    damaged_reason = parent_damage(expected.reason, path, raw)
+                    self.assertIn("$input", damaged_path + damaged_reason)
+                    self.assertNotEqual(
+                        caught.exception.path + caught.exception.reason,
+                        damaged_path + damaged_reason,
+                    )
+            os.chdir(secret)
+            try:
+                for name, raw, expected in (
+                    (name, sample, canon)
+                    for name in ("a", "e", "target", "mass", "kg")
+                    for sample, canon in zip(samples, canonical)
+                ):
+                    with self.assertRaises(StudyError) as caught:
+                        intent_limits(Path(name), raw)
+                    self.assertEqual(caught.exception.code, expected.code)
+                    self.assertEqual(caught.exception.path, expected.path)
+                    self.assertEqual(caught.exception.reason, expected.reason)
+                    rendered = str(caught.exception)
+                    self.assertNotIn(str((secret / name).resolve()), rendered)
+                    self.assertNotIn("s3cr3t-token", rendered)
+                    if expected.path == "--mass-kg":
+                        bare = parent_damage(expected.path, Path(name), raw)
+                        bare_reason = parent_damage(expected.reason, Path(name), raw)
+                        self.assertIn("$input", bare + bare_reason)
+                        self.assertNotEqual(
+                            caught.exception.path + caught.exception.reason,
+                            bare + bare_reason,
+                        )
+                self.assertEqual(scrub("--mass-kg", Path("a")), "--m$inputss-kg")
+                with self.assertRaises(StudyError) as caught:
+                    intent_limits(Path("sub") / "kg", samples[0])
+                self.assertEqual(caught.exception.path, canonical[0].path)
+                self.assertEqual(caught.exception.reason, canonical[0].reason)
+                self.assertNotIn("s3cr3t-token", str(caught.exception))
+            finally:
+                os.chdir(previous)
+
+            from tools.qa.rd72_proposal_input import read_bounded_bytes as real_read
+
+            reused = intent("mass-kg", "1455")
+            reference = intent_limits(PILOT, reused)
+            calls = {"read": 0}
+
+            def read_copy(path, **kwargs):
+                calls["read"] += 1
+                return real_read(path, **kwargs)
+
+            with patch("tools.qa.rd72_proposal_input.read_bounded_bytes", read_copy):
+                result = intent_limits(secret / "a", reused)
+            self.assertEqual(calls["read"], 1)
+            self.assertEqual(result["intent_summary"], reference["intent_summary"])
+            for path in (secret / "a", spaced, longer, relative):
+                result = intent_limits(path, reused)
+                self.assertEqual(result["target"], reference["target"])
+                self.assertIs(type(result["target"]), Fraction)
+                self.assertEqual(result["target_token"], reference["target_token"])
+                self.assertEqual(result["intent_summary"], reference["intent_summary"])
+                self.assertEqual(result["parameter"], "mass-kg")
+                self.assertEqual(result["scientific_validation"], "unvalidated")
+                self.assertNotIn("s3cr3t-token", str(result))
+                self.assertNotIn(str(path), str(result))
+            with patch("tools.qa.rd72_all_case_targets.require_label", side_effect=StudyError(
+                ErrorCode.INPUT,
+                "$.candidates.lighter.overrides.mass-kg",
+                "measured source or calibration is rejected",
+            )):
+                with self.assertRaises(StudyError) as caught:
+                    intent_limits(secret / "a", reused)
+            self.assertEqual(caught.exception.code, ErrorCode.INPUT)
+            self.assertEqual(caught.exception.path, "$.candidates.lighter.overrides.mass-kg")
+            self.assertEqual(caught.exception.reason, "measured source or calibration is rejected")
+            self.assertNotIn("s3cr3t-token", str(caught.exception))
+            damaged = parent_damage(caught.exception.path, secret / "a", reused)
+            self.assertNotEqual(damaged, caught.exception.path)
+            self.assertIn("$input", damaged)
+            forged = secret / "a"
+            forged.write_bytes(self.pilot_bytes.replace(b"Assumed", b"assumxx", 1))
+            missing = secret / "absent-name"
+            directory = secret / "e-dir"
+            directory.mkdir()
+            for path in (missing, directory, secret / "a b"):
+                with self.assertRaises(StudyError) as caught:
+                    intent_limits(path, reused)
+                self.assertEqual(caught.exception.code, ErrorCode.IO)
+                self.assertEqual(caught.exception.path, "$input")
+                self.assertEqual(caught.exception.reason, "cannot read definition: $input")
+                rendered = str(caught.exception)
+                self.assertNotIn(path.name, rendered)
+                self.assertNotIn(str(path), rendered)
+                self.assertNotIn("s3cr3t-token", rendered)
+            for leaf in ("a", "e", "target", "mass", "kg"):
+                path = secret / "dirs" / leaf
+                path.mkdir(parents=True)
+                with self.assertRaises(StudyError) as caught:
+                    intent_limits(path, reused)
+                self.assertEqual(caught.exception.code, ErrorCode.IO)
+                self.assertEqual(caught.exception.path, "$input")
+                self.assertEqual(caught.exception.reason, "cannot read definition: $input")
+                rendered = str(caught.exception)
+                self.assertNotIn(str(path), rendered)
+                self.assertNotIn("s3cr3t-token", rendered)
+                if leaf in {"a", "e"}:
+                    damaged = parent_damage("cannot read definition: " + leaf, path, reused)
+                    self.assertNotEqual(damaged, caught.exception.reason)
+                    self.assertIn("$input", damaged)
+            with self.assertRaises(StudyError) as caught:
+                intent_limits(forged, reused)
+            self.assertIn("SHA-256", caught.exception.reason)
+            self.assertEqual(caught.exception.reason, "input SHA-256 does not match the frozen pilot")
+            self.assertNotIn("s3cr3t-token", str(caught.exception))
+            self.assertNotIn(str(forged), str(caught.exception))
+            self.assertNotIn("$input", caught.exception.reason)
+            with patch("tools.qa.rd72_intent_limits.all_case_targets", side_effect=RuntimeError("boom")):
+                with self.assertRaises(RuntimeError) as runtime:
+                    intent_limits(secret / "kg", reused)
+            self.assertEqual(str(runtime.exception), "boom")
 
 
 if __name__ == "__main__":
