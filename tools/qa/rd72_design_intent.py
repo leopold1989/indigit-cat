@@ -185,11 +185,9 @@ def _bundle(raw: bytes, proposal: dict[str, Any], *, keep_faults: bool = False) 
     review = _review(raw, proposal)
     try:
         screen = _project(proposal)
-    except StudyError:
-        raise
     except (Exception, SystemExit) as error:
-        # Command output stays a fixed rejection. review_pair keeps the original fault.
-        if keep_faults and isinstance(error, (RuntimeError, SystemExit)):
+        # StudyError stays the business error. review_pair keeps every other fault.
+        if isinstance(error, StudyError) or keep_faults:
             raise
         raise ValueError("screen") from None
     _same(review, screen)
