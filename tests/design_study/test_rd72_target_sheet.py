@@ -258,5 +258,90 @@ class TargetSheetTests(unittest.TestCase):
         self.assertEqual(tuple(inspect.signature(sheet.render_target_sheet).parameters), ("path",))
 
 
+    def test_overview_all_four_real_targets_and_power_extents(self):
+        overview = sheet._overview(self.result)
+        document = Document(overview)
+        cells = [attrs for tag, attrs in document.attrs if attrs.get("role") == "cell"]
+        self.assertEqual(len(cells), 4)
+        self.assertEqual(sum(attrs["class"] == "target-choice primary" for attrs in cells), 2)
+        self.assertEqual(sum(attrs.get("role") == "columnheader" for _, attrs in document.attrs), 2)
+        self.assertEqual(sum(attrs.get("role") == "rowgroup" for _, attrs in document.attrs), 2)
+        self.assertNotIn("<small>", overview)
+        self.assertNotIn("<details", overview)
+        for name in sheet._DIRECTIONS:
+            for key, aperture in self.result["apertures"].items():
+                design = aperture["designs"][name]
+                choice = sheet._overview_choice(design, primary=key == "nominal_density")
+                self.assertIn(choice, overview)
+                self.assertIn('<code>' + design["target_token"] + '</code>', choice)
+                self.assertIn(design["unit"], choice)
+                powers = [row["candidate_power_W"] for row in design["rows"]]
+                for value in (min(powers), max(powers)):
+                    self.assertIn(sheet._summary_quantity(value, ""), choice)
+                self.assertIn(design["opponent_candidate_id"], overview)
+                for density in aperture["densities_kg_m3"]:
+                    self.assertIn(sheet._summary_quantity(density, ""), overview)
+        for label in ("名义密度", "假设密度两端", "kg/m³", "质量 kg", "CdA m²", "初始功率 W"):
+            self.assertIn(label, overview)
+
+    def test_overview_precedes_all_details_and_retains_existing_evidence(self):
+        begin = self.html.index('<section class="target-overview"')
+        end = self.html.index('</section>', begin)
+        self.assertLess(self.html.index("unvalidated"), begin)
+        self.assertLess(self.html.index("独立比较"), begin)
+        self.assertLess(end, self.html.index('<details'))
+        self.assertLess(end, self.html.index('<article>'))
+        self.assertEqual(self.html.count('class="compare"'), 2)
+        self.assertEqual(self.html.count('class="evidence-detail"'), 2)
+        self.assertEqual(self.html.count('class="scroll"'), 4)
+        self.assertEqual(self.html.count('<tbody>'), 4)
+        self.assertEqual(self.html.count('<article>'), 4)
+        self.assertIn('.target-head, .target-direction { display: grid;', self.html)
+        self.assertNotIn('content:', sheet._STYLE)
+
+    def test_overview_display_only_uses_supplied_tokens_and_never_fills_missing(self):
+        design = copy.deepcopy(self.result["apertures"]["nominal_density"]["designs"][sheet._DIRECTIONS[0]])
+        design["target_token"] = "1234.56789"
+        tiny = Fraction(1, 10 ** 40)
+        for row in design["rows"]:
+            row["candidate_power_W"] = tiny
+        rendered = sheet._overview_choice(design, primary=True)
+        self.assertIn('<code>1234.56789</code>', rendered)
+        self.assertIn('1e-40', rendered)
+        self.assertNotIn('1455', rendered)
+        for key in ("representable_target", "target_token"):
+            absent = copy.deepcopy(design)
+            absent[key] = None
+            rendered = sheet._overview_choice(absent, primary=False)
+            self.assertIn("无可表示目标", rendered)
+            self.assertIn("不是零", rendered)
+            self.assertNotIn('class="target"', rendered)
+        design["rows"][0]["candidate_power_W"] = None
+        rendered = sheet._overview_choice(design, primary=True)
+        self.assertIn("初始功率范围缺失（不是 0）", rendered)
+        self.assertNotIn('1e-40', rendered)
+        design["rows"] = []
+        self.assertIn("功率范围缺失", sheet._overview_choice(design, primary=True))
+        del design["target_token"]
+        with self.assertRaises(KeyError):
+            sheet._overview_choice(design, primary=True)
+
+    def test_overview_foreign_token_is_text_and_incomplete_result_fails(self):
+        result = copy.deepcopy(self.result)
+        attack = '<script>&"测试</script>'
+        design = result["apertures"]["nominal_density"]["designs"][sheet._DIRECTIONS[0]]
+        design["target_token"] = attack
+        with patch.object(sheet, "all_case_targets", return_value=result) as upstream:
+            rendered = sheet.render_target_sheet(PILOT).decode("utf-8")
+        upstream.assert_called_once_with(PILOT)
+        self.assertIn('&lt;script&gt;&amp;&quot;测试&lt;/script&gt;', rendered)
+        self.assertNotIn('<script>', rendered)
+        Document(rendered)
+        del result["apertures"]["declared_density_stress"]
+        with patch.object(sheet, "all_case_targets", return_value=result):
+            with self.assertRaises(KeyError):
+                sheet.render_target_sheet(PILOT)
+
+
 if __name__ == "__main__":
     unittest.main()
