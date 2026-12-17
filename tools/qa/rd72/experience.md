@@ -2,6 +2,7 @@
 
 ## 提交前一分钟
 
+- 基线还没核实就在回执写 pending。核实后只在原回执补全长 main、依赖提交和 64 位 study_identity，文件 SHA-256 另列。首尾拼接的短 ID 不是完整身份。回执不能证明进程仍在运行。同一时刻的进度和最终报告分开，未知写 unknown。
 - 核对基线、唯一写入范围和输入身份。逐文件查看 Git blob 与实际检出行尾，普通文档允许的整份 CRLF 转换和应用输出协议分别检查。
 - 原始 stdout、stderr 用二进制捕获，连同退出码保存。文本 JSON 按平台合同检查，二进制 HTML 按原始字节检查，不先统一换行再验收。
 - 在目标平台确认测试能导入、路径可用、示例原样复制有非空结果。替身通过与实机通过分别记录，不放宽执行策略。
@@ -78,6 +79,43 @@ assert b"ok\n" != raw.getvalue()
 
 提交前列出实际测试 ID、导入失败和跳过理由，不能把发现数量写成执行数量。给诊断匹配至少加入一个噪声前缀和一个多余字段的拒绝反例。先保留原始字节，再验证完整行尾、字段集合及精确允许的清理段，不用 strip() 或仅搜索 output_io 隐去污染。
 
+## 6. 单独分支通过，组合后旧约束失效
+
+单分支专项通过，不能证明合并后的旧断言还成立。三件事分开：未授权的原始材料保持原字节；本次提交只写派发范围；已经授权演进的文档和代码，不能被无关历史摘要永久钉死。首次失败、修复任务和联合验收各算一列。修复任务的交付评论不是联合验收。
+
+| 角色 | 已核对的现场 |
+|---|---|
+| 首次失败 | [#233 平带方法](https://github.com/leopold1989/indigit-cat/issues/233#issuecomment-7784765789)。联合检出后，旧测试仍断言 flat_belt 解析失败；回执写明 #208 已支持方法与磅力，实际解析成功。同条回执里的 diff --check 空行和批次缺序号另计，不并入这一类 |
+| 修复任务 | [#237](https://github.com/leopold1989/indigit-cat/issues/237) 用端到端检查替换旧词表断言。这里还没有联合验收 |
+| 首次失败 | [#266 题表更新](https://github.com/leopold1989/indigit-cat/issues/266#issuecomment-7786700868)。#235 已合法修改 `BLANK_SHEET.md`、`question_form.json`、`test_rd72_public_sheet.py`，术语测试仍把摘要钉在 #224。其余预期摘要仍一致。工作副本 CRLF 与题库 LF 是另一类 |
+| 修复任务 | [#271](https://github.com/leopold1989/indigit-cat/issues/271) 修合并后的摘要断言。这里还没有联合验收 |
+| 首次失败，修复未验收 | [#361 现场](https://github.com/leopold1989/indigit-cat/issues/361#issuecomment-7792282725) 已记录同类：`rd72_paired_force.py` 被钉在 #330，而 #340 已扩展 paired_density。修正单是 [#369](https://github.com/leopold1989/indigit-cat/issues/369)。该单认领不是联合验收 |
+
+对照时跑下面三条。两条 `rev-parse` 不同，只说明路径上的 blob 变了，不授权改派发范围，也不要求把无关历史文件冻住。
+
+```text
+git diff --name-status <单独通过的提交>...<联合检出>
+git rev-parse <旧钉提交>:<路径>
+git rev-parse <联合检出>:<路径>
+```
+
+#266 可直接对照旧钉 `9dc6bb388fdcd645e549eb5a800cbdf1378c6c1f` 和联合检出 `88d66c015125361050ec76c2e94dd57eff46624e` 上的上述三份文件，两边 blob 不同。不能靠重签全部摘要、放宽测试或按操作系统跳过通过。
+
+## 7. 短文件名会改写公开参数和业务诊断
+
+私有路径仍要脱敏。公开参数名和固定业务句子不能跟着文件名一起被替换。同一接口上的多个短名或多次用例只算一类。#365 和 #367 的认领都不是验收完成。
+
+| 入口 | 现场 | 未决 |
+|---|---|---|
+| 意图 | [#362](https://github.com/leopold1989/indigit-cat/issues/362#issuecomment-7792340522)：公开 pilot 副本短名 `a` 把 `--mass-kg` 收成 `--m$inputss-kg`。9 个短名里 5 个破坏既有诊断；2 类缺陷、6 个反例，不是 6 起独立故障 | [#365](https://github.com/leopold1989/indigit-cat/issues/365) 只有实现认领 |
+| 提案与筛选 | [#367](https://github.com/leopold1989/indigit-cat/issues/367)：#345 树上 36 个进程只换文件名，16 份固定诊断变化，仍是这一入口的一类。文件名 `a` 把 `no-op: target equals the current override` 收成 `no-op: t$inputrget equ$inputls the current override`。清单里的短名还包括 `target` | [#367](https://github.com/leopold1989/indigit-cat/issues/367) 只有实现认领 |
+
+在独占临时目录复制公开 pilot，文件名分别用 `a` 和 `target`。路径和原文件名必须从诊断消失；`--mass-kg` 和上面那句固定原因必须还在。不要删掉脱敏，也不要把普通词全局替换掉。
+
+## 8. 本轮推送前能拦住的例子
+
+[#372](https://github.com/leopold1989/indigit-cat/issues/372) 的开工回执把 study_identity 写成 `d4807a7af0c933`，baseline 写 pending。对照 `validate` 印出的 64 位身份就能发现：这是前 8 位加后 6 位，不是完整身份，也不能从这条进度推断进程已经运行。核实后在原回执补全长 main、依赖提交和完整 study_identity，并另列 pilot 文件 SHA-256。
+
 ## 紧凑回执示例
 
 下面是填写格式，不代表本次已执行这些测试。替换占位符，重试另编号并保留首败。
@@ -85,6 +123,8 @@ assert b"ok\n" != raw.getvalue()
 ```text
 平台 Windows / Python 3.12.6 / 实机或替身
 版本 实际会话及模型版本，无法核实填 unknown
+基线 pending 或 <完整 main>；依赖提交 <完整 SHA>
+study_identity <validate 的 64 位>；文件 SHA-256 另列；登记缩写不是身份
 提交 <完整 HEAD>，树 <tree>，父序 <parents>，工作树 <clean 或实际改动>
 PASS <原始 argv、cwd、退出码、实际测试 ID 与数量>
 FAIL <首败编号、原始双流及错误，后续复验另列>
