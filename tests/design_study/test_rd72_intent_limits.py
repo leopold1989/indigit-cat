@@ -700,7 +700,7 @@ class IntentLimitTests(unittest.TestCase):
                             caught.exception.path + caught.exception.reason,
                             bare + bare_reason,
                         )
-                self.assertEqual(scrub("--mass-kg", Path("a")), "--m$inputss-kg")
+                self.assertEqual(scrub("--mass-kg", Path("a")), "--mass-kg")
                 with self.assertRaises(StudyError) as caught:
                     intent_limits(Path("sub") / "kg", samples[0])
                 self.assertEqual(caught.exception.path, canonical[0].path)

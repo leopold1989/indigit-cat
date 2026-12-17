@@ -46,7 +46,8 @@ def _path_forms(path: Path) -> tuple[str, ...]:
     such as "target" or "equals". The reader leak above is the name's source.
     """
     found: list[str] = []
-    for item in (str(path), str(path.absolute())):
+    absolute = path.absolute()
+    for item in (str(path), path.as_posix(), str(absolute), absolute.as_posix()):
         if item in found or not _path_material(item):
             continue
         found.append(item)
@@ -57,8 +58,8 @@ def _path_forms(path: Path) -> tuple[str, ...]:
 def _path_material(item: str) -> bool:
     if not item or item in {".", ".."}:
         return False
-    if "/" in item or "\\" in item:
-        return any(char not in "/\\" for char in item)
+    if "/" in item or os.sep in item:
+        return bool(item.strip("/" + os.sep))
     drive, colon, _rest = item.partition(":")
     return colon == ":" and len(drive) == 1 and drive.isalpha()
 
