@@ -4,12 +4,12 @@
 
 - 基线还没核实就在回执写 pending。核实后只在原回执补全长 main、依赖提交和 64 位 study_identity，文件 SHA-256 另列。首尾拼接的短 ID 不是完整身份。回执不能证明进程仍在运行。同一时刻的进度和最终报告分开，未知写 unknown。
 - 核对基线、唯一写入范围和输入身份。逐文件查看 Git blob 与实际检出行尾，普通文档允许的整份 CRLF 转换和应用输出协议分别检查。
-- 原始 stdout、stderr 用二进制捕获，连同退出码保存。文本 JSON 按平台合同检查，二进制 HTML 按原始字节检查，不先统一换行再验收。
+- 原始 stdout、stderr 用二进制捕获，连同退出码保存。普通文本子进程用平台换行独立构造预期，二进制输出按接口约定构造。逐字节比较双流，不先统一换行。
 - 在目标平台确认测试能导入、路径可用、示例原样复制有非空结果。替身通过与实机通过分别记录，不放宽执行策略。
 - 对写入接口检查部分进展、零、None、异常、刷新及故障后复用。分别记录 main 返回值和进程最终退出码。
 - 列出实际执行、失败和跳过项。给畸形诊断加反例，整份双流和精确字段都要匹配，不能凭一段关键词判通过。
 
-本文供 Grok Build 编码和 Codex 交接使用。依据为已回读的 Windows 接收回执，以下按来源任务定位故障，不从修复任务推断原作者身份。同一故障的复验不重复计数，也不据此估算错误率。修复进入接收分支不表示已经合并 main。
+本文供 Grok Build 编码和 Codex 交接使用。按回执定位故障，不从修复任务推断原作者身份。同一故障的复验不重复计数，也不据此估算错误率。本次以 [#111 接收记录](https://github.com/leopold1989/indigit-cat/issues/111#issuecomment-7793662025)为准，候选尚未合入 main，科学状态为 `unvalidated`。
 
 ## 1. Git blob 不等于检出字节
 
@@ -33,7 +33,9 @@ git ls-files --eol -- AGENTS.md
 | #287 的区间测试把 newline=None 和六种子进程文本输出写死为 LF，实际 CRLF 导致 7 个断言失败 | [#299 原现场](https://github.com/leopold1989/indigit-cat/issues/299#issuecomment-7788534139)。#304 修正后，[#319 复验](https://github.com/leopold1989/indigit-cat/issues/319#issuecomment-7789636296)原 7 项失败消除 |
 | #317 的逆向目标测试拒绝真实提案命令的 CRLF 输出 | [#332 原现场](https://github.com/leopold1989/indigit-cat/issues/332#issuecomment-7790202925)。#337 修正后，[#351 复验](https://github.com/leopold1989/indigit-cat/issues/351#issuecomment-7791717281)相关平台失败恢复，15 个定向模块 181/181、零跳过 |
 
-最小反例可在已核实的 Python 3.12.6 中运行，不调用产品或求解器。
+[#377](https://github.com/leopold1989/indigit-cat/issues/377) 修正了闭管编码别名，但正常子进程仍按 LF 断言，Windows 首测 3/4。[db892de4](https://github.com/leopold1989/indigit-cat/commit/db892de4654644a09c06d3f7eb864387d2aeabfc) 只将预期改为 `(name + os.linesep + name).encode("ascii")`，逐字节比较原始双流。定向 4/4，完整模块 34 通过、1 项因无 `/dev/full` 跳过。
+
+最小反例可在 Python 3.12.6 中运行，不调用产品或求解器。
 
 ```python
 import io
@@ -64,9 +66,11 @@ assert b"ok\n" != raw.getvalue()
 | 来源任务与故障 | Windows 发现与修正状态 |
 |---|---|
 | #272 受测树在 #258 接入后仍有提案比较借用流短写或 None 误报完整、HTML 缺 .buffer 抛 AttributeError 的原缺陷 | [#272 原现场](https://github.com/leopold1989/indigit-cat/issues/272#issuecomment-7786969962)。#268 是后续修复，当时不在受测提交。#277 包含其补丁，[#292 复验](https://github.com/leopold1989/indigit-cat/issues/292#issuecomment-7788003963)29 个独立故障进程与 57 组借用流及恢复通过 |
-| #329 合并后 equivalence 的 HTML 流 .buffer getter 抛 OSError 时由受控失败退化成 traceback，proposal 两版都误标 input_io | [#345 原现场](https://github.com/leopold1989/indigit-cat/issues/345#issuecomment-7791457520)。[#350 修复任务](https://github.com/leopold1989/indigit-cat/issues/350)的结果待核实，不能因 138 项专项全过就关闭异常边界 |
+| #329 合并后 equivalence 的 HTML 流 .buffer getter 抛 OSError 时由受控失败退化成 traceback，proposal 两版都误标 input_io | [#345 原现场](https://github.com/leopold1989/indigit-cat/issues/345#issuecomment-7791457520)。[#350 修复任务](https://github.com/leopold1989/indigit-cat/issues/350)后，[#361 复验](https://github.com/leopold1989/indigit-cat/issues/361#issuecomment-7792282725)确认缺少 `.buffer`、取值失败和异常传播的反例已消除 |
 
-最小检查矩阵沿用已有测试接口，覆盖每次仅前进一部分、零、None、写异常、flush 失败、取 buffer 失败及后续恢复。逐项核对完整内容和失败诊断，确认借用流未关闭，不能只断言返回非零。
+[#378](https://github.com/leopold1989/indigit-cat/issues/378#issuecomment-7792999530) 的题卡导出在 3 种正常管道下均完整，但 26 组合成检查中，借用流短写仍可返回 0。交付前核对实际字节和题数。
+
+沿用已有测试接口，覆盖每次仅前进一部分、零、None、写异常、flush 失败、取 buffer 失败及后续恢复。逐项核对完整内容和失败诊断，确认借用流未关闭，不能只断言返回非零。
 
 另将函数状态与进程状态分列。#320 的新断言要求闭管道最终为 1，[#331](https://github.com/leopold1989/indigit-cat/issues/331#issuecomment-7790102489)实际记录 main=1、缓冲进程=120。#334 修正后，[#349](https://github.com/leopold1989/indigit-cat/issues/349#issuecomment-7791637330)确认该实机失败消除，带缓冲最终仍为 120、无缓冲为 1。不能把 120 泛化为成功，也不能把这些合成故障说成真实磁盘写满。
 
@@ -75,21 +79,19 @@ assert b"ok\n" != raw.getvalue()
 | 来源任务与故障 | Windows 发现与修正状态 |
 |---|---|
 | #316 的独立参照把源码 CRLF 检出判错，伴随两项平台跳过，未完成目标覆盖 | [#332 原现场](https://github.com/leopold1989/indigit-cat/issues/332#issuecomment-7790202925)。#336 修正后，[#351 复验](https://github.com/leopold1989/indigit-cat/issues/351#issuecomment-7791717281)恢复失败与跳过 |
-| #334 的闭管道测试辅助误收 5 种畸形诊断，包括噪声前缀、混排行尾、错误附文和多余结构字段 | [#349 原现场](https://github.com/leopold1989/indigit-cat/issues/349#issuecomment-7791637330)。[#354 修复任务](https://github.com/leopold1989/indigit-cat/issues/354)的结果待核实，真实命令未观察到这些污染 |
+| #334 的闭管道测试辅助误收 5 种畸形诊断，包括噪声前缀、混排行尾、错误附文和多余结构字段 | [#349 原现场](https://github.com/leopold1989/indigit-cat/issues/349#issuecomment-7791637330)。[#354](https://github.com/leopold1989/indigit-cat/issues/354) 后，[#373 首验](https://github.com/leopold1989/indigit-cat/issues/373#issuecomment-7792837595)独立探针拒绝 36 组污染和 20 组错误状态，但默认缓冲闭管测试仍失败，断言用的是 locale 名 `cp936`，实际输出包装器报 `gbk`。后续见第 2 节 |
 
 提交前列出实际测试 ID、导入失败和跳过理由，不能把发现数量写成执行数量。给诊断匹配至少加入一个噪声前缀和一个多余字段的拒绝反例。先保留原始字节，再验证完整行尾、字段集合及精确允许的清理段，不用 strip() 或仅搜索 output_io 隐去污染。
 
 ## 6. 单独分支通过，组合后旧约束失效
 
-单分支专项通过，不能证明合并后的旧断言还成立。三件事分开：未授权的原始材料保持原字节；本次提交只写派发范围；已经授权演进的文档和代码，不能被无关历史摘要永久钉死。首次失败、修复任务和联合验收各算一列。修复任务的交付评论不是联合验收。
+组合后重跑受影响的旧测试。原始材料按约定保留原字节，写入只限派发范围。核验历史改动时比较当时的父子提交，避免用旧摘要锁住允许继续演进的文件。
 
-| 角色 | 已核对的现场 |
+| 首次失败 | 修复与联合复验 |
 |---|---|
-| 首次失败 | [#233 平带方法](https://github.com/leopold1989/indigit-cat/issues/233#issuecomment-7784765789)。联合检出后，旧测试仍断言 flat_belt 解析失败；回执写明 #208 已支持方法与磅力，实际解析成功。同条回执里的 diff --check 空行和批次缺序号另计，不并入这一类 |
-| 修复任务 | [#237](https://github.com/leopold1989/indigit-cat/issues/237) 用端到端检查替换旧词表断言。这里还没有联合验收 |
-| 首次失败 | [#266 题表更新](https://github.com/leopold1989/indigit-cat/issues/266#issuecomment-7786700868)。#235 已合法修改 `BLANK_SHEET.md`、`question_form.json`、`test_rd72_public_sheet.py`，术语测试仍把摘要钉在 #224。其余预期摘要仍一致。工作副本 CRLF 与题库 LF 是另一类 |
-| 修复任务 | [#271](https://github.com/leopold1989/indigit-cat/issues/271) 修合并后的摘要断言。这里还没有联合验收 |
-| 首次失败，修复未验收 | [#361 现场](https://github.com/leopold1989/indigit-cat/issues/361#issuecomment-7792282725) 已记录同类：`rd72_paired_force.py` 被钉在 #330，而 #340 已扩展 paired_density。修正单是 [#369](https://github.com/leopold1989/indigit-cat/issues/369)。该单认领不是联合验收 |
+| [#233 平带方法](https://github.com/leopold1989/indigit-cat/issues/233#issuecomment-7784765789)中，#208 已支持 `flat_belt` 和磅力，旧测试仍要求解析失败 | [#237](https://github.com/leopold1989/indigit-cat/issues/237) 改验解析、诊断和批次命令。[#257](https://github.com/leopold1989/indigit-cat/issues/257#issuecomment-7786193443) 平带旧断言已消除，整体 74/78，另 4 个方法因 `record_index` 和 CRLF 共失败 6 次 |
+| [#266 题表更新](https://github.com/leopold1989/indigit-cat/issues/266#issuecomment-7786700868) 中 #235 已改 `BLANK_SHEET.md`、`question_form.json`、`test_rd72_public_sheet.py`，术语测试仍锁定 #224 | [#271](https://github.com/leopold1989/indigit-cat/issues/271) 修正摘要后，[#276](https://github.com/leopold1989/indigit-cat/issues/276#issuecomment-7787350727) 整体 172/173，唯一失败是把 CRLF 再转成 CRCRLF。[#278](https://github.com/leopold1989/indigit-cat/issues/278#issuecomment-7787520053) 改从已核实的 LF 构造两份副本，该单未跑 Windows 实机 |
+| [#361 力分辨率](https://github.com/leopold1989/indigit-cat/issues/361#issuecomment-7792282725) 仍把 `rd72_paired_force.py` 锁在 #330，#340 已扩展 `paired_density` | [#369](https://github.com/leopold1989/indigit-cat/issues/369) 区分历史提交和当前检出。#111 复验确认此项恢复，12 模块合计 120/122，另两项见第 7 节 |
 
 对照时跑下面三条。两条 `rev-parse` 不同，只说明路径上的 blob 变了，不授权改派发范围，也不要求把无关历史文件冻住。
 
@@ -103,14 +105,16 @@ git rev-parse <联合检出>:<路径>
 
 ## 7. 短文件名会改写公开参数和业务诊断
 
-私有路径仍要脱敏。公开参数名和固定业务句子不能跟着文件名一起被替换。同一接口上的多个短名或多次用例只算一类。#365 和 #367 的认领都不是验收完成。
+在独占临时目录复制公开 pilot，只换文件名，逐字节对比同类诊断。用 `a` 和 `target` 检查普通词，再用 Windows 盘符路径和相对路径各测正、反斜杠。只替换路径和读取失败消息中的私有文件名，保留公开参数与固定原因。
 
-| 入口 | 现场 | 未决 |
-|---|---|---|
-| 意图 | [#362](https://github.com/leopold1989/indigit-cat/issues/362#issuecomment-7792340522)：公开 pilot 副本短名 `a` 把 `--mass-kg` 收成 `--m$inputss-kg`。9 个短名里 5 个破坏既有诊断；2 类缺陷、6 个反例，不是 6 起独立故障 | [#365](https://github.com/leopold1989/indigit-cat/issues/365) 只有实现认领 |
-| 提案与筛选 | [#367](https://github.com/leopold1989/indigit-cat/issues/367)：#345 树上 36 个进程只换文件名，16 份固定诊断变化，仍是这一入口的一类。文件名 `a` 把 `no-op: target equals the current override` 收成 `no-op: t$inputrget equ$inputls the current override`。清单里的短名还包括 `target` | [#367](https://github.com/leopold1989/indigit-cat/issues/367) 只有实现认领 |
+| 入口 | 首次失败 |
+|---|---|
+| 意图 | [#362](https://github.com/leopold1989/indigit-cat/issues/362#issuecomment-7792340522) 的 9 个短名中 5 个破坏诊断，`a` 把 `--mass-kg` 改成 `--m$inputss-kg` |
+| 提案与筛选 | [#367](https://github.com/leopold1989/indigit-cat/issues/367) 记录的 #345 树故障在 #350 上仍能复现。只换文件名，36 个进程中 16 份诊断变化，`a` 破坏了 `no-op: target equals the current override` |
 
-在独占临时目录复制公开 pilot，文件名分别用 `a` 和 `target`。路径和原文件名必须从诊断消失；`--mass-kg` 和上面那句固定原因必须还在。不要删掉脱敏，也不要把普通词全局替换掉。
+[#365](https://github.com/leopold1989/indigit-cat/issues/365) 与 [#367](https://github.com/leopold1989/indigit-cat/issues/367) 合并后，旧测试仍要求损坏的参数名，Windows 正斜杠相对路径仍未脱敏。[30657ebc](https://github.com/leopold1989/indigit-cat/commit/30657ebc9222f0073c13cc8d3fcfbd492dd8b3a8) 后两例均通过，8 模块 78/78，36 个子进程覆盖 6 类文件名，同类诊断一致。
+
+**路径读取反例**　减少元数据查询时，用可读的合成文件单独注入跟随和不跟随链接的查询故障。要求抛出原异常且不调用 `open`，否则退回优化。[#370 首验](https://github.com/leopold1989/indigit-cat/issues/370#issuecomment-7792727014) 发现 #360 在 7 种不跟随查询失败时仍读文件。[#376](https://github.com/leopold1989/indigit-cat/issues/376) 后这 7 种已恢复拒读，但 8 种跟随查询故障在 `artifact_bytes` 的中间目录和 `document` 的叶文件上均调用了 `open`。这项优化经两轮检查后未采纳，保留 #340 原件。[67a3dc24](https://github.com/leopold1989/indigit-cat/commit/67a3dc240dcec24dfeeb461ee255a0e22c8c37d9) 新增 30 个拒读子例和成功对照，在 #360、#376 上分别触发 30、16 次意外打开断言。
 
 ## 8. 本轮推送前能拦住的例子
 
