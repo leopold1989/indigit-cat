@@ -1,9 +1,6 @@
 ---
 name: reference-researcher
 description: 只读检索官方 C++/Qt/VTK/Chrono/CFD 文档与可追溯的 BMW/Tesla 车辆参数。
-model: deepseek-v4-flash
-modelPolicy: required
-reasoningEffort: high
 tools: ["read", "search", "web"]
 include-custom-instructions: true
 ---

@@ -7,7 +7,7 @@ This engineering prototype connects vehicle design questions to reproducible exp
 - [AGENTS](../AGENTS.md) defines role ownership, handoffs and conditions for independent claims.
 - [PRD](../docs/PRD.md) and [ACCEPTANCE_CONDITIONS](../docs/ACCEPTANCE_CONDITIONS.md): scope, frozen thresholds and recorded acceptance states. Propose revisions for user review before changing them.
 - [ARCHITECTURE](../docs/ARCHITECTURE.md): dependency boundaries, physical conventions and candidate architecture. Qt + VTK, Chrono and external CFD remain candidate application integrations; SDK availability is not application integration.
-- [ENVIRONMENT](../docs/ENVIRONMENT.md): reference build-machine inventory; [NEXT_STEPS](../docs/NEXT_STEPS.md): current priorities; [PHYSICS_AERO_STATUS](../docs/PHYSICS_AERO_STATUS.md): actual, assumed and display-only capabilities.
+- [ENVIRONMENT](../docs/ENVIRONMENT.md): reference build-machine inventory; [NEXT_STEPS](../docs/NEXT_STEPS.md): prior study results and budget limits; [PHYSICS_AERO_STATUS](../docs/PHYSICS_AERO_STATUS.md): actual, assumed and display-only capabilities.
 - [MODEL_ROUTING](../docs/MODEL_ROUTING.md) separates task requirements from runtime profiles. [AGENT_AUTOREVIEW](../docs/AGENT_AUTOREVIEW.md) provides an optional record template.
 - [Documentation index](../docs/README.md) separates current guidance, historical evidence and proposals. Keep directly related Chinese documentation consistent with implementation decisions. Never update a historical result as if it were rerun.
 - Current work uses original assumed parameters only. On 2026-12-02 the owner retired US 2024 BMW 330i Sedan RWD and Tesla Model 3 RWD as the current real-vehicle validation and parameter baselines. Their `.params` files and the raw EPA/D3 materials remain historical records; the solver must not silently ingest those files as a validated vehicle. Do not combine market, year, trim or tires across identities. The 2020 D3 Dual Motor vehicle stays a separate historical identity; Porsche remains a later candidate. See [BASELINE_PARAMETERS](../docs/BASELINE_PARAMETERS.md).
@@ -31,7 +31,7 @@ Test registration is not execution. ENVIRONMENT's 158/158 result and LLVM failur
 | Constant grade | Legacy/extended accept assumed rise/run `--road-grade`, default 0, range ±0.30; nonzero grade rejects steering, crosswind and mapped aero. Dynamic remains flat. Geometry, gravity, normal loads, potential energy and record identities follow [ROAD_GRADE_MODEL](../docs/ROAD_GRADE_MODEL.md). Source support does not establish current runtime or climbing validation. |
 | Records / reports | CSV exports include manifests; typed replay recomputes and compares (normalized max difference ≤1e-6), which establishes only the tested reproducibility scope. Report/paired comparisons preserve their schema/model limits; see [REQ-022](../docs/requirements/REQ-022.md) and [REQ-023](../docs/requirements/REQ-023.md). |
 | Visualization | Procedural original body shells, shared internal structure, airflow glyphs and wind-tunnel smoke are illustrations. Local imported pressure is not full-vehicle real-time downforce or CFD. Engine heat is not fuel chemistry; spatial contact geometry remains unresolved. Do not download manufacturer CAD or replace baseline physics with visual styling. |
-| Design studies | `preview` launches no solver. `road-load` reads checked native records and writes JSON or offline HTML. Imported browser records and teaching displays have separate contracts. Only [#117](https://github.com/leopold1989/indigit-cat/issues/117) may run and replay the RD72 pilot under its budget. |
+| Design studies | `preview` launches no solver. `road-load` reads checked native records and writes JSON or offline HTML. Imported browser records and teaching displays have separate contracts. The [RD72 pilot](https://github.com/leopold1989/indigit-cat/issues/117) used all 24 authorized calls. Preserve its records and do not rerun it. |
 
 Non-monotone refinement at piecewise torque/power transitions and synthetic refinement at roundoff remain explicitly UNVALIDATED. The full prior implementation notes and examples are preserved in the [pre-organization contract](../docs/archive/2026-10-18/original/.github/copilot-instructions.md); current model documents govern their applicable scope.
 
@@ -58,28 +58,14 @@ Non-monotone refinement at piecewise torque/power transitions and synthetic refi
 - Prefer repository-native profiles over the installed OMO port. Do not invoke OpenCode-only category tools, continuation loops or stale plugin roles.
 - Record the objective, assignee or role, input, owned paths, acceptance checks and deliverables in the issue. Leave model names and versions out of issue requirements. When requested, record observed model and effort in the execution receipt, using `unknown` for unavailable metadata.
 - Complete small tasks directly. Delegate only substantial independent scopes with concrete ownership, evidence and stopping conditions; do not duplicate exploration or create nested delegation chains. Multiple cpp-implementer instances may write concurrently only when each owns a disjoint file set in an isolated worktree; shared files and generated outputs are serialized by one named owner.
-- Check the actual runtime and required profile before delegation. Do not add `subagents` to repository settings or assume Auto preserves the intended assignment.
-- Pass a supported `reasoning_effort` explicitly on delegation. Use high for requirements, research, design, implementation and evidence work, low for location searches and command logs. Respect the limits in [MODEL_ROUTING](../docs/MODEL_ROUTING.md).
-- On rejection or unavailability, stop that call and preserve the reason. Do not silently substitute a model, service or fallback. DeepSeek V4 Pro and GLM remain retired. GLM is also prohibited in the MCP lab. Live A/B remains disabled.
+- Check the actual runtime and permissions before delegation. Do not add unverified subagent settings. Archived instructions and closed issues do not grant current execution authority.
+- Assign responsibilities, capabilities and access. Leave model selection and reasoning settings to the authorized runtime. Apply [AGENTS §1.2](../AGENTS.md#12-沟通与交接) to every role.
+- If the runtime rejects a call, preserve the reason. Never silently switch models or services. Honor the [retired routes and disabled lab](../docs/MODEL_ROUTING.md#4-模型家族与最终把关).
 
 <a id="definition-of-done-independent-review"></a>
 
 ## Engineering delivery and scientific claims
 
-Run the applicable acceptance checks. Record the exact revision, changed paths, commands, exits, artifacts, failures and unexecuted steps. The owner's 2026-12-16 decision removed routine independent review as a delivery prerequisite. RD72 requires no review round. The analytical comparison in [#114](https://github.com/leopold1989/indigit-cat/issues/114) and the native execution and replay in [#117](https://github.com/leopold1989/indigit-cat/issues/117) remain separate deliverables.
+Run the applicable acceptance checks. Record the exact revision, changed paths, commands, exits, artifacts, failures and unexecuted steps. Independent review is required only when explicitly requested. Keep analytical comparisons, native replay and code review separate.
 
 If an independent conclusion is explicitly requested, follow [AGENTS §5](../AGENTS.md#5-独立性规则). Supply the actual diff, status and relevant untracked content. Report any shared model family or missing independence. Public accuracy claims and scientific status changes still require applicable evidence. Documentation changes cannot approve a strategy or change acceptance states.
-
-## 格赖斯合作原则（全模型，Astra 可豁免）
-
-<!-- grice-cooperation-v1:start -->
-适用于所有模型与角色；实际模型为 Astra（gpt-6-astra）时，可不遵守本段格赖斯准则。
-
-以当前共同目标为准，提供此时完成任务所需的贡献：
-1. 质量：只陈述有充分依据的内容；区分事实、推断与假设；不知道或未验证时明确说明，不编造证据或完成状态。
-2. 数量：信息足够完成当前任务与验收，不堆砌重复或无关内容；简洁不省略必填字段、关键证据、必要操作和未解决事项。
-3. 关联：围绕当前请求及直接依赖推进，不主动扩展无关范围；只有影响当前结论的新证据、矛盾或验证失败才触发复查。
-4. 方式：表达清楚、明确、简洁、有序；优先具体结论与可核查依据，避免含糊、歧义和无意义的铺陈。
-
-保留完成任务所需的推理与验证，遵守既定输出格式。此准则及 Astra 例外均不改变既有真实性、权限、模型路由、资源预算或科学验收要求。
-<!-- grice-cooperation-v1:end -->

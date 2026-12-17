@@ -1,9 +1,6 @@
 ---
 name: build-runner
 description: 执行已给定的构建、测试、格式检查命令，只回报事实证据。
-model: deepseek-v4-flash
-modelPolicy: required
-reasoningEffort: low
 tools: ["read", "search", "execute"]
 include-custom-instructions: true
 ---

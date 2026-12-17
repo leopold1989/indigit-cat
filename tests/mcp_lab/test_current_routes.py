@@ -1,6 +1,9 @@
+import json
+import tomllib
 import unittest
+from pathlib import Path
 from unittest.mock import patch
-from tools.mcp_lab.current_routes import CURRENT_ROUTES, ROLE_PROFILES, is_retired, route, require_live_routes
+from tools.mcp_lab.current_routes import CURRENT_ROUTES, is_retired, route, require_live_routes
 from tools.mcp_lab.errors import LabError
 from tools.mcp_lab.guard_wire import parsed_request
 
@@ -37,12 +40,37 @@ class CurrentRoutesTests(unittest.TestCase):
         self.assertEqual(b['effortContract'], 'requested-only')
         self.assertEqual(b['resolvedModels'], ('deepseek-v4-flash', 'deepseek-flash'))
 
-    def test_role_profiles_remain_separate_and_not_retired(self):
-        for role in ('vehicle-lead','requirements-analyst','physics-architect','cpp-implementer'):
-            self.assertEqual(ROLE_PROFILES[role], ('gpt-6.1-sol','high'))
-        for role in ('simulation-reviewer','twin-validation-pm','reference-researcher'):
-            self.assertEqual(ROLE_PROFILES[role], ('deepseek/deepseek-v4-flash','high'))
-        self.assertTrue(all(not is_retired(v[0]) for v in ROLE_PROFILES.values()))
+    def test_agent_roles_leave_model_selection_to_the_runtime(self):
+        root = Path(__file__).resolve().parents[2]
+        settings = json.loads((root / '.github/copilot/settings.json').read_text(encoding='utf-8'))
+        self.assertFalse({'model', 'modelPolicy', 'effortLevel'} & settings.keys())
+
+        roles = set()
+        for path in (root / '.codex/agents').glob('*.toml'):
+            with self.subTest(profile=path.name):
+                profile = tomllib.loads(path.read_text(encoding='utf-8'))
+                self.assertEqual(profile['name'], path.stem)
+                self.assertFalse({'model', 'model_provider', 'model_reasoning_effort'} & profile.keys())
+                roles.add(path.stem)
+
+        self.assertIn('vehicle-lead', roles)
+        self.assertIn('twin-validation-pm', roles)
+        cards = list((root / '.github/agents').glob('*.agent.md'))
+        self.assertEqual(roles, {p.name.removesuffix('.agent.md') for p in cards})
+        for path in cards:
+            with self.subTest(profile=path.name):
+                text = path.read_text(encoding='utf-8')
+                self.assertTrue(text.startswith('---\n'))
+                header, end, _ = text[4:].partition('\n---\n')
+                self.assertTrue(end)
+                self.assertNotRegex(
+                    header, r"""(?mi)^\s*["']?(model|modelPolicy|reasoningEffort)["']?\s*:"""
+                )
+
+    def test_lab_routes_are_confined_to_experiment_roles(self):
+        self.assertEqual(set(CURRENT_ROUTES), {'A', 'B'})
+        with self.assertRaises(KeyError):
+            route('vehicle-lead')
 
     def test_wire_rejects_explicit_retired_model_before_schema_or_forward(self):
         for name in ('opencode-go/glm-5.3-flash', 'GLM-4', 'deepseek-v4-pro', 'deepseek/deepseek-v4-pro'):
@@ -64,7 +92,6 @@ class CurrentRoutesTests(unittest.TestCase):
                 forward(object(), None, None, observations={})
 
     def test_live_preflight_stops_before_campaign_or_credentials(self):
-        from pathlib import Path
         from tempfile import TemporaryDirectory
         from types import SimpleNamespace
         from tools.mcp_lab.model_preflight import local_admission
