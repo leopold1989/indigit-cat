@@ -38,7 +38,7 @@ Exit 2 uses the structured error channel, including `resource_budget` refusals.
 1. Exit **0** — stdout is a brief, stderr is empty, every comparison `preferred` is other than `unknown`, and `record_integrity_complete` is true. Read it with `brief.schema.json` and the trusted-reader checks in that schema. Exit 0 does not mean the static index was replayed, that `replay.status` is success, or that the study is scientifically validated.
 2. Exit **1**, stderr empty — stdout is one complete brief. The archive was readable and at least one comparison is `unknown` or record integrity is incomplete. Keep null savings null. Read `unavailable_savings` and `case_evidence[].reason`. Do not choose a winner for an `unknown` row. Exit **1** with an `output_io` error instead means stdout delivery failed: stop and discard any stdout prefix.
 3. Exit **2** — stdout is empty and stderr is the error object. Stop. This is the parameter, read, and integrity channel, and it is also the pre-write stdout budget refusal. Do not repair the study from the error text and do not treat stderr as a brief.
-4. Any other exit, unexpected stderr, or incomplete JSON — the sample command did not deliver a brief. Discard any stdout prefix. A buffered flush can fail after `main()` returns; the final process status and stderr still govern delivery. Its exit value and operating-system message are not a portable contract.
+4. Any other exit, unexpected stderr, or incomplete JSON — the sample command did not deliver a brief. Discard any stdout prefix. At `f0c44ebf768fd9c2560b4e0b59c9c8907edec80d` a failing buffered memory sink is reported inside `main()` as one `output_io` object and `main()` returns 1. A flush that still fails only after `main()` returns is a separate case: the final process status and stderr govern delivery, and that exit value and operating-system message are not a portable contract.
 
 `definition.json` in the study directory does not store `study_identity`. The brief copies the canonical identity that is already on `plan.json` and `execution.json`.
 
@@ -97,14 +97,23 @@ delivered; a real sink may have accepted a prefix before failing. The regression
 uses a standard-library `RawIOBase` memory sink whose `write()` raises a tagged
 `OSError`, then checks the actual CLI result. It also runs the CLI with `-u`
 against a pipe whose reader is closed, checking the same structured failure
-without matching operating-system language or errno.
+without matching operating-system language or errno. A default-buffered closed
+pipe, and `/dev/full` only when that character device exists, are separate
+checks. The memory sink does not open a device path.
 
-Buffering can postpone that same failure until interpreter shutdown, after
-`main()` has returned 0. A child process with `BufferedWriter` and `TextIOWrapper`
-over the failing memory sink verifies that sequence: the return marker is 0,
-the final process exit is nonzero, stdout is empty, and stderr reports the tagged
-failure without an `output_io` object. No particular shutdown exit number or
-runtime diagnostic wording is required. Tests never open device paths.
+`f0c44ebf768fd9c2560b4e0b59c9c8907edec80d` flushes successful stdout before
+`main()` returns. `BufferedWriter` over that failing `RawIOBase` therefore
+fails inside the flush: one `output_io` object, `path` `$stdout`, reason
+`rd72-write-failure`, `main()` returns 1, stdout empty, and the process
+nonzero. `output_io` is not repeated. Text written while the interpreter
+drops the buffer is not a second fault, and its wording is not portable.
+The measured producer identity above stays
+`35e6a8530534ecdb0b90705a1e19c706d95425a4`.
+
+A separate text sink accepts the first `flush` and calls that same failing
+`write()` only on the next `flush`, after `main()` has returned 0. The
+process stdout stays empty, so the held prefix is not a brief. Stderr has
+no `output_io` object. No particular shutdown exit number is required.
 
 These failures differ from the pre-write budget check: exceeding the frozen
 output limit returns **2** / `resource_budget` / `$stdout` before any brief byte.
