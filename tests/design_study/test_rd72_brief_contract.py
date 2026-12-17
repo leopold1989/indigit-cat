@@ -16,9 +16,11 @@ from __future__ import annotations
 import ast
 from collections import Counter
 import csv
+import errno
 import hashlib
 import json
 import os
+import stat
 from contextlib import redirect_stderr, redirect_stdout
 from copy import deepcopy
 from dataclasses import dataclass, replace
@@ -539,6 +541,35 @@ def _snapshot(study: Path) -> dict[str, bytes]:
     return {path.relative_to(study).as_posix(): path.read_bytes() for path in study.rglob("*") if path.is_file()}
 
 
+def _platform_newline() -> bytes:
+    ending = os.linesep.encode("ascii")
+    if ending not in (b"\n", b"\r\n"):
+        raise AssertionError(f"unsupported newline {os.linesep!r}")
+    return ending
+
+
+def _prefix_records(blob: bytes, count: int) -> tuple[list[bytes], bytes]:
+    """Split exact host text records. Do not strip, translate, or accept another newline."""
+    ending = _platform_newline()
+    records = []
+    rest = blob
+    for _ in range(count):
+        index = rest.find(ending)
+        if index < 0:
+            raise AssertionError("missing platform newline")
+        body = rest[:index]
+        if b"\n" in body or b"\r" in body:
+            raise AssertionError("newline inside record")
+        records.append(body)
+        rest = rest[index + len(ending):]
+    return records, rest
+
+
+def _output_io_body(reason: str) -> bytes:
+    payload = {"error": {"code": "output_io", "path": "$stdout", "reason": reason}}
+    return json.dumps(payload, sort_keys=True).encode("ascii")
+
+
 def _close_forces(options):
     """Synthetic near-tie used by test_road_load_brief to reach strict_reversal."""
     delta = 1e-10 if float(options["rolling-coefficient"]) == 0.012 else -1e-10
@@ -564,6 +595,7 @@ class Rd72BriefContractTests(unittest.TestCase):
             "python -B -m tools.design_study road-load --study <existing-study-dir> --format brief",
             SOURCE_COMMIT,
             "buffered flush",
+            "f0c44ebf768fd9c2560b4e0b59c9c8907edec80d",
             "output_io",
             "resource_budget",
             "not_checked",
@@ -947,19 +979,96 @@ class Rd72BriefContractTests(unittest.TestCase):
                 self.assertEqual(payload["error"]["path"], "$arguments")
                 self.assertIn(reason, payload["error"]["reason"])
 
+    def _stdio_identity(self) -> tuple:
+        return tuple((os.fstat(fd).st_dev, os.fstat(fd).st_ino) for fd in (1, 2))
+
+    def _assert_isolated(self, before: tuple) -> None:
+        self.assertEqual(self._stdio_identity(), before)
+
+    def _one_output_io(self, stderr: bytes, *, reason: str | None) -> dict:
+        records, rest = _prefix_records(stderr, 1)
+        self.assertEqual(rest, b"")
+        self.assertEqual(stderr.count(b"output_io"), 1)
+        if reason is None:
+            payload = json.loads(records[0].decode("ascii"))
+            self.assertEqual(payload["error"]["code"], "output_io")
+            self.assertEqual(payload["error"]["path"], "$stdout")
+            self.assertTrue(payload["error"]["reason"])
+            self.assertNotIn("\n", payload["error"]["reason"])
+            self.assertNotIn("\r", payload["error"]["reason"])
+        else:
+            self.assertEqual(records[0], _output_io_body(reason))
+            payload = json.loads(records[0].decode("ascii"))
+        self.assertNotIn(b"longitudinal-road-load-brief-1", stderr)
+        return payload
+
     def test_buffered_flush_failure_is_not_a_delivered_brief(self) -> None:
+        # Proactive flush inside main() raises the tagged write. Finalization may
+        # append cleanup and change the process exit; that text is not a second fault.
         study = self.study()
+        before = self._stdio_identity()
         proc = self.failing_stdout(study, buffered=True)
+        self._assert_isolated(before)
         self.assertNotEqual(proc.returncode, 0)
         self.assertEqual(proc.stdout, b"")
-        returned, diagnostic = proc.stderr.split(b"\n", 1)
-        self.assertEqual(json.loads(returned), {"main_returned": 0})
-        self.assertIn(b"rd72-write-failure", diagnostic)
+        records, rest = _prefix_records(proc.stderr, 2)
+        self.assertEqual(records[0], _output_io_body("rd72-write-failure"))
+        self.assertEqual(records[1], b'{"main_returned": 1}')
+        self.assertEqual(proc.stderr.count(b"output_io"), 1)
+        self.assertNotIn(b"output_io", rest)
+        self.assertNotIn(b"longitudinal-road-load-brief-1", proc.stdout + proc.stderr)
+        with self.assertRaises(json.JSONDecodeError):
+            json.loads(proc.stdout)
+
+    def test_flush_after_main_returns_keeps_stdout_prefix_unconsumed(self) -> None:
+        study = self.study()
+        delivered = run_brief(study)
+        self.assertEqual(delivered.returncode, 0)
+        self.assertEqual(delivered.stderr, b"")
+        ending = _platform_newline()
+        self.assertTrue(delivered.stdout.endswith(ending))
+        body = delivered.stdout[:-len(ending)]
+        self.assertNotIn(b"\n", body)
+        self.assertNotIn(b"\r", body)
+        logical = len(body) + len(b"\n")
+        self.assertGreater(logical, 1)
+        before = self._stdio_identity()
+        proc = self.late_flush_stdout(study)
+        self._assert_isolated(before)
+        self.assertNotEqual(proc.returncode, 0)
+        self.assertEqual(proc.stdout, b"")
+        self.assertNotEqual(proc.stdout, delivered.stdout)
+        records, rest = _prefix_records(proc.stderr, 2)
+        self.assertEqual(records[0], b'{"main_returned": 0}')
+        self.assertEqual(records[1], json.dumps({"held_prefix_bytes": logical}).encode("ascii"))
         self.assertNotIn(b"output_io", proc.stderr)
+        self.assertIn(b"rd72-write-failure", rest)
         self.assertNotIn(b"longitudinal-road-load-brief-1", proc.stderr)
+        with self.assertRaises(json.JSONDecodeError):
+            json.loads(proc.stdout)
+
+    def test_crlf_and_crcrlf_are_not_platform_output_records(self) -> None:
+        # StringIO keeps the logical LF written by print. Subprocess text uses the
+        # host newline. Explicit foreign byte sequences are not that record.
+        memory = StringIO()
+        print("x", file=memory)
+        self.assertEqual(memory.getvalue(), "x\n")
+        self.assertIsInstance(memory.getvalue(), str)
+        body = _output_io_body("rd72-write-failure")
+        ending = _platform_newline()
+        exact = body + ending
+        records, rest = _prefix_records(exact, 1)
+        self.assertEqual((records, rest), ([body], b""))
+        foreign = [body + item for item in (b"\n", b"\r\n", b"\r\r\n") if body + item != exact]
+        self.assertEqual(len(foreign), 2)
+        for item in foreign:
+            collapsed = item.replace(b"\r\r\n", b"\n").replace(b"\r\n", b"\n")
+            self.assertEqual(collapsed, body + b"\n")
+            with self.assertRaises(AssertionError):
+                _prefix_records(item, 1)
 
     def failing_stdout(self, study: Path, *, buffered: bool) -> subprocess.CompletedProcess:
-        # A raw memory sink fails at write; buffering defers that same failure to shutdown.
+        # write() raises. The explicit flush inside main() observes a buffered sink immediately.
         script = '''
 import io, json, sys
 from tools.design_study.cli import main
@@ -982,23 +1091,61 @@ sys.exit(status)
             cwd=REPO, env=_environment(), stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=False,
         )
 
+    def late_flush_stdout(self, study: Path) -> subprocess.CompletedProcess:
+        # The first flush succeeds and keeps the brief private. The next flush is a real write failure.
+        script = '''
+import io, json, sys
+from tools.design_study.cli import main
+class FailingRaw(io.RawIOBase):
+    def writable(self):
+        return True
+    def write(self, data):
+        raise OSError("rd72-write-failure")
+class HoldThenFail:
+    def __init__(self):
+        self.parts = []
+        self.flushes = 0
+    def writable(self):
+        return True
+    def write(self, data):
+        if not isinstance(data, str):
+            raise TypeError("expected text")
+        self.parts.append(data)
+        return len(data)
+    def flush(self):
+        self.flushes += 1
+        if self.flushes > 1:
+            FailingRaw().write(b"shutdown")
+sink = HoldThenFail()
+sys.stdout = sink
+status = main()
+held = "".join(sink.parts).encode("utf-8")
+print(json.dumps({"main_returned": status}), file=sys.stderr, flush=True)
+print(json.dumps({"held_prefix_bytes": len(held)}), file=sys.stderr, flush=True)
+sys.exit(status)
+'''
+        return subprocess.run(
+            [sys.executable, "-B", "-c", script, *_command(study)[4:]],
+            cwd=REPO, env=_environment(), stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=False,
+        )
+
     def test_synchronous_stdout_failure_is_output_io_exit_one(self) -> None:
         study = self.study()
+        before = self._stdio_identity()
         proc = self.failing_stdout(study, buffered=False)
+        self._assert_isolated(before)
         self.assertEqual(proc.returncode, 1)
         self.assertEqual(proc.stdout, b"")
-        payload = json.loads(proc.stderr.decode("ascii"))
-        self.assertEqual(payload["error"]["code"], "output_io")
-        self.assertEqual(payload["error"]["path"], "$stdout")
-        self.assertEqual(payload["error"]["reason"], "rd72-write-failure")
+        self._one_output_io(proc.stderr, reason="rd72-write-failure")
+        with self.assertRaises(json.JSONDecodeError):
+            json.loads(proc.stdout)
 
-    def test_unbuffered_closed_stdout_pipe_is_output_io_exit_one(self) -> None:
-        study = self.study()
+    def _closed_stdout_pipe(self, study: Path, *, unbuffered: bool) -> subprocess.CompletedProcess:
         read_end, write_end = os.pipe()
         os.close(read_end)
         try:
-            proc = subprocess.run(
-                _command(study, unbuffered=True),
+            return subprocess.run(
+                _command(study, unbuffered=unbuffered),
                 cwd=REPO,
                 env=_environment(),
                 stdout=write_end,
@@ -1007,11 +1154,48 @@ sys.exit(status)
             )
         finally:
             os.close(write_end)
+
+    def test_unbuffered_closed_stdout_pipe_is_output_io_exit_one(self) -> None:
+        study = self.study()
+        before = self._stdio_identity()
+        proc = self._closed_stdout_pipe(study, unbuffered=True)
+        self._assert_isolated(before)
         self.assertEqual(proc.returncode, 1)
-        payload = json.loads(proc.stderr.decode("ascii"))
-        self.assertEqual(payload["error"]["code"], "output_io")
-        self.assertEqual(payload["error"]["path"], "$stdout")
-        self.assertTrue(payload["error"]["reason"])
+        self.assertIsNone(proc.stdout)
+        self._one_output_io(proc.stderr, reason=None)
+
+    def test_buffered_closed_stdout_pipe_is_output_io_exit_one(self) -> None:
+        study = self.study()
+        before = self._stdio_identity()
+        proc = self._closed_stdout_pipe(study, unbuffered=False)
+        self._assert_isolated(before)
+        self.assertEqual(proc.returncode, 1)
+        self.assertIsNone(proc.stdout)
+        self._one_output_io(proc.stderr, reason=None)
+
+    def test_dev_full_is_output_io_when_the_character_device_exists(self) -> None:
+        device = Path("/dev/full")
+        if not device.exists() or not stat.S_ISCHR(device.stat().st_mode):
+            self.skipTest("/dev/full character device is not present; Windows checks this separately")
+        study = self.study()
+        before = self._stdio_identity()
+        sink = os.open(device, os.O_WRONLY)
+        try:
+            proc = subprocess.run(
+                _command(study),
+                cwd=REPO,
+                env=_environment(),
+                stdout=sink,
+                stderr=subprocess.PIPE,
+                check=False,
+            )
+        finally:
+            os.close(sink)
+        self._assert_isolated(before)
+        self.assertEqual(proc.returncode, 1)
+        self.assertIsNone(proc.stdout)
+        reason = str(OSError(errno.ENOSPC, os.strerror(errno.ENOSPC)))
+        self._one_output_io(proc.stderr, reason=reason)
 
     def test_stdout_budget_exits_two_before_any_brief_byte(self) -> None:
         study = self.study()
