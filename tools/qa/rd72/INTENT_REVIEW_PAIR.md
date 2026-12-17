@@ -2,7 +2,23 @@
 
 操作者在本机调用 `tools.qa.rd72_design_intent.review_pair(pilot, raw)`。`pilot` 是受信的 `Path`，`raw` 是一份尚未解析的意图 bytes。成功时返回两个不可变 bytes：`--include-screen` 原有的完整 JSON，以及这份 screen 的 UTF-8 HTML。函数不接收现成的 review、screen、HTML 或已经解析的对象，也不新增命令、文件、保存器或模型字段。
 
-一次调用只保留一份源快照、一次 `propose`、一份 screen。原始意图最多 4096 字节，四字段、配对和 JSON 输出上界都沿用原入口。只取 JSON 的原命令不调用 `render_html`。失败时不返回半份结果：意图不合格是 `_Intent`，提案、错位或渲染被拒绝是 `ValueError("rejected_proposal")`，JSON 超过 16384 字节是 `OSError("bounded output")`。这三类异常不带路径或原始意图。其他编程错误继续抛出。`scientific_validation` 保持 `unvalidated`。
+一次调用只保留一份源快照、一次 `propose`、一份 screen。原始意图最多 4096 字节，四字段、配对和 JSON 输出上界都沿用原入口。只取 JSON 的原命令不调用 `render_html`。失败时不返回半份结果：意图不合格是 `_Intent`，提案、错位或渲染被拒绝是 `ValueError("rejected_proposal")`，JSON 超过 16384 字节是 `OSError("bounded output")`。这三类异常不带路径或原始意图。投影中的 `RuntimeError`（含子类）继续抛给进程内调用方。`SystemExit` 也继续抛出，嵌入调用不能把它收成提案拒绝。`scientific_validation` 保持 `unvalidated`。
+
+## 失败类别
+
+下面几类都能稳定处理。编程故障的适用对象只是进程内的 `review_pair`，以及本机 `_project` 抛出的 `RuntimeError`。真实输入和故障注入是两条路径。
+
+| 类别 | 来源 | 受信函数 |
+| --- | --- | --- |
+| 意图不合格 | 调用方交给函数的真实 bytes | `_Intent`。空、超长、BOM、错字段、布尔和重复键在 `propose` 之前停下 |
+| 可预期的提案拒绝 | 真实目标，或明确的 `StudyError` | `ValueError("rejected_proposal")`。错位 screen、渲染拒绝、不可序列化的输出也归这一类 |
+| 输出上界 | 同一份 screen JSON | `OSError("bounded output")`。超过 16384 字节 |
+| 投影编程故障 | 本机 `_project` 的 `RuntimeError` | 原异常继续抛出，不改写成 `rejected_proposal`，不返回 JSON 或 HTML |
+| 意外中止 | 本机 `_project` 的 `SystemExit` | 原中止继续抛出。它是中止，嵌入调用看不到业务拒绝 |
+
+故障注入是测试在本机替换 `_project`。意图的四个字段不能请求这个替换，也不能由此授权模型、放宽目标或取得执行权限。真实的非法字节、无变化或越界目标仍只产生上表的拒绝。
+
+主动命令行保持原合同。同一次投影上的 `RuntimeError` 和 `SystemExit` 仍是退出码 2，stderr 只有固定的 `rejected_proposal` 一行。该行不包含异常对象、堆栈、绝对路径或原始意图。命令行不把中止码另作一种成功或另一套错误对象交出去。
 
 ## 操作者自己的内存索引
 

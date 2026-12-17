@@ -181,13 +181,16 @@ def _same(review: dict[str, Any], screen: object) -> None:
         raise ValueError("screen")
 
 
-def _bundle(raw: bytes, proposal: dict[str, Any]) -> dict[str, Any]:
+def _bundle(raw: bytes, proposal: dict[str, Any], *, keep_faults: bool = False) -> dict[str, Any]:
     review = _review(raw, proposal)
     try:
         screen = _project(proposal)
     except StudyError:
         raise
-    except (Exception, SystemExit):
+    except (Exception, SystemExit) as error:
+        # Command output stays a fixed rejection. review_pair keeps the original fault.
+        if keep_faults and isinstance(error, (RuntimeError, SystemExit)):
+            raise
         raise ValueError("screen") from None
     _same(review, screen)
     return {"schema": _SCREEN, "review": review, "screen": screen}
@@ -279,7 +282,7 @@ def review_pair(source: Path, raw: bytes) -> tuple[bytes, bytes]:
     try:
         parameter, target = _intent(raw)
         proposal = _plan(source, parameter, target)
-        body = _bundle(raw, proposal)
+        body = _bundle(raw, proposal, keep_faults=True)
         text = _success_text(body, _SCREEN_MAX)
         from tools.qa.rd72_proposal_screen_report import render_html
         page = render_html(body["screen"])
