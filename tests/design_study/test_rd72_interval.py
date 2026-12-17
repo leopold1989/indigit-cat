@@ -37,25 +37,9 @@ _NOT_LF = "frozen pilot checkout is not LF"
 _BAD_BYTES = "frozen pilot bytes differ from the registered digest"
 _BAD_IDENTITY = "frozen pilot identity differs from the registered identity"
 _POISON = "PRIVATE_USER_PATH"
-# Old load_pilot_path tried these names before the checkout. The live loader
-# does not open them; legacy_pilot_choice only looks at caller-supplied bytes.
-_LEGACY_CANDIDATE_NAMES = (
-    "pilot.json",
-    "pilot_from_issue.json",
-    "G5/tools/qa/rd72/pilot.json",
-    "checkout",
-)
 RHO = Fraction("1.225")
 SPEED_V60 = Fraction("16.666666666666668")
 SPEED_V100 = Fraction("27.77777777777778")
-
-
-def legacy_pilot_choice(standins: dict[str, bytes]) -> str:
-    """Old candidate order. `standins` are memory bytes, never a filesystem."""
-    for name in _LEGACY_CANDIDATE_NAMES:
-        if name in standins:
-            return name
-    raise FileNotFoundError(_MISSING)
 
 
 def _pilot_identity(raw: bytes) -> str:
@@ -136,7 +120,13 @@ def _poison(error: type[OSError], code: int) -> OSError:
 
 @contextmanager
 def _stand_in_filesystem(checkout: str = "real", payload: bytes | None = None):
-    """Serve same-named external pilots from memory so the real files stay unread."""
+    """Serve same-named external pilots from memory so the real files stay unread.
+
+    ``gate`` is the only path check. It records probes and raises checkout
+    faults, and it does not stat, open, or lstat. It returns ``upstream``,
+    ``replaced``, or ``pass``. The five patched entries only decide what
+    that entry may return for those three results.
+    """
     probes = {"n": 0, "write": 0}
     trap = payload if payload is not None else b"stand-in\n"
     real_stat = os.stat
@@ -144,68 +134,60 @@ def _stand_in_filesystem(checkout: str = "real", payload: bytes | None = None):
     real_os_open = os.open
     real_io_open = io.open
 
-    def note(value: object, *, write: bool = False) -> bool:
-        if not _suspicious(value):
-            return False
-        probes["n"] += 1
-        if write:
+    def gate(value: object, *, writing: bool = False) -> str:
+        if _suspicious(value):
+            probes["n"] += 1
+            if writing:
+                probes["write"] += 1
+            return "upstream"
+        if not _is_checkout(value):
+            return "pass"
+        if writing:
             probes["write"] += 1
-        return True
-
-    def stat(path, *args, **kwargs):
-        if note(path):
-            return real_stat(_CHECKOUT_PILOT)
-        if _is_checkout(path) and checkout == "missing":
+            raise AssertionError("frozen pilot was reconstructed")
+        if checkout == "missing":
             raise _poison(FileNotFoundError, errno.ENOENT)
-        if _is_checkout(path) and checkout == "permission":
+        if checkout == "permission":
             raise _poison(PermissionError, errno.EACCES)
-        return real_stat(path, *args, **kwargs)
+        if checkout in {"altered", "crlf"}:
+            return "replaced"
+        return "pass"
 
-    def lstat(path, *args, **kwargs):
-        if note(path):
-            return real_lstat(_CHECKOUT_PILOT)
-        if _is_checkout(path) and checkout == "missing":
-            raise _poison(FileNotFoundError, errno.ENOENT)
-        if _is_checkout(path) and checkout == "permission":
-            raise _poison(PermissionError, errno.EACCES)
-        return real_lstat(path, *args, **kwargs)
+    def metadata(real):
+        def wrapped(path, *args, **kwargs):
+            if gate(path) == "upstream":
+                return real(_CHECKOUT_PILOT)
+            return real(path, *args, **kwargs)
+
+        return wrapped
 
     def open_file(file, mode="r", *args, **kwargs):
         writing = _writing_mode(mode)
-        if note(file, write=writing):
+        kind = gate(file, writing=writing)
+        if kind == "upstream":
             if writing:
                 raise AssertionError("frozen pilot was reconstructed")
             return BytesIO(trap)
-        if _is_checkout(file) and writing:
-            probes["write"] += 1
-            raise AssertionError("frozen pilot was reconstructed")
-        if _is_checkout(file) and checkout == "missing":
-            raise _poison(FileNotFoundError, errno.ENOENT)
-        if _is_checkout(file) and checkout == "permission":
-            raise _poison(PermissionError, errno.EACCES)
-        if _is_checkout(file) and checkout in {"altered", "crlf"}:
+        if kind == "replaced":
             return BytesIO(b"" if payload is None else payload)
         return real_io_open(file, mode, *args, **kwargs)
 
     def os_open(path, flags, *args, **kwargs):
         mutating = bool(flags & (os.O_WRONLY | os.O_RDWR | os.O_APPEND | os.O_TRUNC | os.O_CREAT))
-        if note(path, write=mutating):
+        kind = gate(path, writing=mutating)
+        if kind == "upstream":
             raise OSError("upstream candidate probed")
-        if _is_checkout(path) and mutating:
-            probes["write"] += 1
-            raise AssertionError("frozen pilot was reconstructed")
-        if _is_checkout(path) and checkout == "missing":
-            raise _poison(FileNotFoundError, errno.ENOENT)
-        if _is_checkout(path) and checkout == "permission":
-            raise _poison(PermissionError, errno.EACCES)
-        if _is_checkout(path) and checkout in {"altered", "crlf"}:
+        if kind == "replaced":
             raise OSError("checkout bytes were read from disk")
         return real_os_open(path, flags, *args, **kwargs)
 
     with ExitStack() as stack:
+        # stat and lstat share metadata. io.open and builtins.open share
+        # open_file. os.open stays separate so replaced bytes are not read
+        # back from disk.
         for target, wrapper in (
-            ("os.stat", stat),
-            ("os.lstat", lstat),
+            ("os.stat", metadata(real_stat)),
+            ("os.lstat", metadata(real_lstat)),
             ("os.open", os_open),
             ("io.open", open_file),
             ("builtins.open", open_file),
@@ -1151,8 +1133,25 @@ def _require_quiet(exc: BaseException, message: str) -> None:
         raise AssertionError("failure exposed a path or original content") from None
 
 
+# Deleted search order. The live loader does not open these names.
+# The memory walk lives in the one test that demonstrates that order.
+_LEGACY_CANDIDATE_NAMES = (
+    "pilot.json",
+    "pilot_from_issue.json",
+    "G5/tools/qa/rd72/pilot.json",
+    "checkout",
+)
+
+
 class Rd72IntervalPilotSourceTests(unittest.TestCase):
     def test_legacy_choice_uses_memory_standins_only(self) -> None:
+        def legacy_pilot_choice(standins: dict[str, bytes]) -> str:
+            """Old candidate order. `standins` are memory bytes, never a filesystem."""
+            for name in _LEGACY_CANDIDATE_NAMES:
+                if name in standins:
+                    return name
+            raise FileNotFoundError(_MISSING)
+
         def deny(*args, **kwargs):
             raise AssertionError("legacy helper probed the filesystem")
 
