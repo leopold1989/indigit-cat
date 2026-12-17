@@ -73,7 +73,7 @@ assert b"ok\n" != raw.getvalue()
 
 | 来源任务与故障 | Windows 发现与修正状态 |
 |---|---|
-| #316 的独立参照把源码 CRLF 检出判错，伴随两项平台跳过，未完成目标覆盖 | [#332 原现场](https://github.com/leopold1989/indigit-cat/issues/332#issuecomment-7790202925)。#336 修正后，[#351 复验](https://github.com/leopold1989/indigit-cat/issues/351#issuecomment-7791717281)恢复失败与跳过，旧单方法选择器因方法改名需同步核对 |
+| #316 的独立参照把源码 CRLF 检出判错，伴随两项平台跳过，未完成目标覆盖 | [#332 原现场](https://github.com/leopold1989/indigit-cat/issues/332#issuecomment-7790202925)。#336 修正后，[#351 复验](https://github.com/leopold1989/indigit-cat/issues/351#issuecomment-7791717281)恢复失败与跳过 |
 | #334 的闭管道测试辅助误收 5 种畸形诊断，包括噪声前缀、混排行尾、错误附文和多余结构字段 | [#349 原现场](https://github.com/leopold1989/indigit-cat/issues/349#issuecomment-7791637330)。[#354 修复任务](https://github.com/leopold1989/indigit-cat/issues/354)的结果待核实，真实命令未观察到这些污染 |
 
 提交前列出实际测试 ID、导入失败和跳过理由，不能把发现数量写成执行数量。给诊断匹配至少加入一个噪声前缀和一个多余字段的拒绝反例。先保留原始字节，再验证完整行尾、字段集合及精确允许的清理段，不用 strip() 或仅搜索 output_io 隐去污染。
