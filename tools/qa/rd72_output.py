@@ -9,17 +9,36 @@ from __future__ import annotations
 
 
 def write_complete(stream, payload: str | bytes) -> bool:
-    """Return True only when every character or byte was written and flushed."""
-    if not callable(getattr(stream, "write", None)) or not callable(getattr(stream, "flush", None)):
+    """Return True only when every character or byte was written and flushed.
+
+    Taking write or flush is refusal when that attribute is missing, not
+    callable, or raises AttributeError, OSError, or ValueError. AttributeError
+    raised by the called write or flush still propagates.
+    """
+
+    def method(name):
+        try:
+            found = getattr(stream, name)
+        except (AttributeError, OSError, ValueError):
+            return None
+        return found if callable(found) else None
+
+    if method("write") is None or method("flush") is None:
         return False
     try:
         pending = payload
         while pending:
-            count = stream.write(pending)
+            write = method("write")
+            if write is None:
+                return False
+            count = write(pending)
             if isinstance(count, bool) or not isinstance(count, int) or count <= 0 or count > len(pending):
                 return False
             pending = pending[count:]
-        stream.flush()
+        flush = method("flush")
+        if flush is None:
+            return False
+        flush()
     except (OSError, UnicodeError, ValueError):
         return False
     return True
