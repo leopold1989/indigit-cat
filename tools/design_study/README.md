@@ -51,6 +51,8 @@ model/csv/manifest 身份、预计行数、总行数、预留调用次数和冻�
 文件 I/O 失败的 `path` 是实际输入/输出路径，stdout I/O 失败为 `$stdout`；所有错误均非成功。
 不支持缩写选项、定义中的 solver 路径、任意命令或 shell 字段。
 
+<a id="native-execution"></a>
+
 ## 有界原生执行（REQ-039.3）
 
 先阅读下述构建收据合同，再准备实际构建原件；不会执行收据中的命令。
@@ -60,15 +62,28 @@ model/csv/manifest 身份、预计行数、总行数、预留调用次数和冻�
 `a40a0e46252cfc92485fb51ec270f9d7da452cdff6958a2f912bd7023ffa6b5d`。
 后续 Python 提交没有重新编译该原生源码。实际构建/配置原件及恢复的当时 argv 见
 `.omo/evidence/prototype-product-ten-rounds-20261023/baseline*.json`。
+那些原件与收据中的绝对路径是**当时主机**的证据，不得改写成其他检出“已验证”的路径，也不要把别人的
+`--build-receipt` 或构建身份复制到本机当新运行输入。
+
+下列命令块是历史原生 `run` 的路径写法示意，不是冻结 RD72 的只读复核步骤。
+RD72 离线入口见 [`tools/qa/rd72/QUICKSTART.md`](../qa/rd72/QUICKSTART.md)：对 #111 试点只用
+`validate` / `plan` / `preview` 与源码树内的只读 QA；**不要**再对试点执行 `run` / `replay`
+（原生预算 24/24 已由 [#117](https://github.com/leopold1989/indigit-cat/issues/117) 用尽）。
+SDK 根目录须由操作者提供并先按 [`docs/ENVIRONMENT.md`](../../docs/ENVIRONMENT.md) 核实版本与布局
+（支持的便携写法是仓库内 `tools/`，或独立工作树中等价的已核实工具目录；见
+[本地构建指南](../../docs/LOCAL_BUILD_GUIDE.md#design-study)）。不在此自动安装工具、不改全局
+PATH、不把下述历史命令当作可复跑配方。
 
 ```powershell
-$sdk = 'C:/Users/leiwu/.codex/worktrees/f671/indigit-cat/tools'
+# 操作者本机已核实的 SDK 根：仓库 tools/，或独立工作树的等价已核实目录（先读 ENVIRONMENT）
+$sdk = (Resolve-Path './tools').Path
+# 若工具不在本检出内：$sdk = '<operator-supplied verified tools root>'
 $env:PATH = "$sdk/qt/Tools/mingw1310_64/bin;$sdk/qt/6.8.3/mingw_64/bin;$env:PATH"
 $env:PYTHONDONTWRITEBYTECODE = '1'
 C:/Python312/python.exe -m tools.design_study run --input tests/design_study/fixtures/four_cases.json --solver build/ten-rounds-baseline/vehicle_cli.exe --output 'study 中文 run' --build-receipt .omo/evidence/prototype-product-ten-rounds-20261023/r3/build-receipt.json
 ```
 
-此收据含本机绝对构建/工具路径，其他机器必须提供自己实际构建的收据，不能照抄身份。
+此收据含本机绝对构建/工具路径，其他机器必须提供**自己实际构建**的收据，不能照抄身份或 `--build-receipt`。
 收据 schema 为 `vehicle-cli-build-receipt-1`，所有字段必填、拒绝未知字段和重复 key：
 
 | 字段 | 冻结合同 |
@@ -187,17 +202,33 @@ $study = '../evidence/rd72-study'
 分别对照同工况基准，初速 60、100 km/h，滚阻系数 0.010、0.012。预计 12 例、48 行、8 对单变量比较，
 预览启动 0 次。若使用已有研究，把 `$study` 指向已核验的目录。
 
-**只有 #117 的执行者可以运行或重放这一批次。** 先核对复用资格、真实构建收据及剩余预算。
-`CMakeLists.txt` 在原生输入核验范围内，源目录发生变化时必须重新核实收据。
-仅在需要全新批次且条件满足时，用已核实的 `$solver`、`$receipt` 和尚不存在的 `$study` 执行
-`& $py -B -m tools.design_study run --input $pilot --solver $solver --build-receipt $receipt --output $study`。
-用 `& $py -B -m tools.design_study inspect --study $study` 检查执行、完整性和每例证据。
-需要重放且仍有预留机会时，由同一执行者单独执行
-`& $py -B -m tools.design_study replay --study $study --solver $solver`。累计至多 12 次运行和 12 次重放，失败也计入。
+本试点的原生计算和重放由 #117 独占执行，12 次计算及 12 次重放均已完成。
+已有研究和回执可用下面的命令只读核对，已消费的 24 次机会不再可用。其他研究的运行和重放入口
+见[有界原生执行](#native-execution)与 [Durable replay 合同](#durable-replay)。
 
-对现有研究，`& $py -B -m tools.design_study road-load --study $study` 默认向 stdout 写 JSON，
-加 `--format html` 写入离线 HTML。每次只从研究目录组装一次摘要，不接收外部摘要文件。
-两种输出都保存在研究目录外，以免影响便携包的文件清单。以下 PowerShell 示例保留 UTF-8 字节，
+从源码根目录或已配置[可选安装](#install)的目录运行。已有研究的最短只读入口为：
+
+```powershell
+& $py -B -m tools.design_study road-load --study (Resolve-Path -LiteralPath $study).Path --format brief
+```
+
+`longitudinal-road-load-brief-1` 在 stdout 给出本试点四工况的未舍入节省量、排序、补测依据和证据身份。
+从 `comparisons[].case_ids` 查 `case_evidence`，按 `scope` 中的相对路径定位 CSV 和 manifest，
+核对摘要及 `row_index`。数据行从 0 起计，第一行位于列标题之后。
+`index_numerical_reproduction` 保留静态索引状态。分别看 `replay.receipts` 的逐张回执状态、序号、
+相对路径与 SHA-256，以及 `replay.invocations_remaining` 和未归档项目。
+该试点静态索引为 `not_checked`。同一张完整回执记录 12 例 `reproduced`，重放剩余 0，
+科学状态为 `unvalidated`。重放结论以单张完整回执为依据，分批或中断的记录分别列出。
+无回执时 `replay.status` 为 `not_checked`。
+
+简报在记录完整且各工况可比时退出 0。对于可报告的缺项或不可比工况，仍输出简报并退出 1，
+缺失值为 `null`，同时保留原因。路径无效、完整性校验失败或回执冲突时退出 2，
+stderr 提供 JSON 诊断。默认 JSON 和 HTML 继续读取静态索引状态；
+需要核对独立重放回执时使用简报。
+
+`& $py -B -m tools.design_study road-load --study $study` 默认向 stdout 写 JSON，
+加 `--format html` 写入离线 HTML。每次只从研究目录组装一次摘要。
+输出都保存在研究目录外，以免影响便携包的文件清单。以下 PowerShell 示例保留 UTF-8 字节，
 只创建新文件，避免旧版 PowerShell 重定向时改写编码。
 
 ```powershell
@@ -231,6 +262,37 @@ for fmt in ("json", "html"):
   篡改、错误路径或超预算时退出 2，stderr 给出 JSON 诊断。上方导出示例只保存退出 0 的结果。
 - 分列 `execution_status`、`record_integrity_complete`、`numerical_reproduction`、`scientific_validation`。
   重放收据独立核对。此次研究使用 `assumed` 参数，保留 `not_checked` 和 `unvalidated`，不能据此推断整车能耗或实车精度。
+
+### 复查控制变量和解析对照
+
+[可选安装](#install)包含 `tools.design_study` 的 `inspect`、`preview` 和 `road-load`。JSON 的
+`measurement_findings` 与 HTML 的补测建议使用同一组工况、滚阻系数和案例 ID。固定初速、
+其他展开输入、参数来源和两项对照时，只有两个不同滚阻系数下的未舍入胜者互换，
+才建议优先补测滚阻系数。并列、同向、混杂和证据不足有各自状态。旧摘要缺少控制变量证据时，
+仍显示已有数值。解析临界点与补测条件见[推导](../../tests/design_study/fixtures/rd72/MEASUREMENT.md)。
+
+从当前提交的干净检出根目录运行 QA 对照。夹具目录中的三张具名 CSV 按原始字节检出，
+可直接使用：
+
+```powershell
+& $py -B -m tools.qa.rd72_compare --study $study --reference-dir tests/design_study/fixtures/rd72
+```
+
+旧工作树可能仍保留转换过的 CSV。若有本地修改或摘要不匹配，可在已包含本节的提交上执行
+`git worktree add --detach ../rd72-clean HEAD`，进入新检出根目录，重新设置 `$study` 使其指向已有研究，
+再执行上面的对照命令。原工作树和研究目录均可保留。夹具字节可用下列只读测试独立核对：
+
+```powershell
+& $py -B -m unittest discover -s tests/design_study -p test_rd72_fixture_bytes.py -v
+```
+
+仓库 QA 命令单独读取已校验记录与参考字节，无需联网、求解或重放。JSON 的
+`qualification.status` 标明对照是否符合正式 RD72 的来源与完整性要求。退出 0 表示已生成
+对照或诊断，退出 2 表示命令失败。分别查看 `rankings`、`value_status` 和带单位的差量
+（原生减解析）。报告列出未舍入差异，排序一致时仍可能有数值差异。归因和对照均保留
+`unvalidated` 的科学状态。
+
+<a id="durable-replay"></a>
 
 ## Durable replay 合同
 

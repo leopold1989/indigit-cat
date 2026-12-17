@@ -76,3 +76,106 @@ summary { cursor:pointer; color:var(--link); text-decoration:underline; text-und
 details { margin-block:var(--s3); }
 footer { padding-block:var(--s6); }
 """
+
+
+ROAD_LOAD_STYLE: Final = """
+:root {
+  --ink: #142c3d; --sub: #4f6471; --line: #d8e1e5; --tint: #f0f5f6;
+  --teal: #006a5d; --blue: #2956a8; --amber: #93500b;
+  font: 16px/1.5 "Segoe UI","Microsoft YaHei UI","PingFang SC",system-ui,sans-serif;
+}
+* { box-sizing: border-box }
+body { margin: 0; color: var(--ink); background: #fff; font-variant-numeric: tabular-nums }
+main { max-width: 72rem; margin: auto; padding: clamp(1rem,4vw,3rem) }
+header { border-top: 4px solid var(--ink) }
+.line { display: flex; justify-content: space-between; margin: .85rem 0 1.5rem; font-size: .87rem; font-weight: 600 }
+.line span:last-child, .unknown { color: var(--amber) }
+h1,h2,h3,p,dl,dd { margin: 0 }
+h1 { font-size: clamp(1.7rem,4vw,2.45rem); line-height: 1.3; letter-spacing: -.025em }
+.finding { max-width: 54rem; margin: .9rem 0 1.8rem; font-size: 1.1rem; line-height: 1.8 }
+.scroll { overflow-x: auto }
+table { border-collapse: collapse; width: 100%; min-width: 44rem; text-align: right }
+caption { text-align: left; font-weight: 650; padding-bottom: .65rem }
+th,td { padding: .86rem .7rem; border-bottom: 1px solid var(--line); text-align: right }
+thead th { font-size: .86rem; font-weight: 600; color: var(--sub); background: var(--tint) }
+tbody th,td { font-family: Consolas,"Microsoft YaHei UI",monospace }
+td:nth-last-child(-n+2), th:nth-last-child(-n+2) { text-align: left; padding-left: 1.3rem; font-family: inherit }
+td:last-child { font-size: .9rem; overflow-wrap: anywhere }
+a { color: var(--ink); text-underline-offset: .23rem; text-decoration-color: #839ba9 }
+a:hover,summary:hover { color: var(--teal) }
+:focus-visible { outline: 2px solid var(--blue); outline-offset: -2px }
+.lighter { color: var(--teal) }
+.lower_drag { color: var(--blue) }
+.note,.reason { margin: .9rem 0; color: var(--sub); font-size: .9rem; line-height: 1.65 }
+.states .facts { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: .9rem; margin: 1.6rem 0 2rem; padding: 1rem 1.2rem; background: var(--tint) }
+dt { color: var(--sub); font-size: .83rem }
+dd,.reason,summary { overflow-wrap: anywhere }
+.states dd { font-weight: 600; margin-top: .2rem }
+h2 { font-size: 1.28rem }
+.evidence { border-top: 1px solid var(--line); scroll-margin-block: 1rem }
+.evidence:target { box-shadow: inset 3px 0 var(--teal); background: #f4f9f8 }
+summary { cursor: pointer; padding: .95rem .7rem; font-weight: 600 }
+.reason { margin: .1rem .7rem 1rem }
+.sources { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 1.5rem; padding: 0 .7rem 1.6rem }
+h3 { font-size: 1rem; margin-bottom: .6rem }
+article .facts>div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .14rem .4rem; padding: .28rem 0; font-size: .9rem }
+code { font: .81rem/1.45 Consolas,ui-monospace,monospace; overflow-wrap: anywhere }
+footer { border-top: 1px solid var(--ink); padding-top: .8rem }
+footer .facts>div { display: grid; grid-template-columns: 7.5rem minmax(0,1fr); padding-block: .2rem }
+@media screen and (max-width: 50rem) {
+  .states .facts { grid-template-columns: repeat(2,minmax(0,1fr)) }
+  .sources { grid-template-columns: minmax(0,1fr) }
+  footer .facts>div { display: block }
+  .finding { font-size: 1rem }
+}
+@media screen and (max-width: 47rem) {
+  table { display: block; min-width: 0; text-align: left }
+  caption,tbody { display: block }
+  thead { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden }
+  tr { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); border-top: 1px solid var(--line); padding-block: .5rem }
+  tbody th,tbody td:nth-child(n) { padding: .4rem .5rem; text-align: left; border: 0; overflow-wrap: anywhere }
+  [data-label]::before { content: attr(data-label); display: block; color: var(--sub); font: .8rem/1.5 system-ui,sans-serif }
+  td:last-child { grid-column: 1 / -1 }
+}
+@media print {
+  @page { margin: 12mm }
+  :root { font-size: 10pt }
+  main { padding: 0 }
+  .scroll { overflow: visible }
+  table { min-width: 0; font-size: 9pt }
+  th,td,td:nth-last-child(-n+2),th:nth-last-child(-n+2) { padding: .48rem .3rem }
+  tr, article, .evidence, .states { break-inside: avoid }
+  h2,summary { break-after: avoid }
+  details::details-content { display: block; content-visibility: visible }
+  .sources { gap: 1rem }
+  a { color: inherit; text-decoration: none }
+}
+
+.decision-chart { margin: 0 0 1.8rem; border-block: 1px solid var(--line); padding-block: 1rem }
+.decision-chart figcaption { font-weight: 650 }
+.decision-chart .note { margin: .5rem 0 .9rem }
+.decision-chart ol { list-style: none; margin: 0; padding: 0 }
+.decision-chart li { display: grid; grid-template-columns: 13rem minmax(0,1fr) 14rem;
+  align-items: center; gap: .75rem; padding-block: .55rem; border-top: 1px solid var(--line) }
+.decision-condition,.decision-value { font-size: .88rem; overflow-wrap: anywhere; min-width: 0 }
+.decision-condition small { display: block; color: var(--sub); font-size: .78rem }
+.decision-value { text-align: right }
+.decision-plot { width: 100%; height: 1.5rem; overflow: visible }
+.decision-plot rect { fill: var(--ink) }
+.decision-plot line { stroke: var(--sub); stroke-width: 1; vector-effect: non-scaling-stroke }
+.decision-scale { display: flex; justify-content: space-between; margin-inline: 13.75rem 14.75rem;
+  font: .78rem/1.5 Consolas,monospace }
+@media screen and (max-width: 50rem) {
+  .decision-chart li { grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: .4rem .75rem }
+  .decision-plot { grid-column: 1 / -1; grid-row: 2 }
+  .decision-value { grid-column: 2; grid-row: 1 }
+  .decision-scale { margin-inline: 0 }
+}
+@media print {
+  .decision-chart { break-inside: avoid }
+  .decision-chart li { grid-template-columns: 10rem minmax(0,1fr) 12rem; gap: .5rem }
+  .decision-scale { margin-inline: 10.5rem 12.5rem }
+  .decision-plot rect { fill: #000 }
+  .decision-plot line { stroke: #000 }
+}
+"""

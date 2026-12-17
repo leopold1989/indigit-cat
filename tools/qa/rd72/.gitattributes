@@ -1,0 +1,5 @@
+# Keep the frozen #111 pilot input byte-identical on every checkout.
+# File SHA-256 is part of the offline receipt; study_identity is separate.
+pilot.json -text linguist-generated
+# Keep strict-answer.schema.json checkout bytes as LF without a BOM.
+strict-answer.schema.json -text

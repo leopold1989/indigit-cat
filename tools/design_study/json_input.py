@@ -61,6 +61,11 @@ def read_json(path: Path, *, max_bytes: int = MAX_INPUT_BYTES, allow_empty_strin
             data = stream.read(max_bytes + 1)
     except OSError as error:
         raise StudyError(ErrorCode.IO, "$", str(error)) from error
+    return parse_json(data, max_bytes=max_bytes, allow_empty_strings=allow_empty_strings)
+
+
+def parse_json(data: bytes, *, max_bytes: int = MAX_INPUT_BYTES, allow_empty_strings: bool = False) -> JsonValue:
+    """Apply the file reader's strict JSON checks to already bounded bytes."""
     if len(data) > max_bytes:
         raise StudyError(ErrorCode.BUDGET, "$", "input exceeds 256 KiB" if max_bytes == MAX_INPUT_BYTES else f"metadata exceeds {max_bytes} bytes")
     try:

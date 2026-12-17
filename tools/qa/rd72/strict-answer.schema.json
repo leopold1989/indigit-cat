@@ -1,0 +1,186 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://indigit-cat.local/qa/rd72/strict-answer.schema.json",
+  "title": "rd72-answer-check-1 strict review",
+  "description": "Static shape of one rd72-answer-check-1 object accepted into strict review by tools.qa.rd72_answer_review. Source tree only. This file is not a validator and does not score answers. A matching shape does not prove that numeric values are supported; strict review still verifies the cases, the evidence, and the values.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "study_identity", "index_sha256", "assertions"],
+  "properties": {
+    "schema": {
+      "type": "string",
+      "const": "rd72-answer-check-1"
+    },
+    "study_identity": {"$ref": "#/$defs/sha256"},
+    "index_sha256": {"$ref": "#/$defs/sha256"},
+    "assertions": {
+      "type": "array",
+      "minItems": 3,
+      "maxItems": 3,
+      "description": "Exactly the three template assertions. Any order is valid. prefixItems is omitted so this schema does not freeze an order.",
+      "allOf": [
+        {
+          "contains": {"$ref": "#/$defs/lighterSaving"},
+          "minContains": 1,
+          "maxContains": 1
+        },
+        {
+          "contains": {"$ref": "#/$defs/lowerDragSaving"},
+          "minContains": 1,
+          "maxContains": 1
+        },
+        {
+          "contains": {"$ref": "#/$defs/preferredChoice"},
+          "minContains": 1,
+          "maxContains": 1
+        }
+      ]
+    }
+  },
+  "$defs": {
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "minLength": 64,
+      "maxLength": 64
+    },
+    "scenarioId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "pattern": "^[A-Za-z0-9_-]{1,64}$",
+      "description": "Request scenario-id grammar. Matching the issued scenario is request binding."
+    },
+    "savingValue": {
+      "type": "number",
+      "exclusiveMinimum": -1e100,
+      "exclusiveMaximum": 1e100,
+      "description": "Finite JSON number with magnitude strictly below 1e100, the parser Decimal gate. Boolean, null, and non-finite tokens are not this type. The endpoint is not an IEEE binary64 claim."
+    },
+    "lighterSaving": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "type", "scenario_id", "candidate_id", "value"],
+      "properties": {
+        "id": {"type": "string", "const": "lighter_saving"},
+        "type": {"type": "string", "const": "saving_W"},
+        "scenario_id": {"$ref": "#/$defs/scenarioId"},
+        "candidate_id": {"type": "string", "const": "lighter"},
+        "value": {"$ref": "#/$defs/savingValue"}
+      }
+    },
+    "lowerDragSaving": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "type", "scenario_id", "candidate_id", "value"],
+      "properties": {
+        "id": {"type": "string", "const": "lower_drag_saving"},
+        "type": {"type": "string", "const": "saving_W"},
+        "scenario_id": {"$ref": "#/$defs/scenarioId"},
+        "candidate_id": {"type": "string", "const": "lower_drag"},
+        "value": {"$ref": "#/$defs/savingValue"}
+      }
+    },
+    "preferredChoice": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "type", "scenario_id", "value"],
+      "properties": {
+        "id": {"type": "string", "const": "choice"},
+        "type": {"type": "string", "const": "preferred"},
+        "scenario_id": {"$ref": "#/$defs/scenarioId"},
+        "value": {
+          "type": "string",
+          "enum": ["lighter", "lower_drag", "tie", "unknown"],
+          "description": "tie belongs here when the two unrounded savings are equal. unknown is a parser token, not an abstention, and is not itself a supported answer."
+        }
+      }
+    }
+  },
+  "x-rd72": {
+    "source_tree_only": true,
+    "not_an_installed_package": true,
+    "package_not_used": "jsonschema",
+    "validator_in_tree": "none",
+    "do_not_install": ["jsonschema"],
+    "baseline_commit": "77747af2d33ad663a185af576ca4429497bcf8e4",
+    "baseline_tree": "3aefde0a2cbdb1ff51695b5646397f75caf9ed19",
+    "describes": "parse_answer_bytes plus rd72_answer_review strict binding. This file does not change those programs.",
+    "ordering": {
+      "omitted_keyword": "prefixItems",
+      "assertion_order": "any permutation of the three objects stays in strict scope",
+      "allOf_contains": "membership tests only; clause order is not answer order"
+    },
+    "roles": {
+      "request": ["baseline", "lighter", "lower_drag"],
+      "answer_candidate_id": ["lighter", "lower_drag"],
+      "baseline": "reference role in the request; not a saving candidate_id",
+      "preferred_tokens": ["lighter", "lower_drag", "tie", "unknown"]
+    },
+    "counts": {
+      "strict_assertions": 3,
+      "parser_min": 1,
+      "parser_max": 32,
+      "note": "The general parser allows 1 to 32 assertions. Strict review requires these three and rejects any other count as scope_mismatch exit 4."
+    },
+    "tie": {
+      "rule": "Compare unrounded savings: greater chooses lighter or lower_drag; equal chooses tie.",
+      "token_allowed": true,
+      "schema_does_not_compare_numbers": true
+    },
+    "strict_omissions": [
+      "display_decimals",
+      "index_numerical_reproduction",
+      "replay_receipt_state",
+      "receipt_index",
+      "unit",
+      "baseline as candidate_id"
+    ],
+    "unknown_fields": {
+      "additionalProperties": false,
+      "parser_unknown_exit": 2,
+      "parser_unknown_classification": "invalid_structure",
+      "display_decimals_exit": 4,
+      "display_decimals_classification": "scope_mismatch",
+      "note": "additionalProperties false records that both are outside this strict object. Exit codes belong to the review program."
+    },
+    "cannot_express": {
+      "request_binding": "The three scenario_id values must equal the issued request, and id, type, and candidate_id must equal that request's answer_template. A pattern cannot bind one run's scenario.",
+      "identity": "study_identity and index_sha256 must equal the request and the live brief. A 64-hex string is only a shape.",
+      "duplicate_json_keys": "The parser rejects duplicate object keys. A schema applicator sees an already-parsed object and cannot see the duplicate.",
+      "decimal_precision": "A strict watt claim is the binary64 round-trip decimal of the unrounded saving. A JSON number type also accepts a coarser literal. display_decimals is outside this object.",
+      "numeric_correctness": "Saving arithmetic and the unrounded comparison, including whether tie is legitimate, are checker judgments. Listing tie does not prove the savings are equal.",
+      "byte_limit": {
+        "max_answer_bytes": 16384,
+        "read_limit": 16385,
+        "encoding": "UTF-8 without a BOM; UTF-16 is rejected",
+        "note": "The review reads at most 16385 bytes and rejects payloads longer than 16384. These keywords do not see the raw bytes."
+      }
+    },
+    "real_review_not_checked_by_this_schema": {
+      "reordered_three": {"exit": 0, "status": "supported"},
+      "legitimate_tie": {"exit": 0, "status": "supported"},
+      "unfilled_template": {"exit": 2, "classification": "invalid_structure"},
+      "wrong_scenario": {"exit": 4, "classification": "scope_mismatch"},
+      "missing_assertion": {
+        "exit": 4,
+        "classification": "scope_mismatch",
+        "generic_checker_may_exit": 0
+      },
+      "low_precision_saving": {"exit": 1, "status": "content_mismatch"},
+      "extra_attribute": {"exit": 2, "classification": "invalid_structure"},
+      "content_error": {"exit": 1, "status": "content_mismatch"},
+      "false_tie": {"exit": 1, "status": "content_mismatch"},
+      "display_decimals": {
+        "exit": 4,
+        "classification": "scope_mismatch",
+        "generic_checker_may_exit": 0
+      },
+      "abstain_is_not_supported": {"exit": 2, "classification": "invalid_structure"},
+      "byte_limit_exceeded": {"exit": 2, "classification": "invalid_structure"},
+      "duplicate_key": {"exit": 2, "classification": "invalid_structure"},
+      "identity_mismatch": {"exit": 3, "classification": "identity_mismatch"},
+      "bom": {"exit": 2, "classification": "invalid_structure"}
+    }
+  }
+}

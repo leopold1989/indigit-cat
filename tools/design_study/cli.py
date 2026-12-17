@@ -21,11 +21,35 @@ def _pretty_json(payload) -> str:
     return json.dumps(payload, ensure_ascii=True, sort_keys=True, allow_nan=False, indent=2)
 
 
+class _StdoutError(OSError):
+    pass
+
+
+def _write_stdout(payload: str | bytes) -> None:
+    stream = sys.stdout.buffer if isinstance(payload, bytes) else sys.stdout
+    if stream is None:
+        raise _StdoutError("stdout stream is unavailable")
+    try:
+        offset = 0
+        while offset < len(payload):
+            count = stream.write(payload[offset:])
+            if not isinstance(count, int) or isinstance(count, bool) or not 0 < count <= len(payload) - offset:
+                raise OSError("stdout.write returned an invalid or non-progressing count")
+            offset += count
+        stream.flush()
+    except (OSError, UnicodeEncodeError) as error:
+        raise _StdoutError(str(error)) from error
+    except ValueError as error:
+        if not getattr(stream, "closed", False):
+            raise
+        raise _StdoutError(str(error)) from error
+
+
 def _print_bounded(payload: str, command: str) -> None:
     from .record_io import MAX_METADATA_BYTES
     if len(payload.encode("utf-8")) > MAX_METADATA_BYTES:
         raise StudyError(ErrorCode.BUDGET, "$stdout", f"{command} exceeds bounded metadata output")
-    print(payload)
+    _write_stdout(payload + "\n")
 
 
 def _plan_payload(plan: StudyPlan) -> dict:
@@ -111,7 +135,7 @@ def main() -> int:
     inspect.add_argument("--seal", action="store_true", help="explicitly publish a new content-addressed immutable index")
     road_load = commands.add_parser("road-load", allow_abbrev=False, help="compare initial road-load power from verified native records")
     road_load.add_argument("--study", required=True, type=Path)
-    road_load.add_argument("--format", choices=("json", "html"), default="json", help="write to stdout only (default: json)")
+    road_load.add_argument("--format", choices=("json", "html", "brief"), default="json", help="write to stdout only (default: json)")
     replay = commands.add_parser("replay", allow_abbrev=False, help="consume durable reserved native numerical replay slots")
     replay.add_argument("--study", required=True, type=Path)
     replay.add_argument("--solver", required=True, type=Path, help="explicit trusted vehicle_cli matching archived SHA256")
@@ -181,6 +205,9 @@ def main() -> int:
                 _print_bounded(_pretty_json(asdict(result)), "evaluation")
                 return 0 if result.candidates and all(candidate.feasibility.feasible for candidate in result.candidates) else 1
             case "road-load":
+                if args.format == "brief":
+                    from .road_load_brief import print_road_load_brief
+                    return print_road_load_brief(args.study, _print_bounded)
                 from .record_types import RecordStatus
                 from .road_load import road_load_summary
                 input_path = str(args.study / "definition.json")
@@ -196,9 +223,9 @@ def main() -> int:
                     payload = render_road_load(summary)
                     # Redirected Windows stdout may use a code page unlike the document's UTF-8 charset.
                     if hasattr(sys.stdout, "buffer"):
-                        sys.stdout.buffer.write(payload.encode("utf-8"))
+                        _write_stdout(payload.encode("utf-8"))
                     else:
-                        sys.stdout.write(payload)
+                        _write_stdout(payload)
                 else:
                     _print_bounded(_pretty_json(summary), args.command)
                 comparable = all(row["preferred"] != "unknown" for row in summary["comparisons"])
@@ -242,10 +269,10 @@ def main() -> int:
                 plan = make_plan(study)
                 match args.command:
                     case "validate":
-                        print(json.dumps({"status": "valid", "study_id": plan.study_id,
-                                          "study_identity": plan.study_identity, "case_count": len(plan.cases)}, sort_keys=True))
+                        _write_stdout(json.dumps({"status": "valid", "study_id": plan.study_id,
+                                                 "study_identity": plan.study_identity, "case_count": len(plan.cases)}, sort_keys=True) + "\n")
                     case "plan":
-                        print(plan_document(plan))
+                        _write_stdout(plan_document(plan) + "\n")
                     case "preview":
                         _print_bounded(preview_document(study, plan), args.command)
                     case unreachable:
@@ -258,6 +285,7 @@ def main() -> int:
                          ensure_ascii=True, sort_keys=True), file=sys.stderr)
         return 2
     except OSError as error:
-        print(json.dumps({"error": {"code": "output_io", "path": io_path, "reason": str(error)}}, sort_keys=True), file=sys.stderr)
+        print(json.dumps({"error": {"code": "output_io", "path": "$stdout" if isinstance(error, _StdoutError) else io_path,
+                                  "reason": str(error)}}, sort_keys=True), file=sys.stderr)
         return 1
     return 0
