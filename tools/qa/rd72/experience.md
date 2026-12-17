@@ -9,7 +9,7 @@
 - 对写入接口检查部分进展、零、None、异常、刷新及故障后复用。分别记录 main 返回值和进程最终退出码。
 - 列出实际执行、失败和跳过项。给畸形诊断加反例，整份双流和精确字段都要匹配，不能凭一段关键词判通过。
 
-本文供 Grok Build 编码和 Codex 交接使用。按回执定位故障，不从修复任务推断原作者身份。同一故障的复验不重复计数，也不据此估算错误率。本次以 [#111 接收记录](https://github.com/leopold1989/indigit-cat/issues/111#issuecomment-7793662025)为准，候选尚未合入 main，科学状态为 `unvalidated`。
+本文供 Grok Build 编码和 Codex 交接使用。按回执定位故障，不从修复任务推断原作者身份。同一故障的复验不重复计数，也不据此估算错误率。本页记录 [2026-12-17 Windows 候选验收](https://github.com/leopold1989/indigit-cat/issues/111#issuecomment-7793662025)，当时科学状态为 `unvalidated`。合入状态见 [#111](https://github.com/leopold1989/indigit-cat/issues/111)。
 
 ## 1. Git blob 不等于检出字节
 
