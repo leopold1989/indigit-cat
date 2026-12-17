@@ -12,6 +12,7 @@ from tools.design_study.errors import ErrorCode, StudyError
 from tools.design_study.record_io import MAX_METADATA_BYTES
 from tools.design_study.road_load_brief import print_road_load_brief
 from tools.qa.rd72_answer_input import AnswerInputError, parse_answer_file, parse_answer_text
+from tools.qa.rd72_output import write_complete
 
 
 class _ArgumentParser(argparse.ArgumentParser):
@@ -232,10 +233,10 @@ def main(argv: list[str] | None = None) -> int:
             answer = parse_answer_text(raw)
         payload, code = evaluate(args.study, answer)
     except AnswerInputError as error:
-        print(json.dumps({"error": {"code": "input", "reason": str(error)}}, sort_keys=True), file=sys.stderr)
-        return 2
-    print(json.dumps(payload, sort_keys=True, allow_nan=False, separators=(",", ":")))
-    return code
+        text = json.dumps({"error": {"code": "input", "reason": str(error)}}, sort_keys=True) + "\n"
+        return 2 if write_complete(sys.stderr, text) else 1
+    text = json.dumps(payload, sort_keys=True, allow_nan=False, separators=(",", ":")) + "\n"
+    return code if write_complete(sys.stdout, text) else 1
 
 
 if __name__ == "__main__":
