@@ -56,13 +56,13 @@ assert b"ok\n" != raw.getvalue()
 
 开工先在目标平台导入受影响测试模块，再按任务授权运行具体用例。把 `import pwd` 放在跨平台测试顶层、把 `/proc/self/fd/1` 当通用路径，都是可以直接查出的反例。失败注入应保留实际接口及错误语义。
 
-另外两项单次提醒来自 [#279](https://github.com/leopold1989/indigit-cat/issues/279#issuecomment-7787556122) 的 PowerShell 5.1 嵌套引号丢失，以及 [#280](https://github.com/leopold1989/indigit-cat/issues/280#issuecomment-7787582763) 的十万字符 argv 在进程创建前触发 WinError 206。前者经 #283 修正后在 [#299](https://github.com/leopold1989/indigit-cat/issues/299#issuecomment-7788534139)原样操作例复验通过，后者 #285 的修正结果在本文来源中待核实。创建进程失败没有被测进程退出码，直接 main(argv) 只覆盖函数入口。
+另外两项单次提醒来自 [#279](https://github.com/leopold1989/indigit-cat/issues/279#issuecomment-7787556122) 的 PowerShell 5.1 嵌套引号丢失，以及 [#280](https://github.com/leopold1989/indigit-cat/issues/280#issuecomment-7787582763) 的十万字符 argv 在进程创建前触发 WinError 206。前者经 #283 修正后在 [#299](https://github.com/leopold1989/indigit-cat/issues/299#issuecomment-7788534139)原样操作例复验通过。后者经 #285 修正后，[#307 复验](https://github.com/leopold1989/indigit-cat/issues/307#issuecomment-7788791779)十万字符直接 main 退出 2，8192 字符经真实 argv 进入应用并退出 2。创建进程失败没有被测进程退出码，直接 main(argv) 只覆盖函数入口。
 
 ## 4. 输出交付要覆盖写入、刷新和最终退出
 
 | 来源任务与故障 | Windows 发现与修正状态 |
 |---|---|
-| #268 对应的提案比较借用流在短写或返回 None 时可能误报完整，缺 .buffer 的 HTML 还会抛 AttributeError | [#272 原现场](https://github.com/leopold1989/indigit-cat/issues/272#issuecomment-7786969962)。#277 包含该补丁，[#292 复验](https://github.com/leopold1989/indigit-cat/issues/292#issuecomment-7788003963)29 个独立故障进程与 57 组借用流及恢复通过 |
+| #272 受测树在 #258 接入后仍有提案比较借用流短写或 None 误报完整、HTML 缺 .buffer 抛 AttributeError 的原缺陷 | [#272 原现场](https://github.com/leopold1989/indigit-cat/issues/272#issuecomment-7786969962)。#268 是后续修复，当时不在受测提交。#277 包含其补丁，[#292 复验](https://github.com/leopold1989/indigit-cat/issues/292#issuecomment-7788003963)29 个独立故障进程与 57 组借用流及恢复通过 |
 | #329 合并后 equivalence 的 HTML 流 .buffer getter 抛 OSError 时由受控失败退化成 traceback，proposal 两版都误标 input_io | [#345 原现场](https://github.com/leopold1989/indigit-cat/issues/345#issuecomment-7791457520)。[#350 修复任务](https://github.com/leopold1989/indigit-cat/issues/350)的结果待核实，不能因 138 项专项全过就关闭异常边界 |
 
 最小检查矩阵沿用已有测试接口，覆盖每次仅前进一部分、零、None、写异常、flush 失败、取 buffer 失败及后续恢复。逐项核对完整内容和失败诊断，确认借用流未关闭，不能只断言返回非零。
