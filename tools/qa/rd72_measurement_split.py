@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 
 from tools.qa.rd72_measurement_check import assess
-from tools.qa.rd72_measurement_output import write_complete
+from tools.qa.rd72_output import write_complete
 from tools.qa.rd72_measurement_conditions import batch_record, explain_flag
 from tools.qa.rd72_measurement_fields import MAX_RECORD_BYTES
 from tools.qa.rd72_measurement_input import MeasurementInputError, parse_record_bytes, read_bounded_file

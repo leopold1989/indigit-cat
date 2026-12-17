@@ -30,7 +30,7 @@ from tools.qa.rd72_measurement_input import (
     parse_record_bytes,
     read_bounded_file,
 )
-from tools.qa.rd72_measurement_output import write_complete
+from tools.qa.rd72_output import write_complete
 
 # Exact km/h factors; do not mutate global Decimal context.
 _MS_TO_KMH = Fraction(18, 5)  # 3.6
