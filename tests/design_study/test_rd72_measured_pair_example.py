@@ -448,8 +448,14 @@ class MeasuredPairExampleTest(unittest.TestCase):
                 PILOT_GIT + ": linguist-generated: set",
             ],
         )
+        self.assertEqual(CARD.relative_to(ROOT).as_posix(), CARD_GIT)
+        head_card = _git(["cat-file", "blob", "HEAD:" + CARD_GIT]).stdout
+        self.assertEqual(_logical_lf(head_card), logical)
+        raw_oid = _git_lines(_git(["hash-object", "--no-filters", "--", CARD_GIT]).stdout)
+        self.assertEqual(raw_oid, [_blob_oid(self.disk)])
+        # Git may preserve the checkout bytes or clean uniform CRLF to LF.
         card_oid = _git_lines(_git(["hash-object", "--", CARD_GIT]).stdout)
-        self.assertEqual(card_oid, [_blob_oid(self.disk)])
+        self.assertIn(card_oid, (raw_oid, [_blob_oid(logical)]))
         pilot_disk = PILOT.read_bytes()
         self.assertEqual(hashlib.sha256(pilot_disk).hexdigest(), EXPECTED_SHA256)
         self.assertNotIn(b"\r", pilot_disk)
