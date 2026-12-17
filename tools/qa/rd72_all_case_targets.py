@@ -390,7 +390,9 @@ def _prepare(definition, plan, bound) -> dict[str, Any]:
     }
 
 
-def _absolute(kind: str, prepared: dict[str, Any], speed: Fraction, crr: Fraction, rho: Fraction) -> Fraction:
+def _absolute(
+    kind: str, prepared: dict[str, Any], speed: Fraction, crr: Fraction, rho: Fraction,
+) -> tuple[Fraction, Fraction]:
     mass_eq, cda_eq = _critical_pair(speed, crr, rho, prepared["delta_mass"], prepared["delta_cda"])
     if kind == "mass-kg":
         critical = prepared["baseline_mass"] - mass_eq
@@ -400,10 +402,11 @@ def _absolute(kind: str, prepared: dict[str, Any], speed: Fraction, crr: Fractio
         critical = prepared["baseline_cda"] - cda_eq
         ours = (prepared["baseline_mass"], critical)
         other = (prepared["lighter_mass"], prepared["baseline_cda"])
-    gap = _resistance(*ours, crr, rho, speed) - _resistance(*other, crr, rho, speed)
-    if gap != 0:
+    ours_power = _resistance(*ours, crr, rho, speed)
+    opponent_power = _resistance(*other, crr, rho, speed)
+    if ours_power - opponent_power != 0:
         raise StudyError(ErrorCode.DOMAIN, "$calculation", "critical target does not tie opponent resistance power")
-    return critical
+    return critical, opponent_power
 
 
 def _ends(kind: str, target: Fraction, prepared: dict[str, Any]) -> tuple[Fraction, Fraction, Fraction, Fraction]:
@@ -412,12 +415,20 @@ def _ends(kind: str, target: Fraction, prepared: dict[str, Any]) -> tuple[Fracti
     return prepared["baseline_mass"], target, prepared["lighter_mass"], prepared["baseline_cda"]
 
 
-def _margin(kind: str, target: Fraction, prepared: dict[str, Any], row: dict[str, Any], rho: Fraction) -> Fraction:
-    ours_mass, ours_cda, opp_mass, opp_cda = _ends(kind, target, prepared)
+def _margin(
+    kind: str,
+    target: Fraction,
+    prepared: dict[str, Any],
+    row: dict[str, Any],
+    rho: Fraction,
+    *,
+    opponent: Fraction,
+) -> tuple[Fraction, Fraction, Fraction]:
+    """Return margin and both powers. ``opponent`` is the unchanged vehicle from this row."""
+    ours_mass, ours_cda, _, _ = _ends(kind, target, prepared)
     speed, crr = row["speed"], row["crr"]
     ours = _resistance(ours_mass, ours_cda, crr, rho, speed)
-    other = _resistance(opp_mass, opp_cda, crr, rho, speed)
-    margin = other - ours
+    margin = opponent - ours
     if kind == "mass-kg":
         expected = saving_mass(crr, speed, prepared["baseline_mass"] - target) - saving_drag(
             speed, rho, prepared["baseline_cda"] - prepared["lower_cda"],
@@ -428,7 +439,7 @@ def _margin(kind: str, target: Fraction, prepared: dict[str, Any], row: dict[str
         )
     if margin != expected:
         raise StudyError(ErrorCode.DOMAIN, "$calculation", "full resistance does not match the saving difference")
-    return margin
+    return margin, ours, opponent
 
 
 def _cover(kind: str, prepared: dict[str, Any], densities: tuple[Fraction, ...], aperture: str) -> dict[str, Any]:
@@ -452,7 +463,7 @@ def _cover(kind: str, prepared: dict[str, Any], densities: tuple[Fraction, ...],
     evaluated = []
     for density in unique:
         for row in prepared["rows"]:
-            critical = _absolute(kind, prepared, row["speed"], row["crr"], density)
+            critical, opponent_power = _absolute(kind, prepared, row["speed"], row["crr"], density)
             evaluated.append({
                 "scenario_id": row["scenario_id"],
                 "density_kg_m3": density,
@@ -461,11 +472,16 @@ def _cover(kind: str, prepared: dict[str, Any], densities: tuple[Fraction, ...],
                 "plan_density_kg_m3": row["plan_density"],
                 "plan_case_ids": dict(row["plan_case_ids"]),
                 "critical_absolute_target": critical,
+                "opponent_power_W": opponent_power,
             })
     if aperture == "declared_density_stress" and prepared["rho_lo"] != prepared["rho_hi"]:
+        critical_at = {
+            (item["scenario_id"], item["density_kg_m3"]): item["critical_absolute_target"]
+            for item in evaluated
+        }
         for row in prepared["rows"]:
-            at_low = _absolute(kind, prepared, row["speed"], row["crr"], prepared["rho_lo"])
-            at_high = _absolute(kind, prepared, row["speed"], row["crr"], prepared["rho_hi"])
+            at_low = critical_at[(row["scenario_id"], prepared["rho_lo"])]
+            at_high = critical_at[(row["scenario_id"], prepared["rho_hi"])]
             monotone = at_high <= at_low if kind == "mass-kg" else at_low <= at_high
             if not monotone:
                 raise StudyError(
@@ -493,12 +509,13 @@ def _cover(kind: str, prepared: dict[str, Any], densities: tuple[Fraction, ...],
         }
         source = next(entry for entry in prepared["rows"] if entry["scenario_id"] == item["scenario_id"])
         if target is not None:
-            margin = _margin(kind, target, prepared, source, item["density_kg_m3"])
+            margin, candidate_power, opponent_power = _margin(
+                kind, target, prepared, source, item["density_kg_m3"], opponent=item["opponent_power_W"],
+            )
             if (target < item["critical_absolute_target"]) != (margin > 0):
                 raise StudyError(ErrorCode.DOMAIN, "$calculation", "power margin disagrees with the open critical")
-            ours_mass, ours_cda, opp_mass, opp_cda = _ends(kind, target, prepared)
-            row["candidate_power_W"] = _resistance(ours_mass, ours_cda, source["crr"], item["density_kg_m3"], source["speed"])
-            row["opponent_power_W"] = _resistance(opp_mass, opp_cda, source["crr"], item["density_kg_m3"], source["speed"])
+            row["candidate_power_W"] = candidate_power
+            row["opponent_power_W"] = opponent_power
             row["power_margin_W"] = margin
         else:
             row["candidate_power_W"] = None
@@ -523,11 +540,11 @@ def _cover(kind: str, prepared: dict[str, Any], densities: tuple[Fraction, ...],
             less_margins = []
             for item in evaluated:
                 source = next(entry for entry in prepared["rows"] if entry["scenario_id"] == item["scenario_id"])
-                less_margins.append((
-                    _margin(kind, less["target"], prepared, source, item["density_kg_m3"]),
-                    item["scenario_id"],
-                    item["density_kg_m3"],
-                ))
+                margin, _candidate_power, _opponent_power = _margin(
+                    kind, less["target"], prepared, source, item["density_kg_m3"],
+                    opponent=item["opponent_power_W"],
+                )
+                less_margins.append((margin, item["scenario_id"], item["density_kg_m3"]))
             worst_less = min(less_margins)
             less = {
                 **less,
