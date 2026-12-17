@@ -25,14 +25,42 @@ _NONFINITE = frozenset({
 })
 
 
+_READ_NAME = "cannot read definition: "
+
+
 def scrub(reason: str, path: Path | None) -> str:
-    text = reason
+    """Redact a real path spelling. Do not edit a controlled diagnostic."""
     if path is None:
-        return text
-    for item in (str(path), str(path.absolute())):
-        if item and item not in {".", ""}:
-            text = text.replace(item, "$input")
+        return reason
+    # read_bounded_bytes copies only the final name into this one sentence.
+    text = _READ_NAME + "$input" if path.name and reason == _READ_NAME + path.name else reason
+    for item in _path_forms(path):
+        text = text.replace(item, "$input")
     return text
+
+
+def _path_forms(path: Path) -> tuple[str, ...]:
+    """Absolute and relative spellings that contain a separator or a drive.
+
+    A bare filename is not a spelling. Replacing it would edit ordinary words
+    such as "target" or "equals". The reader leak above is the name's source.
+    """
+    found: list[str] = []
+    for item in (str(path), str(path.absolute())):
+        if item in found or not _path_material(item):
+            continue
+        found.append(item)
+    found.sort(key=len, reverse=True)
+    return tuple(found)
+
+
+def _path_material(item: str) -> bool:
+    if not item or item in {".", ".."}:
+        return False
+    if "/" in item or "\\" in item:
+        return any(char not in "/\\" for char in item)
+    drive, colon, _rest = item.partition(":")
+    return colon == ":" and len(drive) == 1 and drive.isalpha()
 
 
 def require_label(source: str, calibration: str, path: str) -> None:
