@@ -11,6 +11,7 @@ from tools.design_study.road_load_brief import _brief_text
 from tools.qa.rd72_answer_check import _evaluate_brief, _parse_brief
 from tools.qa.rd72_answer_input import AnswerInputError, MAX_ANSWER_BYTES, parse_answer_bytes
 from tools.qa.rd72_answer_request import RequestError, _check_scenario_id, _request_from_evidence
+from tools.qa.rd72_output import write_complete
 from tools.qa.rd72_request_evidence import _review_evidence
 
 SCHEMA = "rd72-answer-review-1"
@@ -112,8 +113,8 @@ def _emit(payload, stream):
     text = json.dumps(payload, sort_keys=True, separators=(",", ":"), ensure_ascii=True, allow_nan=False) + "\n"
     if len(text.encode("ascii")) > MAX_OUTPUT_BYTES:
         raise ReviewError("output_budget")
-    stream.write(text)
-    stream.flush()
+    if not write_complete(stream, text):
+        raise OSError("output write failed")
 
 
 def main(argv=None):

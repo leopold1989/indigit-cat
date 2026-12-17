@@ -7,6 +7,7 @@ import re
 import sys
 
 from tools.design_study.errors import StudyError
+from tools.qa.rd72_output import write_complete
 from tools.qa.rd72_request_evidence import read_evidence
 
 SCHEMA = "rd72-answer-request-1"
@@ -92,8 +93,8 @@ def _emit(payload: dict, stream) -> None:
     text = json.dumps(payload, sort_keys=True, separators=(",", ":"), ensure_ascii=True, allow_nan=False) + "\n"
     if len(text.encode("ascii")) > MAX_OUTPUT_BYTES:
         raise RequestError("output_budget", 2)
-    stream.write(text)
-    stream.flush()
+    if not write_complete(stream, text):
+        raise OSError("output write failed")
 
 
 def main(argv: list[str] | None = None) -> int:
