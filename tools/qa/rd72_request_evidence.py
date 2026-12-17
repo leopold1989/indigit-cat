@@ -15,7 +15,7 @@ from tools.design_study.record_io import MAX_METADATA_BYTES, encoded_index, loca
 from tools.design_study.road_load_brief import _checked_inputs
 
 
-def _study_stamp(root: Path, tree, limit: int, answer_path: Path) -> tuple:
+def _study_stamp(root: Path, tree, limit: int, answer_path: Path | None) -> tuple:
     """Bounded byte identities, including index/replay files and tree membership."""
     files = []
     total = 0
@@ -27,7 +27,8 @@ def _study_stamp(root: Path, tree, limit: int, answer_path: Path) -> tuple:
                 "definition.json", "plan.json", "execution.json", "build-receipt.json", "execution-start.json"})
         # Only an independent answer has one bounded read; selecting a controlled
         # evidence path must never exempt that evidence from byte checks.
-        if path == answer_path and not controlled:
+        # None means this invocation has no answer file, so nothing is exempt.
+        if answer_path is not None and path == answer_path and not controlled:
             continue
         digest, size = hashlib.sha256(), 0
         with path.open("rb") as stream:
@@ -42,16 +43,36 @@ def _study_stamp(root: Path, tree, limit: int, answer_path: Path) -> tuple:
 
 
 @contextmanager
-def _review_evidence(study: Path, answer_path: Path):
-    """One invocation owns checked data; changed files cannot publish a verdict."""
-    root = checked_path(study)
-    limit = load_definition(local_path(root, "definition.json")).limits.max_disk_bytes
-    answer_path = Path(os.path.abspath(answer_path))
+def _bound_snapshot(root: Path, limit: int, answer_path: Path | None):
+    """Stamp the tree and raw bytes around one read_evidence call.
+
+    The trailing stamp runs only when the caller finishes without raising, matching
+    the original review context manager. A match does not prove the bytes were
+    unchanged between the two stamps.
+    """
     tree = scan_tree(root, limit)
     before = _study_stamp(root, tree, limit, answer_path)
     yield read_evidence(root)
     if scan_tree(root, limit) != tree or _study_stamp(root, tree, limit, answer_path) != before:
         raise StudyError(ErrorCode.INPUT, "$study", "study changed during answer review")
+
+
+@contextmanager
+def _review_evidence(study: Path, answer_path: Path):
+    """One invocation owns checked data; changed files cannot publish a verdict."""
+    root = checked_path(study)
+    limit = load_definition(local_path(root, "definition.json")).limits.max_disk_bytes
+    with _bound_snapshot(root, limit, Path(os.path.abspath(answer_path))) as loaded:
+        yield loaded
+
+
+@contextmanager
+def _snapshot_evidence(study: Path):
+    """One request-set read. No answer path exists, so no file is exempt."""
+    root = checked_path(study)
+    limit = load_definition(local_path(root, "definition.json")).limits.max_disk_bytes
+    with _bound_snapshot(root, limit, None) as loaded:
+        yield loaded
 
 
 def read_evidence(study: Path) -> tuple[dict, ReplayArchive]:

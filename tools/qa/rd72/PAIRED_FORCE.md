@@ -39,7 +39,7 @@ D = P_{\mathrm{lighter}} - P_{\mathrm{lower\_drag}}\quad (\mathrm{W})
 D = \mathrm{saving\_drag}(v,\rho) - v S
 \]
 
-\(v\) 与 \(\rho\) 来自同一次 `load_pilot` 和 `bind_study`。\(v\) 是工况初速的 SI 值，不从 `v60` / `v100` 标签换算。\(\rho\) 永远是冻结试点的名义空气密度。现场密度只要不同，就不能用这个结果直接下结论。
+\(v\) 与 \(\rho\) 来自同一次 `load_pilot` 和 `bind_study`。\(v\) 是工况初速的 SI 值，不从 `v60` / `v100` 标签换算。\(\rho\) 永远是冻结试点的名义空气密度。现场密度只要不同，就不能用这个结果直接下结论。本函数没有密度参数，也不会在缺测时把名义值或声明范围填成测量。共同目标密度区间用下面的 `paired_density`。
 
 \(D>0\) 时 `lower_drag` 更省阻力功率，\(D<0\) 时 `lighter` 更省，\(D=0\) 为并列。S 已经包含载荷效应，名义质量差的滚阻项不能再加一次。
 
@@ -67,3 +67,51 @@ D = \mathrm{saving\_drag}(v,\rho) - v S
 - 手里的量是转鼓主轴力、单轮力、滑行 A/B/C 总阻力、力差的绝对值，或千克载荷。这些都不是 S。
 - 把名义质量差的滚阻再加到已经包含载荷的 S 上。
 - 缺轮、错轮次、混用速度或方法、未经核对的区间。没有工程师核对过的 S 时不要填数。
+- 把共同目标密度传给本函数。密度区间不是这条名义入口的参数。
+
+## 共同目标密度
+
+标签仍是 `assumed` / `analytical` / `unvalidated`。
+
+操作者调用 `tools.qa.rd72_paired_force.paired_density`。密度两端是仅关键字参数。没有命令行，不读 [#310 修订卡](https://github.com/leopold1989/indigit-cat/blob/566d505899f4bbf9b7f73e5f685e25969763ea77/tools/qa/rd72/PAIRED_MEASUREMENT.md)，不改试点，不调模型，不施力。这张卡的手算由这条本地函数承接；卡片本身仍不导入。
+
+两个方案比较同一工况、同一正初速。车体 +X 向前，静风，平路，油门和制动都是 0。S 的定义与上一节相同，已经包含载荷，不再加名义 Crr。D 仍是 \(P_{\mathrm{lighter}}-P_{\mathrm{lower\_drag}}\)，单位 W。两侧共用一个目标密度区间，不用两份实测密度分别乘各自的 CdA。
+
+\[
+D_L = \mathrm{saving\_drag}(v,\rho_L) - v S_U
+\]
+
+\[
+D_U = \mathrm{saving\_drag}(v,\rho_U) - v S_L
+\]
+
+下界取最小密度和最大 S，上界相反。可行相关性未知时，这是矩形的保守包络。四个角点能否同时出现并不知道。角点反号只说明包络跨过 0，不能断言现场已经发生翻转。`field_reversal_asserted` 恒为 false。
+
+\(\rho_L=\rho_U\) 时公式退回上一节的 \(D=\mathrm{saving\_drag}(v,\rho)-vS\)。该密度再等于冻结名义值时，D 的闭区间、区间关系和 `selection` 与 `paired_force` 相同。`recommendation` 只有在严格单侧时才是 `lower_drag` 或 `lighter`。仅相等的 `selection` 为 `tie`，推荐为空。触零、严格跨界和信息不足都没有推荐，并彼此分开：触零另记 `touch_side` 为 `lower` 或 `upper`。
+
+密度必须为正，并且落在冻结文件声明的闭区间里。声明范围只是接受限度。调用时不给密度，函数不会把声明范围或名义值填进目标。缺一整组 S 或一整组密度时，关系是 `unknown`，`supplements` 只列出 `rolling_difference_S` 或 `shared_target_density`，不算 D。缺单端、零或负密度、越出声明范围、浮点、布尔、换行或空白、超长、倒序、非法工况都拒绝。拒绝文本只有分类名。
+
+```python
+from fractions import Fraction
+from tools.qa.rd72_paired_force import paired_density
+
+# 缺整组：未知，并指出要补的项。声明范围不会被填成现场范围。
+paired_density("tools/qa/rd72/pilot.json", "v60_rr10", Fraction(1), Fraction(2))
+
+# 假设的共同目标，不是实测。低密度可以推翻名义密度下的选择。
+paired_density(
+    "tools/qa/rd72/pilot.json",
+    "v60_rr10",
+    Fraction(1),
+    Fraction(2),
+    rho_lower=Fraction(1),
+    rho_upper=Fraction(1),
+)
+```
+
+假设短例，都不是记录卡上的数：
+
+- 用试点字面量算出的名义滚阻差，只在名义密度下比较，`v60_rr10` 会落到 `lower_drag`。把共同目标改到声明范围的低端后，同一 S 的整车功率差变号，变成 `lighter`。名义入口不能代替这个低密度结果。
+- 同一 S 若把共同目标取成整个声明区间，矩形包络严格跨过 0。函数不给推荐，也不把两端反号说成现场已经翻转。
+- 不给密度的两端。函数停在未知，并要求补充 `shared_target_density`。声明区间仍然只是限度。
+- 密度或 S 只给一端、写成浮点、带 LF 或 CRLF、倒序、小于等于 0，或落到声明范围外面。函数拒绝，不回显数字或路径。
