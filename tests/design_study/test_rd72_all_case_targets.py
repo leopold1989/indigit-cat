@@ -7,10 +7,12 @@ grid point — call place_teaching_grid only. That helper is not a solver.
 
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import inspect
 import io
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -71,6 +73,124 @@ def pilot_model() -> dict[str, object]:
         "rho_hi": recorded(baseline["air-density-kg-m3"]["range"][1]),
         "scenarios": scenarios,
     }
+
+
+def _logical_json(payload: dict) -> str:
+    """Characters print() is given, with logical LF only.
+
+    json.dumps does not add the final newline. print() adds one. This template
+    is not a subprocess capture and is not a checkout of the pilot.
+    """
+
+    text = json.dumps(payload, ensure_ascii=True, sort_keys=True, allow_nan=False, indent=2)
+    if not text.isascii() or "\r" in text or "\n" not in text:
+        raise AssertionError("semantic template is not logical LF text")
+    return text + "\n"
+
+
+def _host_newline() -> str:
+    if os.linesep == "\n":
+        return "\n"
+    if os.linesep == "\r\n":
+        return "\r\n"
+    raise AssertionError(f"unsupported newline {os.linesep!r}")
+
+
+def _other_newline() -> str:
+    return "\r\n" if _host_newline() == "\n" else "\n"
+
+
+def _encode_text(logical: str, newline: str) -> bytes:
+    """One uniform translation of a logical LF template. No strip and no mix."""
+
+    if newline not in ("\n", "\r\n"):
+        raise AssertionError(f"unsupported newline {newline!r}")
+    if "\r" in logical or not logical.endswith("\n") or "\n" not in logical:
+        raise AssertionError("logical template is not LF-terminated")
+    return logical.replace("\n", newline).encode("ascii")
+
+
+def _newline_census(data: bytes) -> tuple[int, int, int]:
+    crlf = lf = bare = 0
+    index = 0
+    size = len(data)
+    while index < size:
+        if data[index] == 13:
+            if index + 1 < size and data[index + 1] == 10:
+                crlf += 1
+                index += 2
+            else:
+                bare += 1
+                index += 1
+            continue
+        if data[index] == 10:
+            lf += 1
+        index += 1
+    return crlf, lf, bare
+
+
+def _pure_newline(data: bytes, newline: str) -> bool:
+    crlf, lf, bare = _newline_census(data)
+    token = newline.encode("ascii")
+    if bare or not data.endswith(token):
+        return False
+    if newline == "\n":
+        return crlf == 0 and lf > 0
+    if newline == "\r\n":
+        return lf == 0 and crlf > 0
+    return False
+
+
+def _require_exact_text(data: bytes, logical: str, newline: str) -> None:
+    expected = _encode_text(logical, newline)
+    if data != expected:
+        raise AssertionError("text bytes are not the semantic template at this newline")
+    if not _pure_newline(data, newline):
+        raise AssertionError("text bytes are not one uniform newline")
+
+
+def _require_channels(stdout: bytes, stderr: bytes, logical_out: str, logical_err: str) -> None:
+    """Native text uses this host's one newline. The unused channel is empty bytes."""
+
+    host = _host_newline()
+    if logical_out == "":
+        if stdout != b"":
+            raise AssertionError("stdout is not empty")
+    else:
+        _require_exact_text(stdout, logical_out, host)
+    if logical_err == "":
+        if stderr != b"":
+            raise AssertionError("stderr is not empty")
+    else:
+        _require_exact_text(stderr, logical_err, host)
+
+
+def _rejection_document() -> dict[str, object]:
+    return {
+        "schema": "rd72-design-proposal-1",
+        "command_status": "failed",
+        "error": {
+            "code": "invalid_input",
+            "path": "$input",
+            "reason": "input SHA-256 does not match the frozen pilot",
+        },
+        "scientific_validation": "unvalidated",
+        "pilot_write_approved": False,
+        "results": "unknown",
+        "old_batch_remainder": 0,
+        "further_runs_authorized": False,
+        "invocations_started": 0,
+        "newly_started": 0,
+    }
+
+
+def _proposal_process(args: list[str]) -> subprocess.CompletedProcess[bytes]:
+    return subprocess.run(
+        [sys.executable, "-B", "-m", "tools.qa.rd72_proposal", *args],
+        cwd=ROOT,
+        capture_output=True,
+        check=False,
+    )
 
 
 def pair_margin(kind: str, target: Fraction, rho: Fraction, speed: Fraction, crr: Fraction, model: dict) -> Fraction:
@@ -425,26 +545,145 @@ class AllCaseTargetTests(unittest.TestCase):
         self.assertNotIn("1550", json.dumps(result["proposal_tokens"]))
         self.assertNotIn("0.62", json.dumps(result["proposal_tokens"]))
 
-    def test_proposal_command_streams_stay_separate_on_linux(self) -> None:
-        completed = subprocess.run(
-            [sys.executable, "-B", "-m", "tools.qa.rd72_proposal", "--input", str(PILOT), "--mass-kg", "1455"],
-            cwd=ROOT, capture_output=True, check=False,
-        )
+    def test_proposal_native_streams_match_host_newline(self) -> None:
+        proposal = propose(PILOT, mass_kg="1455")
+        self.assertEqual(proposal["command_status"], "ok")
+        self.assertEqual(proposal["schema"], "rd72-design-proposal-1")
+        self.assertEqual(recorded(proposal["parameter"]["absolute_target"]), Fraction(1455))
+        self.assertEqual(proposal["affected_case_count"], 4)
+        self.assertEqual(proposal["unchanged_case_count"], 8)
+        self.assertEqual(proposal["scientific_validation"], "unvalidated")
+        self.assertEqual(proposal["invocations_started"], 0)
+        self.assertEqual({row["scenario_id"] for row in proposal["affected_cases"]}, set(SCENARIOS))
+        logical = _logical_json(proposal)
+        parsed = json.loads(logical)
+        self.assertEqual(parsed["parameter"]["absolute_target"], 1455.0)
+        self.assertEqual(parsed["command_status"], "ok")
+        completed = _proposal_process(["--input", str(PILOT), "--mass-kg", "1455"])
+        host = _encode_text(logical, _host_newline())
         self.assertEqual(completed.returncode, 0)
+        self.assertEqual(completed.stdout, host)
         self.assertEqual(completed.stderr, b"")
-        self.assertTrue(completed.stdout.endswith(b"\n"))
-        self.assertNotIn(b"\r", completed.stdout)
-        self.assertIn(b"\"absolute_target\": 1455.0", completed.stdout)
-        self.assertEqual(completed.stdout.decode("utf-8").count("\n"), completed.stdout.count(b"\n"))
+        _require_channels(completed.stdout, completed.stderr, logical, "")
+        failure = _logical_json(_rejection_document())
+        self.assertEqual(json.loads(failure)["error"], {
+            "code": "invalid_input",
+            "path": "$input",
+            "reason": "input SHA-256 does not match the frozen pilot",
+        })
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "crlf.json"
             path.write_bytes(self.pilot_bytes.replace(b"\n", b"\r\n"))
-            rejected = subprocess.run(
-                [sys.executable, "-B", "-m", "tools.qa.rd72_proposal", "--input", str(path), "--mass-kg", "1455"],
-                cwd=ROOT, capture_output=True, check=False,
-            )
+            rejected = _proposal_process(["--input", str(path), "--mass-kg", "1455"])
+            leaked = os.fsencode(path)
         self.assertEqual(rejected.returncode, 2)
         self.assertEqual(rejected.stdout, b"")
-        self.assertNotIn(b"\r\n", rejected.stderr)
-        self.assertIn(b"SHA-256", rejected.stderr)
-        self.assertNotIn(str(path).encode(), rejected.stderr)
+        self.assertEqual(rejected.stderr, _encode_text(failure, _host_newline()))
+        _require_channels(rejected.stdout, rejected.stderr, "", failure)
+        self.assertNotIn(leaked, rejected.stderr)
+        self.assertNotIn(b"crlf.json", rejected.stderr)
+
+    def test_proposal_other_host_newline_is_not_this_contract(self) -> None:
+        logical = _logical_json(propose(PILOT, mass_kg="1455"))
+        host = _encode_text(logical, _host_newline())
+        foreign = _encode_text(logical, _other_newline())
+        self.assertNotEqual(host, foreign)
+        self.assertNotEqual(hashlib.sha256(host).hexdigest(), hashlib.sha256(foreign).hexdigest())
+        self.assertTrue(_pure_newline(host, _host_newline()))
+        self.assertTrue(_pure_newline(foreign, _other_newline()))
+        self.assertFalse(_pure_newline(host, _other_newline()))
+        self.assertFalse(_pure_newline(foreign, _host_newline()))
+        completed = _proposal_process(["--input", str(PILOT), "--mass-kg", "1455"])
+        self.assertEqual(completed.returncode, 0)
+        self.assertEqual(completed.stderr, b"")
+        self.assertEqual(completed.stdout, host)
+        self.assertNotEqual(completed.stdout, foreign)
+        with self.assertRaises(AssertionError):
+            _require_exact_text(foreign, logical, _host_newline())
+        with self.assertRaises(AssertionError):
+            _require_exact_text(completed.stdout, logical, _other_newline())
+        with self.assertRaises(AssertionError):
+            _require_channels(foreign, b"", logical, "")
+
+    def test_proposal_stream_counterexamples_reject_pollution_and_mixed_newlines(self) -> None:
+        logical = _logical_json(propose(PILOT, mass_kg="1455"))
+        failure = _logical_json(_rejection_document())
+        host = _encode_text(logical, _host_newline())
+        foreign = _encode_text(logical, _other_newline())
+        if _host_newline() == "\n":
+            mixed = host.replace(b"\n", b"\r\n", 1)
+        else:
+            mixed = host.replace(b"\r\n", b"\n", 1)
+        crcrlf = logical.replace("\n", "\r\r\n").encode("ascii")
+        stripped = host.replace(b"\r\n", b"").replace(b"\n", b"")
+        self.assertTrue(_pure_newline(host, _host_newline()))
+        self.assertTrue(_pure_newline(foreign, _other_newline()))
+        self.assertFalse(_pure_newline(mixed, "\n"))
+        self.assertFalse(_pure_newline(mixed, "\r\n"))
+        self.assertFalse(_pure_newline(crcrlf, "\n"))
+        self.assertFalse(_pure_newline(crcrlf, "\r\n"))
+        self.assertNotEqual(mixed, host)
+        self.assertNotEqual(mixed, foreign)
+        self.assertNotEqual(crcrlf, host)
+        self.assertNotEqual(crcrlf, foreign)
+        self.assertNotEqual(stripped, host)
+        for blob in (foreign, mixed, crcrlf, stripped, host + _host_newline().encode("ascii"), host[:-1]):
+            with self.assertRaises(AssertionError):
+                _require_exact_text(blob, logical, _host_newline())
+        with self.assertRaises(AssertionError):
+            _require_channels(host, host, logical, "")
+        with self.assertRaises(AssertionError):
+            _require_channels(b"", host, logical, "")
+        with self.assertRaises(AssertionError):
+            _require_channels(host, b"\n", logical, "")
+        with self.assertRaises(AssertionError):
+            _require_channels(host, b"\r\n", logical, "")
+        with self.assertRaises(AssertionError):
+            _require_channels(host, _encode_text(failure, _host_newline()), logical, "")
+        with self.assertRaises(AssertionError):
+            _require_channels(_encode_text(failure, _host_newline()), b"", "", failure)
+        with self.assertRaises(AssertionError):
+            _require_channels(b"\n", _encode_text(failure, _host_newline()), "", failure)
+        with self.assertRaises(AssertionError):
+            _require_channels(b"\r\n", _encode_text(failure, _host_newline()), "", failure)
+
+    def test_proposal_stringio_and_binary_are_separate_from_the_native_stream(self) -> None:
+        from tools.qa.rd72_proposal import main
+
+        logical = _logical_json(propose(PILOT, mass_kg="1455"))
+        out, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            code = main(["--input", str(PILOT), "--mass-kg", "1455"])
+        self.assertEqual(code, 0)
+        self.assertEqual(err.getvalue(), "")
+        self.assertEqual(out.getvalue(), logical)
+        self.assertNotIn("\r", out.getvalue())
+        self.assertEqual(out.getvalue().encode("ascii"), _encode_text(logical, "\n"))
+        self.assertNotEqual(out.getvalue().encode("ascii"), _encode_text(logical, "\r\n"))
+        binary_lf = io.BytesIO()
+        binary_lf.write(_encode_text(logical, "\n"))
+        binary_crlf = io.BytesIO()
+        binary_crlf.write(_encode_text(logical, "\r\n"))
+        self.assertEqual(binary_lf.getvalue(), _encode_text(logical, "\n"))
+        self.assertEqual(binary_crlf.getvalue(), _encode_text(logical, "\r\n"))
+        self.assertNotEqual(binary_lf.getvalue(), binary_crlf.getvalue())
+        translated = io.BytesIO()
+        wrapper = io.TextIOWrapper(translated, encoding="ascii", newline=None)
+        try:
+            wrapper.write(logical)
+            wrapper.flush()
+        finally:
+            wrapper.detach()
+        self.assertEqual(translated.getvalue(), _encode_text(logical, _host_newline()))
+        raw = io.BytesIO()
+        untranslated = io.TextIOWrapper(raw, encoding="ascii", newline="")
+        try:
+            untranslated.write(logical)
+            untranslated.flush()
+        finally:
+            untranslated.detach()
+        self.assertEqual(raw.getvalue(), _encode_text(logical, "\n"))
+        if _host_newline() == "\n":
+            self.assertEqual(raw.getvalue(), translated.getvalue())
+        else:
+            self.assertNotEqual(raw.getvalue(), translated.getvalue())
