@@ -131,12 +131,14 @@ _ABC_FAMILIES = {
     "mph": ("N", "N/(mph)", "N/(mph)^2"),
 }
 _ABC_COEFF = re.compile(r"(?i)\b([ABC])\s*:\s*(\S+)")
-# Trailing \b rejects prefix confusion (e.g. m/suffix must not count as m/s).
+# Capture the full IV unit token (not a known-unit subset). Count every declaration;
+# m/s^2 must not count as m/s, M/S / kg / extras must not pass. CN/EN labels kept.
 _ABC_SPEED_IV = re.compile(
-    r"(?i)(?:speed\s*(?:unit|自变量)?|速度\s*(?:单位|自变量)?|自变量)\s*[:=]?\s*(km/h|m/s|mph)\b"
+    r"(?i)(?:speed\s*(?:unit|自变量)?|速度\s*(?:单位|自变量)?|自变量)\s*[:=]?\s*(\S+)"
 )
+# Windows drive with '/' only at id start (Q:/...); avoids naive s:/ hits inside https://.
 _PRIVATE_TEXT = re.compile(
-    r"(?i)([A-Z]:\\|\\\\|/(?:home|Users|tmp|var|data|private|root)/|~/)"
+    r"(?i)(^[A-Z]:/|[A-Z]:\\|\\\\|/(?:home|Users|tmp|var|data|private|root)/|~/)"
 )
 
 
@@ -158,15 +160,12 @@ def abc_detail_documents_units(detail: str | None) -> bool:
     if set(found) != {"A", "B", "C"}:
         return False
     # Exactly one speed-IV declaration; never keep only the first of several.
+    # Full token must equal a family key (case-sensitive): M/S and m/s^2 reject.
     speed_matches = list(_ABC_SPEED_IV.finditer(detail))
     if len(speed_matches) != 1:
         return False
-    speed_iv = speed_matches[0].group(1)
-    family = None
-    for key, expected in _ABC_FAMILIES.items():
-        if key.lower() == speed_iv.lower():
-            family = expected
-            break
+    speed_iv = speed_matches[0].group(1).strip(" ,;")
+    family = _ABC_FAMILIES.get(speed_iv)
     if family is None:
         return False
     expected_a, expected_b, expected_c = family

@@ -14,7 +14,7 @@ from decimal import Decimal
 from pathlib import Path
 
 from tools.qa.rd72_measurement_check import diagnose, main
-from tools.qa.rd72_measurement_fields import SCHEMA
+from tools.qa.rd72_measurement_fields import SCHEMA, looks_private_identifier
 from tools.qa.rd72_measurement_input import MeasurementInputError, parse_record_text, read_bounded_file
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -22,6 +22,8 @@ BLANK = ROOT / "tools" / "qa" / "rd72" / "measurement.blank.json"
 CLI = [sys.executable, "-B", "-m", "tools.qa.rd72_measurement_check"]
 ABC_DETAIL = "A:N B:N/(m/s) C:N/(m/s)^2; speed unit m/s"
 ABC_DETAIL_KMH = "A:N B:N/(km/h) C:N/(km/h)^2; speed unit km/h"
+ABC_DETAIL_MPH = "A:N B:N/(mph) C:N/(mph)^2; speed unit mph"
+ABC_DETAIL_CN = "A:N B:N/(m/s) C:N/(m/s)^2; 速度单位 m/s"
 # Windows #172 false-pass observed_detail strings (must reject_structure / exit 1).
 ABC_FALSE_PASS_DETAILS = (
     "A:x B:y C:z speed unit m/s",
@@ -31,6 +33,17 @@ ABC_FALSE_PASS_DETAILS = (
 )
 # #178: duplicate speed-IV declarations must not keep only the first match.
 ABC_DUP_SPEED_IV = "A:N B:N/(m/s) C:N/(m/s)^2 speed unit m/s; speed unit km/h"
+# #141 / RD72-G155: wrong or multiple IV unit declarations (must structural-reject).
+ABC_G155_REJECT_DETAILS = (
+    "A:N B:N/(m/s) C:N/(m/s)^2; speed unit m/s^2",
+    "A:N B:N/(m/s) C:N/(m/s)^2; speed unit M/S",
+    "A:N B:N/(m/s) C:N/(m/s)^2; speed unit m/s; speed unit kg",
+    "A:N B:N/(m/s) C:N/(m/s)^2; speed unit xm/s",
+    "A:N B:N/(m/s) C:N/(m/s)^2; speed unit m/sx",
+    "A:N B:N/(m/s) C:N/(m/s)^2; speed unit m/s; speed unit unknown",
+)
+# Windows absolute path with forward slash (#141); must redact like backslash/Unix/UNC.
+WIN_SLASH_RECORD_ID = "Q:/synth-lab/redacted/fiction.txt"
 
 
 def _base(**overrides):
@@ -165,7 +178,7 @@ class MeasurementCheckTests(unittest.TestCase):
         )
 
     def test_abc_self_consistent_ms_and_kmh_families_accepted(self):
-        for detail in (ABC_DETAIL, ABC_DETAIL_KMH):
+        for detail in (ABC_DETAIL, ABC_DETAIL_KMH, ABC_DETAIL_MPH, ABC_DETAIL_CN):
             report = diagnose(self._abc_poly(detail))
             self.assertNotEqual(report["verdict"], "reject_structure", detail)
             self.assertFalse(report["pilot_write_approved"])
@@ -187,6 +200,48 @@ class MeasurementCheckTests(unittest.TestCase):
             "A:N B:N/(M/S) C:N/(M/S)^2 speed unit m/s"
         ))
         self.assertEqual(report_case["verdict"], "reject_structure")
+
+    def test_abc_g155_wrong_and_multiple_iv_units_rejected(self):
+        """#141: m/s^2, M/S, and extra kg declarations must structural-reject."""
+        for detail in ABC_G155_REJECT_DETAILS:
+            report = diagnose(self._abc_poly(detail))
+            self.assertEqual(report["verdict"], "reject_structure", detail)
+            self.assertTrue(report["contradictions"], detail)
+            joined = " ".join(report["contradictions"])
+            self.assertNotIn(detail, joined)
+            self.assertFalse(report["pilot_write_approved"])
+
+    def test_abc_iv_independent_of_test_speed_unit(self):
+        """Independent-variable family may differ from test_speed_unit; no conversion."""
+        report = diagnose(self._abc_poly(ABC_DETAIL))  # IV m/s, test_speed km/h
+        self.assertNotEqual(report["verdict"], "reject_structure")
+        self.assertFalse(report["pilot_write_approved"])
+
+    def test_windows_forward_slash_record_id_redacted(self):
+        """#141: Q:/... is a Windows absolute path; redact to null, never echo."""
+        self.assertTrue(looks_private_identifier(WIN_SLASH_RECORD_ID))
+        report = diagnose(_control(record_id=WIN_SLASH_RECORD_ID))
+        self.assertIsNone(report["record_id"])
+        self.assertFalse(report["pilot_write_approved"])
+        # Existing shapes still private; legal ids / URLs must not false-positive on s:/.
+        for private in (
+            r"Q:\synth-lab\redacted\fiction.txt",
+            "/home/secret/private/rec-id",
+            r"\\server\share\id",
+            "C:/Windows/System32/synth",
+        ):
+            self.assertTrue(looks_private_identifier(private), private)
+        for legal in (
+            "synth-review-001",
+            "https://example.com/a",
+            "https://example.com/path/s:/not-a-drive",
+            "ftp://host/path",
+            "notes-without-path",
+            "id:s:/not-windows-root",
+        ):
+            self.assertFalse(looks_private_identifier(legal), legal)
+            keep = diagnose(_control(record_id=legal))
+            self.assertEqual(keep["record_id"], legal, legal)
 
     def test_negative_load_pressure_speed(self):
         for kwargs, needle in (
@@ -370,10 +425,12 @@ class MeasurementCheckTests(unittest.TestCase):
                 self.assertIn(use, out)
                 self.assertFalse(json.loads(out)["report"]["pilot_write_approved"])
 
-            # #172: legitimate m/s and km/h families accept; four Windows false-passes reject.
+            # #172: legitimate m/s, km/h, mph families accept; four Windows false-passes reject.
             for name, detail in (
                 ("abc_ms.json", ABC_DETAIL),
                 ("abc_kmh.json", ABC_DETAIL_KMH),
+                ("abc_mph.json", ABC_DETAIL_MPH),
+                ("abc_cn.json", ABC_DETAIL_CN),
             ):
                 path = _write(tmp, name, self._abc_poly(detail))
                 code, out, err = _run_cli(path)
@@ -390,6 +447,36 @@ class MeasurementCheckTests(unittest.TestCase):
                 self.assertEqual(payload["report"]["verdict"], "reject_structure")
                 self.assertNotIn(detail, out)
                 self.assertNotIn(str(path), out + err)
+
+            # #141 / G155: wrong IV units and Windows forward-slash record_id.
+            for idx, detail in enumerate(ABC_G155_REJECT_DETAILS[:3]):
+                path = _write(tmp, f"abc_g155_{idx}.json", self._abc_poly(detail))
+                code, out, err = _run_cli(path)
+                self.assertEqual(code, 1, f"{detail!r}: {out}{err}")
+                payload = json.loads(out)
+                self.assertEqual(payload["report"]["verdict"], "reject_structure")
+                self.assertNotIn(detail, out + err)
+
+            win_path = _write(tmp, "win_slash.json", _control(record_id=WIN_SLASH_RECORD_ID))
+            code, out, err = _run_cli(win_path)
+            self.assertEqual(code, 0, out + err)
+            payload = json.loads(out)
+            self.assertIsNone(payload["report"]["record_id"])
+            self.assertNotIn(WIN_SLASH_RECORD_ID, out + err)
+            self.assertNotIn("Q:/synth-lab", out + err)
+            self.assertFalse(payload["report"]["pilot_write_approved"])
+
+            # URL / legal id controls must not be corrupted by naive s:/ matching.
+            for name, rid in (
+                ("url_https.json", "https://example.com/a"),
+                ("legal_id.json", "synth-review-001"),
+            ):
+                path = _write(tmp, name, _control(record_id=rid))
+                code, out, err = _run_cli(path)
+                self.assertEqual(code, 0, out + err)
+                payload = json.loads(out)
+                self.assertEqual(payload["report"]["record_id"], rid)
+                self.assertNotIn(WIN_SLASH_RECORD_ID, out + err)
 
             # Chinese synthetic identity under ASCII-restricted stdout still parses.
             zh = _write(tmp, "zh.json", self._abc_poly(ABC_DETAIL) | {
