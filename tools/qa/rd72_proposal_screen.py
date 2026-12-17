@@ -16,7 +16,7 @@ from typing import Any
 
 from tools.design_study.errors import ErrorCode, StudyError
 from tools.qa.rd72_proposal import propose
-from tools.qa.rd72_proposal_input import EXPECTED_IDENTITY, EXPECTED_SHA256, require_label
+from tools.qa.rd72_proposal_input import EXPECTED_IDENTITY, EXPECTED_SHA256, require_label, scrub
 from tools.qa.rd72_proposal_screen_math import evaluate, recorded
 from tools.qa.rd72_proposal_screen_report import render_html
 
@@ -66,16 +66,6 @@ def _fail(path: str, reason: str, *, code: str) -> dict[str, Any]:
         "further_runs_authorized": False,
         "invocations_started": 0,
     }
-
-
-def scrub(reason: str, path: Path | None) -> str:
-    text = reason
-    if path is not None:
-        name = path.name
-        for item in (str(path), str(path.absolute()), name if len(name) > 1 else ""):
-            if item and item not in {".", ".."}:
-                text = text.replace(item, "$input")
-    return text
 
 
 def _fraction(value: object, path: str):
