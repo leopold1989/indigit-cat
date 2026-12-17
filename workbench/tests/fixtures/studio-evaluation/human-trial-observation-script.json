@@ -1,0 +1,11 @@
+{
+  "scriptVersion": 1,
+  "observerSteps": [
+    "Confirm participant received only the public practice pack (no blind answer file).",
+    "Start timer when they open the studio inspection scenario.",
+    "Record whether they identify unknown clearance, mass, or aero evidence without inventing values.",
+    "At stop: mark limitsExplainedCorrectly only if they explicitly name at least one missing measurement.",
+    "Mark status NOT_RUN when no live participant; never fabricate scores."
+  ],
+  "fields": ["userSlot", "status", "completionTimeMs", "limitsExplainedCorrectly", "notes"]
+}

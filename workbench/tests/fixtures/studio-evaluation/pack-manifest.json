@@ -1,0 +1,9 @@
+{
+  "packId": "studio-g4-evaluation-v1",
+  "issue": "STUDIO-G4",
+  "scientificValidation": "unvalidated",
+  "entryCommand": "node --test tests/studio-design-evaluation.test.mjs",
+  "workingDirectory": "workbench",
+  "blindAnswerKeyLocation": "tests/fixtures/studio-evaluation/blind-evaluator-only.json",
+  "publicShipConstraint": "Do not bundle blind-evaluator-only.json or its answer tokens into studio frontend assets."
+}

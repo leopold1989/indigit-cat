@@ -1,0 +1,11 @@
+{
+  "reuseFor": "STUDIO-G11 combo regression",
+  "checks": [
+    "Practice pack loads offline from workbench tests/fixtures/studio-evaluation.",
+    "Blind answer key stays evaluator-side; studio.html and dist/ contain no BLIND_G4_ANS tokens.",
+    "Human trial sheet remains NOT_RUN until real sessions; scorer returns NOT_RUN not PASS.",
+    "Missing observation rows do not increment successCount.",
+    "Comparison modes record missedConflict and unsupportedClaim separately from acceptableDesign.",
+    "node --test tests/studio-design-evaluation.test.mjs exits 0 on delivery branch."
+  ]
+}

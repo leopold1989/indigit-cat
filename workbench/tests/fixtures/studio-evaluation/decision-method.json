@@ -1,0 +1,11 @@
+{
+  "methodId": "studio-g4-offline-decision-v1",
+  "steps": [
+    "Run synthetic scorer tests (offline sample track).",
+    "If human-trial-task-sheet.json is still NOT_RUN, mark live human track NOT_RUN and do not infer PASS.",
+    "If validation-tracks.real_dual_model is NOT_RUN, do not claim dual-model validation.",
+    "If validation-tracks.physical_validation is NOT_RUN, do not upgrade scientific_validation.",
+    "Overall offline delivery PASS only when studio-design-evaluation.test.mjs exits 0 and blind answers are not leaked."
+  ],
+  "separatesMissingFromFailure": true
+}
