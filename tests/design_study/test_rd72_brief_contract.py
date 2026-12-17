@@ -1540,7 +1540,7 @@ sys.exit(status)
         self.assertEqual(observed.returncode, 0)
         self.assertEqual(observed.stderr, b"")
         name = _stdio_encoding_name("cp936")
-        self.assertEqual(observed.stdout, (name + "\n" + name).encode("ascii"))
+        self.assertEqual(observed.stdout, (name + os.linesep + name).encode("ascii"))
         errno_text = "Invalid argument"
         canonical = _windows_closed_pipe_record(
             encoding=name, errno_text=errno_text, main_returned=None,
