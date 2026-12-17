@@ -1,10 +1,15 @@
-"""Stdlib tests for tools.qa.rd72_interval (RD72-G6). No native/network."""
+"""Stdlib tests for tools.qa.rd72_interval (RD72-G6). No native/network.
+
+The frozen pilot is only this checkout's tools/qa/rd72/pilot.json.
+"""
 
 from __future__ import annotations
 
 import copy
 import errno
 import hashlib
+import inspect
+import io
 import json
 import math
 import os
@@ -12,7 +17,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
-from contextlib import redirect_stderr, redirect_stdout
+from contextlib import ExitStack, contextmanager, redirect_stderr, redirect_stdout
 from fractions import Fraction
 from io import BytesIO, StringIO, TextIOWrapper
 from pathlib import Path
@@ -22,23 +27,197 @@ from tools.qa import rd72_interval as interval
 
 
 ROOT = Path(__file__).resolve().parents[2]
-PILOT_CANDIDATES = [
-    Path("/data1/rd72/pilot.json"),
-    Path("/data1/rd72/pilot_from_issue.json"),
-    Path("/data1/rd72/G5/tools/qa/rd72/pilot.json"),
-    ROOT / "tools" / "qa" / "rd72" / "pilot.json",
-]
+_CHECKOUT_PILOT = ROOT / "tools" / "qa" / "rd72" / "pilot.json"
+PUBLIC_PILOT = _CHECKOUT_PILOT
+_PILOT_SHA256 = "8ccda10c0b00d7e08bb2e118bf48c72f2564a7674f301882e9481e8a89d23d38"
 EXPECTED_IDENTITY = interval.EXPECTED_STUDY_IDENTITY
+_MISSING = "frozen pilot is missing from this checkout"
+_UNREADABLE = "frozen pilot cannot be read from this checkout"
+_NOT_LF = "frozen pilot checkout is not LF"
+_BAD_BYTES = "frozen pilot bytes differ from the registered digest"
+_BAD_IDENTITY = "frozen pilot identity differs from the registered identity"
+_POISON = "PRIVATE_USER_PATH"
+# Old load_pilot_path tried these names before the checkout. The live loader
+# does not open them; legacy_pilot_choice only looks at caller-supplied bytes.
+_LEGACY_CANDIDATE_NAMES = (
+    "pilot.json",
+    "pilot_from_issue.json",
+    "G5/tools/qa/rd72/pilot.json",
+    "checkout",
+)
 RHO = Fraction("1.225")
 SPEED_V60 = Fraction("16.666666666666668")
 SPEED_V100 = Fraction("27.77777777777778")
 
 
+def legacy_pilot_choice(standins: dict[str, bytes]) -> str:
+    """Old candidate order. `standins` are memory bytes, never a filesystem."""
+    for name in _LEGACY_CANDIDATE_NAMES:
+        if name in standins:
+            return name
+    raise FileNotFoundError(_MISSING)
+
+
+def _pilot_identity(raw: bytes) -> str:
+    from tools.design_study.definition import TOP_LEVEL
+    from tools.design_study.json_input import canonical, fields, identity, parse_json
+
+    try:
+        document = parse_json(raw)
+        selected = fields(
+            document,
+            TOP_LEVEL + (("sensitivities",) if isinstance(document, dict) and "sensitivities" in document else ()),
+            "$",
+        )
+        return str(identity(canonical(selected)))
+    except Exception:
+        raise ValueError(_BAD_IDENTITY) from None
+
+
 def load_pilot_path() -> Path:
-    for path in PILOT_CANDIDATES:
-        if path.is_file():
-            return path
-    raise FileNotFoundError("frozen pilot.json not found for interval tests")
+    """Return this checkout's frozen pilot, or fail without another copy."""
+    path = _CHECKOUT_PILOT
+    try:
+        raw = path.read_bytes()
+    except FileNotFoundError:
+        raise FileNotFoundError(_MISSING) from None
+    except OSError:
+        raise OSError(_UNREADABLE) from None
+    if raw.startswith(b"\xef\xbb\xbf") or b"\r" in raw or not raw.endswith(b"\n"):
+        raise ValueError(_NOT_LF)
+    if hashlib.sha256(raw).hexdigest() != _PILOT_SHA256:
+        raise ValueError(_BAD_BYTES)
+    if _pilot_identity(raw) != EXPECTED_IDENTITY:
+        raise ValueError(_BAD_IDENTITY)
+    return path
+
+
+def _path_text(value: object) -> str | None:
+    if isinstance(value, int):
+        return None
+    if isinstance(value, Path):
+        return str(value)
+    if isinstance(value, bytes):
+        return os.fsdecode(value)
+    if isinstance(value, str):
+        return value
+    if isinstance(value, os.PathLike):
+        try:
+            return os.fspath(value)
+        except TypeError:
+            return None
+    return None
+
+
+def _is_checkout(value: object) -> bool:
+    text = _path_text(value)
+    if text is None:
+        return False
+    return os.path.normpath(text) == os.path.normpath(os.fspath(_CHECKOUT_PILOT))
+
+
+def _suspicious(value: object) -> bool:
+    """Same-named pilot candidates other than this checkout. No disk access."""
+    if _is_checkout(value):
+        return False
+    text = _path_text(value)
+    if text is None:
+        return False
+    return os.path.basename(os.path.normpath(text)) in {"pilot.json", "pilot_from_issue.json"}
+
+
+def _writing_mode(mode: object) -> bool:
+    return isinstance(mode, str) and any(flag in mode for flag in ("w", "a", "x", "+"))
+
+
+def _poison(error: type[OSError], code: int) -> OSError:
+    return error(code, _POISON, _POISON)
+
+
+@contextmanager
+def _stand_in_filesystem(checkout: str = "real", payload: bytes | None = None):
+    """Serve same-named external pilots from memory so the real files stay unread."""
+    probes = {"n": 0, "write": 0}
+    trap = payload if payload is not None else b"stand-in\n"
+    real_stat = os.stat
+    real_lstat = os.lstat
+    real_os_open = os.open
+    real_io_open = io.open
+
+    def note(value: object, *, write: bool = False) -> bool:
+        if not _suspicious(value):
+            return False
+        probes["n"] += 1
+        if write:
+            probes["write"] += 1
+        return True
+
+    def stat(path, *args, **kwargs):
+        if note(path):
+            return real_stat(_CHECKOUT_PILOT)
+        if _is_checkout(path) and checkout == "missing":
+            raise _poison(FileNotFoundError, errno.ENOENT)
+        if _is_checkout(path) and checkout == "permission":
+            raise _poison(PermissionError, errno.EACCES)
+        return real_stat(path, *args, **kwargs)
+
+    def lstat(path, *args, **kwargs):
+        if note(path):
+            return real_lstat(_CHECKOUT_PILOT)
+        if _is_checkout(path) and checkout == "missing":
+            raise _poison(FileNotFoundError, errno.ENOENT)
+        if _is_checkout(path) and checkout == "permission":
+            raise _poison(PermissionError, errno.EACCES)
+        return real_lstat(path, *args, **kwargs)
+
+    def open_file(file, mode="r", *args, **kwargs):
+        writing = _writing_mode(mode)
+        if note(file, write=writing):
+            if writing:
+                raise AssertionError("frozen pilot was reconstructed")
+            return BytesIO(trap)
+        if _is_checkout(file) and writing:
+            probes["write"] += 1
+            raise AssertionError("frozen pilot was reconstructed")
+        if _is_checkout(file) and checkout == "missing":
+            raise _poison(FileNotFoundError, errno.ENOENT)
+        if _is_checkout(file) and checkout == "permission":
+            raise _poison(PermissionError, errno.EACCES)
+        if _is_checkout(file) and checkout in {"altered", "crlf"}:
+            return BytesIO(b"" if payload is None else payload)
+        return real_io_open(file, mode, *args, **kwargs)
+
+    def os_open(path, flags, *args, **kwargs):
+        mutating = bool(flags & (os.O_WRONLY | os.O_RDWR | os.O_APPEND | os.O_TRUNC | os.O_CREAT))
+        if note(path, write=mutating):
+            raise OSError("upstream candidate probed")
+        if _is_checkout(path) and mutating:
+            probes["write"] += 1
+            raise AssertionError("frozen pilot was reconstructed")
+        if _is_checkout(path) and checkout == "missing":
+            raise _poison(FileNotFoundError, errno.ENOENT)
+        if _is_checkout(path) and checkout == "permission":
+            raise _poison(PermissionError, errno.EACCES)
+        if _is_checkout(path) and checkout in {"altered", "crlf"}:
+            raise OSError("checkout bytes were read from disk")
+        return real_os_open(path, flags, *args, **kwargs)
+
+    with ExitStack() as stack:
+        for target, wrapper in (
+            ("os.stat", stat),
+            ("os.lstat", lstat),
+            ("os.open", os_open),
+            ("io.open", open_file),
+            ("builtins.open", open_file),
+        ):
+            stack.enter_context(patch(target, wrapper))
+        try:
+            yield probes
+        finally:
+            if probes["write"]:
+                raise AssertionError("frozen pilot was reconstructed") from None
+            if probes["n"]:
+                raise AssertionError("upstream candidate probed") from None
 
 
 def write_json(document: dict, directory: Path, name: str = "sample.json") -> Path:
@@ -119,6 +298,8 @@ class Rd72IntervalCliTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
         cls.pilot = load_pilot_path()
+        if cls.pilot != PUBLIC_PILOT:
+            raise AssertionError("pilot path left the checkout")
         cls.raw = json.loads(cls.pilot.read_text(encoding="utf-8"))
 
     def test_pilot_interval_60_crosses_100_strict(self) -> None:
@@ -377,7 +558,6 @@ class Rd72IntervalCliTests(unittest.TestCase):
                 self.assertEqual(stderr.getvalue(), "")
 
 
-PUBLIC_PILOT = ROOT / "tools" / "qa" / "rd72" / "pilot.json"
 _NO_BAD = object()
 _SHARED_JSON_SHA256 = "5c8bfd70e8fee8ac540b940b6b5fe2019dd91b51bd033c6659830ef9ca408f6c"
 _CANDIDATE_JSON_SHA256 = "303466c583be0266cecf4aef05b3417df53e987845464f114b89723c158e3fef"
@@ -618,6 +798,8 @@ class _HtmlHost:
 class Rd72IntervalJsonWriteTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
+        if load_pilot_path() != PUBLIC_PILOT:
+            raise AssertionError("pilot path left the checkout")
         cls.shared_args = ["--input", str(PUBLIC_PILOT), "--crr-min", "0.010", "--crr-max", "0.012"]
         cls.candidate_args = ["--input", str(PUBLIC_PILOT), "--candidate-crr-bound", "0.00001"]
         cls.reversed_args = ["--input", str(PUBLIC_PILOT), "--crr-min", "0.012", "--crr-max", "0.010"]
@@ -946,6 +1128,143 @@ class Rd72IntervalJsonWriteTests(unittest.TestCase):
                 )
                 self.assertIn("stderr", errors)
                 self.assertIn("native", errors)
+
+
+def _failure_is_quiet(exc: BaseException, message: str) -> bool:
+    if exc.args != (message,):
+        return False
+    if getattr(exc, "filename", None) not in (None, ""):
+        return False
+    if exc.__cause__ is not None:
+        return False
+    if exc.__context__ is not None and not exc.__suppress_context__:
+        return False
+    text = str(exc)
+    if text != message:
+        return False
+    banned = ("/", "\\", _POISON, "stand-in", "{", _PILOT_SHA256, EXPECTED_IDENTITY, "longitudinal")
+    return not any(item in text for item in banned)
+
+
+def _require_quiet(exc: BaseException, message: str) -> None:
+    if not _failure_is_quiet(exc, message):
+        raise AssertionError("failure exposed a path or original content") from None
+
+
+class Rd72IntervalPilotSourceTests(unittest.TestCase):
+    def test_legacy_choice_uses_memory_standins_only(self) -> None:
+        def deny(*args, **kwargs):
+            raise AssertionError("legacy helper probed the filesystem")
+
+        order = _LEGACY_CANDIDATE_NAMES
+        standins = {name: f"stand-in-{index}".encode("ascii") for index, name in enumerate(order)}
+        with (
+            patch("os.stat", deny),
+            patch("os.lstat", deny),
+            patch("os.open", deny),
+            patch("io.open", deny),
+            patch("builtins.open", deny),
+        ):
+            available = dict(standins)
+            for expected in order:
+                with self.subTest(expected=expected):
+                    self.assertEqual(legacy_pilot_choice(available), expected)
+                    self.assertEqual(available[expected], standins[expected])
+                    del available[expected]
+            with self.assertRaises(FileNotFoundError) as caught:
+                legacy_pilot_choice(available)
+            self.assertEqual(legacy_pilot_choice({"checkout": b"stand-in-checkout"}), "checkout")
+        _require_quiet(caught.exception, _MISSING)
+        self.assertNotIn("legacy_pilot_choice", inspect.getsource(load_pilot_path))
+
+    def test_module_source_names_no_historical_absolute_pilot(self) -> None:
+        historical = os.sep.join(("", "data1", "rd72", ""))
+        text = Path(__file__).read_text(encoding="utf-8")
+        if historical in text:
+            raise AssertionError("historical absolute pilot path returned")
+        loader = inspect.getsource(load_pilot_path)
+        upstream = tuple(name for name in _LEGACY_CANDIDATE_NAMES if name != "checkout")
+        for name in upstream:
+            if name in loader:
+                raise AssertionError("live loader still names an upstream candidate")
+
+    def test_existing_upstream_standins_are_not_probed(self) -> None:
+        original = _CHECKOUT_PILOT.read_bytes()
+        def deny(*args, **kwargs):
+            raise AssertionError("loader consulted the process environment")
+
+        with (
+            patch("os.getcwd", deny),
+            patch.object(Path, "cwd", deny),
+            patch("subprocess.run", deny),
+            patch("subprocess.Popen", deny),
+            patch("subprocess.check_output", deny),
+        ):
+            with _stand_in_filesystem(payload=original):
+                found = load_pilot_path()
+        if found != _CHECKOUT_PILOT:
+            raise AssertionError("pilot path left the checkout")
+        if hashlib.sha256(found.read_bytes()).hexdigest() != _PILOT_SHA256:
+            raise AssertionError(_BAD_BYTES)
+
+    def test_directory_change_keeps_the_checkout_pilot(self) -> None:
+        original = _CHECKOUT_PILOT.read_bytes()
+        previous = os.getcwd()
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            for relative in _LEGACY_CANDIDATE_NAMES:
+                if relative == "checkout":
+                    relative = os.path.join("tools", "qa", "rd72", "pilot.json")
+                dest = root / relative
+                dest.parent.mkdir(parents=True, exist_ok=True)
+                dest.write_bytes(b"stand-in-cwd\n")
+            os.chdir(root)
+            try:
+                with _stand_in_filesystem(payload=original):
+                    found = load_pilot_path()
+            finally:
+                os.chdir(previous)
+        if found != _CHECKOUT_PILOT:
+            raise AssertionError("pilot path left the checkout")
+        if os.getcwd() != previous:
+            raise AssertionError("working directory was not restored")
+
+    def test_missing_checkout_does_not_substitute_or_reconstruct(self) -> None:
+        original = _CHECKOUT_PILOT.read_bytes()
+        with self.assertRaises(FileNotFoundError) as caught:
+            with _stand_in_filesystem("missing", original):
+                load_pilot_path()
+        _require_quiet(caught.exception, _MISSING)
+        if not _CHECKOUT_PILOT.is_file():
+            raise AssertionError("missing checkout was reconstructed")
+
+    def test_same_identity_different_bytes_are_not_swapped(self) -> None:
+        original = _CHECKOUT_PILOT.read_bytes()
+        altered = original.replace(b"\n", b"\n ", 1)
+        if hashlib.sha256(altered).hexdigest() == _PILOT_SHA256:
+            raise AssertionError("fixture did not change the bytes")
+        if _pilot_identity(altered) != EXPECTED_IDENTITY:
+            raise AssertionError("fixture lost the registered identity")
+        if b"\r" in altered or not altered.endswith(b"\n"):
+            raise AssertionError("fixture broke the LF checkout")
+        with self.assertRaises(ValueError) as caught:
+            with _stand_in_filesystem("altered", altered):
+                load_pilot_path()
+        _require_quiet(caught.exception, _BAD_BYTES)
+
+    def test_crlf_checkout_fails_closed(self) -> None:
+        crlf = _CHECKOUT_PILOT.read_bytes().replace(b"\n", b"\r\n")
+        with self.assertRaises(ValueError) as caught:
+            with _stand_in_filesystem("crlf", crlf):
+                load_pilot_path()
+        _require_quiet(caught.exception, _NOT_LF)
+
+    def test_unreadable_checkout_hides_the_path(self) -> None:
+        original = _CHECKOUT_PILOT.read_bytes()
+        with self.assertRaises(OSError) as caught:
+            with _stand_in_filesystem("permission", original):
+                load_pilot_path()
+        _require_quiet(caught.exception, _UNREADABLE)
 
 
 if __name__ == "__main__":
