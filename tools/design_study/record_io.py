@@ -1,4 +1,5 @@
 from dataclasses import asdict
+import errno
 import hashlib
 import json
 import os
@@ -22,8 +23,17 @@ def local_path(root: Path, relative: str) -> Path:
     path = root
     for part in parts.parts:
         path = path / part
-        if path.exists() or path.is_symlink():
+        try:
             info = path.lstat()
+        except OSError as error:
+            # Same absence set as Path.exists and Path.is_symlink: ENOENT, ENOTDIR,
+            # EBADF, ELOOP, and Windows errors 21, 123, and 1921. Other errors propagate.
+            if (error.errno not in (errno.ENOENT, errno.ENOTDIR, errno.EBADF, errno.ELOOP)
+                    and getattr(error, "winerror", None) not in (21, 123, 1921)):
+                raise
+        except ValueError:
+            pass
+        else:
             if stat.S_ISLNK(info.st_mode) or getattr(info, "st_file_attributes", 0) & 0x400:
                 raise StudyError(ErrorCode.INPUT, relative, "links/reparse points are not local evidence")
     if not path.resolve().is_relative_to(root.resolve()):
