@@ -28,8 +28,13 @@ def local_path(root: Path, relative: str) -> Path:
         except OSError as error:
             # Same absence set as Path.exists and Path.is_symlink: ENOENT, ENOTDIR,
             # EBADF, ELOOP, and Windows errors 21, 123, and 1921. Other errors propagate.
-            if (error.errno not in (errno.ENOENT, errno.ENOTDIR, errno.EBADF, errno.ELOOP)
-                    and getattr(error, "winerror", None) not in (21, 123, 1921)):
+            # A no-follow failure in that set is not proof the component is missing.
+            # When a following existence check still sees it, re-raise this error and
+            # do not open the file. Only a check that also reports absence leaves a
+            # genuinely missing new-write target usable.
+            absent = (error.errno in (errno.ENOENT, errno.ENOTDIR, errno.EBADF, errno.ELOOP)
+                      or getattr(error, "winerror", None) in (21, 123, 1921))
+            if not absent or path.exists():
                 raise
         except ValueError:
             pass
