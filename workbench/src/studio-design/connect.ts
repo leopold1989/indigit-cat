@@ -1,3 +1,4 @@
+import {BRACKET_STUDIO_EXAMPLE} from './bracket-example.ts';
 import {mountPresence} from './editor-contract.ts';
 import {STUDIO_MOUNTS} from './editor-contract.ts';
 import type {DesignViewport, MountPresence, StudioEditorHooks} from './editor-contract.ts';
@@ -5,6 +6,7 @@ import {DesignEditor, memoryDesignStore} from './editor.ts';
 import type {DesignStore} from './editor.ts';
 import {mountStudioIntegration} from './integration-mount.ts';
 import type {StudioIntegrationMount} from './integration-mount.ts';
+import {LIP_BODY_ID} from './lip-basis.ts';
 
 /**
  * Composition entry. `connectManualStudio` still builds when later panels are absent.
@@ -58,4 +60,23 @@ export function connectManualStudio(options: ConnectManualOptions = {}): ManualS
       editor.dispose();
     },
   };
+}
+
+/**
+ * G12 registers a second example. The rear-lip path above is unchanged.
+ * `rear-lip` still enters through `connectManualStudio`. `mount-bracket` is the other object.
+ */
+export const REAR_LIP_STUDIO_EXAMPLE = Object.freeze({
+  id: 'rear-lip' as const,
+  objectKind: 'car-rear-lip' as const,
+  originalId: LIP_BODY_ID,
+  entry: 'connectManualStudio' as const,
+});
+
+export const STUDIO_EXAMPLES = Object.freeze([REAR_LIP_STUDIO_EXAMPLE, BRACKET_STUDIO_EXAMPLE]);
+
+export function selectStudioExample(exampleId: string): (typeof STUDIO_EXAMPLES)[number] {
+  const found = STUDIO_EXAMPLES.find(example => example.id === exampleId);
+  if (!found) throw new Error(`工作室没有示例 ${exampleId}。尾唇集成保持原样。`);
+  return found;
 }
