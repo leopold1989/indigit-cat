@@ -244,7 +244,7 @@ class ReportTests(unittest.TestCase):
              patch.object(cli, "propose", wraps=cli.propose) as propose, \
              patch.object(input_module, "read_bounded_bytes", wraps=input_module.read_bounded_bytes) as read, \
              patch("subprocess.Popen", side_effect=AssertionError("no process")), patch("sys.stdout", stdout):
-            code = cli.main([*BASE_ARGS, "--mass-kg", "1540", "--format", "html"])
+            code = cli.main(["--input", str(PILOT), "--mass-kg", "1540", "--format", "html"])
         self.assertEqual(code, 0)
         screen.assert_called_once()
         propose.assert_called_once()
