@@ -11,6 +11,7 @@
 #include <sstream>
 #include <iterator>
 #include <numeric>
+#include <set>
 
 namespace vehicle::studio {
 DisplayMatrix displayIdentity() {
@@ -752,7 +753,11 @@ class StudioDraw final : public Recorder {
     // The shell's exposed nose, tail and shoulder are a radius of designExposedEdgeRadius,
     // generated with the boundary rather than chamfered from every triangle afterwards.
     void designSkin(int skin) {
-        part(std::string(designSurfaceIdentity(designCurve)) + (skin == 1 ? "/glass" : skin == 2 ? "/hood" : "/shell"));
+        if (skin == 1) {
+            designGlassPane();
+            return;
+        }
+        part(std::string(designSurfaceIdentity(designCurve)) + (skin == 2 ? "/hood" : "/shell"));
         materialSolid = 1;
         material(skin == 1 ? Color{.09f, .16f, .21f, .90f} : paint, skin == 1 ? 80 : 100);
         std::vector<double> xs, ts;
@@ -885,9 +890,29 @@ class StudioDraw final : public Recorder {
             };
             for (double sign : {-1., 1.})
                 for (std::size_t i = 0; i + 1 < xs.size(); ++i)
-                    for (std::size_t k = 0; k + 1 < us.size(); ++k)
-                        emitDesignQuad(sideP(i, k, sign), sideP(i + 1, k, sign), sideP(i + 1, k + 1, sign), sideP(i, k + 1, sign),
-                                       sideNv(i, k, sign, 1, 1), sideNv(i + 1, k, sign, -1, 1), sideNv(i + 1, k + 1, sign, -1, -1), sideNv(i, k + 1, sign, 1, -1));
+                    for (std::size_t k = 0; k + 1 < us.size(); ++k) {
+                        const double x0 = xs[i], x1 = xs[i + 1], u0 = us[k], u1 = us[k + 1];
+                        const bool plain = !isEnd(x0) && !isEnd(x1) && u1 < .999;
+                        std::vector<double> sx{x0, x1}, su{u0, u1};
+                        if (plain)
+                            doorGapSplits(x0, x1, u0, u1, sx, su);
+                        if (sx.size() == 2 && su.size() == 2) {
+                            emitDesignQuad(sideP(i, k, sign), sideP(i + 1, k, sign), sideP(i + 1, k + 1, sign), sideP(i, k + 1, sign),
+                                           sideNv(i, k, sign, 1, 1), sideNv(i + 1, k, sign, -1, 1), sideNv(i + 1, k + 1, sign, -1, -1), sideNv(i, k + 1, sign, 1, -1));
+                            continue;
+                        }
+                        for (std::size_t a = 0; a + 1 < sx.size(); ++a)
+                            for (std::size_t b = 0; b + 1 < su.size(); ++b) {
+                                if (doorSlot(sx[a], sx[a + 1], su[b], su[b + 1]))
+                                    continue;
+                                const auto corner = [&](double x, double u, double xSide, double uSide) {
+                                    return std::pair{designSide(designCurve, x, u, sign), designSideNormal(x, u, sign, xSide, uSide)};
+                                };
+                                const auto p00 = corner(sx[a], su[b], 1, 1), p10 = corner(sx[a + 1], su[b], -1, 1);
+                                const auto p11 = corner(sx[a + 1], su[b + 1], -1, -1), p01 = corner(sx[a], su[b + 1], 1, -1);
+                                emitDesignQuad(p00.first, p10.first, p11.first, p01.first, p00.second, p10.second, p11.second, p01.second);
+                            }
+                    }
             const auto endP = [&](int e, std::size_t k, std::size_t j) {
                 const double x = e ? 2.35 : -2.35, u = us[k], t = ts[j];
                 const bool uEdge = std::abs(u - 1.) < 1e-9;
@@ -1366,6 +1391,582 @@ class StudioDraw final : public Recorder {
         glEnd();
         clearVisual();
     }
+    // Visual trial, not a measured production gap. The pane sits this far inside the
+    // shell along the outward normal; the tangent clearance is the seal slot.
+    static constexpr double glassInset = 0.007;
+    static constexpr double glassThickness = 0.004;
+    static constexpr double glassClearance = 0.0035;
+    static constexpr double glassFrit = 0.006;
+    struct OpeningVertex {
+        int i = 0, j = 0;
+        double x = 0, t = 0;
+        Vec surface, normal, inward;
+        Vec paneOuter, fritInner, paneOuterDeep, fritInnerDeep;
+        char role = 'S';
+    };
+    // Boundary of the design glass cells, in the shell opening's connected order.
+    // The same grid is the reviewed  opening: glass and shell meet on these vertices
+    // before the pane is pulled in along the normal.
+    std::vector<std::vector<OpeningVertex>> glassOpenings() const {
+        std::vector<double> xs, ts;
+        designSamples(xs, ts);
+        const int nx = static_cast<int>(xs.size()), ny = static_cast<int>(ts.size());
+        const auto regionAt = [](double x, double t) { return hoodAt(x, t) ? 2 : glassAt(x, t) ? 1 : 0; };
+        const auto glassCell = [&](int i, int j) {
+            if (i < 0 || j < 0 || i + 1 >= nx || j + 1 >= ny)
+                return false;
+            return regionAt((xs[i] + xs[i + 1]) * .5, (ts[j] + ts[j + 1]) * .5) == 1;
+        };
+        const auto vid = [ny](int i, int j) { return i * ny + j; };
+        struct Edge {
+            int to, ci, cj;
+        };
+        std::map<int, std::vector<Edge>> next;
+        const auto add = [&](int i0, int j0, int i1, int j1, int ci, int cj) { next[vid(i0, j0)].push_back({vid(i1, j1), ci, cj}); };
+        for (int i = 0; i < nx - 1; ++i)
+            for (int j = 0; j < ny - 1; ++j) {
+                if (!glassCell(i, j))
+                    continue;
+                if (!glassCell(i, j - 1))
+                    add(i, j, i + 1, j, i, j);
+                if (!glassCell(i, j + 1))
+                    add(i + 1, j + 1, i, j + 1, i, j);
+                if (!glassCell(i - 1, j))
+                    add(i, j + 1, i, j, i, j);
+                if (!glassCell(i + 1, j))
+                    add(i + 1, j, i + 1, j + 1, i, j);
+            }
+        const auto ijOf = [ny](int id) { return std::pair{id / ny, id % ny}; };
+        std::set<std::pair<int, int>> used;
+        struct Step {
+            int id, ci, cj;
+        };
+        std::vector<std::vector<Step>> walks;
+        for (const auto& item : next)
+            for (const auto& edge : item.second) {
+                if (used.count({item.first, edge.to}))
+                    continue;
+                std::vector<Step> walk;
+                int cur = item.first, incoming = -1, guard = 0;
+                while (guard++ < static_cast<int>(next.size()) * 4 + 8) {
+                    const auto found = next.find(cur);
+                    if (found == next.end())
+                        break;
+                    int pick = -1;
+                    double best = -1e300;
+                    for (int e = 0; e < static_cast<int>(found->second.size()); ++e) {
+                        const auto& candidate = found->second[e];
+                        if (used.count({cur, candidate.to}))
+                            continue;
+                        double score = 0;
+                        if (incoming >= 0) {
+                            const auto prev = ijOf(incoming), here = ijOf(cur), nxt = ijOf(candidate.to);
+                            const double dx0 = xs[here.first] - xs[prev.first], dt0 = ts[here.second] - ts[prev.second];
+                            const double dx1 = xs[nxt.first] - xs[here.first], dt1 = ts[nxt.second] - ts[here.second];
+                            score = dx0 * dt1 - dt0 * dx1;
+                        }
+                        if (pick < 0 || score > best) {
+                            best = score;
+                            pick = e;
+                        }
+                    }
+                    if (pick < 0)
+                        break;
+                    const auto chosen = found->second[pick];
+                    used.insert({cur, chosen.to});
+                    walk.push_back({cur, chosen.ci, chosen.cj});
+                    incoming = cur;
+                    cur = chosen.to;
+                    if (cur == item.first)
+                        break;
+                }
+                if (cur == item.first && walk.size() >= 3)
+                    walks.push_back(std::move(walk));
+            }
+        const auto roleFor = [](double x0, double t0, double x1, double t1) {
+            const double mx = (x0 + x1) * .5, mt = std::abs((t0 + t1) * .5);
+            const double dx = std::abs(x1 - x0), dt = std::abs(t1 - t0);
+            if (std::abs(mx + .25) < .06 && dt >= dx)
+                return 'B';
+            if (mx > .30 && mx < 1.00 && mt > .70 && mt < .90 && dx >= dt)
+                return 'A';
+            if (mx > .35 && mx < .60 && mt > .78 && dt > dx)
+                return 'A';
+            if (mx < -.75 && mx > -1.75 && mt > .62 && mt < .86 && dx >= dt)
+                return 'C';
+            if (mx < -1.00 && mx > -1.30 && mt > .78 && dt > dx)
+                return 'C';
+            return 'S';
+        };
+        std::vector<std::vector<OpeningVertex>> loops;
+        for (const auto& walk : walks) {
+            const int n = static_cast<int>(walk.size());
+            std::vector<OpeningVertex> loop(n);
+            for (int k = 0; k < n; ++k) {
+                const auto here = ijOf(walk[k].id);
+                const auto ahead = ijOf(walk[(k + 1) % n].id);
+                OpeningVertex v;
+                v.i = here.first;
+                v.j = here.second;
+                v.x = xs[v.i];
+                v.t = ts[v.j];
+                v.surface = designTop(designCurve, v.x, v.t);
+                v.normal = designTopNormal(v.x, v.t);
+                const auto inwardOf = [&](int ci, int cj) {
+                    const double cx = (xs[ci] + xs[ci + 1]) * .5, ct = (ts[cj] + ts[cj + 1]) * .5;
+                    Vec d = designTop(designCurve, cx, ct) - v.surface;
+                    d = d - v.normal * dot(d, v.normal);
+                    return dot(d, d) < 1e-12 ? unit(cross(v.normal, Vec{1, 0, 0})) : unit(d);
+                };
+                const Vec in1 = inwardOf(walk[k].ci, walk[k].cj);
+                const auto& prev = walk[(k + n - 1) % n];
+                const Vec in0 = inwardOf(prev.ci, prev.cj);
+                Vec sum = in0 + in1;
+                if (dot(sum, sum) < 1e-8)
+                    sum = in1;
+                v.inward = unit(sum);
+                const double align = std::max(.35, dot(v.inward, in1));
+                const double miter = std::min(2.2, 1. / align);
+                v.paneOuter = v.surface + v.inward * (glassClearance * miter) - v.normal * glassInset;
+                v.fritInner = v.surface + v.inward * ((glassClearance + glassFrit) * miter) - v.normal * glassInset;
+                v.paneOuterDeep = v.paneOuter - v.normal * glassThickness;
+                v.fritInnerDeep = v.fritInner - v.normal * glassThickness;
+                v.role = roleFor(v.x, v.t, xs[ahead.first], ts[ahead.second]);
+                loop[k] = v;
+            }
+            loops.push_back(std::move(loop));
+        }
+        return loops;
+    }
+    void designGlassPane() {
+        part(std::string(designSurfaceIdentity(designCurve)) + "/glass");
+        materialSolid = 1;
+        material(Color{.09f, .16f, .21f, .90f}, 80);
+        const auto loops = glassOpenings();
+        std::map<std::pair<int, int>, OpeningVertex> boundary;
+        for (const auto& loop : loops)
+            for (const auto& v : loop)
+                boundary[{v.i, v.j}] = v;
+        std::vector<double> xs, ts;
+        designSamples(xs, ts);
+        const auto regionAt = [](double x, double t) { return hoodAt(x, t) ? 2 : glassAt(x, t) ? 1 : 0; };
+        const auto place = [&](int i, int j, bool inner) {
+            const auto found = boundary.find({i, j});
+            if (found != boundary.end())
+                return inner ? found->second.fritInnerDeep : found->second.fritInner;
+            const Vec p = designTop(designCurve, xs[i], ts[j]);
+            const Vec n = designTopNormal(xs[i], ts[j]);
+            return p - n * (glassInset + (inner ? glassThickness : 0));
+        };
+        const auto faceNormal = [&](int i, int j, bool inner) {
+            const auto found = boundary.find({i, j});
+            const Vec n = found == boundary.end() ? designTopNormal(xs[i], ts[j]) : found->second.normal;
+            return inner ? n * -1 : n;
+        };
+        const int nx = static_cast<int>(xs.size()), ny = static_cast<int>(ts.size());
+        for (const bool inner : {false, true}) {
+            glBegin(DisplayPrimitive::Triangles);
+            for (int i = 0; i + 1 < nx; ++i)
+                for (int j = 0; j + 1 < ny; ++j) {
+                    if (regionAt((xs[i] + xs[i + 1]) * .5, (ts[j] + ts[j + 1]) * .5) != 1)
+                        continue;
+                    const Vec a = place(i, j, inner), b = place(i + 1, j, inner), c = place(i + 1, j + 1, inner), d = place(i, j + 1, inner);
+                    const Vec hint = faceNormal(i, j, inner) + faceNormal(i + 1, j, inner) + faceNormal(i + 1, j + 1, inner) + faceNormal(i, j + 1, inner);
+                    triFacing(a, b, c, hint);
+                    triFacing(a, c, d, hint);
+                }
+            glEnd();
+            if (!packet.empty() && packet.back().vertices.empty())
+                packet.pop_back();
+        }
+    }
+    void emitSectionSweep(const std::vector<std::array<Vec, 4>>& section, bool closed) {
+        if (section.size() < 2)
+            return;
+        const auto centroid = [](const std::array<Vec, 4>& s) { return (s[0] + s[1] + s[2] + s[3]) * .25; };
+        const int n = static_cast<int>(section.size());
+        const int last = closed ? n : n - 1;
+        for (int i = 0; i < last; ++i) {
+            const int j = (i + 1) % n;
+            const Vec mid = (centroid(section[i]) + centroid(section[j])) * .5;
+            for (int k = 0; k < 4; ++k) {
+                const int k2 = (k + 1) % 4;
+                const Vec a = section[i][k], b = section[j][k], c = section[j][k2], d = section[i][k2];
+                quadFacing(a, b, c, d, (a + b + c + d) * .25 - mid);
+            }
+        }
+    }
+    void windowCloseout() {
+        const auto loops = glassOpenings();
+        for (const auto& sharp : loops) {
+            const auto& loop = sharp;
+            if (loop.size() < 3)
+                continue;
+            // Each opening edge keeps one frame. A changing normal along a shared
+            // miter twists the bead through the next edge.
+            const auto shorten = [](const OpeningVertex& from, const OpeningVertex& to, double cut) {
+                OpeningVertex m = from;
+                const auto lerp = [cut](Vec p, Vec q) { return p * (1. - cut) + q * cut; };
+                m.surface = lerp(from.surface, to.surface);
+                m.normal = unit(lerp(from.normal, to.normal));
+                m.inward = unit(lerp(from.inward, to.inward));
+                m.role = from.role;
+                return m;
+            };
+            const auto endCut = [&](std::size_t k, bool atEnd, double sharpM, double mildM) {
+                const auto& prev = loop[(k + loop.size() - 1) % loop.size()];
+                const auto& from = loop[k];
+                const auto& to = loop[(k + 1) % loop.size()];
+                const auto& next = loop[(k + 2) % loop.size()];
+                const Vec left = atEnd ? to.surface - from.surface : from.surface - prev.surface;
+                const Vec right = atEnd ? next.surface - to.surface : to.surface - from.surface;
+                const double ll = std::sqrt(dot(left, left)), lr = std::sqrt(dot(right, right));
+                const bool sharpTurn = ll > 1e-6 && lr > 1e-6 && dot(left, right) < .85 * ll * lr;
+                return sharpTurn ? sharpM : mildM;
+            };
+            markVisual("glass-seal");
+            material(rubber, 8);
+            glBegin(DisplayPrimitive::Triangles);
+            for (std::size_t k = 0; k < loop.size(); ++k) {
+                const auto& from = loop[k];
+                const auto& to = loop[(k + 1) % loop.size()];
+                const Vec span = to.surface - from.surface;
+                const double len = std::sqrt(dot(span, span));
+                if (len < .012)
+                    continue;
+                const double cut0 = std::min(.4, endCut(k, false, .010, .005) / len);
+                const double cut1 = std::min(.4, endCut(k, true, .010, .005) / len);
+                if (cut0 + cut1 >= .9)
+                    continue;
+                const OpeningVertex a = shorten(from, to, cut0), b = shorten(to, from, cut1);
+                Vec n = a.normal + b.normal, in = a.inward + b.inward;
+                if (dot(n, n) < 1e-8 || dot(in, in) < 1e-8)
+                    continue;
+                n = unit(n);
+                in = unit(in - n * dot(in, n));
+                const auto rail = [&](const OpeningVertex& v) { return v.surface + in * glassClearance - n * glassInset; };
+                const Vec a0 = a.surface, b0 = b.surface, a1 = rail(a), b1 = rail(b);
+                const Vec a2 = a1 - n * .0014, b2 = b1 - n * .0014;
+                const Vec a3 = a0 + in * .0004 - n * .0016, b3 = b0 + in * .0004 - n * .0016;
+                quadFacing(a0, b0, b1, a1, n);
+                quadFacing(a1, b1, b2, a2, in * -1);
+                quadFacing(a2, b2, b3, a3, n * -1);
+                quadFacing(a3, b3, b0, a0, in);
+            }
+            glEnd();
+            clearVisual();
+            markVisual("glass-frit");
+            material(Color{.02f, .025f, .03f}, 6);
+            glBegin(DisplayPrimitive::Triangles);
+            for (std::size_t k = 0; k < loop.size(); ++k) {
+                const auto& from = loop[k];
+                const auto& to = loop[(k + 1) % loop.size()];
+                const Vec span = to.surface - from.surface;
+                const double len = std::sqrt(dot(span, span));
+                if (len < .02)
+                    continue;
+                const double cut0 = std::min(.45, endCut(k, false, .024, .012) / len);
+                const double cut1 = std::min(.45, endCut(k, true, .024, .012) / len);
+                if (cut0 + cut1 >= .9)
+                    continue;
+                const OpeningVertex a = shorten(from, to, cut0), b = shorten(to, from, cut1);
+                Vec n = a.normal + b.normal, in = a.inward + b.inward;
+                if (dot(n, n) < 1e-8 || dot(in, in) < 1e-8)
+                    continue;
+                n = unit(n);
+                in = unit(in - n * dot(in, n));
+                const auto at = [&](const OpeningVertex& v, double pull, double depth) { return v.surface + in * pull - n * (glassInset + depth); };
+                const Vec a0 = at(a, glassClearance, 0), b0 = at(b, glassClearance, 0);
+                const Vec a1 = at(a, glassClearance + glassFrit, 0), b1 = at(b, glassClearance + glassFrit, 0);
+                const Vec a2 = at(a, glassClearance + glassFrit, glassThickness), b2 = at(b, glassClearance + glassFrit, glassThickness);
+                const Vec a3 = at(a, glassClearance, glassThickness), b3 = at(b, glassClearance, glassThickness);
+                quadFacing(a0, b0, b1, a1, n);
+                quadFacing(a2, b2, b3, a3, n * -1);
+                quadFacing(a1, b1, b2, a2, in);
+                quadFacing(a3, b3, b0, a0, in * -1);
+            }
+            glEnd();
+            clearVisual();
+            std::vector<char> taken(loop.size(), 0);
+            for (std::size_t start = 0; start < loop.size(); ++start) {
+                if (taken[start] || loop[start].role == 'S')
+                    continue;
+                const char role = loop[start].role;
+                std::vector<std::size_t> index;
+                std::size_t cursor = start;
+                while (!taken[cursor] && loop[cursor].role == role) {
+                    taken[cursor] = 1;
+                    index.push_back(cursor);
+                    cursor = (cursor + 1) % loop.size();
+                    if (cursor == start)
+                        break;
+                }
+                if (index.size() < 2 && cursor != start)
+                    index.push_back(cursor);
+                else if (cursor != start)
+                    index.push_back(cursor);
+                if (index.size() < 2)
+                    continue;
+                const auto mix = [](const OpeningVertex& a, const OpeningVertex& b, double s) {
+                    OpeningVertex m = a;
+                    const auto lerp = [s](Vec p, Vec q) { return p * (1. - s) + q * s; };
+                    m.surface = lerp(a.surface, b.surface);
+                    m.normal = unit(lerp(a.normal, b.normal));
+                    m.inward = unit(lerp(a.inward, b.inward));
+                    return m;
+                };
+                markVisual("pillar");
+                material(graphite, 14);
+                glBegin(DisplayPrimitive::Triangles);
+                const std::size_t edges = cursor == start ? index.size() : index.size() - 1;
+                for (std::size_t k = 0; k < edges; ++k) {
+                    const auto& from = loop[index[k]];
+                    const auto& to = loop[index[(k + 1) % index.size()]];
+                    const Vec span = to.surface - from.surface;
+                    const double len = std::sqrt(dot(span, span));
+                    if (len < .018)
+                        continue;
+                    const double cut = std::min(.4, .008 / len);
+                    const OpeningVertex a = mix(from, to, cut), b = mix(to, from, cut);
+                    Vec n = a.normal + b.normal, in = a.inward + b.inward;
+                    if (dot(n, n) < 1e-8 || dot(in, in) < 1e-8)
+                        continue;
+                    n = unit(n);
+                    in = unit(in - n * dot(in, n));
+                    const auto section = [&](const OpeningVertex& v) {
+                        const Vec hover = n * .0022;
+                        return std::array<Vec, 4>{v.surface + hover, v.surface + hover + n * .0032, v.surface + hover + n * .0032 + in * .0022, v.surface + hover + in * .0022};
+                    };
+                    emitSectionSweep(std::vector<std::array<Vec, 4>>{section(a), section(b)}, false);
+                }
+                glEnd();
+                clearVisual();
+            }
+        }
+    }
+    static constexpr double gapHalfX = .0018;
+    void doorGapSplits(double x0, double x1, double u0, double u1, std::vector<double>& xs, std::vector<double>& us) const {
+        const auto add = [](std::vector<double>& v, double a, double b, double p) {
+            if (p > std::min(a, b) + 1e-7 && p < std::max(a, b) - 1e-7)
+                v.push_back(p);
+        };
+        for (double c : {.88, -.25, -1.10}) {
+            add(xs, x0, x1, c - gapHalfX);
+            add(xs, x0, x1, c + gapHalfX);
+        }
+        for (double u : {.04, .757, .763})
+            add(us, u0, u1, u);
+        std::sort(xs.begin(), xs.end());
+        std::sort(us.begin(), us.end());
+        xs.erase(std::unique(xs.begin(), xs.end(), [](double a, double b) { return std::abs(a - b) < 1e-7; }), xs.end());
+        us.erase(std::unique(us.begin(), us.end(), [](double a, double b) { return std::abs(a - b) < 1e-7; }), us.end());
+    }
+    bool doorSlot(double x0, double x1, double u0, double u1) const {
+        const double cx = (x0 + x1) * .5, cu = (u0 + u1) * .5;
+        const bool thinX = std::abs(x1 - x0) < .005;
+        const bool thinU = std::abs(u1 - u0) < .012;
+        const auto xBand = [&](double c) { return thinX && std::abs(cx - c) <= gapHalfX + 1e-4; };
+        const bool belt = thinU && cu > .756 && cu < .764;
+        if ((xBand(.88) || xBand(-.25)) && cu >= .04 && cu <= .764)
+            return true;
+        if (xBand(-1.10) && cu >= .05 && cu <= .764) {
+            const double d = cx + wheelX;
+            double archZ = .245;
+            if (std::abs(d) < .425)
+                archZ = .35 + std::sqrt(.425 * .425 - d * d);
+            if (designSide(designCurve, cx, cu, 1).z <= archZ + .022)
+                return false;
+            return true;
+        }
+        if (belt && cx < .8782 && cx > -1.0982 && !xBand(-.25))
+            return true;
+        return false;
+    }
+    void emitDoorSlots(double s) {
+        std::vector<double> xs, ts;
+        designSamples(xs, ts);
+        const std::vector<double> us{0, .08, .15, .25, .42, .58, .76, .9, 1};
+        markVisual("panel-gap");
+        material(graphite, 12);
+        glBegin(DisplayPrimitive::Triangles);
+        for (std::size_t i = 0; i + 1 < xs.size(); ++i)
+            for (std::size_t k = 0; k + 1 < us.size(); ++k) {
+                if (std::abs(std::abs(xs[i]) - 2.35) < 1e-9 || std::abs(std::abs(xs[i + 1]) - 2.35) < 1e-9 || us[k + 1] > .999)
+                    continue;
+                std::vector<double> sx{xs[i], xs[i + 1]}, su{us[k], us[k + 1]};
+                doorGapSplits(xs[i], xs[i + 1], us[k], us[k + 1], sx, su);
+                for (std::size_t a = 0; a + 1 < sx.size(); ++a)
+                    for (std::size_t b = 0; b + 1 < su.size(); ++b) {
+                        if (!doorSlot(sx[a], sx[a + 1], su[b], su[b + 1]))
+                            continue;
+                        const double x0 = sx[a], x1 = sx[a + 1], u0 = su[b], u1 = su[b + 1];
+                        const auto at = [&](double x, double u) {
+                            Vec n = designSideNormal(x, u, s, 0, 0);
+                            if (n.y * s < 0)
+                                n = n * -1;
+                            return std::pair{designSide(designCurve, x, u, s), n};
+                        };
+                        const auto p00 = at(x0, u0), p10 = at(x1, u0), p11 = at(x1, u1), p01 = at(x0, u1);
+                        constexpr double depth = .0035;
+                        const Vec i00 = p00.first - p00.second * depth, i10 = p10.first - p10.second * depth;
+                        const Vec i11 = p11.first - p11.second * depth, i01 = p01.first - p01.second * depth;
+                        const Vec hint = (p00.second + p10.second + p11.second + p01.second) * .25;
+                        quadFacing(i00, i10, i11, i01, hint);
+                        const auto wall = [&](bool open, Vec outerA, Vec outerB, Vec innerA, Vec innerB) {
+                            if (open)
+                                return;
+                            quadFacing(outerA, outerB, innerB, innerA, outerA - innerA);
+                        };
+                        wall(doorSlot(x0 - .0012, x0 - .0002, u0, u1), p00.first, p01.first, i00, i01);
+                        wall(doorSlot(x1 + .0002, x1 + .0012, u0, u1), p10.first, p11.first, i10, i11);
+                        wall(doorSlot(x0, x1, u0 - .002, u0 - .0003), p00.first, p10.first, i00, i10);
+                        wall(doorSlot(x0, x1, u1 + .0003, u1 + .002), p01.first, p11.first, i01, i11);
+                    }
+            }
+        glEnd();
+        clearVisual();
+    }
+    void doorHandle(double x, double u, double s) {
+        const Vec origin = designSide(designCurve, x, u, s);
+        Vec n = designSideNormal(x, u, s, 0, 0);
+        if (n.y * s < 0)
+            n = n * -1;
+        const Vec axial = unit(designSide(designCurve, x + .02, u, s) - designSide(designCurve, x - .02, u, s));
+        const Vec across = unit(cross(n, axial));
+        markVisual("door-handle");
+        material(paint, 48);
+        glBegin(DisplayPrimitive::Triangles);
+        const auto at = [&](double a, double c, double h) { return origin + axial * a + across * c + n * h; };
+        const Vec corners[8]{at(-.038, -.009, .0004), at(.038, -.009, .0004), at(.038, .009, .0004), at(-.038, .009, .0004),
+                             at(-.038, -.009, .0016), at(.038, -.009, .0016), at(.038, .009, .0016), at(-.038, .009, .0016)};
+        constexpr int faces[][4]{{0, 3, 2, 1}, {0, 1, 5, 4}, {1, 2, 6, 5}, {2, 3, 7, 6}, {3, 0, 4, 7}, {4, 5, 6, 7}};
+        for (const auto& f : faces)
+            quadFacing(corners[f[0]], corners[f[1]], corners[f[2]], corners[f[3]], corners[f[1]] - origin);
+        glEnd();
+        clearVisual();
+        markVisual("door-handle");
+        cylinder(at(-.026, 0, .0016), at(-.026, 0, .008), .0032, graphite, 10);
+        cylinder(at(.026, 0, .0016), at(.026, 0, .008), .0032, graphite, 10);
+        cylinder(at(-.026, 0, .008), at(.026, 0, .008), .0042, paint, 12);
+    }
+    void mirrorAssembly(double s) {
+        const double xMount = .40, uMount = .93;
+        const Vec eyePoint{0, .38, 1.16};
+        Vec skinNormal = designSideNormal(xMount, uMount, s, 0, 0);
+        if (skinNormal.y * s < 0)
+            skinNormal = skinNormal * -1;
+        Vec glassCenter{0.50, s * 1.055, 1.055};
+        Vec gn = unit(eyePoint - glassCenter);
+        if (gn.x > -.2)
+            gn = unit(gn + Vec{-.55, 0, 0});
+        if (gn.y * s > -.08)
+            gn = unit(gn + Vec{0, -s * .4, 0});
+        gn = unit(gn);
+        const Vec lx = gn * -1;
+        Vec ly = unit(cross(Vec{0, 0, 1}, lx));
+        if (dot(ly, skinNormal) < 0)
+            ly = ly * -1;
+        const Vec lz = unit(cross(lx, ly));
+        constexpr int na = 20, ns = 8;
+        const Vec openingC = glassCenter + gn * .004;
+        std::vector<std::vector<Vec>> ring(ns + 1);
+        for (int i = 0; i <= ns; ++i) {
+            const double u = double(i) / ns;
+            const double grow = std::sin(u * pi / 2);
+            const Vec center = openingC + lx * (.094 * (1 - u));
+            const double ry = .010 + .040 * grow, rz = .008 + .027 * grow;
+            ring[i].resize(na);
+            for (int k = 0; k < na; ++k) {
+                const double a = 2 * pi * k / na;
+                ring[i][k] = center + ly * (std::cos(a) * ry) + lz * (std::sin(a) * rz);
+            }
+        }
+        const Vec noseTip = openingC + lx * .102;
+        markVisual("mirror-shell");
+        material(paint, 64);
+        glBegin(DisplayPrimitive::Triangles);
+        for (int k = 0; k < na; ++k)
+            triFacing(noseTip, ring[0][k], ring[0][(k + 1) % na], lx);
+        for (int i = 0; i < ns; ++i) {
+            if (i == 5)
+                continue;
+            const double u = double(i) / ns;
+            const Vec axis = openingC + lx * (.094 * (1. - u));
+            for (int k = 0; k < na; ++k)
+                quadFacing(ring[i][k], ring[i + 1][k], ring[i + 1][(k + 1) % na], ring[i][(k + 1) % na], ring[i][k] - axis);
+        }
+        glEnd();
+        clearVisual();
+        markVisual("mirror-split");
+        material(graphite, 18);
+        glBegin(DisplayPrimitive::Triangles);
+        const double splitU = 5.5 / ns;
+        const Vec splitAxis = openingC + lx * (.094 * (1. - splitU));
+        for (int k = 0; k < na; ++k) {
+            const int k2 = (k + 1) % na;
+            const auto pull = [&](Vec p) { return splitAxis + (p - splitAxis) * .84; };
+            const Vec a = ring[5][k], b = pull((ring[5][k] + ring[6][k]) * .5), c = ring[6][k];
+            const Vec a2 = ring[5][k2], b2 = pull((ring[5][k2] + ring[6][k2]) * .5), c2 = ring[6][k2];
+            quadFacing(a, b, b2, a2, a - splitAxis);
+            quadFacing(b, c, c2, b2, c - splitAxis);
+        }
+        glEnd();
+        clearVisual();
+        const double gry = .040 * .74, grz = .027 * .74;
+        std::vector<Vec> glassRing;
+        glassRing.reserve(na);
+        for (int k = 0; k < na; ++k) {
+            const double a = 2 * pi * k / na;
+            glassRing.push_back(glassCenter + ly * (std::cos(a) * gry) + lz * (std::sin(a) * grz));
+        }
+        markVisual("mirror-cavity");
+        material(Color{.03f, .035f, .04f}, 8);
+        glBegin(DisplayPrimitive::Triangles);
+        for (int k = 0; k < na; ++k)
+            quadFacing(ring[ns][k], ring[ns][(k + 1) % na], glassRing[(k + 1) % na], glassRing[k], gn);
+        glEnd();
+        clearVisual();
+        markVisual("mirror-lens");
+        style.blend = true;
+        material(Color{.10f, .14f, .16f, .70f}, 96);
+        glBegin(DisplayPrimitive::Triangles);
+        for (int k = 0; k < na; ++k)
+            triFacing(glassCenter, glassRing[k], glassRing[(k + 1) % na], gn);
+        glEnd();
+        style.blend = false;
+        clearVisual();
+        constexpr int nf = 12;
+        std::vector<Vec> foot(nf), collar(nf);
+        const double collarU = .42;
+        const Vec collarAxis = openingC + lx * (.094 * (1. - collarU));
+        const double collarGrow = std::sin(collarU * pi / 2.);
+        const double collarRy = .010 + .040 * collarGrow, collarRz = .008 + .027 * collarGrow;
+        for (int k = 0; k < nf; ++k) {
+            const double a = 2 * pi * k / nf;
+            foot[k] = designSide(designCurve, xMount + std::cos(a) * .011, std::clamp(uMount + std::sin(a) * .012, .2, .96), s);
+            // The collar sits on the inboard-lower shell and steps a few millimetres
+            // inside it so the stalk joins the shell instead of stopping short.
+            const double ang = pi + a * .35;
+            const Vec shellPoint = collarAxis + ly * (std::cos(ang) * collarRy) + lz * (std::sin(ang) * collarRz);
+            collar[k] = shellPoint;
+        }
+        markVisual("mirror-stalk");
+        material(paint, 40);
+        glBegin(DisplayPrimitive::Triangles);
+        for (int station = 0; station < 5; ++station) {
+            const double u0 = station / 5., u1 = (station + 1) / 5.;
+            for (int k = 0; k < nf; ++k) {
+                const int k2 = (k + 1) % nf;
+                const Vec a = foot[k] * (1 - u0) + collar[k] * u0;
+                const Vec b = foot[k2] * (1 - u0) + collar[k2] * u0;
+                const Vec c = foot[k2] * (1 - u1) + collar[k2] * u1;
+                const Vec d = foot[k] * (1 - u1) + collar[k] * u1;
+                quadFacing(a, d, c, b, skinNormal);
+            }
+        }
+        glEnd();
+        clearVisual();
+    }
     void trim(bool electric) {
         const auto face = [&](double x, double u, double t) {
             return presentation == DisplayPresentation::Design ? designEnd(designCurve, x, u, t) : endFace(x, u, t);
@@ -1381,6 +1982,13 @@ class StudioDraw final : public Recorder {
             // The liner sits deeper in the well so the two skins do not share a plane.
             for (double axle : {-wheelX, wheelX})
                 archFurniture(axle, s);
+            if (presentation == DisplayPresentation::Design) {
+                // 3.6 mm by 3.5 mm visual sample. Not a measured production gap.
+                emitDoorSlots(s);
+                doorHandle(.42, .42, s);
+                doorHandle(-.62, .42, s);
+                mirrorAssembly(s);
+            } else
             // 3.5 mm visual sample grooves follow the side surface. They are not a measured production gap.
             for (double x : {-.25, .88, -1.12}) {
                 std::vector<Vec> gap;
@@ -1406,6 +2014,7 @@ class StudioDraw final : public Recorder {
                 }
                 flushBelt();
             }
+            if (presentation != DisplayPresentation::Design) {
             for (double x : {.15, -.75})
                 housing({x, s * (width(x) + .007), .80}, {.065, .012, .012}, graphite);
             pipe({{.65, s * .80, .99}, {.56, s * 1.02, 1.03}}, .016, graphite);
@@ -1421,6 +2030,7 @@ class StudioDraw final : public Recorder {
             }
             style.blend = false;
             clearVisual();
+            }
             // Head lamp: cavity, gasket, lens and two optics. No unlit light-strip.
             markVisual("head-lamp");
             material(graphite, 10);
@@ -1446,6 +2056,8 @@ class StudioDraw final : public Recorder {
             style.blend = false;
             clearVisual();
             box({0, s * .88, .27}, {.91, .025, .025}, graphite);
+            if (presentation == DisplayPresentation::Design)
+                continue;
             // A / B / C pillars sit on the glazing boundary so the roof is not a floating cap.
             for (const auto& pillar : {std::array<double, 4>{.42, .90, s * .72, s * .72}, std::array<double, 4>{-.22, -.22, s * .55, s * .90}, std::array<double, 4>{-1.55, -.90, s * .66, s * .66}}) {
                 std::vector<Vec> spine;
@@ -1462,6 +2074,9 @@ class StudioDraw final : public Recorder {
                 channel(spine, .009, .0015, graphite, "pillar");
             }
         }
+        if (presentation == DisplayPresentation::Design)
+            windowCloseout();
+        else
         // Ceramic frit and seal follow the same openings as the glazing, offset off the glass.
         for (const auto bounds : {std::array<double, 4>{.36, .94, -.78, .78}, std::array<double, 4>{-1.65, -.82, -.73, .73}}) {
             for (int e = 0; e < 4; ++e) {
@@ -1582,6 +2197,13 @@ class StudioDraw final : public Recorder {
         for (double side : {-1., 1.})
             box({firewallX, side * .43, .68}, {.015, .25, .25}, graphite);
         box({firewallX, 0, .805}, {.015, .18, .125}, graphite);
+        if (presentation == DisplayPresentation::Design) {
+            // Door cards and a parcel shelf sit behind the glazing so the cabin
+            // does not read straight through to the ground. The floor slab is unchanged.
+            for (double side : {-1., 1.})
+                box({-.45, side * .60, .70}, {.70, .035, .18}, graphite);
+            box({-1.32, 0, .74}, {.16, .48, .025}, graphite);
+        }
     }
     void wheel(double x, double y) {
         const double s = y > 0 ? 1 : -1;

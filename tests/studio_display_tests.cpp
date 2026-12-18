@@ -1891,6 +1891,262 @@ void auditRearWellFloor(const std::filesystem::path& root) {
     out << "]}";
     write(root / "rear-well-floor.json", out.str());
 }
+bool segmentHits(Vec p, Vec q, Vec a, Vec b, Vec c, double& tHit) {
+    constexpr double eps = 1e-5;
+    const Vec dir = q - p, e1 = b - a, e2 = c - a, pv = cross(dir, e2);
+    const double det = dot(e1, pv);
+    if (std::abs(det) < 1e-14)
+        return false;
+    const double inv = 1 / det;
+    const Vec tv = p - a;
+    const double u = dot(tv, pv) * inv;
+    if (u <= eps || u >= 1 - eps)
+        return false;
+    const Vec qv = cross(tv, e1);
+    const double v = dot(dir, qv) * inv;
+    if (v <= eps || u + v >= 1 - eps)
+        return false;
+    tHit = dot(e2, qv) * inv;
+    return tHit > eps && tHit < 1 - eps;
+}
+void auditWindowCloseout(const std::filesystem::path& root, const DisplayPacket& packet) {
+    const auto glass = roundTriangles(packet, [](const DisplayBatch& b) { return b.component == "glass"; });
+    const auto shell = roundTriangles(packet, [](const DisplayBatch& b) { return b.component == "body-shell"; });
+    const auto seal = roundTriangles(packet, [&](const DisplayBatch& b) { return b.materialPart.find("/glass-seal") != std::string::npos; });
+    const auto frit = roundTriangles(packet, [&](const DisplayBatch& b) { return b.materialPart.find("/glass-frit") != std::string::npos; });
+    const auto pillar = roundTriangles(packet, [&](const DisplayBatch& b) { return b.materialPart.find("/pillar") != std::string::npos; });
+    const auto gap = roundTriangles(packet, [&](const DisplayBatch& b) { return b.materialPart.find("/panel-gap") != std::string::npos; });
+    const auto handle = roundTriangles(packet, [&](const DisplayBatch& b) { return b.materialPart.find("/door-handle") != std::string::npos; });
+    const auto mirrorShell = roundTriangles(packet, [&](const DisplayBatch& b) { return b.materialPart.find("/mirror-shell") != std::string::npos; });
+    const auto mirrorLens = roundTriangles(packet, [&](const DisplayBatch& b) { return b.materialPart.find("/mirror-lens") != std::string::npos; });
+    const auto mirrorStalk = roundTriangles(packet, [&](const DisplayBatch& b) { return b.materialPart.find("/mirror-stalk") != std::string::npos; });
+    const auto blockers = roundTriangles(packet, [](const DisplayBatch& b) {
+        if (b.component == "glass")
+            return false;
+        if (b.materialPart.find("/mirror-lens") != std::string::npos)
+            return false;
+        return b.component == "trim" || b.component == "body-shell" || b.component == "hood" || b.component == "interior" || b.component == "wheel";
+    });
+    auto countPart = [&](const char* name) {
+        int n = 0;
+        for (const auto& batch : packet)
+            if (batch.materialPart.find(name) != std::string::npos)
+                ++n;
+        return n;
+    };
+    const auto probe = [&](double x, double t, const char* name, std::ostream& out, bool& first) {
+        const Vec surface = designTop(DesignCurve::A, x, t);
+        const Vec n = designTopNormalAt(x, t);
+        const Vec expected = surface - n * .007;
+        double best = 1e9;
+        Vec at{};
+        for (const auto& tri : glass) {
+            if (tri.degen)
+                continue;
+            for (Vec p : {tri.a, tri.b, tri.c}) {
+                const double d = distance(p, expected);
+                if (d < best) {
+                    best = d;
+                    at = p;
+                }
+            }
+        }
+        double alongBest = 0, nearSurface = 1e9;
+        Vec insetAt{};
+        for (const auto& tri : glass) {
+            if (tri.degen)
+                continue;
+            for (Vec p : {tri.a, tri.b, tri.c}) {
+                const double d = distance(p, surface);
+                if (d < nearSurface) {
+                    nearSurface = d;
+                    alongBest = dot(surface - p, n);
+                    insetAt = p;
+                }
+            }
+        }
+        if (!first)
+            out << ',';
+        first = false;
+        out << "{\"name\":\"" << name << "\",\"x\":" << x << ",\"t\":" << t << ",\"nearestToInsetM\":" << best << ",\"nearestToSurfaceM\":" << nearSurface << ",\"alongNormalM\":" << alongBest << ",\"surface\":[" << surface.x << ',' << surface.y << ',' << surface.z << "],\"glass\":[" << insetAt.x << ',' << insetAt.y << ',' << insetAt.z << "]}";
+        std::cout << "probe " << name << " near=" << nearSurface << " along=" << alongBest << '\n';
+        require(nearSurface < .18, std::string(name) + " glass is missing");
+        require(alongBest > .004 && alongBest < .013, std::string(name) + " is not inset along the local normal");
+    };
+    int glassTriangles = 0;
+    for (const auto& tri : glass)
+        if (!tri.degen)
+            ++glassTriangles;
+    const int sealSelf = strictPairs(seal, .2), fritSelf = strictPairs(frit, .2), pillarSelf = strictPairs(pillar, .2), gapSelf = strictPairs(gap, .15);
+    const int mirrorSelf = strictPairs(mirrorShell, .25);
+    const int sealCoplanar = coplanarPairs(seal, .2), fritCoplanar = coplanarPairs(frit, .2), pillarCoplanar = coplanarPairs(pillar, .2), gapCoplanar = coplanarPairs(gap, .15);
+    const int fritGlassCoplanar = coplanarPairsBetween(frit, glass, .05);
+    const int sealShell = strictPairsBetween(seal, shell, .08);
+    const int fritShell = strictPairsBetween(frit, shell, .08);
+    const int pillarShell = strictPairsBetween(pillar, shell, .08);
+    const int gapShell = strictPairsBetween(gap, shell, .08);
+    const int glassShell = strictPairsBetween(glass, shell, .08);
+    const int mirrorBody = strictPairsBetween(mirrorShell, shell, .2);
+    const int stalkBody = strictPairsBetween(mirrorStalk, shell, .08);
+    const int stalkMirror = strictPairsBetween(mirrorStalk, mirrorShell, .12);
+    const Vec eye{0, .38, 1.16};
+    struct LensSample {
+        Vec point, normal, center;
+        double ySpan = 0;
+        int unobstructed = 0, samples = 0;
+        std::map<std::string, int> blocked;
+        std::string example;
+    };
+    auto auditLens = [&](double sign) {
+        std::vector<RoundTri> lens;
+        for (const auto& tri : mirrorLens) {
+            if (tri.degen)
+                continue;
+            const Vec c = (tri.a + tri.b + tri.c) * (1. / 3.);
+            if (c.y * sign > .2)
+                lens.push_back(tri);
+        }
+        LensSample out;
+        out.samples = 256;
+        double area = 0;
+        for (const auto& tri : lens)
+            area += std::sqrt(dot(cross(tri.b - tri.a, tri.c - tri.a), cross(tri.b - tri.a, tri.c - tri.a))) * .5;
+        require(area > 1e-5, sign > 0 ? "left mirror glass is missing" : "right mirror glass is missing");
+        Vec acc{}, nacc{}, lo{8, 8, 8}, hi{-8, -8, -8};
+        std::vector<Vec> points;
+        points.reserve(256);
+        double walked = 0;
+        for (const auto& tri : lens) {
+            const double triArea = std::sqrt(dot(cross(tri.b - tri.a, tri.c - tri.a), cross(tri.b - tri.a, tri.c - tri.a))) * .5;
+            const int quota = std::max(1, static_cast<int>(std::lround(256.0 * triArea / area)));
+            for (int s = 0; s < quota && static_cast<int>(points.size()) < 256; ++s) {
+                const double r1 = (s + .5) / quota, r2 = std::fmod(s * .61803398875 + walked, 1.);
+                const double su = std::sqrt(r1);
+                points.push_back(tri.a * (1 - su) + tri.b * (su * (1 - r2)) + tri.c * (su * r2));
+                const Vec gn = unit(cross(tri.b - tri.a, tri.c - tri.a));
+                nacc = nacc + gn;
+            }
+            walked += .37;
+            for (Vec p : {tri.a, tri.b, tri.c}) {
+                acc = acc + p;
+                lo.x = std::min(lo.x, p.x);
+                lo.y = std::min(lo.y, p.y);
+                lo.z = std::min(lo.z, p.z);
+                hi.x = std::max(hi.x, p.x);
+                hi.y = std::max(hi.y, p.y);
+                hi.z = std::max(hi.z, p.z);
+            }
+        }
+        while (static_cast<int>(points.size()) < 256 && !lens.empty())
+            points.push_back(lens.front().a);
+        out.samples = static_cast<int>(points.size());
+        int used = 0;
+        for (const auto& tri : lens)
+            for (Vec p : {tri.a, tri.b, tri.c})
+                ++used;
+        out.center = acc * (1. / std::max(1, used));
+        out.normal = unit(nacc);
+        out.ySpan = hi.y - lo.y;
+        for (const auto& point : points) {
+            double nearest = 2;
+            std::string part;
+            for (const auto& tri : blockers) {
+                if (tri.degen)
+                    continue;
+                double t = 0;
+                if (!segmentHits(eye, point, tri.a, tri.b, tri.c, t) || t >= nearest)
+                    continue;
+                nearest = t;
+                part = tri.part.empty() ? tri.component : tri.part;
+            }
+            if (part.empty())
+                ++out.unobstructed;
+            else if (out.blocked[part]++ < 1 && out.example.empty()) {
+                const Vec hit = eye + (point - eye) * nearest;
+                std::ostringstream line;
+                line << std::setprecision(6) << part << " t=" << nearest << " hit=[" << hit.x << ',' << hit.y << ',' << hit.z << "] target=[" << point.x << ',' << point.y << ',' << point.z << ']';
+                out.example = line.str();
+            }
+        }
+        return out;
+    };
+    const auto left = auditLens(1), right = auditLens(-1);
+    bool sill = false, archEnd = false;
+    for (const auto& tri : gap) {
+        for (Vec p : {tri.a, tri.b, tri.c}) {
+            if (p.z < .36 && std::abs(p.x) < 1.2)
+                sill = true;
+            const double d = p.x + wheelX;
+            if (p.x < -.9 && std::abs(d) < .45 && p.z < .85)
+                archEnd = true;
+        }
+    }
+    double handleGap = 1e9;
+    const Vec handleTarget = designSide(DesignCurve::A, .42, .42, 1);
+    for (const auto& tri : handle)
+        for (Vec p : {tri.a, tri.b, tri.c})
+            handleGap = std::min(handleGap, distance(p, handleTarget));
+    double footGap = 1e9;
+    const Vec footTarget = designSide(DesignCurve::A, .40, .93, 1);
+    for (const auto& tri : mirrorStalk)
+        for (Vec p : {tri.a, tri.b, tri.c})
+            if (p.y > 0)
+                footGap = std::min(footGap, distance(p, footTarget));
+    std::ostringstream out;
+    out << std::setprecision(8);
+    out << "{\"issue\":411,\"frames\":\"NOT_RUN\",\"glassInsetM\":0.007,\"glassThicknessM\":0.004,\"sealClearanceM\":0.0035,\"fritWidthM\":0.006,\"gapVisualTrialM\":0.0036,\"gapDepthM\":0.0035"
+        << ",\"note\":\"3 to 4 mm recesses are a visual trial, not a measured production gap\""
+        << ",\"glassTriangles\":" << glassTriangles
+        << ",\"batches\":{\"glass-seal\":" << countPart("/glass-seal") << ",\"glass-frit\":" << countPart("/glass-frit") << ",\"pillar\":" << countPart("/pillar") << ",\"panel-gap\":" << countPart("/panel-gap") << ",\"door-handle\":" << countPart("/door-handle") << ",\"mirror-shell\":" << countPart("/mirror-shell") << ",\"mirror-lens\":" << countPart("/mirror-lens") << ",\"mirror-stalk\":" << countPart("/mirror-stalk") << ",\"mirror-split\":" << countPart("/mirror-split") << ",\"mirror-cavity\":" << countPart("/mirror-cavity") << '}'
+        << ",\"strictSelf\":{\"seal\":" << sealSelf << ",\"frit\":" << fritSelf << ",\"pillar\":" << pillarSelf << ",\"panelGap\":" << gapSelf << ",\"mirrorShell\":" << mirrorSelf << '}'
+        << ",\"coplanarSelf\":{\"seal\":" << sealCoplanar << ",\"frit\":" << fritCoplanar << ",\"pillar\":" << pillarCoplanar << ",\"panelGap\":" << gapCoplanar << ",\"fritOnGlass\":" << fritGlassCoplanar << '}'
+        << ",\"strictCrossings\":{\"sealShell\":" << sealShell << ",\"fritShell\":" << fritShell << ",\"pillarShell\":" << pillarShell << ",\"gapShell\":" << gapShell << ",\"glassShell\":" << glassShell << ",\"mirrorShellBody\":" << mirrorBody << ",\"stalkBody\":" << stalkBody << ",\"stalkMirrorJoint\":" << stalkMirror << '}'
+        << ",\"probes\":[";
+    std::cout << "window-counts glass=" << glassTriangles << " sealSelf=" << sealSelf << " fritSelf=" << fritSelf << " pillarSelf=" << pillarSelf << " gapSelf=" << gapSelf
+              << " mirrorSelf=" << mirrorSelf << " sealShell=" << sealShell << " fritShell=" << fritShell << " pillarShell=" << pillarShell << " gapShell=" << gapShell
+              << " glassShell=" << glassShell << " mirrorBody=" << mirrorBody << " stalkBody=" << stalkBody << " stalkJoint=" << stalkMirror
+              << " coplanar=" << sealCoplanar << ',' << fritCoplanar << ',' << pillarCoplanar << ',' << gapCoplanar << ',' << fritGlassCoplanar
+              << " left=" << left.unobstructed << '/' << left.samples << " right=" << right.unobstructed << '/' << right.samples
+              << " yL=" << left.ySpan << " yR=" << right.ySpan << " nL=" << left.normal.x << ',' << left.normal.y << ',' << left.normal.z
+              << " foot=" << footGap << " handle=" << handleGap << " sill=" << sill << " arch=" << archEnd << '\n';
+    std::cout << "window-block L " << left.example << "\nwindow-block R " << right.example << '\n';
+    bool firstProbe = true;
+    probe(.62, .2, "windshield", out, firstProbe);
+    probe(-1.2, .15, "rear-window", out, firstProbe);
+    probe(-.06, .78, "side-left", out, firstProbe);
+    probe(-.06, -.78, "side-right", out, firstProbe);
+    std::cout << "window-closeout glass=" << glassTriangles << " sealSelf=" << sealSelf << " fritSelf=" << fritSelf << " pillarSelf=" << pillarSelf << " gapSelf=" << gapSelf
+              << " mirrorSelf=" << mirrorSelf << " sealShell=" << sealShell << " fritShell=" << fritShell << " pillarShell=" << pillarShell << " gapShell=" << gapShell
+              << " glassShell=" << glassShell << " mirrorBody=" << mirrorBody << " stalkBody=" << stalkBody << " stalkJoint=" << stalkMirror
+              << " coplanar=" << sealCoplanar << ',' << fritCoplanar << ',' << pillarCoplanar << ',' << gapCoplanar << ',' << fritGlassCoplanar
+              << " left=" << left.unobstructed << '/' << left.samples << " right=" << right.unobstructed << '/' << right.samples
+              << " ySpan=" << left.ySpan << ',' << right.ySpan << " foot=" << footGap << " handle=" << handleGap
+              << " sill=" << sill << " arch=" << archEnd << '\n';
+    std::cout << "window-block L " << left.example << "\nwindow-block R " << right.example << '\n';
+    out << "],\"mirrors\":{\"eye\":[0,0.38,1.16],\"windshield\":\"transparent\",\"regulatoryFieldOfView\":false,\"left\":{\"center\":[" << left.center.x << ',' << left.center.y << ',' << left.center.z << "],\"normal\":[" << left.normal.x << ',' << left.normal.y << ',' << left.normal.z << "],\"ySpanM\":" << left.ySpan << ",\"samples\":" << left.samples << ",\"unobstructed\":" << left.unobstructed << ",\"example\":\"" << left.example << "\"},\"right\":{\"center\":[" << right.center.x << ',' << right.center.y << ',' << right.center.z << "],\"normal\":[" << right.normal.x << ',' << right.normal.y << ',' << right.normal.z << "],\"ySpanM\":" << right.ySpan << ",\"samples\":" << right.samples << ",\"unobstructed\":" << right.unobstructed << ",\"example\":\"" << right.example << "\"}}"
+        << ",\"sections\":{\"doorGap\":{\"sill\":" << (sill ? "true" : "false") << ",\"rearArch\":" << (archEnd ? "true" : "false") << ",\"handleToSkinM\":" << handleGap << "},\"mirrorFootToSkinM\":" << footGap << '}'
+        << ",\"replay\":{\"presentation\":\"design\",\"curve\":\"A\",\"appearance\":\"A\",\"modes\":[\"solid\",\"clay\"],\"backgrounds\":[\"#121418\",\"#e6e2da\"],\"frames\":\"NOT_RUN\""
+        << ",\"command\":\"vehicle_studio_display_export --output DIR --surface model-studio --object body --mode 0 --phase-deg 0 --hood-deg 0 --electric false --awd false --neutral-track true --structure false --effects false --appearance A --presentation design --curve A\""
+        << ",\"cameras\":[{\"name\":\"side-glass-close\",\"eye\":[-0.2,1.55,1.15],\"target\":[-0.05,0.85,1.05]},{\"name\":\"rear-shoulder\",\"eye\":[-2.4,1.35,1.15],\"target\":[-1.35,0.55,1.05]},{\"name\":\"a-pillar\",\"eye\":[0.85,1.25,1.25],\"target\":[0.55,0.55,1.15]},{\"name\":\"mirror-left\",\"eye\":[0.15,1.35,1.2],\"target\":[0.7,0.95,1.05]},{\"name\":\"mirror-right\",\"eye\":[0.15,-1.35,1.2],\"target\":[0.7,-0.95,1.05]},{\"name\":\"driver-eye\",\"eye\":[0,0.38,1.16],\"target\":[0.75,0.95,1.04]},{\"name\":\"grazing-1\",\"eye\":[2.8,0.15,0.85],\"target\":[0.4,0.2,1.05]},{\"name\":\"grazing-2\",\"eye\":[-0.4,2.6,0.72],\"target\":[0.1,0.4,0.9]},{\"name\":\"grazing-3\",\"eye\":[-3.1,-0.2,1.35],\"target\":[-1.2,0,1.05]}]}}";
+    write(root / "window-closeout.json", out.str());
+    std::cout << "window-closeout glass=" << glassTriangles << " sealSelf=" << sealSelf << " fritSelf=" << fritSelf << " pillarSelf=" << pillarSelf << " gapSelf=" << gapSelf
+              << " mirrorSelf=" << mirrorSelf << " sealShell=" << sealShell << " fritShell=" << fritShell << " pillarShell=" << pillarShell << " gapShell=" << gapShell
+              << " glassShell=" << glassShell << " mirrorBody=" << mirrorBody << " stalkBody=" << stalkBody << " stalkJoint=" << stalkMirror
+              << " left=" << left.unobstructed << '/' << left.samples << " right=" << right.unobstructed << '/' << right.samples
+              << " ySpan=" << left.ySpan << ',' << right.ySpan << " foot=" << footGap << " handle=" << handleGap << '\n';
+    std::cout << "window-block L " << left.example << "\nwindow-block R " << right.example << '\n';
+    require(countPart("/glass-seal") > 0 && countPart("/glass-frit") > 0 && countPart("/pillar") > 0 && countPart("/panel-gap") > 0, "window frame batches missing");
+    require(sill && archEnd, "door gap does not end on the sill and the rear arch");
+    require(handleGap < .045, "door handle left the local skin");
+    require(footGap < .02, "mirror stalk foot left the skin");
+    require(left.ySpan > .008 && right.ySpan > .008, "mirror glass is still a constant-Y patch");
+    require(dot(left.normal, eye - left.center) > .5 && dot(right.normal, eye - right.center) > .5, "mirror glass does not face the driver");
+    require(left.center.y > .4 && right.center.y < -.4 && std::abs(left.center.x - right.center.x) < .03, "mirrors lost left/right handedness");
+    require(sealSelf == 0 && fritSelf == 0 && pillarSelf == 0 && gapSelf == 0 && mirrorSelf == 0, "frame or mirror shell self-intersects");
+    require(sealCoplanar == 0 && fritCoplanar == 0 && pillarCoplanar == 0 && gapCoplanar == 0 && fritGlassCoplanar == 0, "frame has coplanar overlap");
+    require(glassShell == 0 && sealShell == 0 && fritShell == 0 && gapShell == 0 && pillarShell == 0 && mirrorBody == 0, "close-off crosses the shell");
+    require(left.unobstructed >= 200 && right.unobstructed >= 200, "driver eye still cannot see the mirror glass");
+}
 } // namespace
 int main(int argc, char** argv) {
     try {
@@ -2261,6 +2517,7 @@ int main(int argc, char** argv) {
                  << "],\"replay\":{\"presentation\":[\"native\",\"design\"],\"curve\":[\"A\",\"B\"],\"hoodDeg\":[0,32,65],\"electric\":[false,true],\"cameras\":[\"ortho-front\",\"ortho-rear\",\"ortho-side\",\"ortho-top\",\"hero\",\"rear\",\"side\"],\"stripes\":[0,1,2],\"frames\":\"NOT_RUN\"}}";
         write(root / "design-surface.json", sections.str());
         save(root / "design-A", designBody, designRequest);
+        auditWindowCloseout(root, designBody);
         save(root / "design-B", comparison, curveB);
         save(root / "native-body", nativeBody, StudioDisplayRequest{});
         requireFacing(nativeBody, "native");
