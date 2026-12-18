@@ -8,6 +8,10 @@
 
 namespace vehicle::studio {
 inline constexpr const char* electricBayId = "original-electric-bay-display-v1";
+// Display furniture only. Shell, glass, hood and tyre vertices stay on the
+// engineering master. materialPart values with this prefix are not measurement,
+// section, load or flow authority.
+inline constexpr const char* visualSurfaceId = "original-sculpted-fastback-visual-v1";
 // Literal Qt draw primitives, independent of Qt/OpenGL. SI, body X forward/Y left/Z up.
 enum class DisplayPrimitive : unsigned { Points = 0,
                                          Lines = 1,

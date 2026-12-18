@@ -201,7 +201,11 @@ int main(int argc, char** argv) {
         electric.electric = true;
         const auto fuelPacket = makeStudioDisplay(fuel), electricPacket = makeStudioDisplay(electric);
         require(field(studioDisplayPayload(fuelPacket, fuel).manifest, "displayAssemblyHash") != field(studioDisplayPayload(electricPacket, electric).manifest, "displayAssemblyHash"), "ICE and EV assembly identities collided");
-        require(field(studioVerifiedAssemblyManifest(makeStudioAssembly(), false), "assemblyHash") != field(studioVerifiedAssemblyManifest(makeStudioAssembly(), true), "assemblyHash"), "verified whole-model identity omitted the powertrain family");
+        const auto iceManifest = studioVerifiedAssemblyManifest(makeStudioAssembly(), false);
+        const auto evManifest = studioVerifiedAssemblyManifest(makeStudioAssembly(), true);
+        require(field(iceManifest, "assemblyHash") != field(evManifest, "assemblyHash"), "verified whole-model identity omitted the powertrain family");
+        require(iceManifest.find("\"hoodPowerPackaging\":\"PASS\"") != std::string::npos && evManifest.find("\"hoodPowerPackaging\":\"PASS\"") != std::string::npos, "visual furniture broke hood packaging");
+        require(iceManifest.find("\"solverReady\":false") != std::string::npos && evManifest.find("\"solverReady\":false") != std::string::npos, "assembly manifest promoted solverReady");
         require(std::none_of(electricPacket.begin(), electricPacket.end(), [](const auto& b) { return b.component == "engine-bay" || b.component == "engine-moving"; }) && std::any_of(electricPacket.begin(), electricPacket.end(), [](const auto& b) { return b.component == "electric-bay"; }), "EV bay manufactured an I4 instance");
         std::ofstream failures(root / "rejections.csv");
         failures << "scenario,status,diagnostic\n";
@@ -233,6 +237,66 @@ int main(int argc, char** argv) {
         rejects(failures, "incomplete-triangle", [&] {auto p=shell;p[0].vertices.pop_back();validateStudioDisplay(p); });
         // Then: errors are explicit and no geometry packet claims scientific readiness.
         require(pa.manifest.find("\"scientificStatus\":\"UNKNOWN\"") != std::string::npos && pa.manifest.find("\"solverReady\":false") != std::string::npos && pa.manifest.find("\"mapEligible\":false") != std::string::npos, "display promoted scientific eligibility");
+        // Fastback studio anchors, read from studio_model.hpp: wheelX=1.4, wheelY=0.86, wheelRadius=0.35.
+        // Station span is 4.70 m (-2.35..2.35). The shell bbox below is the measured display envelope.
+        require(std::abs(wheelX - 1.4) < 1e-15 && std::abs(wheelY - .86) < 1e-15 && std::abs(wheelRadius - .35) < 1e-15, "studio wheel anchors drifted");
+        require(std::abs(2 * wheelX - 2.8) < 1e-15 && std::abs(2 * wheelY - 1.72) < 1e-15, "wheelbase or track drifted");
+        std::set<std::string> tyreInstances, caliperInstances, rotorInstances;
+        std::size_t visualParts = 0;
+        for (const auto& batch : a) {
+            if (batch.component == "body-shell")
+                require(batch.materialPart.rfind(visualSurfaceId, 0) != 0, "engineering shell relabeled as visual furniture");
+            if (batch.materialPart.rfind(visualSurfaceId, 0) == 0)
+                ++visualParts;
+            if (batch.assemblyRole == "wheel-tyre" && !batch.instance.empty())
+                tyreInstances.insert(batch.instance);
+            if (batch.assemblyRole == "wheel-caliper" && !batch.instance.empty())
+                caliperInstances.insert(batch.instance);
+            if (batch.assemblyRole == "wheel-rotor" && !batch.instance.empty())
+                rotorInstances.insert(batch.instance);
+        }
+        require(visualParts > 8, "visual-v1 furniture missing");
+        require(tyreInstances == instances && caliperInstances == instances && rotorInstances == instances, "wheel motion roles missing");
+        double shellMinX = 8, shellMaxX = -8;
+        for (const auto& vertex : shell[0].vertices) {
+            shellMinX = std::min(shellMinX, vertex.position.x);
+            shellMaxX = std::max(shellMaxX, vertex.position.x);
+        }
+        const double shellLength = shellMaxX - shellMinX;
+        require(shellLength > 4.4 && shellLength < 4.9, "measured shell length left the fastback envelope");
+        for (const auto& id : instances) {
+            const double sx = id[0] == 'F' ? wheelX : -wheelX, sy = id[1] == 'L' ? wheelY : -wheelY;
+            Vec sum{};
+            std::size_t count = 0;
+            double maxRadius = 0;
+            bool caliperInside = false;
+            for (const auto& batch : a) {
+                if (batch.instance != id)
+                    continue;
+                for (const auto& vertex : batch.vertices) {
+                    const auto p = displayPoint(batch.matrix, vertex.position);
+                    if (batch.assemblyRole == "wheel-tyre") {
+                        sum = sum + p;
+                        ++count;
+                        maxRadius = std::max(maxRadius, std::hypot(p.x - sx, p.z - .35));
+                    }
+                    if (batch.assemblyRole == "wheel-caliper") {
+                        const double radial = std::hypot(p.x - sx, p.z - .35);
+                        require(radial < .22, "caliper left the wheel");
+                        caliperInside = true;
+                    }
+                }
+            }
+            require(count > 0 && caliperInside, "tyre or caliper samples missing");
+            const Vec center = sum * (1. / static_cast<double>(count));
+            require(std::abs(center.x - sx) < 2e-3 && std::abs(center.y - sy) < 2e-3 && std::abs(center.z - .35) < 2e-3, "tyre centroid left the locked wheel centre");
+            require(maxRadius > .34 && maxRadius < .351, "tyre radius left 0.35 m");
+        }
+        for (int cycle = 0; cycle < 3; ++cycle) {
+            const auto reloaded = makeStudioDisplay(request);
+            require(studioDisplayPayload(reloaded, request).binary == pa.binary, "repeated load changed display bytes");
+        }
+        write(root / "visual-anchors.json", std::string("{\"visualSurfaceId\":\"") + visualSurfaceId + "\",\"wheelbaseM\":2.8,\"trackM\":1.72,\"wheelRadiusM\":0.35,\"wheelCenterZM\":0.35,\"measuredShellLengthM\":" + std::to_string(shellLength) + ",\"shellMinXM\":" + std::to_string(shellMinX) + ",\"shellMaxXM\":" + std::to_string(shellMaxX) + ",\"lengthNote\":\"station span is 4.70 m; shell bbox is the measured display envelope\",\"solverReady\":false,\"mapEligible\":false,\"scientificStatus\":\"UNKNOWN\"}");
         write(root / "receipt.json", "{\"passed\":true,\"deterministic\":true,\"paintOnly\":true,\"paintBatches\":13,\"groups\":8,\"wheelInstances\":4,\"engineKeyframes\":20,\"hoodKeyframes\":3,\"rejectedCases\":24,\"scientificStatus\":\"UNKNOWN\"}");
         std::cout << "PASS studio.display; artifacts=" << root.string() << " batches=" << a.size() << " paint=" << paint << " fixed=" << fixed << " scientificStatus=UNKNOWN\n";
         return 0;

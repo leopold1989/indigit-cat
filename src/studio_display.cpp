@@ -451,6 +451,48 @@ class StudioDraw final : public Recorder {
         glEnd();
         popStyle();
     }
+    // Visual-v1 parts are display furniture. They do not replace the engineering shell.
+    void markVisual(const char* name, const char* role = "visual-surface") {
+        part(std::string(visualSurfaceId) + "/" + name);
+        assemblyRole = role;
+    }
+    void clearVisual() {
+        part("");
+        assemblyRole.clear();
+    }
+    // Narrow surface channel. inset is along the outward normal; 3–4 mm is a visual sample, not a measured gap.
+    void channel(const std::vector<Vec>& spine, double halfWidth, double inset, Color color, const char* name) {
+        if (spine.size() < 2)
+            return;
+        markVisual(name);
+        material(color, 16);
+        glBegin(DisplayPrimitive::Quads);
+        for (std::size_t i = 0; i + 1 < spine.size(); ++i) {
+            const Vec dir = spine[i + 1] - spine[i];
+            if (dot(dir, dir) < 1e-10)
+                continue;
+            const Vec t = unit(dir);
+            Vec n = unit(cross(t, Vec{0, 0, 1}));
+            if (std::abs(n.y) + std::abs(n.z) < .25)
+                n = unit(cross(t, Vec{0, 1, 0}));
+            const double side = spine[i].y;
+            if (std::abs(side) > .05 && n.y * side < 0)
+                n = n * -1;
+            else if (std::abs(side) <= .05 && n.z < 0)
+                n = n * -1;
+            const Vec w = unit(cross(n, t)) * halfWidth;
+            const Vec a = spine[i] - w, b = spine[i] + w, c = spine[i + 1] + w, d = spine[i + 1] - w;
+            const Vec shift = n * -inset;
+            const Vec ai = a + shift, bi = b + shift, ci = c + shift, di = d + shift;
+            quad(a, ai, bi, b);
+            quad(b, bi, ci, c);
+            quad(c, ci, di, d);
+            quad(d, di, ai, a);
+            quad(ai, di, ci, bi);
+        }
+        glEnd();
+        clearVisual();
+    }
 
     const std::vector<Vec>& sharedNormals() {
         static const auto normals = [] {const auto& g=studioGeometry(); std::vector<Vec> out(g.vertices.size());for(const auto& f:g.faces){const auto n=cross(g.vertices[f.vertex[1]]-g.vertices[f.vertex[0]],g.vertices[f.vertex[2]]-g.vertices[f.vertex[0]]);for(auto id:f.vertex)out[id]=out[id]+n;}for(auto& n:out)n=unit(n);return out; }();
@@ -484,60 +526,109 @@ class StudioDraw final : public Recorder {
     }
     void trim(bool electric) {
         for (double s : {-1., 1.}) {
-            // Fender lips follow the actual wheel opening with a recessed dark liner.
+            // Rolled arch lip and recessed liner. The opening radius stays on the existing 0.425 m arch.
             for (double axle : {-wheelX, wheelX}) {
-                std::vector<Vec> lip;
-                for (int i = 0; i <= 72; ++i) {
-                    const double a = pi * i / 72, x = axle + .425 * std::cos(a), z = .35 + .425 * std::sin(a);
-                    lip.push_back({x, s * (width(x) + .003), z});
+                markVisual("arch-lip");
+                material(rubber, 14);
+                glBegin(DisplayPrimitive::Quads);
+                constexpr int n = 20;
+                for (int i = 0; i < n; ++i) {
+                    const auto at = [&](int k, double lateral) {
+                        const double a = pi * k / n, x = axle + .425 * std::cos(a), z = .35 + .425 * std::sin(a);
+                        return Vec{x, s * (width(x) + lateral), z};
+                    };
+                    quad(at(i, 0), at(i + 1, 0), at(i + 1, .008), at(i, .008));
+                    quad(at(i, .008), at(i + 1, .008), at(i + 1, -.005), at(i, -.005));
                 }
-                line(lip, graphite, 2);
+                glEnd();
+                clearVisual();
                 material(rubber);
-                patch([=](double u, double v) {const double a=pi*u;const double x=axle+.425*std::cos(a);return Vec{x,s*(width(x)-.12*v),.35+.425*std::sin(a)}; }, 64, 5, s < 0);
+                patch([=](double u, double v) {const double a=pi*u;const double x=axle+.425*std::cos(a);return Vec{x,s*(width(x)-.12*v),.35+.425*std::sin(a)}; }, 48, 4, s < 0);
             }
-            // Panel gaps are surface-following rather than floating straight rods.
+            // 3.5 mm visual sample grooves follow the side surface. They are not a measured production gap.
             for (double x : {-.25, .88, -1.12}) {
                 std::vector<Vec> gap;
-                for (int k = 0; k <= 24; ++k) {
-                    auto p = side(x, double(k) / 24, s);
-                    p.y += s * .002;
-                    gap.push_back(p);
-                }
-                line(gap, graphite, 1.4f);
+                for (int k = 1; k <= 16; ++k)
+                    gap.push_back(side(x, .08 + .72 * k / 16., s));
+                channel(gap, .002, .0035, graphite, "panel-gap");
             }
+            std::vector<Vec> belt;
+            const auto flushBelt = [&] {
+                if (belt.size() >= 2)
+                    channel(belt, .0032, .0025, graphite, "beltline");
+                belt.clear();
+            };
+            for (int k = 0; k <= 28; ++k) {
+                const double x = -1.5 + 2.45 * k / 28.;
+                if (std::abs(x - wheelX) < .50 || std::abs(x + wheelX) < .50) {
+                    flushBelt();
+                    continue;
+                }
+                belt.push_back(side(x, .76, s));
+            }
+            flushBelt();
             for (double x : {.15, -.75})
                 housing({x, s * (width(x) + .007), .80}, {.065, .012, .012}, graphite);
             pipe({{.65, s * .80, .99}, {.56, s * 1.02, 1.03}}, .016, graphite);
             housing({.49, s * 1.04, 1.04}, {.105, .065, .036}, paint);
-            // Recessed headlight housing, dark gasket, optical element and outer lens.
-            material(graphite);
-            patch([=](double u, double v) {auto p=endFace(2.35,.67+.17*u,s*(.34+.58*v));p.x+=.006;return p; }, 6, 28, s > 0);
-            for (int i = 0; i < 3; ++i) {
-                auto p = endFace(2.35, .735, s * (.44 + i * .16));
-                p.x += .009;
-                cylinder(p, p + Vec{.012, 0, 0}, .024, steel, 32);
+            markVisual("mirror-lens");
+            style.blend = true;
+            material(Color{.04f, .05f, .06f, .62f}, 80);
+            {
+                const double y = s * (1.04 + .065 + .003);
+                glBegin(DisplayPrimitive::Quads);
+                quad({.40, y, 1.02}, {.58, y, 1.02}, {.58, y, 1.06}, {.40, y, 1.06});
+                glEnd();
             }
-            std::vector<Vec> drl, tail;
-            for (int i = 0; i <= 32; ++i) {
-                auto p = endFace(2.35, .81, s * (.36 + .54 * i / 32.));
-                p.x += .013;
-                drl.push_back(p);
-                p = endFace(-2.35, .78, s * (.25 + .64 * i / 32.));
-                p.x -= .009;
-                tail.push_back(p);
+            style.blend = false;
+            clearVisual();
+            // Head lamp: cavity, gasket, lens and two optics. No unlit light-strip.
+            markVisual("head-lamp");
+            material(graphite, 10);
+            patch([=](double u, double v) {auto p=endFace(2.35,.66+.18*u,s*(.34+.56*v));p.x-=.012;return p; }, 4, 12, s > 0);
+            material(Color{.07f, .08f, .09f}, 18);
+            patch([=](double u, double v) {auto p=endFace(2.35,.70+.10*u,s*(.42+.42*v));p.x-=.004;return p; }, 3, 8, s > 0);
+            style.blend = true;
+            material(Color{.68f, .74f, .78f, .40f}, 96);
+            patch([=](double u, double v) {auto p=endFace(2.35,.67+.16*u,s*(.36+.54*v));p.x+=.009;return p; }, 4, 12, s > 0);
+            style.blend = false;
+            for (int i = 0; i < 2; ++i) {
+                auto p = endFace(2.35, .74, s * (.50 + i * .16));
+                p.x += .001;
+                cylinder(p, p + Vec{.005, 0, 0}, .016, aluminium, 12);
             }
-            line(drl, {.70f, .88f, 1.f}, 3);
-            material(graphite);
-            patch([=](double u, double v) {auto p=endFace(-2.35,.72+.13*u,s*(.23+.68*v));p.x-=.005;return p; }, 5, 28, s < 0);
-            line(tail, {.82f, .11f, .08f}, 4);
+            clearVisual();
+            markVisual("tail-lamp");
+            material(graphite, 10);
+            patch([=](double u, double v) {auto p=endFace(-2.35,.70+.14*u,s*(.24+.64*v));p.x+=.010;return p; }, 4, 12, s < 0);
+            style.blend = true;
+            material(Color{.18f, .025f, .018f, .76f}, 36);
+            patch([=](double u, double v) {auto p=endFace(-2.35,.73+.10*u,s*(.28+.58*v));p.x-=.008;return p; }, 3, 12, s < 0);
+            style.blend = false;
+            clearVisual();
             box({0, s * .88, .27}, {.91, .025, .025}, graphite);
+            // A / B / C pillars sit on the glazing boundary so the roof is not a floating cap.
+            for (const auto& pillar : {std::array<double, 4>{.42, .90, s * .72, s * .72}, std::array<double, 4>{-.22, -.22, s * .55, s * .90}, std::array<double, 4>{-1.55, -.90, s * .66, s * .66}}) {
+                std::vector<Vec> spine;
+                const bool upright = std::abs(pillar[1] - pillar[0]) < 1e-9;
+                const int steps = upright ? 8 : 10;
+                for (int i = 0; i <= steps; ++i) {
+                    const double t = double(i) / steps;
+                    const double x = pillar[0] + t * (pillar[1] - pillar[0]);
+                    const double y = pillar[2] + t * (pillar[3] - pillar[2]);
+                    auto p = top(x, y);
+                    p.z += .005;
+                    spine.push_back(p);
+                }
+                channel(spine, .009, .0015, graphite, "pillar");
+            }
         }
-        // Window perimeter seals use the same surface as the glazing.
+        // Ceramic frit and seal follow the same openings as the glazing, offset off the glass.
         for (const auto bounds : {std::array<double, 4>{.36, .94, -.78, .78}, std::array<double, 4>{-1.65, -.82, -.73, .73}}) {
-            std::vector<Vec> edge;
-            for (int e = 0; e < 4; ++e)
-                for (int i = 0; i <= 32; ++i) {
-                    const double t = i / 32.;
+            for (int e = 0; e < 4; ++e) {
+                std::vector<Vec> edge;
+                for (int i = 0; i <= 10; ++i) {
+                    const double t = i / 10.;
                     double x = 0, y = 0;
                     if (e == 0) {
                         x = bounds[0] + t * (bounds[1] - bounds[0]);
@@ -556,10 +647,11 @@ class StudioDraw final : public Recorder {
                         y = bounds[3] - t * (bounds[3] - bounds[2]);
                     }
                     auto p = top(x, y);
-                    p.z += .003;
+                    p.z += .004;
                     edge.push_back(p);
                 }
-            line(edge, graphite, 2);
+                channel(edge, .006, .001, graphite, "glass-frit");
+            }
         }
         material(graphite);
         patch([=](double u, double v) {auto p=endFace(2.35,.13+(electric?.19:.32)*u,-.73+1.46*v);p.x+=.005;return p; }, 12, 48, true);
@@ -577,6 +669,11 @@ class StudioDraw final : public Recorder {
         if (!electric)
             for (double s : {-1., 1.})
                 cylinder({-2.27, s * .65, .31}, {-2.44, s * .65, .31}, .047, steel);
+        // Rear lower return gives the bumper a visible edge thickness. It stays off the painted lip.
+        markVisual("rear-return");
+        material(graphite, 12);
+        patch([](double u, double v) {auto p=endFace(-2.35,.02+.10*u,-.86+1.72*v);p.x+=.006*(1-u);p.z-=.012*u;return p; }, 4, 16);
+        clearVisual();
         // Low integrated rear lip follows the original body's deck.
         material(paint, 80);
         patch([](double u, double v) {const double x=-2.34+.14*u;auto p=top(x,-.94+1.88*v);p.z+=.025*std::sin(pi*u);return p; }, 10, 48);
@@ -607,26 +704,90 @@ class StudioDraw final : public Recorder {
     }
     void wheel(double x, double y) {
         const double s = y > 0 ? 1 : -1;
+        // Engineering tyre mesh. Motion role only; the vertices stay the shared master.
+        assemblyRole = "wheel-tyre";
         material(rubber);
         drawSharedGeometry(3, {x, y, .35});
         for (double w : {-.065, .065})
-            torus({x, y + w, .35}, {0, 1, 0}, .247, .010, graphite, 64);
-        cylinder({x, y + s * .065, .35}, {x, y + s * .070, .35}, .195, steel, 64);
-        for (int i = 0; i < 16; ++i) {
-            const double a = 2 * pi * i / 16;
-            cylinder({x + .16 * std::cos(a), y + s * .073, .35 + .16 * std::sin(a)}, {x + .16 * std::cos(a), y + s * .075, .35 + .16 * std::sin(a)}, .006, graphite, 8);
+            torus({x, y + w, .35}, {0, 1, 0}, .247, .010, graphite, 48);
+        assemblyRole.clear();
+        // One major groove inside the 0.35 m section. Fine sipes are omitted so the tread does not shimmer.
+        markVisual("tread-groove", "wheel-tread");
+        material(Color{.012f, .014f, .016f}, 8);
+        torus({x, y, .35}, {0, 1, 0}, .336, .007, Color{.012f, .014f, .016f}, 16);
+        clearVisual();
+        // Disc sits inboard of the spokes. The caliper is axially clear of both faces.
+        markVisual("brake-disc", "wheel-rotor");
+        material(graphite, 28);
+        {
+            const double y0 = y + s * .040, y1 = y + s * .054;
+            constexpr int n = 18;
+            const auto ring = [&](int i, double radius, double axial) {
+                const double a = 2 * pi * i / n;
+                return Vec{x + radius * std::cos(a), axial, .35 + radius * std::sin(a)};
+            };
+            glBegin(DisplayPrimitive::QuadStrip);
+            for (int i = 0; i <= n; ++i) {
+                normal({0, s, 0});
+                vertex(ring(i, .168, y1));
+                vertex(ring(i, .078, y1));
+            }
+            glEnd();
+            glBegin(DisplayPrimitive::QuadStrip);
+            for (int i = 0; i <= n; ++i) {
+                normal({0, -s, 0});
+                vertex(ring(i, .078, y0));
+                vertex(ring(i, .168, y0));
+            }
+            glEnd();
+            glBegin(DisplayPrimitive::Quads);
+            for (int i = 0; i < n; ++i) {
+                quad(ring(i, .168, y0), ring(i + 1, .168, y0), ring(i + 1, .168, y1), ring(i, .168, y1));
+                quad(ring(i + 1, .078, y0), ring(i, .078, y0), ring(i, .078, y1), ring(i + 1, .078, y1));
+            }
+            glEnd();
         }
-        torus({x, y + s * .104, .35}, {0, 1, 0}, .235, .017, aluminium, 64);
-        for (int i = 0; i < 10; ++i) {
-            const double a = 2 * pi * i / 10;
-            cylinder({x + .055 * std::cos(a), y + s * .105, .35 + .055 * std::sin(a)}, {x + .23 * std::cos(a + .10), y + s * .11, .35 + .23 * std::sin(a + .10)}, .014, aluminium, 12);
+        clearVisual();
+        markVisual("rim", "wheel-rotor");
+        material(aluminium, 64);
+        torus({x, y + s * .104, .35}, {0, 1, 0}, .235, .017, aluminium, 40);
+        // Five split spokes. Twist sign follows the outside face so left and right are mirrors.
+        const double twist = s * .20;
+        for (int i = 0; i < 5; ++i) {
+            glPushMatrix();
+            glTranslated(x, y, .35);
+            glRotated(360. * i / 5., 0, 1, 0);
+            glBegin(DisplayPrimitive::Quads);
+            for (double blade : {-1., 1.}) {
+                const auto at = [&](double u, double v, double face) {
+                    const double r = .050 + .172 * u;
+                    const double ang = twist * u;
+                    const double width = (0.015 * (1 - u) + 0.0045 * u) * v + blade * .010;
+                    const double axial = s * (.098 + .016 * (1 - u)) + face * s * .0035;
+                    const double c = std::cos(ang), sn = std::sin(ang);
+                    return Vec{r * c - width * sn, axial, r * sn + width * c};
+                };
+                for (double face : {-1., 1.})
+                    quad(at(0, -1, face), at(1, -1, face), at(1, 1, face), at(0, 1, face));
+                quad(at(0, -1, -1), at(0, -1, 1), at(1, -1, 1), at(1, -1, -1));
+                quad(at(0, 1, 1), at(0, 1, -1), at(1, 1, -1), at(1, 1, 1));
+                quad(at(0, -1, 1), at(0, 1, 1), at(0, 1, -1), at(0, -1, -1));
+                quad(at(1, -1, -1), at(1, 1, -1), at(1, 1, 1), at(1, -1, 1));
+            }
+            glEnd();
+            glPopMatrix();
         }
-        cylinder({x, y + s * .11, .35}, {x, y + s * .125, .35}, .057, graphite);
+        cylinder({x, y + s * .112, .35}, {x, y + s * .124, .35}, .052, graphite);
         for (int i = 0; i < 5; ++i) {
             const double a = 2 * pi * i / 5;
-            cylinder({x + .038 * std::cos(a), y + s * .126, .35 + .038 * std::sin(a)}, {x + .038 * std::cos(a), y + s * .132, .35 + .038 * std::sin(a)}, .007, steel, 6);
+            cylinder({x + .034 * std::cos(a), y + s * .124, .35 + .034 * std::sin(a)}, {x + .034 * std::cos(a), y + s * .130, .35 + .034 * std::sin(a)}, .006, steel, 6);
         }
-        housing({x - .13, y + s * .08, .44}, {.035, .02, .065}, blue);
+        clearVisual();
+        // Knuckle-mounted caliper. It does not share the rotor spin role.
+        markVisual("caliper", "wheel-caliper");
+        housing({x - .02, y + s * .074, .35 + .105}, {.048, .010, .026}, blue);
+        housing({x - .02, y + s * .074, .35 + .148}, {.036, .008, .014}, aluminium);
+        clearVisual();
     }
 
     // Shared engine surfaces support four explicit modes: assembled, inspection,
