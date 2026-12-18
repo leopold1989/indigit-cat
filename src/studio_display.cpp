@@ -1517,8 +1517,50 @@ class StudioDraw final : public Recorder {
         material(paint, 80);
         patch([&](double u, double v) {const double x=-2.34+.14*u;auto p=deck(x,-.94+1.88*v);p.z+=.025*std::sin(pi*u);return p; }, 10, 48);
     }
+    // The floor side is the same plane as the engineering rear-well wall. Step that
+    // run inboard and close the jog so the seam stays shut and the wall keeps a gap.
+    void cabinFloor() {
+        materialSolid = ++materialSolidCount;
+        material(graphite, 32);
+        const double xRear = cabinFloorCenter.x - cabinFloorHalf.x;
+        const double xFront = cabinFloorCenter.x + cabinFloorHalf.x;
+        const double yOuter = cabinFloorHalf.y;
+        const double zLo = cabinFloorCenter.z - cabinFloorHalf.z;
+        const double zHi = cabinFloorCenter.z + cabinFloorHalf.z;
+        constexpr double gap = .008;
+        // 25 mm past the 0.425 m arch, where the inner wall is already below the slab.
+        const double xCut = -wheelX + .45;
+        const double yIn = yOuter - gap;
+        const auto p = [](double x, double y, double z) { return Vec{x, y, z}; };
+        glBegin(DisplayPrimitive::Quads);
+        const auto slab = [&](double y0, double y1, double z, bool top) {
+            if (top)
+                quad(p(xCut, y0, z), p(xFront, y0, z), p(xFront, y1, z), p(xCut, y1, z));
+            else
+                quad(p(xCut, y0, z), p(xCut, y1, z), p(xFront, y1, z), p(xFront, y0, z));
+        };
+        for (const double z : {zLo, zHi}) {
+            const bool top = z == zHi;
+            slab(-yIn, yIn, z, top);
+            slab(yIn, yOuter, z, top);
+            slab(-yOuter, -yIn, z, top);
+        }
+        quad(p(xRear, -yIn, zLo), p(xRear, yIn, zLo), p(xCut, yIn, zLo), p(xCut, -yIn, zLo));
+        quad(p(xRear, -yIn, zHi), p(xCut, -yIn, zHi), p(xCut, yIn, zHi), p(xRear, yIn, zHi));
+        quad(p(xFront, -yIn, zLo), p(xFront, yIn, zLo), p(xFront, yIn, zHi), p(xFront, -yIn, zHi));
+        quad(p(xFront, yIn, zLo), p(xFront, yOuter, zLo), p(xFront, yOuter, zHi), p(xFront, yIn, zHi));
+        quad(p(xFront, -yOuter, zLo), p(xFront, -yIn, zLo), p(xFront, -yIn, zHi), p(xFront, -yOuter, zHi));
+        quad(p(xRear, yIn, zLo), p(xRear, -yIn, zLo), p(xRear, -yIn, zHi), p(xRear, yIn, zHi));
+        quad(p(xFront, yOuter, zLo), p(xCut, yOuter, zLo), p(xCut, yOuter, zHi), p(xFront, yOuter, zHi));
+        quad(p(xCut, -yOuter, zLo), p(xFront, -yOuter, zLo), p(xFront, -yOuter, zHi), p(xCut, -yOuter, zHi));
+        quad(p(xCut, yIn, zLo), p(xRear, yIn, zLo), p(xRear, yIn, zHi), p(xCut, yIn, zHi));
+        quad(p(xRear, -yIn, zLo), p(xCut, -yIn, zLo), p(xCut, -yIn, zHi), p(xRear, -yIn, zHi));
+        quad(p(xCut, yOuter, zLo), p(xCut, yIn, zLo), p(xCut, yIn, zHi), p(xCut, yOuter, zHi));
+        quad(p(xCut, -yIn, zLo), p(xCut, -yOuter, zLo), p(xCut, -yOuter, zHi), p(xCut, -yIn, zHi));
+        glEnd();
+    }
     void cabin() {
-        box(cabinFloorCenter, cabinFloorHalf, graphite);
+        cabinFloor();
         for (double x : {.10, -.68})
             for (double s : {-1., 1.}) {
                 housing({x, s * .38, .60}, {.24, .23, .085}, graphite);

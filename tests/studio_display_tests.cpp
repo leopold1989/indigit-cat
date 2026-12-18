@@ -1540,6 +1540,28 @@ int coplanarPairsBetween(const std::vector<RoundTri>& a, const std::vector<Round
     }
     return count;
 }
+double coplanarAreaBetween(const std::vector<RoundTri>& a, const std::vector<RoundTri>& b, double reach, int& pairs) {
+    double area = 0;
+    pairs = 0;
+    for (const auto& tri : a) {
+        if (tri.degen)
+            continue;
+        const Vec ca = (tri.a + tri.b + tri.c) * (1. / 3.);
+        for (const auto& other : b) {
+            if (other.degen)
+                continue;
+            const Vec cb = (other.a + other.b + other.c) * (1. / 3.);
+            if (dot(cb - ca, cb - ca) > reach * reach)
+                continue;
+            const double overlap = coplanarOverlapArea(tri, other);
+            if (overlap > 1e-12) {
+                area += overlap;
+                ++pairs;
+            }
+        }
+    }
+    return area;
+}
 int openingFolds(const std::vector<Vec>& edge, double axle) {
     int folds = 0, prev = 0;
     for (std::size_t i = 1; i < edge.size(); ++i) {
@@ -1733,6 +1755,141 @@ void auditNativeArch(const std::filesystem::path& root) {
     }
     out << "]}";
     write(root / "native-arch.json", out.str());
+}
+void auditRearWellFloor(const std::filesystem::path& root) {
+    const double xLo = cabinFloorCenter.x - cabinFloorHalf.x;
+    const double xHi = cabinFloorCenter.x + cabinFloorHalf.x;
+    const double zLo = cabinFloorCenter.z - cabinFloorHalf.z;
+    const double zHi = cabinFloorCenter.z + cabinFloorHalf.z;
+    const double wallY = cabinFloorHalf.y;
+    // Inside the rear arch the inner wall still crosses the floor slab.
+    const double rearArchX = -wheelX + .42;
+    const auto onWall = [&](Vec p) { return std::abs(std::abs(p.y) - wallY) < 1e-5; };
+    const auto inFloor = [&](Vec p) { return p.x >= xLo - 1e-6 && p.x <= xHi + 1e-6 && p.z >= zLo - 1e-6 && p.z <= zHi + 1e-6; };
+    std::ostringstream out;
+    out << std::setprecision(8) << std::fixed
+        << "{\"frames\":\"NOT_RUN\",\"replay\":{\"viewport\":[1280,720],\"devicePixelRatio\":1,\"fovDeg\":28,\"up\":\"Z\""
+        << ",\"rightRear\":{\"eye\":[-1.08,-2.94,0.54],\"target\":[-1.40,-0.86,0.40]},\"leftRear\":\"Y flipped\"}"
+        << ",\"reviewedBeforeMm2\":{\"leftRear\":32770.70,\"rightRear\":32770.70},\"surfaces\":[";
+    bool firstSurface = true;
+    for (const auto surface : {DisplaySurface::ModelStudio, DisplaySurface::SculptedScene}) {
+        StudioDisplayRequest request;
+        request.surface = surface;
+        request.object = DisplayObject::Body;
+        request.mode = EngineMode::Assembled;
+        request.crankRadians = 0;
+        request.hoodDegrees = 0;
+        request.electric = false;
+        request.awd = false;
+        request.neutralTrack = true;
+        request.showStructure = false;
+        request.effects = false;
+        request.presentation = DisplayPresentation::Native;
+        request.designCurve = DesignCurve::A;
+        const auto packet = makeStudioDisplay(request);
+        const char* name = surface == DisplaySurface::ModelStudio ? "model-studio" : "sculpted-scene";
+        int floorBatches = 0;
+        for (const auto& batch : packet) {
+            if (batch.component != "interior")
+                continue;
+            bool slab = !batch.vertices.empty();
+            for (const auto& vertex : batch.vertices)
+                slab = slab && inFloor(displayPoint(batch.matrix, vertex.position));
+            if (!slab)
+                continue;
+            ++floorBatches;
+            require(batch.visible && batch.owner == "interior" && batch.canonicalPart == "interior", std::string(name) + " floor left the interior show/hide owner");
+        }
+        require(floorBatches == 1, std::string(name) + " cabin floor is not one interior solid");
+        const auto floor = roundTriangles(packet, [&](const DisplayBatch& batch) {
+            if (batch.component != "interior" || !batch.visible)
+                return false;
+            if (batch.vertices.empty())
+                return false;
+            for (const auto& vertex : batch.vertices)
+                if (!inFloor(displayPoint(batch.matrix, vertex.position)))
+                    return false;
+            return true;
+        });
+        const auto shell = roundTriangles(packet, [](const DisplayBatch& batch) { return batch.component == "body-shell"; });
+        std::map<std::string, std::vector<RoundTri>> wallBy;
+        for (const auto& tri : shell) {
+            if (tri.degen || !onWall(tri.a) || !onWall(tri.b) || !onWall(tri.c))
+                continue;
+            if (tri.a.y * tri.b.y <= 0)
+                continue;
+            const Vec c = (tri.a + tri.b + tri.c) * (1. / 3.);
+            std::string id;
+            id += c.x >= 0 ? 'F' : 'R';
+            id += c.y >= 0 ? 'L' : 'R';
+            wallBy[id].push_back(tri);
+        }
+        require(boundaryEdges(floor) == 0, std::string(name) + " cabin floor seam is open");
+        double volume = 0;
+        bool centerTop = false;
+        int insetSide[2]{0, 0};
+        for (const auto& tri : floor) {
+            if (tri.degen)
+                continue;
+            volume += dot(tri.a, cross(tri.b, tri.c)) / 6.;
+            const Vec c = (tri.a + tri.b + tri.c) * (1. / 3.);
+            const double minY = std::min({tri.a.y, tri.b.y, tri.c.y});
+            const double maxY = std::max({tri.a.y, tri.b.y, tri.c.y});
+            const double minZ = std::min({tri.a.z, tri.b.z, tri.c.z});
+            if (c.x < -1. && minZ > cabinFloorCenter.z && minY < 0 && maxY > 0)
+                centerTop = true;
+            const Vec n = cross(tri.b - tri.a, tri.c - tri.a);
+            if (std::abs(n.y) < .9 * std::sqrt(dot(n, n)))
+                continue;
+            const double minX = std::min({tri.a.x, tri.b.x, tri.c.x});
+            const double maxX = std::max({tri.a.x, tri.b.x, tri.c.x});
+            if (minX > rearArchX || maxX < xLo)
+                continue;
+            const double plane = (std::abs(tri.a.y) + std::abs(tri.b.y) + std::abs(tri.c.y)) / 3.;
+            require(plane <= wallY - .004, std::string(name) + " rear floor side is still on the wheel-well wall");
+            ++insetSide[c.y >= 0 ? 0 : 1];
+        }
+        require(centerTop, std::string(name) + " rear cabin floor is missing");
+        require(volume > 0, std::string(name) + " cabin floor is not a closed outward solid");
+        require(insetSide[0] > 0 && insetSide[1] > 0, std::string(name) + " rear floor side was deleted");
+        if (!firstSurface)
+            out << ',';
+        firstSurface = false;
+        out << "{\"surface\":\"" << name << "\",\"corners\":[";
+        bool firstCorner = true;
+        for (const char* id : {"FL", "FR", "RL", "RR"}) {
+            const bool rear = id[0] == 'R';
+            const auto& wall = wallBy[id];
+            int throughSlab = 0;
+            if (rear)
+                for (const auto& tri : wall) {
+                    const double lo = std::min({tri.a.z, tri.b.z, tri.c.z});
+                    const double hi = std::max({tri.a.z, tri.b.z, tri.c.z});
+                    const double midX = (tri.a.x + tri.b.x + tri.c.x) / 3.;
+                    if (lo < zLo && hi > zHi && midX <= rearArchX)
+                        ++throughSlab;
+                }
+            int pairs = 0;
+            const double area = coplanarAreaBetween(floor, wall, 3., pairs);
+            const int crossings = strictPairsBetween(floor, wall, 3.);
+            std::cout << "rear-well-floor " << name << ' ' << id << " pairs=" << pairs << " areaMm2=" << area * 1e6 << " crossings=" << crossings << " wall=" << wall.size() << '\n';
+            require(!wall.empty(), std::string(name) + ' ' + id + " inner wall is missing");
+            if (rear)
+                require(throughSlab > 0, std::string(name) + ' ' + id + " rear inner wall no longer crosses the floor");
+            if (rear)
+                require(pairs == 0 && area <= 1e-12, std::string(name) + ' ' + id + " floor still overlaps the inner wall");
+            else
+                require(pairs == 0 && area <= 1e-12, std::string(name) + ' ' + id + " front floor overlaps the inner wall");
+            require(crossings == 0, std::string(name) + ' ' + id + " floor crosses the inner wall");
+            if (!firstCorner)
+                out << ',';
+            firstCorner = false;
+            out << "{\"id\":\"" << id << "\",\"coplanarPairs\":" << pairs << ",\"coplanarMm2\":" << area * 1e6 << ",\"crossings\":" << crossings << ",\"wallTriangles\":" << wall.size() << '}';
+        }
+        out << "]}";
+    }
+    out << "]}";
+    write(root / "rear-well-floor.json", out.str());
 }
 } // namespace
 int main(int argc, char** argv) {
@@ -2161,6 +2318,7 @@ int main(int argc, char** argv) {
         }
         auditWheelRound(designBody, root);
         auditNativeArch(root);
+        auditRearWellFloor(root);
         write(root / "receipt.json", "{\"passed\":true,\"deterministic\":true,\"paintOnly\":true,\"paintBatches\":13,\"groups\":8,\"wheelInstances\":4,\"engineKeyframes\":20,\"hoodKeyframes\":3,\"rejectedCases\":26,\"productionCurve\":\"A\",\"scientificStatus\":\"UNKNOWN\"}");
         std::cout << "PASS studio.display; artifacts=" << root.string() << " batches=" << a.size() << " paint=" << paint << " fixed=" << fixed << " scientificStatus=UNKNOWN\n";
         return 0;
