@@ -42,9 +42,40 @@ function makeMaterial(batch: DisplayBatch): THREE.Material {
   if (batch.primitive === 'points') return new THREE.PointsMaterial({color, opacity: a, transparent, size: batch.pointSize, sizeAttenuation: false});
   if (batch.primitive === 'lines' || batch.primitive === 'line-strip') return new THREE.LineBasicMaterial({color, opacity: a, transparent});
   const common = {color, opacity: a, transparent, side: THREE.DoubleSide, depthWrite: !transparent};
+  if (batch.lighting && batch.materialClass === 'body-paint') {
+    const material = new THREE.MeshPhysicalMaterial({
+      ...common, metalness: 0.52, roughness: 0.34, clearcoat: 0.7, clearcoatRoughness: 0.16, envMapIntensity: 0.85,
+    });
+    material.userData.materialClass = 'body-paint';
+    material.userData.reviewPaint = {
+      color: material.color.getHex(), metalness: material.metalness, roughness: material.roughness,
+      clearcoat: material.clearcoat, clearcoatRoughness: material.clearcoatRoughness,
+    };
+    return material;
+  }
   return batch.lighting
     ? new THREE.MeshPhongMaterial({...common, specular: new THREE.Color().setRGB(sr, sg, sb), shininess: batch.shininess})
     : new THREE.MeshBasicMaterial(common);
+}
+
+/** Clay review touches only body paint. Glass, lamps, rubber and metal stay put. */
+export function applyReviewFinish(material: THREE.Material, mode: 'paint' | 'clay'): void {
+  if (!(material instanceof THREE.MeshPhysicalMaterial) || material.userData.materialClass !== 'body-paint') return;
+  const saved = material.userData.reviewPaint as {color: number; metalness: number; roughness: number; clearcoat: number; clearcoatRoughness: number} | undefined;
+  if (!saved) return;
+  if (mode === 'clay') {
+    material.color.setHex(0xb7b8b4);
+    material.metalness = 0;
+    material.roughness = 0.86;
+    material.clearcoat = 0;
+    material.clearcoatRoughness = 1;
+    return;
+  }
+  material.color.setHex(saved.color);
+  material.metalness = saved.metalness;
+  material.roughness = saved.roughness;
+  material.clearcoat = saved.clearcoat;
+  material.clearcoatRoughness = saved.clearcoatRoughness;
 }
 
 /** Merge admitted batches that share a component, instance, matrix and material. Vertices stay the producer values. */
@@ -85,7 +116,14 @@ export function assembleStudio(packet: NativeDisplayPacket): StudioAssembly {
     object.matrixAutoUpdate = false;
     object.visible = group.batch.visible;
     object.name = group.batch.component + (group.batch.instance ? ':' + group.batch.instance : '');
-    object.userData = {owner: group.batch.owner, component: group.batch.component, instance: group.batch.instance, canonicalPart: group.batch.canonicalPart, supportDeg: null};
+    const assemblyRole = group.batch.nativeMaterial?.assemblyRole ?? '';
+    object.userData = {
+      owner: group.batch.owner, component: group.batch.component, instance: group.batch.instance,
+      canonicalPart: group.batch.canonicalPart, supportDeg: null, assemblyRole,
+      materialClass: group.batch.materialClass,
+      motion: assemblyRole === 'wheel-caliper' ? 'knuckle' : '',
+      detail: assemblyRole === 'wheel-tread' ? 'near' : '',
+    };
     owner.add(object);
     parts.push(Object.freeze({
       owner: group.batch.owner, component: group.batch.component, instance: group.batch.instance,

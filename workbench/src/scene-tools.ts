@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import {bodyPoint, componentId, GeometryError} from './geometry-loader.ts';
 import type {BodyComponent, CanonicalBody, ComponentId, PointM, QuaternionWxyz} from './geometry-loader.ts';
 import type {NativeDisplaySlot} from './native-display.ts';
+import {hubQuaternionWxyz, knuckleCounterMatrix} from './studio-motion.ts';
 import type {DisplayBatch, DisplayGroupId} from './display-loader.ts';
 
 export type SurfaceAnchor = Readonly<{componentId: ComponentId; localM: PointM; nativeBatch?: number; displayAssetHash?: string}>;
@@ -128,7 +129,7 @@ export class SceneTools {
   }
   setVisibility(id: InspectionId, visible: boolean): void {if(typeof visible!=='boolean')throw new GeometryError('Format','visibility');if(this.nativeSlot)this.nativeGroup(id).visible=visible;else this.group(componentId(id)).visible=visible;this.refresh();}
   setStructure(enabled: boolean): void {this.structure=enabled;for(const m of this.materials)m.wireframe=enabled;
-    for(const object of this.nativeSlot?.display?.objects??[]){const m=object.material;if(m instanceof THREE.MeshPhongMaterial||m instanceof THREE.MeshBasicMaterial)m.wireframe=enabled;}}
+    for(const object of this.nativeSlot?.display?.objects??[]){const m=object.material;if(m instanceof THREE.MeshPhongMaterial||m instanceof THREE.MeshPhysicalMaterial||m instanceof THREE.MeshBasicMaterial)m.wireframe=enabled;}}
   setColor(color: number): void {
     if(!Number.isInteger(color)||color<0||color>0xffffff)throw new GeometryError('Format','sRGB color');
     for(const m of this.materials)if(m.userData.patch!==1&&m.userData.patch!==7)m.color.setHex(color);
@@ -168,12 +169,20 @@ export class SceneTools {
       let angle=motion.kind==='available'?(front?motion.frontAngleRad:motion.rearAngleRad)%turn:0;
       if(angle>Math.PI)angle-=turn;else if(angle< -Math.PI)angle+=turn;
       const steer=motion.kind==='available'&&front?motion.steerAngleRad:0;
-      const rotation=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,0,1),steer)
-        .multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),angle));
+      const [w, x, y, z]=hubQuaternionWxyz(steer, angle);
+      const rotation=new THREE.Quaternion(x, y, z, w);
       const pivot=new THREE.Vector3(...c.translationM),offset=new THREE.Vector3(
         Math.sign(c.translationM[0])*.10*this.explosion,Math.sign(c.translationM[1])*.42*this.explosion,0);
       instance.quaternion.copy(rotation);
       instance.position.copy(offset).add(pivot).sub(pivot.clone().applyQuaternion(rotation));
+      const pivotM = pivot.toArray() as [number, number, number];
+      for(const child of instance.children){
+        const data=child.userData as {bindMatrix?: THREE.Matrix4; motion?: string};
+        if(!data.bindMatrix)data.bindMatrix=child.matrix.clone();
+        if(data.motion==='knuckle')child.matrix.fromArray(knuckleCounterMatrix(pivotM, angle)).multiply(data.bindMatrix);
+        else child.matrix.copy(data.bindMatrix);
+        child.matrixWorldNeedsUpdate=true;
+      }
     }
   }
   setHotspots(visible: boolean): void {this.hotspotsVisible=visible;for(const marker of this.markers.values())marker.visible=visible&&!this.nativeSlot;this.refresh();}

@@ -44,7 +44,8 @@ export class NativeDisplay {
         }
         object.name=batch.component+':'+objects.length;object.visible=batch.visible||hiddenStructureOwners.has(batch.owner);
         object.matrix.fromArray(batch.matrix);object.matrixAutoUpdate=false;
-        object.userData={component:batch.component,canonicalPart:batch.canonicalPart,owner:batch.owner,instance:batch.instance,source:batch.source,primitive:batch.primitive,glPrimitive:batch.glPrimitive,materialClass:batch.materialClass};
+        const assemblyRole=batch.nativeMaterial?.assemblyRole??'';
+        object.userData={component:batch.component,canonicalPart:batch.canonicalPart,owner:batch.owner,instance:batch.instance,source:batch.source,primitive:batch.primitive,glPrimitive:batch.glPrimitive,materialClass:batch.materialClass,assemblyRole,motion:assemblyRole==='wheel-caliper'?'knuckle':''};
         parent.add(object);objects.push(object);
       }
       this.objects=Object.freeze(objects);
@@ -54,12 +55,15 @@ export class NativeDisplay {
     const [r,g,b,a]=batch.rgba,[sr,sg,sb]=batch.specular;
     if(r===undefined||g===undefined||b===undefined||a===undefined||sr===undefined||sg===undefined||sb===undefined)throw new DisplayError('Format','native material');
     const color=new THREE.Color().setRGB(r,g,b),common={color,opacity:a,transparent:batch.blend,side:THREE.DoubleSide};
-    let material:THREE.MeshPhongMaterial | THREE.MeshBasicMaterial | THREE.LineBasicMaterial | THREE.PointsMaterial;
+    let material:THREE.MeshPhongMaterial | THREE.MeshPhysicalMaterial | THREE.MeshBasicMaterial | THREE.LineBasicMaterial | THREE.PointsMaterial;
     switch(batch.primitive){
       case 'points':material=new THREE.PointsMaterial({...common,size:batch.pointSize,sizeAttenuation:false});break;
       case 'lines':case 'line-strip':material=new THREE.LineBasicMaterial({...common,linewidth:batch.lineWidth});break;
       case 'triangles':case 'triangle-fan':case 'quads':case 'quad-strip':material=batch.lighting?
-        new THREE.MeshPhongMaterial({...common,specular:new THREE.Color().setRGB(sr,sg,sb),shininess:batch.shininess}):new THREE.MeshBasicMaterial(common);break;
+        (batch.materialClass==='body-paint'
+          ? new THREE.MeshPhysicalMaterial({...common,metalness:.52,roughness:.34,clearcoat:.7,clearcoatRoughness:.16,envMapIntensity:.9})
+          : new THREE.MeshPhongMaterial({...common,specular:new THREE.Color().setRGB(sr,sg,sb),shininess:batch.shininess}))
+        :new THREE.MeshBasicMaterial(common);break;
       default:{const missing:never=batch.primitive;throw new DisplayError('Format',String(missing));}
     }
     material.userData={rgba:batch.rgba,specular:batch.specular,shininess:batch.shininess,lighting:batch.lighting,blend:batch.blend,lineWidth:batch.lineWidth,pointSize:batch.pointSize,materialClass:batch.materialClass};
