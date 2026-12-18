@@ -57,6 +57,8 @@ npm run studio
 - **整车**　选择燃油或电动示意，机盖范围为 0–65°。整车只支持装配模式。没有车门开闭或悬架运动，座椅和方向盘是静态件。
 - **独立直四**　切换装配、检视、剖切、爆炸四种模式，改变教学曲轴相位。渲染帧间隔、首次整车导出和单次姿态计算需要分别计时。
 - **几何身份**　原创展示几何为 `original-sculpted-fastback-display-v1`。闭合工程几何 `original-sculpted-fastback-engineering-v2` 只含壳体和四条轮胎。展示姿态不改工程几何，不生成 CdA 或 CFD 数据。显示包的 `solverReady` 与 `mapEligible` 都是 `false`。
+- **展示家具**　`original-sculpted-fastback-visual-v1` 只加在展示生成里：轮拱唇、3.5 mm 视觉缝、玻璃立柱与遮蔽边、灯腔/透镜、五辐轮与制动盘。壳体、玻璃、机盖和轮胎顶点仍是工程主面。`materialPart` 带这个前缀的批次不能当测量、剖切、载荷或流场依据。工作室锚点只属于这辆 Fastback：轮心 X=±1.4 m、Y=±0.86 m、Z=0.35 m，轴距 2.80 m，轮距 1.72 m，轮胎半径 0.35 m。车身壳体 x 测得 -2.35 m 到 2.35 m，长度 4.70 m。不要把这组数套到别的车。
+- **运动**　机盖仍绕既有铰链，角度来自姿态，不来自渲染时钟。轮毂和制动盘吃已提交的轮角；`wheel-caliper` 只跟随转向，不随盘转。没有轮角时保持静止，并保留说明。A/B 换色只改 `body-paint`。灰模评审把这些车漆换成中性浅灰，玻璃、灯、橡胶和金属不动。摄影棚环境贴图在创建视图时生成一次。
 
 源码见 [Studio 服务](../workbench/studio-service.mjs)和[姿态约束](../workbench/src/studio-session.ts)。桌面参考入口见 [Qt 造型工作室](MODEL_STUDIO.md)。
 
