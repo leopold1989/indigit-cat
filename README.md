@@ -132,3 +132,11 @@ QA 工具与固定试点从源码使用，`design_study` 可选安装不包含 Q
 - <a id="状态2026-10-15"></a>[状态（2026-10-15）](docs/archive/2026-10-18/original/README.md#状态2026-10-15)
 
 </details>
+
+## 许可与商用
+
+**专有软件 · 当前内测包仅限获准的非商业评估。** 访问仓库不自动取得商业使用或再分发许可。项目原创部分由相应权利人保留权利，第三方代码、字体和数据遵循各自的许可。详见[权利声明](LICENSE)、[版权说明](COPYRIGHT)、[内测限制](LICENSES-PENDING.txt)和[第三方告知](THIRD_PARTY_NOTICES.md)。
+
+商业部署、教育合作和数据授权须另行确认。仓库中的[协议草案](legal/README.md)供内部审阅，当前[商业发布检查](compliance/THIRD_PARTY_REVIEW.md)仍有未决项。
+
+[贡献与权属](CONTRIBUTING.md) · [安全报告](SECURITY.md) · [依赖清单](compliance/DEPENDENCY_LICENSES.md) · [数据来源](compliance/DATA_PROVENANCE.md)
