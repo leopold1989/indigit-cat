@@ -155,7 +155,9 @@ string(SHA256 VEHICLE_GEOMETRY_SOURCE_FINGERPRINT "${VEHICLE_GEOMETRY_HASH_INPUT
 target_compile_definitions(vehicle_geometry_export PRIVATE
     VEHICLE_GEOMETRY_SOURCE_FINGERPRINT="${VEHICLE_GEOMETRY_SOURCE_FINGERPRINT}")
 if(MINGW)
-    target_link_options(vehicle_cli PRIVATE -municode)
+    # Nested prototype setup and replay frames overflow the default 2 MiB
+    # MinGW stack in unoptimized builds. Reserve address space on demand.
+    target_link_options(vehicle_cli PRIVATE -municode "LINKER:--stack,8388608")
 endif()
 if(VEHICLE_DESKTOP)
     find_package(Qt6 6.8.3 EXACT REQUIRED COMPONENTS Widgets OpenGLWidgets Qml Quick QuickWidgets)
