@@ -1,0 +1,13 @@
+law,sample,kappa,alpha_rad,fz_N,mu_or_blank,fx_N,fy_N,fx_sign,fy_sign,note
+z_fixture_closed_form,pure_longitudinal_positive,0.02,0,1000,,19.996001199600141,0,1,0,assumed_DES032_Z_not_extended_ice
+extended_axle_tanh_Dry,pure_longitudinal_positive,0.02,0,7845.3199999999997,0.62962544041701862,1363.6798914878198,absent,1,absent,longitudinal_law_only_no_lateral_tire_force
+extended_axle_tanh_Ice,pure_longitudinal_positive,0.02,0,7845.3199999999997,0.075555052850042229,582.31647306941682,absent,1,absent,longitudinal_law_only_no_lateral_tire_force
+z_fixture_closed_form,pure_longitudinal_negative,-0.02,0,1000,,-19.996001199600141,0,-1,0,assumed_DES032_Z_not_extended_ice
+extended_axle_tanh_Dry,pure_longitudinal_negative,-0.02,0,7845.3199999999997,0.62962544041701862,-1363.6798914878198,absent,-1,absent,longitudinal_law_only_no_lateral_tire_force
+extended_axle_tanh_Ice,pure_longitudinal_negative,-0.02,0,7845.3199999999997,0.075555052850042229,-582.31647306941682,absent,-1,absent,longitudinal_law_only_no_lateral_tire_force
+z_fixture_closed_form,pure_sideslip,0,0.02,1000,,0,19.996001199600141,0,1,assumed_DES032_Z_not_extended_ice
+extended_axle_tanh_Dry,pure_sideslip,0,0.02,7845.3199999999997,0.62962544041701862,not_produced,absent,absent,absent,combined_slip_is_outside_the_extended_axle_law
+extended_axle_tanh_Ice,pure_sideslip,0,0.02,7845.3199999999997,0.075555052850042229,not_produced,absent,absent,absent,combined_slip_is_outside_the_extended_axle_law
+z_fixture_closed_form,combined,0.02,0.02,1000,,19.992003198720514,19.992003198720514,1,1,assumed_DES032_Z_not_extended_ice
+extended_axle_tanh_Dry,combined,0.02,0.02,7845.3199999999997,0.62962544041701862,not_produced,absent,absent,absent,combined_slip_is_outside_the_extended_axle_law
+extended_axle_tanh_Ice,combined,0.02,0.02,7845.3199999999997,0.075555052850042229,not_produced,absent,absent,absent,combined_slip_is_outside_the_extended_axle_law
