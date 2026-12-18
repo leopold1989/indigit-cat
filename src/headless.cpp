@@ -7,6 +7,7 @@
 #include "vehicle/dynamic_recording.hpp"
 #include "vehicle/experiment_report.hpp"
 #include "vehicle/paired_experiment.hpp"
+#include "vehicle/prototype_aero.hpp"
 #include "vehicle/prototype_powertrain.hpp"
 #include "vehicle/prototype_recording.hpp"
 #include "vehicle/prototype_report.hpp"
@@ -165,7 +166,7 @@ void prototypeRootKeys(const J& config) {
                   {"schema", "definitionPath", "definitionSha256", "configurationId", "source",
                    "gravityMps2", "crossPreloadN", "stepS", "endTimeS", "initial", "wheel",
                    "contact", "tire", "domain", "solver", "program", "powertrain"},
-                  {"battery", "thermal", "batteryTemperatureK", "jointSolver"});
+                  {"battery", "thermal", "batteryTemperatureK", "jointSolver", "stageAero"});
     if (prototypeString(config, "schema") != app::prototypeSessionSchema)
         throw std::invalid_argument("prototype config: unsupported schema");
 }
@@ -441,6 +442,62 @@ void prototypeAttachJoint(const J& config, app::PrototypeSessionDefinition& sess
                              "thermal.initial.temperatureK");
     }
     session.jointSolver = prototypeJointSolver(config.at("jointSolver"));
+}
+
+std::shared_ptr<const prototype::StagePortProvider>
+prototypeAeroPort(const J& envelope, const component::SourceRecord& baseSource,
+                  component_suspension::FullProgram& program) {
+    const auto schema = envelope.object.find("schema");
+    if (schema != envelope.object.end())
+        throw std::invalid_argument(
+            "--stage-aeromap: real or versioned maps are not admitted; use a sealed assumed wrench fixture");
+    prototypeKeys(envelope, {"fixtureBytes", "sha256"});
+    const auto bytes = prototypeString(envelope, "fixtureBytes");
+    const auto sha = common::sha256(bytes);
+    if (sha != prototypeString(envelope, "sha256"))
+        throw prototype::AeroError(prototype::AeroErrorCode::InvalidHash, "stageAero.sha256",
+                                   "fixture bytes do not match the declared SHA-256");
+    const auto json = dynamic_io::parse(bytes);
+    prototypeKeys(json, {"schema", "provenance", "qualityProfile", "frame", "pointBodyFromO_m",
+                         "forceB_N", "momentAtQ_B_Nm", "uniformWindWorld_mps", "domain"});
+    if (prototypeString(json, "schema") != "prototype-stage-aero-wrench-fixture-1" ||
+        prototypeString(json, "provenance") != "assumed" ||
+        prototypeString(json, "qualityProfile") != "fixture_only")
+        throw prototype::AeroError(prototype::AeroErrorCode::QualityProfileUnapproved,
+                                   "stageAero", "only an assumed, unvalidated wrench fixture is admitted");
+    if (prototypeString(json, "frame") != "BODY_X_FORWARD_Y_LEFT_Z_UP")
+        throw prototype::AeroError(prototype::AeroErrorCode::InvalidFrame, "stageAero.frame",
+                                   "a right-handed SI body-frame wrench at Q is required");
+    const auto vector = [&](std::string_view key) {
+        const auto v = prototypeNumbers(json.at(key), 3);
+        return component::Vector3{v[0], v[1], v[2]};
+    };
+    const auto& domain = json.at("domain");
+    prototypeKeys(domain, {"U_mps", "beta_rad", "height_m", "pitch_rad", "roll_rad", "alpha_rad"});
+    prototype::PrescribedAeroFixture fixture{
+        vector("pointBodyFromO_m"), vector("forceB_N"), vector("momentAtQ_B_Nm"), vector("uniformWindWorld_mps"), {prototypeRange(domain, "U_mps"), prototypeRange(domain, "beta_rad"), prototypeRange(domain, "height_m"), prototypeRange(domain, "pitch_rad"), prototypeRange(domain, "roll_rad"), prototypeRange(domain, "alpha_rad")}};
+    auto source = baseSource;
+    source.source = component::Source::Assumed;
+    source.sourceHash = sha;
+    source.sourceReference = "inline:prototype-stage-aero-wrench-fixture-1";
+    source.sourceVersion = "1";
+    source.quantityDefinition = "assumed SI body-frame wrench about Q; scientific validation excluded";
+    program.aero.mode = component_suspension::AeroMode::PrescribedBodyFixedWrench;
+    program.aero.referencePointId = "Q";
+    program.aero.pointB = prototypeParameter(
+        fixture.pointB, prototypeSource(source, "m", "B", "Q", source.domainReference, 3));
+    for (std::size_t i = 0; i < 3; ++i) {
+        const auto index = "[" + std::to_string(i) + "].constant";
+        program.aero.forceB[i] = prototypeConstant();
+        program.aero.momentAtPointBNm[i] = prototypeConstant();
+        program.quantitySources["aero.forceB" + index] =
+            prototypeSource(source, "N", "B", "Q", source.domainReference);
+        program.quantitySources["aero.momentAtPointBNm" + index] =
+            prototypeSource(source, "N*m", "B", "Q", source.domainReference);
+    }
+    return std::make_shared<const prototype::PrescribedAeroStagePort>(
+        std::move(fixture), prototypeSource(source, "N;N*m", "B", "Q", source.domainReference, 6),
+        *program.timeS);
 }
 
 app::PrototypeSessionDefinition prototypeSession(const J& config, std::string_view definitionBytes) {
@@ -752,6 +809,9 @@ app::PrototypeSessionDefinition prototypeSession(const J& config, std::string_vi
         addSource(prefix + "roadTangentVelocityWorldMps[0].constant", "m/s", "W");
         addSource(prefix + "roadTangentVelocityWorldMps[1].constant", "m/s", "W");
     }
+    std::shared_ptr<const prototype::StagePortProvider> aeroPort;
+    if (const auto it = config.object.find("stageAero"); it != config.object.end())
+        aeroPort = prototypeAeroPort(it->second, baseSourceRecord, program);
     mechanical.program = std::move(program);
 
     const auto& initialJson = config.at("initial");
@@ -909,10 +969,11 @@ app::PrototypeSessionDefinition prototypeSession(const J& config, std::string_vi
             throw std::invalid_argument(
                 "prototype config: the DC port does not admit battery regeneration; allowDcReturn must be false");
     }
-    mechanical.stagePorts =
-        std::make_shared<const prototype::StagePortSet>(
-            std::vector<std::shared_ptr<const prototype::StagePortProvider>>{
-                std::make_shared<const prototype::PowertrainStagePort>(std::move(powertrain))});
+    std::vector<std::shared_ptr<const prototype::StagePortProvider>> providers{
+        std::make_shared<const prototype::PowertrainStagePort>(std::move(powertrain))};
+    if (aeroPort)
+        providers.push_back(std::move(aeroPort));
+    mechanical.stagePorts = std::make_shared<const prototype::StagePortSet>(providers);
 
     app::PrototypeSessionDefinition session{std::move(declaration), std::move(mechanical),
                                             std::move(initial), stepS, endTimeS};
@@ -1110,13 +1171,22 @@ bool isPrototypeRunManifest(const fs::path& path) {
     return false;
 }
 
-void runPrototypeCli(const fs::path& configPath, const fs::path& output) {
+void runPrototypeCli(const fs::path& configPath, const fs::path& output,
+                     const std::optional<fs::path>& stageAeroPath = std::nullopt) {
     const auto finalCsv = fs::absolute(output).lexically_normal();
     const auto finalManifest = app::prototypeManifestPathFor(finalCsv);
     if (prototypePathPresent(finalCsv) || prototypePathPresent(finalManifest))
         throw std::runtime_error("refusing to replace an existing prototype artifact");
 
-    const auto configuration = readPrototypeConfiguration(configPath);
+    auto configuration = readPrototypeConfiguration(configPath);
+    if (stageAeroPath) {
+        if (configuration.json.object.contains("stageAero"))
+            throw prototype::AeroError(prototype::AeroErrorCode::DuplicateApplication, "stageAero",
+                                       "choose one source: inline or --stage-aeromap");
+        const auto envelope = common::readFileBounded(*stageAeroPath, common::metadataByteLimit);
+        configuration.json.object.emplace("stageAero", dynamic_io::parse(envelope));
+        configuration.configBytes = dynamic_io::compact(configuration.json);
+    }
     auto definition = prototypeSession(configuration.json, configuration.definitionBytes);
     const auto capacity = prototypeRecordingCapacity(definition);
     app::PrototypeInteractiveSession session(app::preparePrototype(std::move(definition)),
@@ -1478,10 +1548,12 @@ int run(int argc, Character** argv) {
         }
         if (prototypeIntent) {
             std::filesystem::path config, output;
+            std::optional<std::filesystem::path> stageAero;
             bool model = false, haveConfig = false, haveOutput = false;
             for (int i = 1; i < argc; ++i) {
                 const auto option = asciiArgument(argv[i]);
-                if (option != "--model" && option != "--prototype-config" && option != "--output")
+                if (option != "--model" && option != "--prototype-config" && option != "--output" &&
+                    option != "--stage-aeromap")
                     throw std::invalid_argument("Prototype run forbids option " + option);
                 if (++i >= argc || !*argv[i])
                     throw std::invalid_argument("Missing prototype value for " + option);
@@ -1494,6 +1566,11 @@ int run(int argc, Character** argv) {
                         throw std::invalid_argument("Duplicate --prototype-config");
                     haveConfig = true;
                     config = std::filesystem::path(argv[i]);
+                } else if (option == "--stage-aeromap") {
+                    if (stageAero)
+                        throw prototype::AeroError(prototype::AeroErrorCode::DuplicateApplication,
+                                                   "stageAero", "duplicate --stage-aeromap");
+                    stageAero = std::filesystem::path(argv[i]);
                 } else {
                     if (haveOutput)
                         throw std::invalid_argument("Duplicate --output");
@@ -1504,7 +1581,7 @@ int run(int argc, Character** argv) {
             if (!model || !haveConfig || !haveOutput)
                 throw std::invalid_argument(
                     "Prototype run requires --model prototype --prototype-config path --output new.csv");
-            runPrototypeCli(config, output);
+            runPrototypeCli(config, output, stageAero);
             return 0;
         }
         if (pairedIntent) {
@@ -1650,7 +1727,8 @@ int run(int argc, Character** argv) {
                              "difference <= 1e-6)\n"
                              "vehicle_cli --cycle-energy cycle.txt --road-load A,B,C --mass kg\n"
                              "vehicle_cli --model dynamic --dynamic-config synthetic.json --output new.csv\n"
-                             "vehicle_cli --model prototype --prototype-config prototype.json --output new.csv\n"
+                             "vehicle_cli --model prototype --prototype-config prototype.json "
+                             "[--stage-aeromap sealed-assumed-wrench.json] --output new.csv\n"
                              "  prototype.json may add battery, thermal and jointSolver; batteryTemperatureK is the fixed\n"
                              "  battery temperature only when battery is present and thermal is absent. Mechanical-only\n"
                              "  configs keep the guided mechanical integrator. Units, source and initial time are required\n"
