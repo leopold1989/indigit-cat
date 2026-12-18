@@ -1,0 +1,28 @@
+{
+  "scientific_validation": "unvalidated",
+  "provenance": "assumed",
+  "note": "Executed numbers are whatever p6_power_probe writes. This file is the assumed input list, not a measurement.",
+  "extended_public_step_s": 0.002,
+  "extended_duration_s": 0.12,
+  "gravity_mps2": 9.80665,
+  "cases": [
+    {"id": "extended_coast", "path": "ExtendedExperiment", "powertrain": "electric", "v0_mps": 20, "throttle": 0, "brake": 0, "drag_m2": 0, "rolling": 0, "wind_mps": 0, "grade": 0, "steer_rad": 0, "crosswind_mps": 0, "accessory_w": 0},
+    {"id": "extended_drive", "path": "ExtendedExperiment", "powertrain": "electric", "v0_mps": 12, "throttle": 0.35, "brake": 0, "drag_m2": 0.3, "rolling": 0.008, "wind_mps": 0, "grade": 0, "steer_rad": 0, "crosswind_mps": 0, "accessory_w": 0},
+    {"id": "extended_brake", "path": "ExtendedExperiment", "powertrain": "combustion", "v0_mps": 18, "throttle": 0, "brake": 0.35, "drag_m2": 0.3, "rolling": 0.008, "wind_mps": 0, "grade": 0, "steer_rad": 0, "crosswind_mps": 0, "accessory_w": 0},
+    {"id": "extended_turn_left", "path": "ExtendedExperiment", "powertrain": "electric", "v0_mps": 12, "throttle": 0, "brake": 0, "drag_m2": 0, "rolling": 0, "wind_mps": 0, "grade": 0, "steer_rad": 0.04, "crosswind_mps": 0, "accessory_w": 0},
+    {"id": "extended_turn_right", "path": "ExtendedExperiment", "powertrain": "electric", "v0_mps": 12, "throttle": 0, "brake": 0, "drag_m2": 0, "rolling": 0, "wind_mps": 0, "grade": 0, "steer_rad": -0.04, "crosswind_mps": 0, "accessory_w": 0},
+    {"id": "extended_tailwind", "path": "ExtendedExperiment", "powertrain": "electric", "v0_mps": 8, "throttle": 0, "brake": 0, "drag_m2": 0.65, "rolling": 0, "wind_mps": 30, "grade": 0, "steer_rad": 0, "crosswind_mps": 0, "accessory_w": 0},
+    {"id": "extended_crosswind", "path": "ExtendedExperiment", "powertrain": "electric", "v0_mps": 12, "throttle": 0, "brake": 0, "drag_m2": 0, "rolling": 0, "wind_mps": 0, "grade": 0, "steer_rad": 0, "crosswind_mps": 10, "crosswind_area_m2": 1.2, "accessory_w": 0},
+    {"id": "extended_grade", "path": "ExtendedExperiment", "powertrain": "electric", "v0_mps": 12, "throttle": 0, "brake": 0, "drag_m2": 0, "rolling": 0, "wind_mps": 0, "grade": 0.04, "steer_rad": 0, "crosswind_mps": 0, "accessory_w": 0},
+    {"id": "legacy_coast", "path": "Experiment", "powertrain": "electric", "v0_mps": 15, "throttle": 0, "brake": 0, "drag_m2": 0, "rolling": 0, "wind_mps": 0, "grade": 0, "rho": 1.225},
+    {"id": "legacy_tailwind", "path": "Experiment", "powertrain": "electric", "v0_mps": 8, "throttle": 0, "brake": 0, "drag_m2": 0.65, "rolling": 0, "wind_mps": 25, "grade": 0, "rho": 1.225},
+    {"id": "legacy_drive", "path": "Experiment", "powertrain": "electric", "v0_mps": 6, "throttle": 0.4, "brake": 0, "drag_m2": 0.3, "rolling": 0.01, "wind_mps": 0, "grade": 0.02, "rho": 1.225},
+    {"id": "planar_coast", "path": "FourWheelPlanar", "u_mps": 3.2, "spin_rad_s": 10, "torque_nm": 0, "brake_nm": 0, "steer_rad": 0, "duration_s": 0.05},
+    {"id": "planar_drive", "path": "FourWheelPlanar", "u_mps": 3.2, "spin_rad_s": 10, "torque_nm": 12, "brake_nm": 0, "steer_rad": 0, "duration_s": 0.05},
+    {"id": "planar_brake", "path": "FourWheelPlanar", "u_mps": 3.2, "spin_rad_s": 12, "torque_nm": 0, "brake_nm": 6, "steer_rad": 0, "duration_s": 0.05},
+    {"id": "planar_turn_left", "path": "FourWheelPlanar", "u_mps": 3.2, "spin_rad_s": 10, "torque_nm": 0, "brake_nm": 0, "steer_rad": 0.03, "duration_s": 0.05},
+    {"id": "planar_turn_right", "path": "FourWheelPlanar", "u_mps": 3.2, "spin_rad_s": 10, "torque_nm": 0, "brake_nm": 0, "steer_rad": -0.03, "duration_s": 0.05},
+    {"id": "planar_yaw_hold", "path": "FourWheelPlanar", "u_mps": 3.2, "vy_mps": 0.2, "yaw_rate_rad_s": 0.08, "spin_rad_s": 10, "torque_nm": 0, "brake_nm": 0, "steer_rad": 0, "duration_s": 0.04},
+    {"id": "planar_aero_offset", "path": "FourWheelPlanar", "u_mps": 3.2, "vy_mps": 0.12, "yaw_rate_rad_s": 0.04, "spin_rad_s": 10, "torque_nm": 8, "brake_nm": 0, "steer_rad": 0, "duration_s": 0.04, "aero_force_n": [25, 35, 0], "aero_moment_nm": [0, 0, 2], "aero_point_m": [0.35, -0.08, 0.8]}
+  ]
+}
