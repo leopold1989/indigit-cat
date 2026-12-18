@@ -543,6 +543,24 @@ class StudioDraw final : public Recorder {
         put(c, nc);
         put(d, nd);
     }
+    void emitDesignTriangle(Vec a, Vec b, Vec c, Vec na, Vec nb, Vec nc) {
+        const auto score = [](Vec p, Vec q, Vec r, Vec np, Vec nq, Vec nr) {
+            return dot(cross(q - p, r - p), np + nq + nr);
+        };
+        if (score(a, c, b, na, nc, nb) > score(a, b, c, na, nb, nc)) {
+            std::swap(b, c);
+            std::swap(nb, nc);
+        }
+        auto put = [&](Vec p, Vec n) {
+            if (dot(n, n) < 1e-16)
+                n = {0, 0, 1};
+            normal(unit(n));
+            vertex(p);
+        };
+        put(a, na);
+        put(b, nb);
+        put(c, nc);
+    }
     Vec designTopNormal(double x, double t) const {
         const double hx = std::min(0.02, std::min(x + 2.35, 2.35 - x) * 0.5 + 1e-4);
         const double ht = std::min(0.02, std::min(t + 1, 1 - t) * 0.5 + 1e-4);
@@ -702,7 +720,9 @@ class StudioDraw final : public Recorder {
             emitDesignQuad(a0, b0, b1, a1, unit(a0 - a.center), unit(b0 - b.center), unit(b1 - b.center), unit(a1 - a.center));
         }
     }
-    void emitCornerPatch(const CornerBlend& c) {
+    // poleRow is the cell row that meets onEnd. arcOn(..., onEnd, 1) is the same point for
+    // every column, so that row is one outward triangle in the current triangle batch.
+    void emitCornerPatch(const CornerBlend& c, bool poleRow) {
         constexpr int n = 4;
         Vec grid[5][5];
         for (int i = 0; i <= n; ++i) {
@@ -710,11 +730,21 @@ class StudioDraw final : public Recorder {
             for (int j = 0; j <= n; ++j)
                 grid[i][j] = arcOn(c.center, edge, c.onEnd, double(j) / n, c.radius);
         }
-        for (int i = 0; i < n; ++i)
-            for (int j = 0; j < n; ++j) {
-                const Vec a = grid[i][j], b = grid[i + 1][j], d = grid[i + 1][j + 1], e = grid[i][j + 1];
-                emitDesignQuad(a, b, d, e, unit(a - c.center), unit(b - c.center), unit(d - c.center), unit(e - c.center));
-            }
+        const auto outward = [&](Vec p) { return unit(p - c.center); };
+        if (!poleRow) {
+            for (int i = 0; i < n; ++i)
+                for (int j = 0; j < n - 1; ++j) {
+                    const Vec a = grid[i][j], b = grid[i + 1][j], d = grid[i + 1][j + 1], e = grid[i][j + 1];
+                    emitDesignQuad(a, b, d, e, outward(a), outward(b), outward(d), outward(e));
+                }
+            return;
+        }
+        const Vec pole = c.onEnd;
+        const Vec poleNormal = outward(pole);
+        for (int i = 0; i < n; ++i) {
+            const Vec a = grid[i][n - 1], b = grid[i + 1][n - 1];
+            emitDesignTriangle(a, b, pole, outward(a), outward(b), poleNormal);
+        }
     }
     // Replaces the engineering shell, glass and hood. It does not also draw them.
     // The shell's exposed nose, tail and shoulder are a radius of designExposedEdgeRadius,
@@ -893,8 +923,14 @@ class StudioDraw final : public Recorder {
                     for (std::size_t k = 0; k + 1 < us.size(); ++k)
                         emitJoinStrip(endSide[e][s][k], endSide[e][s][k + 1]);
                 for (int s = 0; s < 2; ++s)
-                    emitCornerPatch(corners[e][s]);
+                    emitCornerPatch(corners[e][s], false);
             }
+            // The quad batch stays quads. The pole row is a separate triangle batch, then quads resume.
+            glBegin(DisplayPrimitive::Triangles);
+            for (int e = 0; e < 2; ++e)
+                for (int s = 0; s < 2; ++s)
+                    emitCornerPatch(corners[e][s], true);
+            glBegin(DisplayPrimitive::Quads);
         }
         glEnd();
         if (packet.back().vertices.empty())

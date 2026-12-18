@@ -172,6 +172,95 @@ ExportedShell readDesignShell(const std::filesystem::path& file, const DisplayPa
     }
     return mesh;
 }
+void requireShellTriangleSolid(std::uint32_t ia, std::uint32_t ib, std::uint32_t ic, Vec a, Vec b, Vec c, const std::string& where) {
+    require(ia != ib && ib != ic && ia != ic, where + " repeats a vertex");
+    const auto identical = [](Vec p, Vec q) { return p.x == q.x && p.y == q.y && p.z == q.z; };
+    require(!identical(a, b) && !identical(b, c) && !identical(a, c), where + " repeats a vertex");
+    const Vec face = cross(b - a, c - a);
+    // Every shell triangle is tested. A small cross product is not skipped.
+    require(dot(face, face) > 0, where + " has zero area");
+}
+void requireExportedShellSolid(const std::filesystem::path& file, const DisplayPacket& packet) {
+    std::ifstream in(file, std::ios::binary);
+    require(in.good(), "design display.bin was not written");
+    in.seekg(0, std::ios::end);
+    const auto length = static_cast<std::size_t>(in.tellg());
+    in.seekg(0);
+    std::string bytes(length, '\0');
+    in.read(bytes.data(), static_cast<std::streamsize>(bytes.size()));
+    require(static_cast<std::size_t>(in.gcount()) == length, "design display.bin was short");
+    std::size_t vertexCursor = 0, indexCursor = 0;
+    for (const auto& batch : packet) {
+        vertexCursor += batch.vertices.size();
+        indexCursor += studioDisplayIndices(batch).size();
+    }
+    const std::size_t indexBase = vertexCursor * 48;
+    require(indexBase + indexCursor * 4 == length, "display.bin length does not match the exported batches");
+    const auto f64 = [&](std::size_t off) {
+        std::uint64_t bits = 0;
+        for (int k = 0; k < 8; ++k)
+            bits |= static_cast<std::uint64_t>(static_cast<unsigned char>(bytes[off + k])) << (8 * k);
+        return std::bit_cast<double>(bits);
+    };
+    const auto u32 = [&](std::size_t off) {
+        std::uint32_t value = 0;
+        for (int k = 0; k < 4; ++k)
+            value |= static_cast<std::uint32_t>(static_cast<unsigned char>(bytes[off + k])) << (8 * k);
+        return value;
+    };
+    const auto pointAt = [&](std::size_t vertex) {
+        const std::size_t off = vertex * 48;
+        return Vec{f64(off), f64(off + 8), f64(off + 16)};
+    };
+    const std::size_t formerZeroArea[]{8470, 8478, 8486, 8494, 8503, 8511, 8519, 8527, 8791, 8799, 8807, 8815, 8822, 8830, 8838, 8846};
+    std::size_t shellTriangles = 0;
+    std::size_t formerSeen = 0;
+    bool haveProbe = false;
+    std::uint32_t probeIndex = 0, probeOther = 0;
+    Vec probeA{}, probeB{};
+    vertexCursor = 0;
+    indexCursor = 0;
+    for (const auto& batch : packet) {
+        const auto ids = studioDisplayIndices(batch);
+        const bool lines = batch.primitive == DisplayPrimitive::Lines || batch.primitive == DisplayPrimitive::LineStrip || batch.primitive == DisplayPrimitive::Points;
+        if (batch.component == "body-shell" && !lines) {
+            require(ids.size() % 3 == 0, "design shell indices are not triangles");
+            for (std::size_t i = 0; i + 2 < ids.size(); i += 3) {
+                const auto ia = u32(indexBase + (indexCursor + i) * 4);
+                const auto ib = u32(indexBase + (indexCursor + i + 1) * 4);
+                const auto ic = u32(indexBase + (indexCursor + i + 2) * 4);
+                require(ia == ids[i] && ib == ids[i + 1] && ic == ids[i + 2], "display.bin index does not match the shell batch");
+                const Vec a = pointAt(vertexCursor + ia), b = pointAt(vertexCursor + ib), c = pointAt(vertexCursor + ic);
+                require(distance(a, batch.vertices[ia].position) == 0 && distance(b, batch.vertices[ib].position) == 0 && distance(c, batch.vertices[ic].position) == 0, "display.bin vertex does not match the shell batch");
+                const std::string where = file.string() + " shell triangle " + std::to_string(shellTriangles);
+                requireShellTriangleSolid(ia, ib, ic, a, b, c, where);
+                if (!haveProbe) {
+                    haveProbe = true;
+                    probeIndex = ia;
+                    probeOther = ib;
+                    probeA = a;
+                    probeB = b;
+                }
+                for (const auto former : formerZeroArea)
+                    if (former == shellTriangles)
+                        ++formerSeen;
+                ++shellTriangles;
+            }
+        }
+        vertexCursor += batch.vertices.size();
+        indexCursor += ids.size();
+    }
+    require(shellTriangles > formerZeroArea[15], "design shell lost the former corner triangle indexes");
+    require(formerSeen == 16, "former zero-area shell indexes were not checked");
+    require(haveProbe, "design shell has no triangles");
+    bool rejectedRepeat = false;
+    try {
+        requireShellTriangleSolid(probeIndex, probeIndex, probeOther, probeA, probeA, probeB, "repeated shell vertex");
+    } catch (const std::runtime_error& error) {
+        rejectedRepeat = std::string(error.what()).find("repeats a vertex") != std::string::npos;
+    }
+    require(rejectedRepeat, "a shell triangle with a repeated vertex did not fail the export assertion");
+}
 void appendVec(std::ostringstream& out, Vec p) {
     out << '[' << p.x << ',' << p.y << ',' << p.z << ']';
 }
@@ -828,6 +917,8 @@ int main(int argc, char** argv) {
                         require(!sharp, "exposed end still keeps the sharp side station");
                         require(near >= 2 && sidedNormal, "end and side no longer meet through a sided transition");
                     }
+            requireExportedShellSolid(root / "design-A" / "display.bin", designBody);
+            requireExportedShellSolid(root / "design-B" / "display.bin", comparison);
             const auto exported = readDesignShell(root / "design-A" / "display.bin", designBody);
             std::ostringstream transitions;
             transitions << std::setprecision(8) << "{\"designRadiusM\":" << designExposedEdgeRadius << ",\"minimumRadiusM\":0.0005,\"stations\":[";
