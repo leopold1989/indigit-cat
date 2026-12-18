@@ -215,7 +215,9 @@ export function assembleStudio(packet: NativeDisplayPacket): StudioAssembly {
   const groups = new Map<string, {batch: DisplayBatch; positions: number[]; normals: number[]; indices: number[]}>();
   for (const batch of packet.batches) {
     // Hidden batches stay in the scene so hood and phase changes can reveal them without a full export.
-    const key = [batch.owner, batch.component, batch.instance, batch.visible, batch.primitive, matrixKey(batch.matrix), materialKey(batch)].join('\n');
+    const role = batch.nativeMaterial?.assemblyRole ?? '';
+    const wheelRole = role === 'wheel-tyre' || role === 'wheel-rotor' || role === 'wheel-caliper' || role === 'wheel-tread' ? role : '';
+    const key = [batch.owner, batch.component, batch.instance, batch.visible, batch.primitive, matrixKey(batch.matrix), materialKey(batch), wheelRole].join('\n');
     let group = groups.get(key);
     if (!group) { group = {batch, positions: [], normals: [], indices: []}; groups.set(key, group); }
     const offset = group.positions.length / 3;

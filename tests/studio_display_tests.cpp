@@ -13,6 +13,7 @@
 #include <map>
 #include <set>
 #include <sstream>
+#include <functional>
 #include <tuple>
 #include <vector>
 
@@ -511,6 +512,215 @@ void sameGeometry(const DisplayPacket& a, const DisplayPacket& b) {
         require(p.materialPart == q.materialPart && p.materialSolid == q.materialSolid && p.assemblyRole == q.assemblyRole, "paint changed material/contact identity");
     }
 }
+struct RoundTri {
+    Vec a, b, c;
+    bool degen = false, wound = false;
+    std::string part, role, inst;
+};
+std::vector<RoundTri> roundTriangles(const DisplayPacket& packet, const std::function<bool(const DisplayBatch&)>& want) {
+    std::vector<RoundTri> out;
+    for (const auto& batch : packet) {
+        if (!want(batch) || batch.primitive == DisplayPrimitive::Lines || batch.primitive == DisplayPrimitive::LineStrip || batch.primitive == DisplayPrimitive::Points)
+            continue;
+        const auto ids = studioDisplayIndices(batch);
+        for (std::size_t i = 0; i + 2 < ids.size(); i += 3) {
+            const auto& va = batch.vertices[ids[i]];
+            const auto& vb = batch.vertices[ids[i + 1]];
+            const auto& vc = batch.vertices[ids[i + 2]];
+            RoundTri tri;
+            tri.a = displayPoint(batch.matrix, va.position);
+            tri.b = displayPoint(batch.matrix, vb.position);
+            tri.c = displayPoint(batch.matrix, vc.position);
+            tri.part = batch.materialPart;
+            tri.role = batch.assemblyRole;
+            tri.inst = batch.instance;
+            const Vec face = cross(tri.b - tri.a, tri.c - tri.a);
+            tri.degen = dot(face, face) < 1e-18;
+            if (!tri.degen) {
+                const Vec na = inverseTransposeNormal(batch.matrix, va.normal);
+                const Vec nb = inverseTransposeNormal(batch.matrix, vb.normal);
+                const Vec nc = inverseTransposeNormal(batch.matrix, vc.normal);
+                tri.wound = dot(unit(face), unit(na + nb + nc)) < -1e-8;
+            }
+            out.push_back(tri);
+        }
+    }
+    return out;
+}
+bool interiorHit(Vec p, Vec q, Vec a, Vec b, Vec c) {
+    constexpr double eps = 1e-8;
+    const Vec dir = q - p, e1 = b - a, e2 = c - a, pv = cross(dir, e2);
+    const double det = dot(e1, pv);
+    if (std::abs(det) < 1e-14)
+        return false;
+    const double inv = 1 / det;
+    const Vec tv = p - a;
+    const double u = dot(tv, pv) * inv;
+    if (u <= eps || u >= 1 - eps)
+        return false;
+    const Vec qv = cross(tv, e1);
+    const double v = dot(dir, qv) * inv;
+    if (v <= eps || u + v >= 1 - eps)
+        return false;
+    const double t = dot(e2, qv) * inv;
+    return t > eps && t < 1 - eps;
+}
+bool strictCross(const RoundTri& a, const RoundTri& b) {
+    const Vec edges[6][2]{{a.a, a.b}, {a.b, a.c}, {a.c, a.a}, {b.a, b.b}, {b.b, b.c}, {b.c, b.a}};
+    for (int k = 0; k < 6; ++k) {
+        const auto& tri = k < 3 ? b : a;
+        if (interiorHit(edges[k][0], edges[k][1], tri.a, tri.b, tri.c))
+            return true;
+    }
+    return false;
+}
+void auditWheelRound(const DisplayPacket& packet, const std::filesystem::path& root) {
+    const auto lip = roundTriangles(packet, [](const DisplayBatch& b) { return b.materialPart.find("/arch-lip") != std::string::npos; });
+    const auto liner = roundTriangles(packet, [](const DisplayBatch& b) { return b.materialPart.find("/arch-liner") != std::string::npos; });
+    const auto shell = roundTriangles(packet, [](const DisplayBatch& b) { return b.component == "body-shell"; });
+    const auto wheels = roundTriangles(packet, [](const DisplayBatch& b) { return b.component == "wheel"; });
+    const auto bad = [](const std::vector<RoundTri>& tris, bool wound) {
+        return std::count_if(tris.begin(), tris.end(), [&](const RoundTri& t) { return wound ? t.wound : t.degen; });
+    };
+    require(bad(lip, false) == 0 && bad(liner, false) == 0 && bad(wheels, false) == 0, "arch or wheel triangle is degenerate");
+    require(bad(lip, true) == 0 && bad(liner, true) == 0 && bad(wheels, true) == 0, "arch or wheel face opposes its normals");
+    const auto crossings = [&](const std::vector<RoundTri>& tris) {
+        int count = 0;
+        for (const auto& tri : tris)
+            for (const auto& other : shell) {
+                if (std::abs(other.a.x - tri.a.x) > .12 || std::abs(other.a.y - tri.a.y) > .25 || std::abs(other.a.z - tri.a.z) > .15)
+                    continue;
+                count += strictCross(tri, other) ? 1 : 0;
+            }
+        return count;
+    };
+    const int lipCross = crossings(lip), linerCross = crossings(liner);
+    require(lipCross == 0, "arch lip intersects the shell");
+    require(linerCross == 0, "arch liner intersects the shell");
+    int overlapPairs = 0;
+    for (const char* arch : {"F+", "F-", "R+", "R-"}) {
+        std::vector<const RoundTri*> group;
+        for (const auto& tri : lip) {
+            const std::string key = std::string(tri.a.x >= 0 ? "F" : "R") + (tri.a.y >= 0 ? "+" : "-");
+            if (key == arch)
+                group.push_back(&tri);
+        }
+        require(!group.empty(), "arch lip missing");
+        for (std::size_t i = 0; i < group.size(); ++i) {
+            const Vec ca = (group[i]->a + group[i]->b + group[i]->c) * (1. / 3.);
+            const Vec na = unit(cross(group[i]->b - group[i]->a, group[i]->c - group[i]->a));
+            for (std::size_t j = i + 1; j < group.size(); ++j) {
+                const Vec cb = (group[j]->a + group[j]->b + group[j]->c) * (1. / 3.);
+                if (dot(cb - ca, cb - ca) > .015 * .015 || std::abs(dot(na, unit(cross(group[j]->b - group[j]->a, group[j]->c - group[j]->a)))) < .999)
+                    continue;
+                const double plane = std::max({std::abs(dot(group[j]->a - group[i]->a, na)), std::abs(dot(group[j]->b - group[i]->a, na)), std::abs(dot(group[j]->c - group[i]->a, na))});
+                if (plane > 2e-4)
+                    continue;
+                const Vec e1 = group[i]->b - group[i]->a, e2 = group[i]->c - group[i]->a;
+                const double area2 = dot(cross(e1, e2), cross(e1, e2));
+                int inside = 0;
+                for (Vec p : {group[j]->a, group[j]->b, group[j]->c}) {
+                    const Vec d = p - group[i]->a;
+                    const double u = dot(d, e1), v = dot(d, e2), w = dot(e1, e2);
+                    const double den = area2;
+                    const double bu = (u * dot(e2, e2) - v * w) / den, bv = (v * dot(e1, e1) - u * w) / den;
+                    if (bu > .02 && bv > .02 && bu + bv < .98)
+                        ++inside;
+                }
+                if (inside > 0)
+                    ++overlapPairs;
+            }
+        }
+    }
+    require(overlapPairs == 0, "arch lip still has coplanar overlap");
+    int caliperSpoke = 0;
+    for (const auto& caliper : wheels)
+        if (caliper.role == "wheel-caliper")
+            for (const auto& spoke : wheels)
+                if (spoke.inst == caliper.inst && spoke.part.find("wheel-spoke") != std::string::npos && strictCross(caliper, spoke))
+                    ++caliperSpoke;
+    require(caliperSpoke == 0, "caliper intersects a spoke");
+    std::ostringstream out;
+    out << std::setprecision(8) << "{\"presentation\":\"design\",\"curve\":\"A\",\"archLipTriangles\":" << lip.size()
+        << ",\"archLinerTriangles\":" << liner.size() << ",\"shellCrossings\":" << lipCross + linerCross
+        << ",\"coplanarOverlapPairs\":" << overlapPairs << ",\"windingOpposes\":0,\"degenerateTriangles\":0,\"caliperSpokeCrossings\":" << caliperSpoke << ",\"wheels\":[";
+    bool firstWheel = true;
+    for (const char* id : {"FL", "FR", "RL", "RR"}) {
+        if (!firstWheel)
+            out << ',';
+        firstWheel = false;
+        const double sx = id[0] == 'F' ? wheelX : -wheelX, sy = id[1] == 'L' ? wheelY : -wheelY, side = sy > 0 ? 1. : -1.;
+        double tyreR = 0, tyreZ = 8, disc0 = 8, disc1 = -8, cal0 = 8, cal1 = -8, grooveClear = 8;
+        bool nearDisc = false, pastDisc = false, throughDisc = false;
+        std::set<std::string> roles;
+        for (const auto& tri : wheels) {
+            if (tri.inst != id)
+                continue;
+            roles.insert(tri.role);
+            for (Vec p : {tri.a, tri.b, tri.c}) {
+                const double axial = (p.y - sy) * side;
+                const double radius = std::hypot(p.x - sx, p.z - .35);
+                if (tri.role == "wheel-tyre") {
+                    tyreR = std::max(tyreR, radius);
+                    tyreZ = std::min(tyreZ, p.z);
+                }
+                if (tri.part.find("brake-disc") != std::string::npos) {
+                    disc0 = std::min(disc0, axial);
+                    disc1 = std::max(disc1, axial);
+                }
+                if (tri.role == "wheel-caliper") {
+                    cal0 = std::min(cal0, axial);
+                    cal1 = std::max(cal1, axial);
+                    nearDisc = nearDisc || (axial > .0392 && axial < .0400);
+                    pastDisc = pastDisc || (axial > .0540 && axial < .0550);
+                    throughDisc = throughDisc || (axial > .0408 && axial < .0532);
+                }
+                if (tri.part.find("tire-groove") != std::string::npos && std::abs(axial) <= .074) {
+                    const double span = .075 * .075 - axial * axial;
+                    grooveClear = std::min(grooveClear, radius - (.275 + std::sqrt(std::max(0., span))));
+                }
+            }
+        }
+        require(roles.count("wheel-tyre") && roles.count("wheel-rotor") && roles.count("wheel-caliper") && roles.count("wheel-tread"), std::string(id) + " wheel role missing");
+        require(tyreR > .349 && tyreR < .351 && tyreZ > -1e-9 && tyreZ < .002, std::string(id) + " engineering tyre envelope moved");
+        require(disc0 > .039 && disc0 < .041 && disc1 > .053 && disc1 < .055, std::string(id) + " brake disc left 40–54 mm");
+        require(cal0 > .036 && cal1 < .058 && nearDisc && pastDisc && !throughDisc, std::string(id) + " caliper does not meet the disc");
+        require(grooveClear > .0003, std::string(id) + " main groove is inside the engineering tyre");
+        out << "{\"id\":\"" << id << "\",\"tyreRadiusM\":" << tyreR << ",\"tyreMinZM\":" << tyreZ
+            << ",\"discAxialM\":[" << disc0 << ',' << disc1 << "],\"caliperAxialM\":[" << cal0 << ',' << cal1 << "]"
+            << ",\"grooveClearanceM\":" << grooveClear << '}';
+    }
+    std::set<std::tuple<long long, long long, long long>> mirrored;
+    const auto keyOf = [](Vec p) { return std::tuple{std::llround(p.x * 1e5), std::llround(p.y * 1e5), std::llround(p.z * 1e5)}; };
+    for (const auto& tri : wheels)
+        if (tri.inst == "FR" && tri.part.find("wheel-spoke") != std::string::npos)
+            for (Vec p : {tri.a, tri.b, tri.c})
+                mirrored.insert(keyOf({p.x, -p.y, p.z}));
+    int spoke = 0, matched = 0;
+    for (const auto& tri : wheels)
+        if (tri.inst == "FL" && tri.part.find("wheel-spoke") != std::string::npos)
+            for (Vec p : {tri.a, tri.b, tri.c}) {
+                ++spoke;
+                matched += mirrored.count(keyOf(p)) ? 1 : 0;
+            }
+    require(spoke > 0 && matched == spoke, "left and right spokes are not mirrors");
+    std::size_t batches = 0, meshBatches = 0, triangles = 0;
+    for (const auto& batch : packet) {
+        ++batches;
+        if (batch.primitive == DisplayPrimitive::Lines || batch.primitive == DisplayPrimitive::LineStrip || batch.primitive == DisplayPrimitive::Points)
+            continue;
+        ++meshBatches;
+        triangles += studioDisplayIndices(batch).size() / 3;
+    }
+    out << "],\"drawCalls\":" << meshBatches << ",\"batches\":" << batches << ",\"triangles\":" << triangles
+        << ",\"spokeMirrorMatches\":" << matched << ",\"rollRadiusM\":0.0045,\"discEdgeRadiusM\":0.001,\"tireShellM\":0.0015"
+        << ",\"exposedEdgeExceptions\":[{\"place\":\"brake pad face\",\"reason\":\"functional 0.3 mm running clearance against the disc, not a styled edge\"}]"
+        << ",\"frames\":\"NOT_RUN\",\"replay\":{\"viewport\":[1280,720],\"devicePixelRatio\":1,\"fovDeg\":28"
+        << ",\"views\":[\"front-right\",\"mirror-side\",\"near-ground-oblique\",\"wheel-FL\",\"wheel-FR\",\"wheel-RL\",\"wheel-RR\"]"
+        << ",\"orbit\":{\"target\":\"FR\",\"stepDeg\":3,\"fromDeg\":-18,\"toDeg\":18,\"frames\":13}"
+        << ",\"stimulus\":{\"steerRad\":0.25,\"spinRad\":[0,1.2]}}}";
+    write(root / "wheel-round.json", out.str());
+}
 } // namespace
 int main(int argc, char** argv) {
     try {
@@ -936,6 +1146,7 @@ int main(int argc, char** argv) {
             transitions << "]}";
             write(root / "boundary-transition.json", transitions.str());
         }
+        auditWheelRound(designBody, root);
         write(root / "receipt.json", "{\"passed\":true,\"deterministic\":true,\"paintOnly\":true,\"paintBatches\":13,\"groups\":8,\"wheelInstances\":4,\"engineKeyframes\":20,\"hoodKeyframes\":3,\"rejectedCases\":26,\"productionCurve\":\"A\",\"scientificStatus\":\"UNKNOWN\"}");
         std::cout << "PASS studio.display; artifacts=" << root.string() << " batches=" << a.size() << " paint=" << paint << " fixed=" << fixed << " scientificStatus=UNKNOWN\n";
         return 0;

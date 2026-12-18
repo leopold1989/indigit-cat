@@ -146,12 +146,14 @@ class StudioDraw final : public Recorder {
         const Vec w = unit(b - a), u = unit(cross(w, std::abs(w.z) < .9 ? Vec{0, 0, 1} : Vec{0, 1, 0})), v = cross(w, u);
         const auto radial = [&](int i) { const double t = 2 * pi * (i % n) / n; return u * std::cos(t) + v * std::sin(t); };
         material(c);
+        // (u, v, w) is right-handed, so cross(w, dr) points inward. Emit the far
+        // ring first; the stored radial normal then faces the same way as the strip.
         glBegin(DisplayPrimitive::QuadStrip);
         for (int i = 0; i <= n; ++i) {
             const Vec r = radial(i);
             normal(r);
-            vertex(a + r * radius);
             vertex(b + r * radius);
+            vertex(a + r * radius);
         }
         glEnd();
         for (int e = 0; e < 2; ++e) {
@@ -959,6 +961,150 @@ class StudioDraw final : public Recorder {
     void bodyShell() {
         upperBody(0);
     }
+    void triFacing(Vec a, Vec b, Vec c, Vec hint) {
+        if (dot(cross(b - a, c - a), hint) < 0)
+            std::swap(b, c);
+        const Vec n = cross(b - a, c - a);
+        if (dot(n, n) < 1e-18)
+            return;
+        normal(unit(n));
+        vertex(a);
+        vertex(b);
+        vertex(c);
+    }
+    void quadFacing(Vec a, Vec b, Vec c, Vec d, Vec hint) {
+        triFacing(a, b, c, hint);
+        triFacing(a, c, d, hint);
+    }
+    // Opening polyline of the shell that is already in this presentation.
+    // Design uses the same stations as the skin. Native uses the side-patch vertices.
+    // A separate semicircle at width(x) cuts those facets; this polyline is the edge.
+    std::vector<Vec> archEdge(double axle, double sign) {
+        std::map<long long, Vec> best;
+        const auto keep = [&](Vec p) {
+            if (p.y * sign < 0.80 || p.z < 0.36 || std::abs(p.x - axle) > 0.43)
+                return;
+            const double radius = std::hypot(p.x - axle, p.z - .35);
+            if (radius < 0.39 || radius > 0.46)
+                return;
+            const long long key = std::llround(p.x * 1e5);
+            const auto found = best.find(key);
+            if (found == best.end() || p.z < found->second.z)
+                best[key] = p;
+        };
+        if (presentation == DisplayPresentation::Design) {
+            std::vector<double> xs, ts;
+            designSamples(xs, ts);
+            for (double sample : xs)
+                keep(designSide(designCurve, sample, 0, sign));
+        } else {
+            const auto& geometry = studioGeometry();
+            for (const auto& face : geometry.faces) {
+                if (face.component != 0 || face.patch != BodyPatch::Side)
+                    continue;
+                for (const auto id : face.vertex)
+                    keep(geometry.vertices[id]);
+            }
+        }
+        std::vector<Vec> edge;
+        edge.reserve(best.size());
+        for (const auto& item : best)
+            edge.push_back(item.second);
+        return edge;
+    }
+    // Outer skin, a 4.5 mm roll, and an inboard return with its own wall thickness.
+    // The liner starts deeper in the opening so the two skins do not share a plane.
+    void archFurniture(double axle, double sign) {
+        const auto edge = archEdge(axle, sign);
+        if (edge.size() < 2)
+            return;
+        struct P2 {
+            double u, v;
+        };
+        const auto span = [](P2 a, P2 b) { return P2{b.u - a.u, b.v - a.v}; };
+        const auto plen = [](P2 a) { return std::hypot(a.u, a.v); };
+        std::vector<P2> outer;
+        constexpr double roll = 0.0045;
+        constexpr int arcN = 8;
+        for (int k = 0; k <= arcN; ++k) {
+            const double a = 0.5 * pi * k / arcN;
+            outer.push_back({roll * std::sin(a), roll * (1 - std::cos(a))});
+        }
+        outer.push_back({roll, 0.011});
+        outer.push_back({roll, 0.017});
+        std::vector<P2> inward(outer.size());
+        for (std::size_t i = 0; i < outer.size(); ++i) {
+            const P2 d = i == 0 ? span(outer[0], outer[1]) : i + 1 == outer.size() ? span(outer[i - 1], outer[i])
+                                                                                     : span(outer[i - 1], outer[i + 1]);
+            const double n = std::max(1e-12, plen(d));
+            inward[i] = {-d.v / n, d.u / n};
+        }
+        constexpr double wall = 0.0025;
+        std::vector<P2> inner(outer.size());
+        for (std::size_t i = 0; i < outer.size(); ++i)
+            inner[i] = {outer[i].u + inward[i].u * wall, outer[i].v + inward[i].v * wall};
+        const Vec inboard{0, -sign, 0};
+        const auto place = [&](Vec origin, Vec into, P2 p) { return origin + into * p.u + inboard * p.v; };
+        std::vector<Vec> into(edge.size());
+        for (std::size_t i = 0; i < edge.size(); ++i) {
+            Vec toward{axle - edge[i].x, 0, 0.35 - edge[i].z};
+            into[i] = unit(toward);
+        }
+        const auto skin = [&](const std::vector<P2>& profile, bool outerSkin) {
+            std::vector<std::vector<Vec>> ring(edge.size(), std::vector<Vec>(profile.size()));
+            for (std::size_t i = 0; i < edge.size(); ++i)
+                for (std::size_t k = 0; k < profile.size(); ++k)
+                    ring[i][k] = place(edge[i], into[i], profile[k]);
+            for (std::size_t i = 0; i + 1 < edge.size(); ++i)
+                for (std::size_t k = 0; k + 1 < profile.size(); ++k) {
+                    const Vec hint = outerSkin ? ring[i][k] - place(edge[i], into[i], inner[k]) : place(edge[i], into[i], outer[k]) - ring[i][k];
+                    quadFacing(ring[i][k], ring[i + 1][k], ring[i + 1][k + 1], ring[i][k + 1], hint);
+                }
+            return ring;
+        };
+        markVisual("arch-lip");
+        material(rubber, 14);
+        glBegin(DisplayPrimitive::Triangles);
+        const auto outerRing = skin(outer, true);
+        const auto innerRing = skin(inner, false);
+        const std::size_t last = outer.size() - 1;
+        for (std::size_t i = 0; i + 1 < edge.size(); ++i) {
+            quadFacing(outerRing[i][0], outerRing[i + 1][0], innerRing[i + 1][0], innerRing[i][0], outerRing[i][0] - outerRing[i][1]);
+            quadFacing(outerRing[i][last], innerRing[i][last], innerRing[i + 1][last], outerRing[i + 1][last], outerRing[i][last] - outerRing[i][last - 1]);
+        }
+        for (std::size_t end = 0; end < edge.size(); end += edge.size() - 1) {
+            const Vec hint = end == 0 ? edge[0] - edge[1] : edge.back() - edge[edge.size() - 2];
+            for (std::size_t k = 0; k + 1 < outer.size(); ++k) {
+                if (end == 0)
+                    quadFacing(outerRing[0][k], innerRing[0][k], innerRing[0][k + 1], outerRing[0][k + 1], hint);
+                else
+                    quadFacing(outerRing[end][k], outerRing[end][k + 1], innerRing[end][k + 1], innerRing[end][k], hint);
+            }
+        }
+        glEnd();
+        clearVisual();
+        // Independent liner depth: behind the return, further toward the wheel.
+        markVisual("arch-liner");
+        material(Color{.042f, .046f, .050f}, 6);
+        glBegin(DisplayPrimitive::Triangles);
+        constexpr int linerN = 6;
+        std::vector<std::vector<Vec>> front(edge.size(), std::vector<Vec>(linerN + 1)), back = front;
+        for (std::size_t i = 0; i < edge.size(); ++i)
+            for (int k = 0; k <= linerN; ++k) {
+                const double t = double(k) / linerN;
+                const P2 face{0.0085 + 0.007 * t, 0.012 + 0.090 * t};
+                front[i][k] = place(edge[i], into[i], face);
+                back[i][k] = place(edge[i], into[i], {face.u - wall, face.v});
+            }
+        for (std::size_t i = 0; i + 1 < edge.size(); ++i)
+            for (int k = 0; k < linerN; ++k) {
+                const Vec hint = into[i];
+                quadFacing(front[i][k], front[i + 1][k], front[i + 1][k + 1], front[i][k + 1], hint);
+                quadFacing(back[i][k], back[i][k + 1], back[i + 1][k + 1], back[i + 1][k], hint * -1);
+            }
+        glEnd();
+        clearVisual();
+    }
     void trim(bool electric) {
         const auto face = [&](double x, double u, double t) {
             return presentation == DisplayPresentation::Design ? designEnd(designCurve, x, u, t) : endFace(x, u, t);
@@ -970,25 +1116,10 @@ class StudioDraw final : public Recorder {
             return presentation == DisplayPresentation::Design ? designSide(designCurve, x, u, sign) : side(x, u, sign);
         };
         for (double s : {-1., 1.}) {
-            // Rolled arch lip and recessed liner. The opening radius stays on the existing 0.425 m arch.
-            for (double axle : {-wheelX, wheelX}) {
-                markVisual("arch-lip");
-                material(rubber, 14);
-                glBegin(DisplayPrimitive::Quads);
-                constexpr int n = 20;
-                for (int i = 0; i < n; ++i) {
-                    const auto at = [&](int k, double lateral) {
-                        const double a = pi * k / n, x = axle + .425 * std::cos(a), z = .35 + .425 * std::sin(a);
-                        return Vec{x, s * (width(x) + lateral), z};
-                    };
-                    quad(at(i, 0), at(i + 1, 0), at(i + 1, .008), at(i, .008));
-                    quad(at(i, .008), at(i + 1, .008), at(i + 1, -.005), at(i, -.005));
-                }
-                glEnd();
-                clearVisual();
-                material(rubber);
-                patch([=](double u, double v) {const double a=pi*u;const double x=axle+.425*std::cos(a);return Vec{x,s*(width(x)-.12*v),.35+.425*std::sin(a)}; }, 48, 4, s < 0);
-            }
+            // Rolled lip on the shell opening: outer skin, 4.5 mm radius, inboard return.
+            // The liner sits deeper in the well so the two skins do not share a plane.
+            for (double axle : {-wheelX, wheelX})
+                archFurniture(axle, s);
             // 3.5 mm visual sample grooves follow the side surface. They are not a measured production gap.
             for (double x : {-.25, .88, -1.12}) {
                 std::vector<Vec> gap;
@@ -1155,85 +1286,284 @@ class StudioDraw final : public Recorder {
         assemblyRole = "wheel-tyre";
         material(rubber);
         drawSharedGeometry(3, {x, y, .35});
-        for (double w : {-.065, .065})
-            torus({x, y + w, .35}, {0, 1, 0}, .247, .010, graphite, 48);
         assemblyRole.clear();
-        // One major groove inside the 0.35 m section. Fine sipes are omitted so the tread does not shimmer.
-        markVisual("tread-groove", "wheel-tread");
-        material(Color{.012f, .014f, .016f}, 8);
-        torus({x, y, .35}, {0, 1, 0}, .336, .007, Color{.012f, .014f, .016f}, 16);
+        constexpr int around = 64;
+        const auto placed = [&](double radial, double angle, double axial) {
+            Vec p{x + radial * std::cos(angle), y + s * axial, .35 + radial * std::sin(angle)};
+            if (p.z < 0)
+                p.z = 0;
+            return p;
+        };
+        const auto carcass = [&](double angle) { return Vec{x + .275 * std::cos(angle), y, .35 + .275 * std::sin(angle)}; };
+        // Visual section stays outside the engineering torus. The crown between the
+        // grooves is the engineering surface, so the near tread does not bury a ring
+        // inside it or add fine stripes to the far view.
+        const auto revolve = [&](const std::vector<std::pair<double, double>>& section) {
+            const auto innerOf = [&](double radial, double axial) {
+                const double du = .275 - radial, dv = -axial, n = std::hypot(du, dv);
+                const double su = n < 1e-9 ? -1 : du / n, sv = n < 1e-9 ? 0 : dv / n;
+                double thick = .0015, r2 = radial + su * thick, a2 = axial + sv * thick;
+                const double span = .075 * .075 - a2 * a2;
+                if (span > 0)
+                    r2 = std::max(r2, .275 + std::sqrt(span) + .0004);
+                return std::pair{a2, r2};
+            };
+            std::vector<std::vector<Vec>> outer(section.size()), inner(section.size());
+            for (std::size_t k = 0; k < section.size(); ++k) {
+                outer[k].resize(around);
+                inner[k].resize(around);
+                const auto back = innerOf(section[k].second, section[k].first);
+                for (int i = 0; i < around; ++i) {
+                    const double a = 2 * pi * i / around;
+                    outer[k][i] = placed(section[k].second, a, section[k].first);
+                    inner[k][i] = placed(back.second, a, back.first);
+                }
+            }
+            glBegin(DisplayPrimitive::Triangles);
+            for (std::size_t k = 0; k + 1 < section.size(); ++k)
+                for (int i = 0; i < around; ++i) {
+                    const int j = (i + 1) % around;
+                    const double a = 2 * pi * (i + .5) / around;
+                    const Vec out = outer[k][i] - carcass(a);
+                    quadFacing(outer[k][i], outer[k][j], outer[k + 1][j], outer[k + 1][i], out);
+                    quadFacing(inner[k][i], inner[k + 1][i], inner[k + 1][j], inner[k][j], out * -1);
+                }
+            for (std::size_t end : {std::size_t{0}, section.size() - 1})
+                for (int i = 0; i < around; ++i) {
+                    const int j = (i + 1) % around;
+                    const Vec dir = end == 0 ? outer[0][i] - outer[1][i] : outer[end][i] - outer[end - 1][i];
+                    if (end == 0)
+                        quadFacing(outer[0][i], inner[0][i], inner[0][j], outer[0][j], dir);
+                    else
+                        quadFacing(outer[end][i], outer[end][j], inner[end][j], inner[end][i], dir);
+                }
+            glEnd();
+        };
+        const auto revolveShell = [&](const std::vector<std::pair<double, double>>& section, double thick, int samples) {
+            std::vector<std::vector<Vec>> outer(section.size()), inner(section.size());
+            for (std::size_t k = 0; k < section.size(); ++k) {
+                outer[k].resize(samples);
+                inner[k].resize(samples);
+                for (int i = 0; i < samples; ++i) {
+                    const double a = 2 * pi * i / samples;
+                    outer[k][i] = placed(section[k].second, a, section[k].first);
+                    inner[k][i] = placed(std::max(.004, section[k].second - thick), a, section[k].first);
+                }
+            }
+            glBegin(DisplayPrimitive::Triangles);
+            for (std::size_t k = 0; k + 1 < section.size(); ++k)
+                for (int i = 0; i < samples; ++i) {
+                    const int j = (i + 1) % samples;
+                    const double a = 2 * pi * (i + .5) / samples;
+                    const Vec out{std::cos(a) * section[k].second, s * section[k].first, std::sin(a) * section[k].second};
+                    quadFacing(outer[k][i], outer[k][j], outer[k + 1][j], outer[k + 1][i], out);
+                    quadFacing(inner[k][i], inner[k + 1][i], inner[k + 1][j], inner[k][j], out * -1);
+                }
+            if (section.size() >= 2)
+                for (int i = 0; i < samples; ++i) {
+                    const int j = (i + 1) % samples;
+                    const std::size_t end = section.size() - 1;
+                    quadFacing(outer[0][i], inner[0][i], inner[0][j], outer[0][j], outer[0][i] - outer[1][i]);
+                    quadFacing(outer[end][i], outer[end][j], inner[end][j], inner[end][i], outer[end][i] - outer[end - 1][i]);
+                }
+            glEnd();
+        };
+        // Axial is outboard-positive in the section, then multiplied by the wheel side.
+        // The groove sits where the engineering torus has already fallen away, so the
+        // channel is outside that surface. The crown between the grooves stays the tyre.
+        const std::vector<std::pair<double, double>> sideIn{
+            {-.083, .248}, {-.077, .272}, {-.074, .300}, {-.068, .326}, {-.062, .336},
+            {-.056, .340}, {-.052, .333}, {-.048, .333}, {-.044, .342}};
+        const std::vector<std::pair<double, double>> sideOut{
+            {.044, .342}, {.048, .333}, {.052, .333}, {.056, .340}, {.062, .336},
+            {.068, .326}, {.074, .300}, {.078, .272}, {.084, .248}};
+        markVisual("tire-bead", "wheel-tread");
+        material(Color{.048f, .050f, .052f}, 10);
+        revolve({sideIn[0], sideIn[1], sideIn[2]});
+        revolve({sideOut[6], sideOut[7], sideOut[8]});
         clearVisual();
-        // Disc sits inboard of the spokes. The caliper is axially clear of both faces.
+        markVisual("tire-sidewall", "wheel-tread");
+        material(Color{.030f, .033f, .036f}, 4);
+        revolve({sideIn[2], sideIn[3], sideIn[4]});
+        revolve({sideOut[4], sideOut[5], sideOut[6]});
+        clearVisual();
+        markVisual("tire-shoulder", "wheel-tread");
+        material(Color{.026f, .030f, .033f}, 8);
+        revolve({sideIn[4], sideIn[5]});
+        revolve({sideOut[3], sideOut[4]});
+        clearVisual();
+        markVisual("tire-groove", "wheel-tread");
+        material(Color{.018f, .020f, .022f}, 5);
+        revolve({sideIn[5], sideIn[6], sideIn[7], sideIn[8]});
+        revolve({sideOut[0], sideOut[1], sideOut[2], sideOut[3]});
+        clearVisual();
+        // Rotor faces stay at 40–54 mm. A 1 mm round replaces the 18-side edge.
         markVisual("brake-disc", "wheel-rotor");
         material(graphite, 28);
         {
-            const double y0 = y + s * .040, y1 = y + s * .054;
-            constexpr int n = 18;
+            constexpr int n = 64;
+            const auto ring = [&](int i, double radius, double axial) {
+                const double a = 2 * pi * ((i % n + n) % n) / n;
+                return Vec{x + radius * std::cos(a), y + s * axial, .35 + radius * std::sin(a)};
+            };
+            const auto band = [&](double rA, double zA, double rB, double zB, auto hintAt) {
+                for (int i = 0; i < n; ++i)
+                    quadFacing(ring(i, rA, zA), ring(i + 1, rA, zA), ring(i + 1, rB, zB), ring(i, rB, zB), hintAt(i));
+            };
+            glBegin(DisplayPrimitive::Triangles);
+            band(.167, .054, .078, .054, [&](int) { return Vec{0, s, 0}; });
+            band(.078, .040, .167, .040, [&](int) { return Vec{0, -s, 0}; });
+            for (int k = 0; k < 4; ++k) {
+                const double a0 = .5 * pi * k / 4, a1 = .5 * pi * (k + 1) / 4;
+                band(.167 + .001 * std::sin(a0), .053 + .001 * std::cos(a0), .167 + .001 * std::sin(a1), .053 + .001 * std::cos(a1), [&](int i) {
+                    const double a = 2 * pi * (i + .5) / n;
+                    return Vec{std::cos(a), s * .2, std::sin(a)};
+                });
+            }
+            band(.168, .053, .168, .041, [&](int i) {
+                const double a = 2 * pi * (i + .5) / n;
+                return Vec{std::cos(a), 0, std::sin(a)};
+            });
+            for (int k = 0; k < 4; ++k) {
+                const double a0 = .5 * pi * k / 4, a1 = .5 * pi * (k + 1) / 4;
+                band(.168 - .001 * std::sin(a0), .041 - .001 * std::cos(a0), .168 - .001 * std::sin(a1), .041 - .001 * std::cos(a1), [&](int i) {
+                    const double a = 2 * pi * (i + .5) / n;
+                    return Vec{std::cos(a), -s * .2, std::sin(a)};
+                });
+            }
+            band(.079, .054, .079, .040, [&](int i) {
+                const double a = 2 * pi * (i + .5) / n;
+                return Vec{-std::cos(a), 0, -std::sin(a)};
+            });
+            glEnd();
+        }
+        clearVisual();
+        // Shared root, then five forks whose arc section opens toward the rim.
+        markVisual("wheel-spoke", "wheel-rotor");
+        material(aluminium, 48);
+        {
+            constexpr int n = 32;
             const auto ring = [&](int i, double radius, double axial) {
                 const double a = 2 * pi * i / n;
-                return Vec{x + radius * std::cos(a), axial, .35 + radius * std::sin(a)};
+                return Vec{x + radius * std::cos(a), y + s * axial, .35 + radius * std::sin(a)};
             };
-            glBegin(DisplayPrimitive::QuadStrip);
-            for (int i = 0; i <= n; ++i) {
-                normal({0, s, 0});
-                vertex(ring(i, .168, y1));
-                vertex(ring(i, .078, y1));
-            }
-            glEnd();
-            glBegin(DisplayPrimitive::QuadStrip);
-            for (int i = 0; i <= n; ++i) {
-                normal({0, -s, 0});
-                vertex(ring(i, .078, y0));
-                vertex(ring(i, .168, y0));
-            }
-            glEnd();
-            glBegin(DisplayPrimitive::Quads);
+            glBegin(DisplayPrimitive::Triangles);
             for (int i = 0; i < n; ++i) {
-                quad(ring(i, .168, y0), ring(i + 1, .168, y0), ring(i + 1, .168, y1), ring(i, .168, y1));
-                quad(ring(i + 1, .078, y0), ring(i, .078, y0), ring(i, .078, y1), ring(i + 1, .078, y1));
+                quadFacing(ring(i, .0556, .100), ring(i + 1, .0556, .100), ring(i + 1, .0556, .086), ring(i, .0556, .086), ring(i, .0556, .093) - Vec{x, y, .35});
+                quadFacing(ring(i, .036, .100), ring(i, .0556, .100), ring(i + 1, .0556, .100), ring(i + 1, .036, .100), {0, s, 0});
+                quadFacing(ring(i, .0556, .086), ring(i + 1, .0556, .086), ring(i + 1, .036, .086), ring(i, .036, .086), {0, -s, 0});
+            }
+            const auto section = [&](double radial, double angle, double halfAngle, double axial, double halfThick, double crown) {
+                std::vector<Vec> loop;
+                for (int k = 0; k <= 4; ++k) {
+                    const double v = -1 + 2. * k / 4;
+                    const double ang = angle + halfAngle * v;
+                    const double ax = axial + halfThick + crown * (1 - v * v);
+                    loop.push_back(Vec{x + radial * std::cos(ang), y + s * ax, .35 + radial * std::sin(ang)});
+                }
+                for (int k = 4; k >= 0; --k) {
+                    const double v = -1 + 2. * k / 4;
+                    const double ang = angle + halfAngle * v;
+                    loop.push_back(Vec{x + radial * std::cos(ang), y + s * (axial - halfThick), .35 + radial * std::sin(ang)});
+                }
+                return loop;
+            };
+            const auto centroid = [](const std::vector<Vec>& loop) {
+                Vec c{};
+                for (const auto& p : loop)
+                    c = c + p;
+                return c * (1. / static_cast<double>(loop.size()));
+            };
+            const auto sweep = [&](const std::vector<Vec>& a, const std::vector<Vec>& b) {
+                const Vec mid = (centroid(a) + centroid(b)) * .5;
+                for (std::size_t k = 0; k < a.size(); ++k) {
+                    const std::size_t j = (k + 1) % a.size();
+                    quadFacing(a[k], b[k], b[j], a[j], (a[k] + a[j] + b[k] + b[j]) * .25 - mid);
+                }
+            };
+            for (int spoke = 0; spoke < 5; ++spoke) {
+                const double base = 2 * pi * spoke / 5.;
+                std::vector<std::vector<Vec>> arm;
+                constexpr int steps = 4;
+                for (int i = 0; i <= steps; ++i) {
+                    const double u = double(i) / steps;
+                    const double radial = .056 + .044 * u;
+                    const double ang = base + .08 * u;
+                    arm.push_back(section(radial, ang, (.014 - .002 * u) / radial, .093, .006, .0016));
+                }
+                for (int i = 0; i < steps; ++i)
+                    sweep(arm[i], arm[i + 1]);
+                for (double prong : {-1., 1.}) {
+                    std::vector<std::vector<Vec>> blade;
+                    constexpr int outSteps = 6;
+                    for (int i = 0; i <= outSteps; ++i) {
+                        const double u = double(i) / outSteps;
+                        const double radial = .100 + .133 * u;
+                        const double halfWidth = .006 + .002 * u;
+                        const double ang = base + .08 + .06 * u + prong * (.006 + .010 * u);
+                        blade.push_back(section(radial, ang, halfWidth / radial, .090 - .004 * u, .0052 - .0012 * u, .0014));
+                    }
+                    for (int i = 0; i < outSteps; ++i)
+                        sweep(blade[i], blade[i + 1]);
+                    const auto& tip = blade.back();
+                    const Vec tipHint{std::cos(base), 0, std::sin(base)};
+                    for (std::size_t k = 1; k + 1 < tip.size(); ++k)
+                        triFacing(tip[0], tip[k], tip[k + 1], tipHint);
+                }
             }
             glEnd();
         }
         clearVisual();
         markVisual("rim", "wheel-rotor");
         material(aluminium, 64);
-        torus({x, y + s * .104, .35}, {0, 1, 0}, .235, .017, aluminium, 40);
-        // Five split spokes. Twist sign follows the outside face so left and right are mirrors.
-        const double twist = s * .20;
+        revolveShell({{.078, .236}, {.086, .248}, {.098, .250}, {.100, .242}}, .002, 48);
+        clearVisual();
+        markVisual("center-cap", "wheel-rotor");
+        material(graphite, 18);
+        revolveShell({{.102, .022}, {.1036, .030}, {.111, .030}, {.1126, .023}}, .0012, 32);
+        clearVisual();
         for (int i = 0; i < 5; ++i) {
-            glPushMatrix();
-            glTranslated(x, y, .35);
-            glRotated(360. * i / 5., 0, 1, 0);
-            glBegin(DisplayPrimitive::Quads);
-            for (double blade : {-1., 1.}) {
-                const auto at = [&](double u, double v, double face) {
-                    const double r = .050 + .172 * u;
-                    const double ang = twist * u;
-                    const double width = (0.015 * (1 - u) + 0.0045 * u) * v + blade * .010;
-                    const double axial = s * (.098 + .016 * (1 - u)) + face * s * .0035;
-                    const double c = std::cos(ang), sn = std::sin(ang);
-                    return Vec{r * c - width * sn, axial, r * sn + width * c};
-                };
-                for (double face : {-1., 1.})
-                    quad(at(0, -1, face), at(1, -1, face), at(1, 1, face), at(0, 1, face));
-                quad(at(0, -1, -1), at(0, -1, 1), at(1, -1, 1), at(1, -1, -1));
-                quad(at(0, 1, 1), at(0, 1, -1), at(1, 1, -1), at(1, 1, 1));
-                quad(at(0, -1, 1), at(0, 1, 1), at(0, 1, -1), at(0, -1, -1));
-                quad(at(1, -1, -1), at(1, 1, -1), at(1, 1, 1), at(1, -1, 1));
-            }
-            glEnd();
-            glPopMatrix();
-        }
-        cylinder({x, y + s * .112, .35}, {x, y + s * .124, .35}, .052, graphite);
-        for (int i = 0; i < 5; ++i) {
-            const double a = 2 * pi * i / 5;
-            cylinder({x + .034 * std::cos(a), y + s * .124, .35 + .034 * std::sin(a)}, {x + .034 * std::cos(a), y + s * .130, .35 + .034 * std::sin(a)}, .006, steel, 6);
+            const double a = 2 * pi * (i + .5) / 5.;
+            const Vec c{x + .022 * std::cos(a), y, .35 + .022 * std::sin(a)};
+            markVisual("bolt-seat", "wheel-rotor");
+            material(steel, 36);
+            // One head. A second cap would lie on the same plane as a stacked cylinder.
+            cylinder(c + Vec{0, s * .101, 0}, c + Vec{0, s * .106, 0}, .0048, steel, 16);
         }
         clearVisual();
-        // Knuckle-mounted caliper. It does not share the rotor spin role.
+        // Pads sit 0.3 mm off the disc faces. The bridge stays outside the disc and inboard of the spokes.
         markVisual("caliper", "wheel-caliper");
-        housing({x - .02, y + s * .074, .35 + .105}, {.048, .010, .026}, blue);
-        housing({x - .02, y + s * .074, .35 + .148}, {.036, .008, .014}, aluminium);
+        material(blue, 28);
+        {
+            const double ca = pi / 5;
+            const auto corner = [&](double radial, double tangential, double axial) {
+                return Vec{x + radial * std::cos(ca) - tangential * std::sin(ca), y + s * axial, .35 + radial * std::sin(ca) + tangential * std::cos(ca)};
+            };
+            const auto solid = [&](double r0, double r1, double t0, double t1, double a0, double a1) {
+                Vec p[2][2][2];
+                for (int r = 0; r < 2; ++r)
+                    for (int t = 0; t < 2; ++t)
+                        for (int a = 0; a < 2; ++a)
+                            p[r][t][a] = corner(r ? r1 : r0, t ? t1 : t0, a ? a1 : a0);
+                const Vec mid = corner((r0 + r1) * .5, (t0 + t1) * .5, (a0 + a1) * .5);
+                const auto face = [&](Vec a, Vec b, Vec c, Vec d) {
+                    const Vec hint = (a + b + c + d) * .25 - mid;
+                    quadFacing(a, b, c, d, hint);
+                };
+                glBegin(DisplayPrimitive::Triangles);
+                face(p[0][0][0], p[0][1][0], p[0][1][1], p[0][0][1]);
+                face(p[1][0][0], p[1][0][1], p[1][1][1], p[1][1][0]);
+                face(p[0][0][0], p[0][0][1], p[1][0][1], p[1][0][0]);
+                face(p[0][1][0], p[1][1][0], p[1][1][1], p[0][1][1]);
+                face(p[0][0][0], p[1][0][0], p[1][1][0], p[0][1][0]);
+                face(p[0][0][1], p[0][1][1], p[1][1][1], p[1][0][1]);
+                glEnd();
+            };
+            solid(.128, .1685, -.026, .026, .0370, .0397);
+            solid(.128, .1685, -.026, .026, .0543, .0570);
+            material(aluminium, 40);
+            solid(.1695, .190, -.016, .016, .0370, .0570);
+        }
         clearVisual();
     }
 
