@@ -4,21 +4,23 @@ import {ENGINE_MODES, HOOD_SPEEDS, TEACHING_RPM, createSession, reduceSession, r
 import type {StudioAction, StudioPose, StudioSession} from './studio-session.ts';
 import {StudioView} from './studio-view.ts';
 import type {StudioSelection} from './studio-view.ts';
+import {adjacentVersion, STUDIO_MOUNTS} from './studio-design/editor-contract.ts';
+import type {StudioEditorHooks} from './studio-design/editor-contract.ts';
+import {connectManualStudio} from './studio-design/connect.ts';
+import type {DesignStore} from './studio-design/editor.ts';
+import {displayDegrees, displayMillimetres, formatDisplayNumber, headRevision} from './studio-design/revision.ts';
 
 const root = document.querySelector('#studio-app');
 if (!(root instanceof HTMLElement)) throw new Error('缺少造型工作台根节点。');
+const viewHost = required('#studio-view');
+const status = requiredOutput('#studio-status');
+const selection = requiredOutput('#studio-selection');
+const frame = requiredOutput('#studio-frame');
+const groups = required('#studio-groups');
+const sessionHost = required('#studio-session');
+const editorHost = required('#studio-editor');
+const versionStrip = required('#studio-version-strip');
 
-const viewHost = document.createElement('div');
-viewHost.id = 'studio-view';
-const status = document.createElement('output');
-status.id = 'studio-status';
-status.setAttribute('role', 'status');
-const selection = document.createElement('output');
-selection.id = 'studio-selection';
-const frame = document.createElement('output');
-frame.id = 'studio-frame';
-const groups = document.createElement('div');
-groups.id = 'studio-groups';
 let session: StudioSession = createSession();
 let packet: NativeDisplayPacket | null = null;
 let hiddenOwners: string[] = [];
@@ -30,9 +32,29 @@ let notice = '';
 let loadedStructural = '';
 let loadedPhase = Number.NaN;
 let loadedSupport = Number.NaN;
-let abort = new AbortController();
+let bodySelection: StudioSelection | null = null;
+let versionSignature = '';
+let designNotice = '';
+const abort = {current: new AbortController()};
 const view = new StudioView(viewHost);
+const studio = connectManualStudio({
+  viewport: view,
+  pointerTarget: view.dom,
+  store: browserDesignStore(),
+  root: document,
+});
+const editor = studio.editor;
 
+function required(selector: string): HTMLElement {
+  const element = document.querySelector(selector);
+  if (!(element instanceof HTMLElement)) throw new Error(`缺少 ${selector}。`);
+  return element;
+}
+function requiredOutput(selector: string): HTMLOutputElement {
+  const element = document.querySelector(selector);
+  if (!(element instanceof HTMLOutputElement)) throw new Error(`缺少 ${selector}。`);
+  return element;
+}
 function button(id: string, label: string, run: () => void): HTMLButtonElement {
   const element = document.createElement('button');
   element.type = 'button';
@@ -71,11 +93,53 @@ function slider(id: string, label: string, min: number, max: number, step: numbe
   wrap.append(name, element);
   return wrap;
 }
-
+function numberField(id: string, label: string, min: number, max: number, step: number, apply: (value: number) => void): HTMLLabelElement {
+  const wrap = document.createElement('label');
+  wrap.htmlFor = id;
+  const name = document.createElement('span');
+  name.textContent = label;
+  const element = document.createElement('input');
+  element.type = 'number';
+  element.id = id;
+  element.min = String(min);
+  element.max = String(max);
+  element.step = String(step);
+  element.inputMode = 'decimal';
+  element.addEventListener('change', () => {
+    if (!Number.isFinite(element.valueAsNumber)) return;
+    try { apply(element.valueAsNumber); designNotice = ''; }
+    catch (error) { designNotice = error instanceof Error ? error.message : String(error); }
+    paint();
+  });
+  element.addEventListener('keydown', event => {
+    if (event.key !== 'Enter') return;
+    event.preventDefault();
+    if (!Number.isFinite(element.valueAsNumber)) return;
+    try {
+      apply(element.valueAsNumber);
+      editor.commit();
+      designNotice = '尺寸已写入当前版本。';
+    } catch (error) {
+      designNotice = error instanceof Error ? error.message : String(error);
+    }
+    paint();
+  });
+  wrap.append(name, element);
+  return wrap;
+}
 function act(action: StudioAction, reload = false): void {
   session = reduceSession(session, action);
   paint();
   if (reload) void pump();
+}
+function designAct(run: () => void, success: string): void {
+  try {
+    run();
+    designNotice = success;
+  } catch (error) {
+    designNotice = error instanceof Error ? error.message : String(error);
+  }
+  paint();
 }
 
 const toolbar = document.createElement('div');
@@ -84,7 +148,7 @@ toolbar.append(
   button('studio-play', '播放', () => act({type: 'play'})),
   button('studio-pause', '暂停', () => act({type: 'pause'})),
   button('studio-reset', '重置会话', () => { hiddenOwners = []; hiddenWheels = []; act({type: 'reset'}, true); }),
-  button('studio-cancel', '取消加载', () => { abort.abort(); abort = new AbortController(); dirty = false; session = reduceSession(session, {type: 'fail', message: '已取消加载。上一幅有效画面仍保留。'}); paint(); }),
+  button('studio-cancel', '取消加载', () => { abort.current.abort(); abort.current = new AbortController(); dirty = false; session = reduceSession(session, {type: 'fail', message: '已取消加载。上一幅有效画面仍保留。'}); paint(); }),
   button('studio-retry', '重试', () => { session = reduceSession(session, {type: 'clear-error'}); void pump(); }),
   button('studio-reset-view', '重置视图', () => view.resetCamera(packet)),
 );
@@ -112,12 +176,118 @@ wireInput.id = 'studio-wireframe';
 wire.append(wireInput, document.createTextNode(' 线框'));
 wireInput.addEventListener('change', () => view.setWireframe(wireInput.checked));
 controls.append(electric, wire);
-const sidebar = document.createElement('aside');
-sidebar.append(toolbar, controls, groups, selection);
-const stage = document.createElement('section');
-stage.className = 'studio-stage';
-stage.append(viewHost, status, frame);
-root.append(sidebar, stage);
+const sessionTitle = document.createElement('h2');
+sessionTitle.textContent = '机构与视图';
+sessionHost.append(sessionTitle, toolbar, controls);
+
+const editorTitle = document.createElement('h2');
+editorTitle.textContent = '尾唇尺寸';
+const editorNote = document.createElement('p');
+editorNote.className = 'studio-note';
+editorNote.textContent = '拖动尾唇改高度。按住 Shift 改跨度，按住 Alt 改角度。输入与拖动进入同一事务，应用后才写入版本。高度、跨度用 mm，角度用 °，记录仍是 m 和 rad。';
+const editorActions = document.createElement('div');
+editorActions.className = 'studio-editor-actions';
+const designState = document.createElement('output');
+designState.id = 'studio-design-state';
+const designError = document.createElement('output');
+designError.id = 'studio-design-error';
+const dimensions = document.createElement('ul');
+dimensions.id = 'studio-dimensions';
+const file = document.createElement('input');
+file.type = 'file';
+file.id = 'studio-design-file';
+file.accept = 'application/json,.json';
+file.addEventListener('change', () => {
+  const chosen = file.files?.[0];
+  file.value = '';
+  if (!chosen) return;
+  const reader = new FileReader();
+  reader.onload = () => designAct(() => editor.reopenText(String(reader.result ?? '')), '已从文件重新打开设计。');
+  reader.onerror = () => { designNotice = '文件没有读入。当前设计未改变。'; paint(); };
+  reader.readAsText(chosen);
+});
+editorActions.append(
+  button('studio-design-lock', '手动锁', () => designAct(() => editor.lock(), '已取得手动锁。')),
+  button('studio-design-unlock', '释放锁', () => designAct(() => editor.unlock(), '已释放手动锁。')),
+  button('studio-design-commit', '应用', () => designAct(() => editor.commit(), '尺寸已写入当前版本。')),
+  button('studio-design-cancel', '取消尺寸', () => designAct(() => editor.cancel(), '已取消未提交的尺寸。')),
+  button('studio-design-undo', '撤销', () => designAct(() => editor.undo(), '已撤销到父版本。')),
+  button('studio-design-redo', '重做', () => designAct(() => editor.redo(), '已重做。')),
+  button('studio-design-save', '本地保存', () => designAct(() => { editor.saveLocal(); }, '已显式写入本地设计记录。')),
+  button('studio-design-reopen', '重新打开', () => designAct(() => editor.reopenLocal(), '已从本地记录重新打开。')),
+  button('studio-design-synthetic', '合成夹具', () => designAct(() => editor.openSyntheticFixture(), '已打开合成夹具。这不能代替实车身验收。')),
+  button('studio-design-bind', '绑定原创车尾', () => designAct(() => bindLoadedBody(), '已按当前车身身份绑定尾唇。')),
+);
+const candidateActions = document.createElement('div');
+candidateActions.className = 'studio-editor-actions';
+candidateActions.append(
+  button('studio-candidate-baseline', '原版', () => designAct(() => editor.chooseCandidate('baseline'), '已选择原版。')),
+  button('studio-candidate-a', '候选 A · 25 mm', () => designAct(() => editor.chooseCandidate('A'), '已选择或创建候选 A。')),
+  button('studio-candidate-b', '候选 B · 40 mm', () => designAct(() => editor.chooseCandidate('B'), '已选择或创建候选 B。')),
+  button('studio-candidate-c', '候选 C', () => designAct(() => editor.chooseCandidate('C'), '已选择候选 C。')),
+);
+editorHost.append(
+  editorTitle,
+  editorNote,
+  numberField('studio-design-height', '高度 mm', 0, 80, 0.1, heightMm => editor.typeDimensions({heightMm})),
+  numberField('studio-design-span', '跨度 mm', 50, 1600, 1, spanMm => editor.typeDimensions({spanMm})),
+  numberField('studio-design-angle', '角度 °', 0, 30, 0.1, angleDeg => editor.typeDimensions({angleDeg})),
+  editorActions,
+  file,
+  dimensions,
+  designState,
+  designError,
+  candidateActions,
+);
+placeholder(STUDIO_MOUNTS.requirements, '需求：设计两款尾唇，含安装件不超过 3 kg，保留尾门开合和尾灯区域。3 kg 是上限，不是已计算的质量。G9 可替换此占位。');
+placeholder(STUDIO_MOUNTS.candidates, '候选 A 为 25 mm，候选 B 为 40 mm。G8 可在此挂载对照。占位可替换。');
+placeholder(STUDIO_MOUNTS.checks, '质量、尾门间隙和气动证据均为未知。机盖动画不是尾门开合。不能从外形推断 CdA、质量或实体资格。检查结果挂载点可替换。');
+placeholder(STUDIO_MOUNTS.packet, '离线评审包由 G10 挂载。当前手动模式不导出评审包。占位可替换。');
+placeholder(STUDIO_MOUNTS.compare, '比较视图由 G8 挂载。当前是手动模式，画布仍可旋转和编辑。占位可替换。');
+for (const [id, mode] of [['studio-mode-design', 'design'], ['studio-mode-compare', 'compare'], ['studio-mode-check', 'check']] as const) {
+  document.querySelector('#' + id)?.addEventListener('click', () => setStudioMode(mode));
+}
+versionStrip.addEventListener('keydown', event => {
+  if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;
+  const buttons = Array.from(versionStrip.querySelectorAll('button'));
+  const index = buttons.indexOf(document.activeElement as HTMLButtonElement);
+  const nextIndex = adjacentVersion(buttons.length, index, event.key);
+  if (nextIndex === null || nextIndex === index) return;
+  event.preventDefault();
+  buttons[nextIndex]?.focus();
+});
+
+function placeholder(id: string, text: string): void {
+  const host = document.querySelector('#' + id);
+  if (!(host instanceof HTMLElement) || host.querySelector('[data-studio-placeholder="g5"]')) return;
+  const note = document.createElement('p');
+  note.dataset.studioPlaceholder = 'g5';
+  note.textContent = text;
+  host.append(note);
+}
+function setStudioMode(mode: 'design' | 'compare' | 'check'): void {
+  const compare = document.querySelector('#studio-mount-compare');
+  if (compare instanceof HTMLElement) compare.hidden = mode !== 'compare';
+  for (const [id, selectedMode] of [['studio-mode-design', 'design'], ['studio-mode-compare', 'compare'], ['studio-mode-check', 'check']] as const) {
+    const tab = document.querySelector('#' + id);
+    if (tab instanceof HTMLButtonElement) tab.setAttribute('aria-selected', mode === selectedMode ? 'true' : 'false');
+  }
+  if (mode === 'check') {
+    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+    document.querySelector('#studio-mount-checks')?.scrollIntoView({block: 'nearest', behavior: reduced ? 'auto' : 'smooth'});
+  }
+}
+function bindLoadedBody(): void {
+  if (!packet || packet.object !== 'body') throw new Error('当前没有可绑定的整车画面。设计记录未改变。');
+  editor.acceptOriginalBody({engineeringBodyId: packet.engineeringBodyId});
+}
+function browserDesignStore(): DesignStore {
+  const key = 'studio-design-revision-1';
+  return {
+    read: () => { try { return localStorage.getItem(key); } catch { return null; } },
+    write: text => { localStorage.setItem(key, text); },
+  };
+}
 
 function paint(): void {
   const pose = session.pose;
@@ -143,9 +313,75 @@ function paint(): void {
   if (pause instanceof HTMLButtonElement) pause.disabled = !session.playing;
   const shown = packet ? `已显示 ${packet.object === 'body' ? '整车' : '独立 I4'} · 模式 ${ENGINE_MODES[packet.mode] ?? packet.mode} · 机盖 ${packet.hoodDegrees}° · 相位 ${(packet.crankRadians * 180 / Math.PI).toFixed(1)}°` : '尚未显示';
   const requested = `控制 · 机盖 ${pose.hoodDeg.toFixed(1)}° · 相位 ${pose.phaseDeg.toFixed(1)}°`;
-  if (!loading) status.textContent = [session.error, notice, session.playing ? '播放中' : '已暂停', requested, shown].filter(Boolean).join(' · ');
+  if (!loading) status.textContent = [session.error, notice, session.playing ? '播放中' : '已暂停', requested, shown, editor.diagnosticText].filter(Boolean).join(' · ');
   const p50 = view.frameP50();
   frame.textContent = p50 === null ? '软件帧间隔：采样中（不是车辆验证）' : `软件帧间隔 p50 ${p50.toFixed(1)} ms（渲染延迟，不是车辆验证）`;
+  paintDesign();
+}
+
+function paintDesign(): void {
+  const scalars = editor.snapshot().scalars;
+  setNumber('#studio-design-height', displayMillimetres(scalars.heightM));
+  setNumber('#studio-design-span', displayMillimetres(scalars.spanM));
+  setNumber('#studio-design-angle', displayDegrees(scalars.angleRad));
+  const lockButton = document.querySelector('#studio-design-lock');
+  if (lockButton instanceof HTMLButtonElement) lockButton.setAttribute('aria-pressed', editor.document.lock ? 'true' : 'false');
+  for (const [id, enabled] of [
+    ['#studio-design-commit', editor.transactionOpen],
+    ['#studio-design-cancel', editor.transactionOpen],
+    ['#studio-design-undo', !editor.transactionOpen],
+    ['#studio-design-redo', !editor.transactionOpen],
+  ] as const) {
+    const control = document.querySelector(id);
+    if (control instanceof HTMLButtonElement) control.disabled = !enabled;
+  }
+  designState.textContent = editor.diagnosticText;
+  designError.textContent = editor.errorText ?? designNotice;
+  dimensions.replaceChildren();
+  for (const leader of editor.leaders()) {
+    const item = document.createElement('li');
+    const name = leader.id === 'height' ? '高度' : leader.id === 'span' ? '跨度' : '角度';
+    const measured = leader.unit === 'm'
+      ? formatDisplayNumber(displayMillimetres(leader.measured), leader.id === 'height' ? 1 : 0, 'mm')
+      : formatDisplayNumber(displayDegrees(leader.measured), 1, 'deg');
+    item.textContent = `${name} ${leader.label}，几何测量 ${measured}`;
+    dimensions.append(item);
+  }
+  paintVersions();
+  renderSelection();
+}
+function setNumber(selector: string, value: number): void {
+  const element = document.querySelector(selector);
+  if (!(element instanceof HTMLInputElement) || document.activeElement === element) return;
+  element.value = String(Math.round(value * 1000) / 1000);
+  element.disabled = !editor.partOpen;
+}
+function paintVersions(): void {
+  const signature = editor.document.revisions.map(revision => `${revision.label}:${revision.revisionId}`).join('|') + '>' + editor.document.headRevisionId;
+  if (signature !== versionSignature) {
+    versionSignature = signature;
+    versionStrip.replaceChildren();
+    for (const revision of editor.document.revisions) {
+      const item = document.createElement('button');
+      item.type = 'button';
+      item.dataset.revision = revision.label;
+      item.textContent = revision.label === 'baseline' ? '原版' : revision.label;
+      item.addEventListener('click', () => designAct(() => editor.chooseCandidate(revision.label), `已切换到 ${item.textContent}。`));
+      versionStrip.append(item);
+    }
+  }
+  const head = headRevision(editor.document).label;
+  for (const item of Array.from(versionStrip.querySelectorAll('button'))) {
+    item.setAttribute('aria-pressed', item.dataset.revision === head ? 'true' : 'false');
+  }
+}
+function renderSelection(): void {
+  if (editor.selectedFeatureId) {
+    const where = editor.acceptanceMode === 'original-body' ? '原创车尾' : editor.acceptanceMode === 'synthetic-fixture' ? '合成夹具' : '未绑定';
+    selection.textContent = `选中 尾部安装特征 ${editor.selectedFeatureId} · ${where} · 组 aeroTrim`;
+    return;
+  }
+  selection.textContent = bodySelection ? `选中 ${bodySelection.component}${bodySelection.instance ? ' · ' + bodySelection.instance : ''} · 组 ${bodySelection.owner}` : '点击画面选择可见零件。';
 }
 
 function renderGroups(): void {
@@ -196,10 +432,6 @@ function labelGroup(group: DisplayGroup): string {
   return names[group.id] ?? group.id;
 }
 
-function showSelection(value: StudioSelection | null): void {
-  selection.textContent = value ? `选中 ${value.component}${value.instance ? ' · ' + value.instance : ''} · 组 ${value.owner}` : '点击画面选择可见零件。';
-}
-
 function structuralKey(pose: StudioPose): string {
   return [pose.object, pose.mode, pose.electric, pose.effects].join('|');
 }
@@ -220,6 +452,15 @@ function applyLiveHood(): void {
   view.setHood(hood, session.pose.object === 'body' && hood > 0.1);
 }
 
+function attachDesign(pose: StudioPose, shownPacket: NativeDisplayPacket): void {
+  if (pose.object !== 'body') {
+    editor.closePart();
+    return;
+  }
+  try { editor.acceptOriginalBody({engineeringBodyId: shownPacket.engineeringBodyId}); }
+  catch (error) { designNotice = error instanceof Error ? error.message : String(error); }
+}
+
 async function pump(): Promise<void> {
   if (loading) { dirty = true; return; }
   loading = true;
@@ -228,7 +469,7 @@ async function pump(): Promise<void> {
     do {
       dirty = false;
       const pose = requestPose(session.pose);
-      const signal = abort.signal;
+      const signal = abort.current.signal;
       const structural = structuralKey(pose);
       if (!packet || structural !== loadedStructural) {
         notice = '';
@@ -239,6 +480,7 @@ async function pump(): Promise<void> {
         view.show(packet);
         view.setHidden(hiddenOwners, hiddenWheels);
         renderGroups();
+        attachDesign(pose, packet);
         loadedStructural = structural;
         loadedPhase = base.phaseDeg;
         loadedSupport = pose.hoodDeg === 0 ? 0 : Number.NaN;
@@ -278,23 +520,40 @@ function messageOf(value: unknown): string {
   return typeof error === 'string' ? error : '';
 }
 
-view.dom.addEventListener('click', event => showSelection(view.pick(event.clientX, event.clientY)));
+view.dom.addEventListener('click', event => {
+  if (editor.pick(event.clientX, event.clientY)) {
+    bodySelection = null;
+    paint();
+    return;
+  }
+  editor.clearSelection();
+  bodySelection = view.pick(event.clientX, event.clientY);
+  paint();
+});
 window.addEventListener('keydown', event => {
-  if (event.key === 'Escape') { view.clearSelection(); showSelection(null); }
-  if (event.key === ' ' && !(event.target instanceof HTMLInputElement) && !(event.target instanceof HTMLSelectElement)) {
+  if (event.key === 'Escape') {
+    if (editor.transactionOpen) editor.cancel();
+    else editor.clearSelection();
+    view.clearSelection();
+    bodySelection = null;
+    paint();
+  }
+  if (event.key === ' ' && !(event.target instanceof HTMLInputElement) && !(event.target instanceof HTMLSelectElement) && !(event.target instanceof HTMLTextAreaElement)) {
     event.preventDefault();
     act(session.playing ? {type: 'pause'} : {type: 'play'});
   }
 });
 window.addEventListener('resize', () => view.resize());
 new ResizeObserver(() => view.resize()).observe(viewHost);
-window.addEventListener('pagehide', () => { disposed = true; abort.abort(); view.dispose(); }, {once: true});
+window.addEventListener('pagehide', () => { disposed = true; abort.current.abort(); studio.dispose(); view.dispose(); }, {once: true});
+editor.subscribeVersion(() => { if (!disposed) paintDesign(); });
+editor.subscribeSelection(() => { if (!disposed) paintDesign(); });
 let last = performance.now();
 function tick(now: number): void {
   if (disposed) return;
   const elapsed = Math.min(0.25, (now - last) / 1000);
   last = now;
-    if (session.playing) {
+  if (session.playing) {
     const before = requestPose(session.pose);
     session = reduceSession(session, {type: 'tick', elapsedS: elapsed});
     applyLiveHood();
@@ -308,10 +567,12 @@ function tick(now: number): void {
 requestAnimationFrame(tick);
 setInterval(() => { if (!disposed) frame.textContent = view.frameP50() === null ? frame.textContent : `软件帧间隔 p50 ${view.frameP50()!.toFixed(1)} ms（渲染延迟，不是车辆验证）`; }, 1000);
 paint();
-showSelection(null);
+renderSelection();
 void pump();
 
 declare global {
   var studioQa: {snapshot: () => unknown} | undefined;
+  var studioDesign: {mounts: typeof STUDIO_MOUNTS; hooks: StudioEditorHooks} | undefined;
 }
-globalThis.studioQa = {snapshot: () => ({playing: session.playing, error: session.error, pose: session.pose, displayed: {object: session.pose.object, mode: session.pose.mode, hoodDeg: session.pose.hoodDeg, phaseDeg: session.pose.phaseDeg}, status: status.textContent, selection: selection.textContent, view: view.snapshot(), packet: packet ? {object: packet.object, mode: packet.mode, hoodDegrees: packet.hoodDegrees, crankRadians: packet.crankRadians, engineeringBodyId: packet.engineeringBodyId, solverReady: packet.solverReady, mapEligible: packet.mapEligible, scientificStatus: packet.scientificStatus} : null})};
+globalThis.studioQa = {snapshot: () => ({playing: session.playing, error: session.error, pose: session.pose, displayed: {object: session.pose.object, mode: session.pose.mode, hoodDeg: session.pose.hoodDeg, phaseDeg: session.pose.phaseDeg}, status: status.textContent, selection: selection.textContent, view: view.snapshot(), packet: packet ? {object: packet.object, mode: packet.mode, hoodDegrees: packet.hoodDegrees, crankRadians: packet.crankRadians, engineeringBodyId: packet.engineeringBodyId, solverReady: packet.solverReady, mapEligible: packet.mapEligible, scientificStatus: packet.scientificStatus} : null, design: editor.snapshot()})};
+globalThis.studioDesign = {mounts: STUDIO_MOUNTS, hooks: studio.hooks};

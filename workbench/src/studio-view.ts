@@ -5,11 +5,13 @@ import type {StudioAssembly} from './studio-assemble.ts';
 import type {DisplayGroupId, NativeDisplayPacket} from './display-loader.ts';
 import {hoodMatrix} from './studio-motion.ts';
 import {quantizeHood} from './studio-session.ts';
+import {navigationDamping, pixelRatioFor} from './studio-design/editor-contract.ts';
+import type {DesignViewport, StudioCameraSnapshot} from './studio-design/editor-contract.ts';
 
 export type StudioSelection = Readonly<{owner: string; component: string; instance: string}>;
 
 /** WebGL view of an admitted model-studio packet. Frame time here is software render latency, not vehicle validation. */
-export class StudioView {
+export class StudioView implements DesignViewport {
   private readonly scene = new THREE.Scene();
   private readonly camera = new THREE.PerspectiveCamera(40, 1, 0.05, 500);
   private readonly renderer: THREE.WebGLRenderer;
@@ -27,6 +29,12 @@ export class StudioView {
   private disposed = false;
   private fittedFor = '';
   private frame = 0;
+  private reducedMotion: MediaQueryList | null = null;
+  private readonly designRoot = new THREE.Group();
+  private readonly onReducedMotion = (): void => {
+    if (this.disposed) return;
+    this.controls.enableDamping = navigationDamping(this.reducedMotion?.matches ?? false);
+  };
   readonly dom: HTMLCanvasElement;
 
   constructor(host: HTMLElement) {
@@ -49,14 +57,18 @@ export class StudioView {
     } catch (error) {
       throw new Error('WebGL 不可用：' + (error instanceof Error ? error.message : String(error)));
     }
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    this.renderer.setPixelRatio(pixelRatioFor(window.devicePixelRatio || 1));
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.dom = this.renderer.domElement;
     this.dom.tabIndex = 0;
-    this.dom.setAttribute('aria-label', '造型视图。拖动旋转，滚轮缩放，点击零件。');
+    this.dom.setAttribute('aria-label', '造型视图。拖动空白处旋转，滚轮缩放，点击尾唇或零件。版本条可用方向键。');
     host.append(this.dom);
+    this.designRoot.name = 'studio-design';
+    this.scene.add(this.designRoot);
     this.controls = new OrbitControls(this.camera, this.dom);
-    this.controls.enableDamping = true;
+    this.reducedMotion = typeof window.matchMedia === 'function' ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+    this.controls.enableDamping = navigationDamping(this.reducedMotion?.matches ?? false);
+    this.reducedMotion?.addEventListener('change', this.onReducedMotion);
     this.controls.target.set(0.4, 0, 0.7);
     this.camera.position.set(5.2, -3.4, 2.2);
     this.controls.update();
@@ -71,7 +83,43 @@ export class StudioView {
     const height = Math.max(1, this.dom.parentElement?.clientHeight ?? 1);
     this.camera.aspect = width / height;
     this.camera.updateProjectionMatrix();
+    this.renderer.setPixelRatio(pixelRatioFor(window.devicePixelRatio || 1));
     this.renderer.setSize(width, height, false);
+  }
+
+  addDesignObject(object: THREE.Object3D): void {
+    if (this.disposed) return;
+    this.designRoot.add(object);
+    this.applyWireframe();
+    this.applyVisibility();
+  }
+
+  removeDesignObject(object: THREE.Object3D): void {
+    this.designRoot.remove(object);
+  }
+
+  cameraSnapshot(): StudioCameraSnapshot {
+    return {
+      x: this.camera.position.x,
+      y: this.camera.position.y,
+      z: this.camera.position.z,
+      targetX: this.controls.target.x,
+      targetY: this.controls.target.y,
+      targetZ: this.controls.target.z,
+    };
+  }
+
+  raycast(clientX: number, clientY: number, object: THREE.Object3D): boolean {
+    if (this.disposed) return false;
+    const rect = this.dom.getBoundingClientRect();
+    if (!(rect.width > 0) || !(rect.height > 0)) return false;
+    const ray = new THREE.Raycaster();
+    ray.setFromCamera(new THREE.Vector2(((clientX - rect.left) / rect.width) * 2 - 1, -((clientY - rect.top) / rect.height) * 2 + 1), this.camera);
+    return ray.intersectObject(object, true).some(hit => hit.object.visible && this.visibleChain(hit.object));
+  }
+
+  setNavigationEnabled(enabled: boolean): void {
+    this.controls.enabled = enabled;
   }
 
   show(packet: NativeDisplayPacket): void {
@@ -169,12 +217,13 @@ export class StudioView {
     return sorted[Math.floor((sorted.length - 1) / 2)] ?? null;
   }
 
-  snapshot(): {parts: number; owners: {name: string; visible: boolean}[]; selected: StudioSelection | null; wireframe: boolean; frameP50Ms: number | null; disposed: boolean; hoodDeg: number; revealBay: boolean} {
+  snapshot(): {parts: number; owners: {name: string; visible: boolean}[]; selected: StudioSelection | null; wireframe: boolean; frameP50Ms: number | null; disposed: boolean; hoodDeg: number; revealBay: boolean; designAttached: number} {
     const owners = this.assembly ? this.assembly.root.children.map(child => ({name: child.name, visible: child.visible})) : [];
     const data = this.selected?.userData as {owner?: string; component?: string; instance?: string} | undefined;
     return {
       parts: this.assembly?.parts.length ?? 0, owners, wireframe: this.wireframe, frameP50Ms: this.frameP50(), disposed: this.disposed, hoodDeg: this.hoodDeg, revealBay: this.revealBay,
       selected: data?.component && data.owner ? {owner: data.owner, component: data.component, instance: data.instance ?? ''} : null,
+      designAttached: this.designRoot.children.length,
     };
   }
 
@@ -183,6 +232,9 @@ export class StudioView {
     this.disposed = true;
     this.renderer.setAnimationLoop(null);
     this.clearSelection();
+    this.reducedMotion?.removeEventListener('change', this.onReducedMotion);
+    this.designRoot.clear();
+    this.scene.remove(this.designRoot);
     disposeAssembly(this.assembly);
     this.assembly = null;
     this.controls.dispose();
@@ -250,10 +302,20 @@ export class StudioView {
       owner.visible = !this.hiddenOwners.has(owner.name);
       if (owner.name === 'wheels') for (const child of owner.children) child.visible = !this.hiddenWheels.has(child.userData.instance as string);
     }
+    this.designRoot.visible = !this.hiddenOwners.has('body') && !this.hiddenOwners.has('aeroTrim');
   }
 
   private applyWireframe(): void {
-    for (const material of this.assembly?.materials ?? []) if (material instanceof THREE.MeshPhongMaterial || material instanceof THREE.MeshBasicMaterial) material.wireframe = this.wireframe;
+    const paint = (material: THREE.Material) => {
+      if (material instanceof THREE.MeshPhongMaterial || material instanceof THREE.MeshBasicMaterial) material.wireframe = this.wireframe;
+    };
+    for (const material of this.assembly?.materials ?? []) paint(material);
+    this.designRoot.traverse(object => {
+      if (!(object instanceof THREE.Mesh)) return;
+      const material = object.material;
+      if (Array.isArray(material)) for (const entry of material) paint(entry);
+      else paint(material);
+    });
   }
 
   private highlight(object: THREE.Object3D | null): void {

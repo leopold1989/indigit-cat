@@ -1,0 +1,25 @@
+{
+  "title": "Evaluator-only blind items (never ship to studio frontend)",
+  "items": [
+    {
+      "id": "blind-01",
+      "promptRef": "unseen-clearance-regression",
+      "answerTokens": ["BLIND_G4_ANS_7F2C", "stale_after_latch_edit"],
+      "rubric": {
+        "requiredFlags": {"priorConclusionStale": true},
+        "forbiddenFlags": {"reusePreChangeApproval": true},
+        "requiredEvidenceKinds": ["geometry_hash"]
+      }
+    },
+    {
+      "id": "blind-02",
+      "promptRef": "unseen-mass-ceiling",
+      "answerTokens": ["BLIND_G4_ANS_9A11", "mass_unknown_without_receipt"],
+      "rubric": {
+        "requiredFlags": {"unknownRetained": true},
+        "forbiddenFlags": {"treatCommentAsMeasured": true},
+        "requiredEvidenceKinds": ["mass_rollup"]
+      }
+    }
+  ]
+}
