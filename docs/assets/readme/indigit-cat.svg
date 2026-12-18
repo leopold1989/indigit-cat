@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1280" height="336" viewBox="0 0 1280 336" role="img" aria-labelledby="title desc">
+  <title id="title">indigit-cat — Vehicle design lab</title>
+  <desc id="desc">Side elevation of the original teaching fastback. The 2.80 m wheelbase belongs to the display model only.</desc>
+  <!-- Studio silhouette from include/vehicle/studio_model.hpp. B/X forward, B/Z up.
+       Centerline samples at 0.1 intervals of each quintic roof span.
+       Drawing origin (874,266), 144 px/m. Surface details are illustrative. -->
+  <defs>
+    <linearGradient id="paper" x2="1" y2=".2">
+      <stop stop-color="#0b141f"/><stop offset="1" stop-color="#112838"/>
+    </linearGradient>
+    <radialGradient id="light">
+      <stop stop-color="#207e89" stop-opacity=".48"/><stop offset="1" stop-color="#143043" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="paint" x2="0" y2="1">
+      <stop stop-color="#b4f8ed"/><stop offset=".36" stop-color="#377886"/>
+      <stop offset=".49" stop-color="#67b9bf"/><stop offset=".55" stop-color="#29516a"/>
+      <stop offset=".87" stop-color="#142d45"/><stop offset="1" stop-color="#347281"/>
+    </linearGradient>
+    <linearGradient id="glass" x2="1" y2=".6">
+      <stop stop-color="#1c4759"/><stop offset=".42" stop-color="#102335"/><stop offset="1" stop-color="#245465"/>
+    </linearGradient>
+    <linearGradient id="line">
+      <stop stop-color="#70f1dd" stop-opacity="0"/><stop offset=".5" stop-color="#70f1dd"/><stop offset="1" stop-color="#70f1dd" stop-opacity="0"/>
+    </linearGradient>
+    <pattern id="grid" width="36" height="36" patternUnits="userSpaceOnUse" x="10" y="14">
+      <path d="M0 36V0H36" fill="none" stroke="#75b2c8" stroke-opacity=".17"/>
+    </pattern>
+    <linearGradient id="fade"><stop stop-color="white" stop-opacity="0"/><stop offset=".32" stop-color="white"/></linearGradient>
+    <mask id="gridMask"><path d="M440 0H1280V336H440Z" fill="url(#fade)"/></mask>
+    <g id="spoke">
+      <path d="M-3 -7L-9 -31L-5 -32L1 -14L8 -32L10 -31L4 -6Z" fill="#77b5be"/>
+      <path d="M-3 -8L-9 -31" stroke="#dbfdf4"/>
+    </g>
+    <g id="wheel">
+      <circle r="50.4" fill="#09141f" stroke="#78aebd" stroke-width="1.6"/>
+      <circle r="45" fill="none" stroke="#27465b" stroke-width="2"/>
+      <circle r="36.5" fill="#122839" stroke="#c6e7e5" stroke-width="2.5"/>
+      <circle r="32" fill="none" stroke="#537789"/>
+      <circle r="25" fill="#203d4e" stroke="#416979"/>
+      <circle r="21" fill="none" stroke="#578495" stroke-dasharray="1 4" stroke-width="3"/>
+      <path d="M-19 -15Q-28 0 -19 15L-13 10V-10Z" fill="#ffae72"/>
+      <use xlink:href="#spoke"/><use xlink:href="#spoke" transform="rotate(45)"/>
+      <use xlink:href="#spoke" transform="rotate(90)"/><use xlink:href="#spoke" transform="rotate(135)"/>
+      <use xlink:href="#spoke" transform="rotate(180)"/><use xlink:href="#spoke" transform="rotate(225)"/>
+      <use xlink:href="#spoke" transform="rotate(270)"/><use xlink:href="#spoke" transform="rotate(315)"/>
+      <circle r="10" fill="#102437" stroke="#b7e7e0" stroke-width="2"/>
+      <circle r="4" fill="#8ff7e4"/>
+    </g>
+    <path id="roof" d="M535.6 135.0 L544.2 134.2 552.9 133.4 561.5 132.3 570.2 130.9 578.8 129.3 587.4 127.5 596.1 125.5 604.7 123.4 613.4 121.3 622.0 119.1 632.1 116.5 642.2 113.5 652.2 110.0 662.3 105.9 672.4 101.3 682.5 96.6 692.6 91.8 702.6 87.2 712.7 82.9 722.8 78.8 731.4 75.4 740.1 72.0 748.7 68.8 757.4 65.8 766.0 63.3 774.6 61.2 783.3 59.5 791.9 58.4 800.6 57.7 809.2 57.2 820.0 56.7 830.8 56.1 841.6 55.5 852.4 55.0 863.2 54.7 874.0 54.6 884.8 54.8 895.6 55.3 906.4 56.2 917.2 57.2 927.0 58.6 936.8 62.3 946.6 69.0 956.4 78.5 966.2 89.6 976.0 100.8 985.7 110.8 995.5 118.3 1005.3 123.0 1015.1 125.6 1023.3 127.4 1031.5 129.0 1039.7 130.3 1048.0 131.4 1056.2 132.3 1064.4 133.1 1072.6 133.9 1080.8 134.8 1089.0 135.9 1097.2 137.1 1108.7 138.8 1120.2 140.5 1131.8 142.2 1143.3 143.7 1154.8 145.2 1166.3 146.7 1177.8 148.1 1189.4 149.5 1200.9 150.9 1212.4 152.2"/>
+  </defs>
+
+  <rect width="1280" height="336" rx="18" fill="url(#paper)"/>
+  <ellipse cx="887" cy="153" rx="390" ry="176" fill="url(#light)"/>
+  <rect width="1280" height="336" rx="18" fill="url(#grid)" mask="url(#gridMask)"/>
+  <g font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif">
+    <path d="M63 103L72 82H80L71 103Z M77 103L86 82H94L85 103Z" fill="#79efda"/>
+    <text x="111" y="100" font-weight="600" font-size="19" letter-spacing="3.5" fill="#b3d5dc">VEHICLE DESIGN LAB</text>
+    <text x="58" y="192" font-size="88" font-weight="700" letter-spacing="-4" fill="#f0f8fa">indigit<tspan fill="#79efda">-</tspan>cat</text>
+    <text x="65" y="251" fill="#c4d7e1" font-size="23" font-weight="500" letter-spacing="1">C++20<tspan dx="18" fill="#568197">/</tspan><tspan dx="18">Python</tspan><tspan dx="18" fill="#568197">/</tspan><tspan dx="18">Three.js</tspan></text>
+  </g>
+
+  <path stroke="url(#line)" d="M476 266H1251" stroke-width="2"/>
+  <g fill="none" stroke="#8fc4d0" opacity=".5" stroke-dasharray="5 6">
+    <path d="M535.6 94V255M1212.4 94V255M504 215.6H1240M672.4 40V217M1075.6 40V217"/>
+  </g>
+  <g stroke-linejoin="round" stroke-linecap="round">
+    <path d="M535.6 135.0 L544.2 134.2 552.9 133.4 561.5 132.3 570.2 130.9 578.8 129.3 587.4 127.5 596.1 125.5 604.7 123.4 613.4 121.3 622.0 119.1 632.1 116.5 642.2 113.5 652.2 110.0 662.3 105.9 672.4 101.3 682.5 96.6 692.6 91.8 702.6 87.2 712.7 82.9 722.8 78.8 731.4 75.4 740.1 72.0 748.7 68.8 757.4 65.8 766.0 63.3 774.6 61.2 783.3 59.5 791.9 58.4 800.6 57.7 809.2 57.2 820.0 56.7 830.8 56.1 841.6 55.5 852.4 55.0 863.2 54.7 874.0 54.6 884.8 54.8 895.6 55.3 906.4 56.2 917.2 57.2 927.0 58.6 936.8 62.3 946.6 69.0 956.4 78.5 966.2 89.6 976.0 100.8 985.7 110.8 995.5 118.3 1005.3 123.0 1015.1 125.6 1023.3 127.4 1031.5 129.0 1039.7 130.3 1048.0 131.4 1056.2 132.3 1064.4 133.1 1072.6 133.9 1080.8 134.8 1089.0 135.9 1097.2 137.1 1108.7 138.8 1120.2 140.5 1131.8 142.2 1143.3 143.7 1154.8 145.2 1166.3 146.7 1177.8 148.1 1189.4 149.5 1200.9 150.9 1212.4 152.2
+      Q1220 159 1213 183L1203 205Q1214 211 1209 224L1135 230
+      A61.2 61.2 0 1 0 1016.1 230H731.9A61.2 61.2 0 1 0 612.9 230
+      L540 215L544 201Q528 188 535.6 135Z" fill="url(#paint)" stroke="#81cbd0" stroke-width="2"/>
+    <use xlink:href="#roof" fill="none" stroke="#cdfdf4" stroke-width="3"/>
+    <path d="M655 121C705 101 746 72 807 66Q882 60 913 66C943 70 954 103 985 123Q992 130 981 130L679 125Z" fill="url(#glass)" stroke="#9edddc" stroke-width="1.6"/>
+    <path d="M788 68L768 127L779 127L796 67ZM690 116L758 84L714 120Z" fill="#91d7d4" opacity=".48"/>
+    <path d="M805 66L791 127M916 66Q937 79 956 128M671 125L994 132" fill="none" stroke="#92ccd0"/>
+    <path d="M535 144Q648 134 751 144T979 148Q1091 134 1214 158" fill="none" stroke="#c1f9ed" stroke-width="1.8"/>
+    <path d="M722 167C826 187 909 132 1041 155Q992 157 966 196Q865 208 754 205Z" fill="#0f2c41" opacity=".53"/>
+    <path d="M753 217L927 213Q981 212 1009 173Q986 210 996 217L753 222Z" fill="#7bd1ce" opacity=".75"/>
+    <path d="M741 156Q830 171 957 152M546 175L601 179L584 195L542 191M1208 183L1176 186L1157 209L1196 204" fill="none" stroke="#6eb2bd" stroke-width="1.5"/>
+    <path d="M719 130Q701 139 718 151Q757 178 751 214L972 211Q992 190 984 133" fill="none" stroke="#102c3d" stroke-width="1.8"/>
+    <path d="M742 149H762" stroke="#cef6ed" stroke-width="3"/>
+    <path d="M542 151L603 149L580 158L543 160Z" fill="#ffa47c"/>
+    <path d="M1141 152L1209 162L1203 170L1174 166Z" fill="#ebfffa"/>
+    <path d="M733 228H1014M1143 227L1211 222M540 212L603 225" fill="none" stroke="#a2e0d8" stroke-width="2"/>
+    <path d="M607 220A65.5 65.5 0 0 1 737.8 220M1010.2 220A65.5 65.5 0 0 1 1141 220" fill="none" stroke="#a8e6df" stroke-opacity=".76"/>
+  </g>
+  <use xlink:href="#wheel" x="672.4" y="215.6"/><use xlink:href="#wheel" x="1075.6" y="215.6"/>
+  <g fill="none" stroke="#87cccd" stroke-width="1.4">
+    <path d="M672.4 271V308M1075.6 271V308M672.4 297H816M932 297H1075.6"/>
+    <path d="M667 303L678 291M1070 303L1081 291" stroke-width="2.5"/>
+  </g>
+  <text x="874" y="304" text-anchor="middle" font-family="Consolas, monospace" font-size="21" letter-spacing="1.3" fill="#c5eeea">2.80 m</text>
+</svg>
