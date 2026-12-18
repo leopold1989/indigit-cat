@@ -12,6 +12,47 @@ import type {DesignViewport, StudioCameraSnapshot} from './studio-design/editor-
 
 export type StudioSelection = Readonly<{owner: string; component: string; instance: string}>;
 
+const wheelInstances = ['FL', 'FR', 'RL', 'RR'] as const;
+
+/** One shared disc, created once. Later visibility changes do not allocate geometry or materials. */
+export function createWheelContacts(existing: readonly THREE.Mesh[]): THREE.Mesh[] {
+  if (existing.length) return [...existing];
+  const geometry = new THREE.CircleGeometry(FASTBACK_STUDIO_ANCHORS.wheelRadiusM * 0.72, 24);
+  return wheelInstances.map(instance => {
+    const material = new THREE.MeshBasicMaterial({color: 0x000000, transparent: true, opacity: 0.28, depthWrite: false});
+    const mesh = new THREE.Mesh(geometry, material);
+    const [x, y] = wheelCenterFor(instance);
+    mesh.position.set(x, y, 0.004);
+    mesh.name = 'contact-' + instance;
+    mesh.userData.instance = instance;
+    mesh.renderOrder = -1;
+    mesh.visible = false;
+    return mesh;
+  });
+}
+
+/** Scene-root contact discs follow the live wheel instance. They do not inherit the wheels group's visibility. */
+export function applyWheelContactVisibility(
+  contacts: readonly THREE.Mesh[],
+  scene: THREE.Object3D,
+  wheels: THREE.Object3D | null,
+  hiddenOwners: ReadonlySet<string>,
+  hiddenWheels: ReadonlySet<string>,
+  enabled: boolean,
+): void {
+  for (const shadow of contacts) {
+    const instance = String(shadow.userData.instance ?? '');
+    if (!enabled) {
+      shadow.visible = false;
+      shadow.removeFromParent();
+      continue;
+    }
+    if (shadow.parent !== scene) scene.add(shadow);
+    const mapped = !!wheels && wheels.children.some(child => String(child.userData.instance ?? '') === instance);
+    shadow.visible = mapped && !!wheels?.visible && !hiddenOwners.has('wheels') && !hiddenWheels.has(instance);
+  }
+}
+
 /** WebGL view of an admitted model-studio packet. Frame time here is software render latency, not vehicle validation. */
 export class StudioView implements DesignViewport {
   private readonly scene = new THREE.Scene();
@@ -32,6 +73,7 @@ export class StudioView implements DesignViewport {
   private environment: THREE.Texture | null = null;
   private readonly pmrem: THREE.PMREMGenerator;
   private readonly contact: THREE.Mesh[] = [];
+  private contactsEnabled = false;
   private revealBay = false;
   private manageBay = false;
   private disposed = false;
@@ -142,6 +184,7 @@ export class StudioView implements DesignViewport {
     this.assembly = assembleStudio(packet);
     this.manageBay = packet.object === 'body';
     this.scene.add(this.assembly.root);
+    this.contactsEnabled = packet.object === 'body';
     this.applyVisibility();
     this.applyWireframe();
     this.warmupHidden();
@@ -363,21 +406,14 @@ export class StudioView implements DesignViewport {
   }
 
   private placeContacts(enabled: boolean): void {
-    for (const shadow of this.contact) shadow.removeFromParent();
-    if (!enabled) return;
-    if (!this.contact.length) {
-      const geometry = new THREE.CircleGeometry(FASTBACK_STUDIO_ANCHORS.wheelRadiusM * 0.72, 24);
-      for (const instance of ['FL', 'FR', 'RL', 'RR'] as const) {
-        const material = new THREE.MeshBasicMaterial({color: 0x000000, transparent: true, opacity: 0.28, depthWrite: false});
-        const mesh = new THREE.Mesh(geometry, material);
-        const [x, y] = wheelCenterFor(instance);
-        mesh.position.set(x, y, 0.004);
-        mesh.name = 'contact-' + instance;
-        mesh.renderOrder = -1;
-        this.contact.push(mesh);
-      }
-    }
-    for (const shadow of this.contact) this.scene.add(shadow);
+    this.contactsEnabled = enabled;
+    this.syncContacts();
+  }
+
+  private syncContacts(): void {
+    if (!this.contact.length) this.contact.push(...createWheelContacts([]));
+    const wheels = this.assembly?.root.getObjectByName('wheels') ?? null;
+    applyWheelContactVisibility(this.contact, this.scene, wheels, this.hiddenOwners, this.hiddenWheels, this.contactsEnabled);
   }
 
   private applyVisibility(): void {
@@ -387,6 +423,7 @@ export class StudioView implements DesignViewport {
       if (owner.name === 'wheels') for (const child of owner.children) child.visible = !this.hiddenWheels.has(child.userData.instance as string);
     }
     this.designRoot.visible = !this.hiddenOwners.has('body') && !this.hiddenOwners.has('aeroTrim');
+    this.syncContacts();
   }
 
   private applyWireframe(): void {
