@@ -976,6 +976,68 @@ class StudioDraw final : public Recorder {
         triFacing(a, b, c, hint);
         triFacing(a, c, d, hint);
     }
+    // Two faces on one edge must walk it in opposite directions. quadFacing can
+    // flip only one of a quad's triangles; this pass restores a consistent shell.
+    void orientTriangleBatch() {
+        if (packet.empty() || packet.back().primitive != DisplayPrimitive::Triangles)
+            return;
+        auto& batch = packet.back();
+        const int nTri = static_cast<int>(batch.vertices.size() / 3);
+        if (nTri <= 0)
+            return;
+        struct Key {
+            long long x, y, z;
+            bool operator<(const Key& o) const { return x < o.x || (x == o.x && (y < o.y || (y == o.y && z < o.z))); }
+        };
+        const auto keyOf = [](Vec p) { return Key{std::llround(p.x * 1e9), std::llround(p.y * 1e9), std::llround(p.z * 1e9)}; };
+        struct Use { int tri, sign; };
+        std::map<std::pair<Key, Key>, std::vector<Use>> edges;
+        for (int t = 0; t < nTri; ++t) {
+            for (int e = 0; e < 3; ++e) {
+                const Vec p = batch.vertices[t * 3 + e].position, q = batch.vertices[t * 3 + (e + 1) % 3].position;
+                Key a = keyOf(p), b = keyOf(q);
+                if (a < b)
+                    edges[{a, b}].push_back({t, 1});
+                else if (b < a)
+                    edges[{b, a}].push_back({t, -1});
+            }
+        }
+        std::vector<std::vector<std::pair<int, bool>>> neighbors(nTri);
+        for (const auto& item : edges) {
+            const auto& uses = item.second;
+            if (uses.size() != 2)
+                continue;
+            const bool same = uses[0].sign == uses[1].sign;
+            neighbors[uses[0].tri].push_back({uses[1].tri, same});
+            neighbors[uses[1].tri].push_back({uses[0].tri, same});
+        }
+        std::vector<int> flip(nTri, 0);
+        std::vector<int> stack;
+        for (int seed = 0; seed < nTri; ++seed) {
+            if (flip[seed] != 0)
+                continue;
+            flip[seed] = 1;
+            stack.push_back(seed);
+            while (!stack.empty()) {
+                const int t = stack.back();
+                stack.pop_back();
+                for (const auto& link : neighbors[t]) {
+                    const int want = link.second ? -flip[t] : flip[t];
+                    if (flip[link.first] == 0) {
+                        flip[link.first] = want;
+                        stack.push_back(link.first);
+                    }
+                }
+            }
+        }
+        for (int t = 0; t < nTri; ++t) {
+            if (flip[t] >= 0)
+                continue;
+            std::swap(batch.vertices[t * 3 + 1], batch.vertices[t * 3 + 2]);
+            for (int k = 0; k < 3; ++k)
+                batch.vertices[t * 3 + k].normal = batch.vertices[t * 3 + k].normal * -1;
+        }
+    }
     // Opening polyline of the shell that is already in this presentation.
     // Design uses the same stations as the skin. Native uses the side-patch vertices.
     // A separate semicircle at width(x) cuts those facets; this polyline is the edge.
@@ -1032,6 +1094,9 @@ class StudioDraw final : public Recorder {
         }
         outer.push_back({roll, 0.011});
         outer.push_back({roll, 0.017});
+        // Step across the old 17 mm to 22 mm slot so the crown cannot see the hood.
+        outer.push_back({0.010, 0.017});
+        outer.push_back({0.010, 0.022});
         std::vector<P2> inward(outer.size());
         for (std::size_t i = 0; i < outer.size(); ++i) {
             const P2 d = i == 0 ? span(outer[0], outer[1]) : i + 1 == outer.size() ? span(outer[i - 1], outer[i])
@@ -1081,6 +1146,7 @@ class StudioDraw final : public Recorder {
                     quadFacing(outerRing[end][k], outerRing[end][k + 1], innerRing[end][k + 1], innerRing[end][k], hint);
             }
         }
+        orientTriangleBatch();
         glEnd();
         clearVisual();
         // Thick return, then a back wall and closed ends along this opening only.
@@ -1123,17 +1189,21 @@ class StudioDraw final : public Recorder {
             quadFacing(outR[0][k], inR[0][k], inR[0][k + 1], outR[0][k + 1], edge[0] - edge[1]);
             quadFacing(outR[lastE][k], outR[lastE][k + 1], inR[lastE][k + 1], inR[lastE][k], edge[lastE] - edge[lastE - 1]);
         }
-        // Inboard back wall of this well: constant lateral station, hung from the
-        // return and closed at the arch ends. 0.655 m clears a 0.25 rad steer.
+        // The inner sheet is the outer sheet translated by the real thickness, so the
+        // back-wall corner cannot cross itself. The lower edge follows the opening
+        // down to 0.34 m; 0.40 m left a slot onto the opposite disc. 0.655 m still
+        // clears a 0.25 rad steer.
         const double wallY = sign * 0.655;
-        const double wallYIn = sign * 0.651;
         std::vector<Vec> topO(edge.size()), topI(edge.size()), botO(edge.size()), botI(edge.size());
         for (std::size_t i = 0; i < edge.size(); ++i) {
-            const double zTop = std::max(outR[i][lastK].z, 0.46);
+            const Vec outerEnd = outR[i][lastK];
+            const Vec thick = inR[i][lastK] - outerEnd;
+            const double zTop = outerEnd.z;
+            const double zBot = std::min(0.34, zTop - 0.012);
             topO[i] = {edge[i].x, wallY, zTop};
-            topI[i] = {edge[i].x, wallYIn, zTop};
-            botO[i] = {edge[i].x, wallY, 0.40};
-            botI[i] = {edge[i].x, wallYIn, 0.40};
+            botO[i] = {edge[i].x, wallY, zBot};
+            topI[i] = topO[i] + thick;
+            botI[i] = botO[i] + thick;
         }
         const Vec wallHint{0, -sign, 0};
         for (std::size_t i = 0; i + 1 < edge.size(); ++i) {
@@ -1141,12 +1211,13 @@ class StudioDraw final : public Recorder {
             quadFacing(inR[i][lastK], topI[i], topI[i + 1], inR[i + 1][lastK], wallHint * -1);
             quadFacing(topO[i], topO[i + 1], botO[i + 1], botO[i], wallHint);
             quadFacing(topI[i], botI[i], botI[i + 1], topI[i + 1], wallHint * -1);
-            quadFacing(botO[i], botO[i + 1], botI[i + 1], botI[i], Vec{0, 0, -1});
+            quadFacing(botO[i], botI[i], botI[i + 1], botO[i + 1], Vec{0, 0, -1});
         }
         quadFacing(outR[0][lastK], topO[0], topI[0], inR[0][lastK], edge[0] - edge[1]);
         quadFacing(topO[0], botO[0], botI[0], topI[0], edge[0] - edge[1]);
         quadFacing(outR[lastE][lastK], inR[lastE][lastK], topI[lastE], topO[lastE], edge[lastE] - edge[lastE - 1]);
         quadFacing(topO[lastE], topI[lastE], botI[lastE], botO[lastE], edge[lastE] - edge[lastE - 1]);
+        orientTriangleBatch();
         glEnd();
         clearVisual();
     }
@@ -1519,9 +1590,22 @@ class StudioDraw final : public Recorder {
                 }
             };
             constexpr int rimN = 40;
-            constexpr int holeSeg = 1;
-            const std::vector<std::pair<double, double>> rimSec{{.078, .236}, {.086, .248}, {.098, .250}, {.100, .242}};
-            constexpr double rimThick = .002;
+            struct RimSta { double axial, outerR, innerR; };
+            // Hole corners stay on the original inner edge. The lip after that edge is an
+            // 0.8 mm arc so the exposed rim corner is not a square polyline.
+            const RimSta rimSta[]{
+                {0.0780, 0.2360, 0.2340},
+                {0.0820, 0.2410, 0.2390},
+                {0.0860, 0.2480, 0.2460},
+                {0.0980, 0.2500, 0.2480},
+                {0.098250287, 0.250002020, 0.248002020},
+                {0.098488948, 0.249926597, 0.247926597},
+                {0.098692622, 0.249781116, 0.247781116},
+                {0.098841371, 0.249579817, 0.247579817},
+                {0.1000, 0.2420, 0.2400},
+            };
+            constexpr int rimCount = static_cast<int>(sizeof(rimSta) / sizeof(rimSta[0]));
+            constexpr int holeSeg = 2;
             const auto wrap = [](int i) { return (i % rimN + rimN) % rimN; };
             const auto rimAngle = [&](int index, double reference) {
                 double a = 2 * pi * wrap(index) / rimN;
@@ -1533,68 +1617,53 @@ class StudioDraw final : public Recorder {
             };
             const auto rimInner = [&](int sec, int ang) {
                 const double th = 2 * pi * wrap(ang) / rimN;
-                return at(rimSec[sec].second - rimThick, th, rimSec[sec].first);
+                return at(rimSta[sec].innerR, th, rimSta[sec].axial);
             };
             const auto rimOuter = [&](int sec, int ang) {
                 const double th = 2 * pi * wrap(ang) / rimN;
-                return at(rimSec[sec].second, th, rimSec[sec].first);
+                return at(rimSta[sec].outerR, th, rimSta[sec].axial);
             };
             constexpr double rootR = .0556, rootRi = .036, rootZ0 = .084, rootZ1 = .100;
             constexpr double stemZ = .092, stemH = .005, stemW = .011, forkR = .115;
-            const auto stemLoop = [&](double radius, double angle) {
-                const double half = stemW / radius;
-                std::vector<Vec> p(6);
-                const double ts[6]{-1, 0, 1, 1, 0, -1};
-                const double zs[6]{1, 1, 1, -1, -1, -1};
-                for (int k = 0; k < 6; ++k)
-                    p[k] = at(radius, angle + half * ts[k], stemZ + stemH * zs[k]);
-                return p;
+            constexpr double spokeCrown = 0.0014, spokeRad = 0.0006;
+            const auto stemSection = [&](double radius, double angle) {
+                const double hw = stemW, span = hw - spokeRad;
+                const double zT = stemZ + stemH, zB = stemZ - stemH;
+                const auto zc = [&](double ss) {
+                    const double u = ss / span;
+                    return zT + spokeCrown * (1. - u * u);
+                };
+                const auto p = [&](double ss, double z) { return at(radius, angle + ss / radius, z); };
+                return std::vector<Vec>{
+                    p(0, zc(0)), p(hw * .5, zc(hw * .5)), p(span, zT), p(hw, zT - spokeRad), p(hw, zB + spokeRad), p(span, zB),
+                    p(0, zB), p(-span, zB), p(-hw, zB + spokeRad), p(-hw, zT - spokeRad), p(-span, zT), p(-hw * .5, zc(hw * .5)),
+                };
             };
-            const auto rect = [&](double radius, double ang0, double ang1, double z0, double z1) {
-                return std::vector<Vec>{at(radius, ang0, z0), at(radius, ang0, z1), at(radius, ang1, z1), at(radius, ang1, z0)};
+            const auto fanToEdge = [&](const std::vector<Vec>& P, Vec A, Vec B, Vec hint) {
+                const int n = static_cast<int>(P.size());
+                if (n < 2)
+                    return;
+                if (n == 2) {
+                    quadFacing(P[0], P[1], B, A, hint);
+                    return;
+                }
+                triFacing(P[0], P[1], A, hint);
+                for (int i = 1; i < n - 1; ++i)
+                    triFacing(P[i], P[i + 1], B, hint);
+                triFacing(P[1], B, A, hint);
+            };
+            const auto stripOpen = [&](const std::vector<Vec>& a, const std::vector<Vec>& b, Vec hint) {
+                for (std::size_t k = 0; k + 1 < a.size(); ++k)
+                    quadFacing(a[k], b[k], b[k + 1], a[k + 1], hint);
             };
             std::vector<int> holes;
-            glBegin(DisplayPrimitive::Triangles);
+            std::vector<std::vector<Vec>> rootLoops(5), forkLoops(5);
             for (int sp = 0; sp < 5; ++sp) {
                 const double base = 2 * pi * sp / 5.;
-                const double half = stemW / rootR;
-                const auto L = stemLoop(rootR, base);
-                const int next = (sp + 1) % 5;
-                const auto N = stemLoop(rootR, 2 * pi * next / 5.);
-                const Vec out{std::cos(base), 0, std::sin(base)};
-                const auto up = [&](int idx) { return at(rootR, base + half * (idx == 0 ? -1. : idx == 1 ? 0. : 1.), rootZ1); };
-                const auto dn = [&](int idx) { return at(rootR, base + half * (idx == 5 ? -1. : idx == 4 ? 0. : 1.), rootZ0); };
-                quadFacing(L[0], L[1], up(1), up(0), out);
-                quadFacing(L[1], L[2], up(2), up(1), out);
-                quadFacing(dn(5), dn(4), L[4], L[5], out);
-                quadFacing(dn(4), dn(3), L[3], L[4], out);
-                quadFacing(L[3], N[5], N[0], L[2], out);
-                quadFacing(L[2], N[0], at(rootR, 2 * pi * next / 5. - stemW / rootR, rootZ1), up(2), out);
-                quadFacing(at(rootR, base + half, rootZ0), at(rootR, 2 * pi * next / 5. - stemW / rootR, rootZ0), N[5], L[3], out);
-                std::vector<std::vector<Vec>> stem{L, stemLoop(.082, base), stemLoop(forkR, base)};
-                loft(stem[0], stem[1]);
-                loft(stem[1], stem[2]);
-                const auto& fork = stem[2];
-                const double forkHalf = stemW / forkR;
-                for (int sideBranch = 0; sideBranch < 2; ++sideBranch) {
-                    const int i0 = sp * 8 + (sideBranch == 0 ? -2 : 2);
-                    holes.push_back(wrap(i0));
-                    const double ang0 = sideBranch == 0 ? base - forkHalf : base;
-                    const double ang1 = sideBranch == 0 ? base : base + forkHalf;
-                    const double tip0 = rimAngle(i0, base);
-                    const double tip1 = rimAngle(i0 + 1, base);
-                    const std::vector<Vec> start = sideBranch == 0 ? std::vector<Vec>{fork[5], fork[0], fork[1], fork[4]} : std::vector<Vec>{fork[4], fork[1], fork[2], fork[3]};
-                    const double zLo0 = stemZ - stemH, zHi0 = stemZ + stemH;
-                    std::vector<std::vector<Vec>> blade{start};
-                    for (double u : {.35, .7}) {
-                        const double radius = forkR + (.21 - forkR) * u;
-                        blade.push_back(rect(radius, ang0 + (tip0 - ang0) * u, ang1 + (tip1 - ang1) * u, zLo0 + (.086 - zLo0) * u, zHi0 + (.098 - zHi0) * u));
-                    }
-                    blade.push_back({rimInner(holeSeg, i0), rimInner(holeSeg + 1, i0), rimInner(holeSeg + 1, i0 + 1), rimInner(holeSeg, i0 + 1)});
-                    for (std::size_t i = 0; i + 1 < blade.size(); ++i)
-                        loft(blade[i], blade[i + 1]);
-                }
+                rootLoops[sp] = stemSection(rootR, base);
+                forkLoops[sp] = stemSection(forkR, base);
             }
+            glBegin(DisplayPrimitive::Triangles);
             std::vector<double> angs;
             for (int sp = 0; sp < 5; ++sp) {
                 const double base = 2 * pi * sp / 5., half = stemW / rootR;
@@ -1607,54 +1676,158 @@ class StudioDraw final : public Recorder {
                 quadFacing(at(rootRi, a, rootZ1), at(rootRi, b, rootZ1), at(rootR, b, rootZ1), at(rootR, a, rootZ1), {0, s, 0});
                 quadFacing(at(rootR, a, rootZ0), at(rootR, b, rootZ0), at(rootRi, b, rootZ0), at(rootRi, a, rootZ0), {0, -s, 0});
             }
+            for (int sp = 0; sp < 5; ++sp) {
+                const double base = 2 * pi * sp / 5., half = stemW / rootR;
+                const int next = (sp + 1) % 5;
+                const double nextBase = 2 * pi * next / 5.;
+                const auto& loop = rootLoops[sp];
+                const auto& nxt = rootLoops[next];
+                const Vec TM = at(rootR, base, rootZ1), TR = at(rootR, base + half, rootZ1), TL = at(rootR, base - half, rootZ1);
+                const Vec BM = at(rootR, base, rootZ0), BR = at(rootR, base + half, rootZ0), BL = at(rootR, base - half, rootZ0);
+                const Vec TLN = at(rootR, nextBase - half, rootZ1), BLN = at(rootR, nextBase - half, rootZ0);
+                const Vec radial{std::cos(base + half), 0, std::sin(base + half)};
+                fanToEdge({loop[0], loop[1], loop[2]}, TM, TR, radial);
+                fanToEdge({loop[0], loop[11], loop[10]}, TM, TL, Vec{std::cos(base - half), 0, std::sin(base - half)});
+                fanToEdge({loop[5], loop[6]}, BR, BM, radial);
+                fanToEdge({loop[6], loop[7]}, BM, BL, Vec{std::cos(base - half), 0, std::sin(base - half)});
+                const std::vector<Vec> right{loop[2], loop[3], loop[4], loop[5]};
+                const std::vector<Vec> leftNext{nxt[10], nxt[9], nxt[8], nxt[7]};
+                stripOpen(right, leftNext, radial);
+                quadFacing(loop[2], TR, TLN, nxt[10], radial);
+                quadFacing(loop[5], BR, BLN, nxt[7], radial);
+                const auto mid = stemSection(.082, base);
+                loft(loop, mid);
+                loft(mid, forkLoops[sp]);
+                const double forkHalf = stemW / forkR;
+                for (int sideBranch = 0; sideBranch < 2; ++sideBranch) {
+                    const int i0 = sp * 8 + (sideBranch == 0 ? -2 : 2);
+                    holes.push_back(wrap(i0));
+                    const double aFree0 = sideBranch == 0 ? base - forkHalf : base + forkHalf;
+                    const double aShare0 = base;
+                    const int iFree = sideBranch == 0 ? i0 : i0 + 1;
+                    const int iShare = sideBranch == 0 ? i0 + 1 : i0;
+                    const double tipFree = rimAngle(iFree, base), tipShare = rimAngle(iShare, base);
+                    const auto& fork = forkLoops[sp];
+                    const std::vector<Vec> start = sideBranch == 0
+                        ? std::vector<Vec>{fork[0], fork[11], fork[10], fork[9], fork[8], fork[7], fork[6]}
+                        : std::vector<Vec>{fork[0], fork[1], fork[2], fork[3], fork[4], fork[5], fork[6]};
+                    const auto bladeSection = [&](double u) {
+                        const double radius = forkR + (.21 - forkR) * u;
+                        const double aFree = aFree0 + (tipFree - aFree0) * u;
+                        const double aShare = aShare0 + (tipShare - aShare0) * u;
+                        const double zLo = (stemZ - stemH) + (.086 - (stemZ - stemH)) * u;
+                        const double zHi = (stemZ + stemH) + (.098 - (stemZ + stemH)) * u;
+                        const double travel = aFree - aShare;
+                        const double angRad = std::min(spokeRad / std::max(radius, 1e-4), std::abs(travel) * .3);
+                        const double zRad = std::min(spokeRad, std::abs(zHi - zLo) * .3);
+                        const double dir = travel >= 0 ? 1. : -1.;
+                        const double aCham = aFree - dir * angRad;
+                        const double aMid = (aFree + aShare) * .5;
+                        const double crown = spokeCrown * (1. - .35 * u);
+                        return std::vector<Vec>{
+                            at(radius, aShare, zHi),
+                            at(radius, aMid, zHi + crown),
+                            at(radius, aCham, zHi),
+                            at(radius, aFree, zHi - zRad),
+                            at(radius, aFree, zLo + zRad),
+                            at(radius, aCham, zLo),
+                            at(radius, aShare, zLo),
+                        };
+                    };
+                    const Vec freeLow = rimInner(holeSeg, iFree), freeHigh = rimInner(holeSeg + 1, iFree);
+                    const Vec shareHigh = rimInner(holeSeg + 1, iShare), shareLow = rimInner(holeSeg, iShare);
+                    auto prev = bladeSection(.72);
+                    auto tip = prev;
+                    tip[0] = shareHigh;
+                    tip[3] = freeHigh;
+                    tip[5] = freeLow;
+                    tip[6] = shareLow;
+                    const auto inset = [&](int index, Vec A, Vec B, double u) {
+                        const Vec chord = A * (1. - u) + B * u;
+                        tip[index] = prev[index] * .4 + chord * .6;
+                    };
+                    inset(1, shareHigh, freeHigh, .34);
+                    inset(2, shareHigh, freeHigh, .7);
+                    inset(4, freeHigh, freeLow, .5);
+                    const std::vector<std::vector<Vec>> blade{start, bladeSection(.35), prev, tip};
+                    for (std::size_t i = 0; i + 1 < blade.size(); ++i)
+                        loft(blade[i], blade[i + 1]);
+                    const Vec capHint{0, s, 0};
+                    const auto capChain = [&](std::initializer_list<int> ids) {
+                        std::vector<int> idx(ids);
+                        if (idx.size() < 3)
+                            return;
+                        const Vec A = tip[idx.front()];
+                        for (std::size_t i = 1; i + 1 < idx.size(); ++i)
+                            triFacing(A, tip[idx[i]], tip[idx[i + 1]], capHint);
+                    };
+                    capChain({0, 1, 2, 3});
+                    capChain({3, 4, 5});
+                }
+            }
+            orientTriangleBatch();
             glEnd();
             clearVisual();
             markVisual("rim", "wheel-rotor");
             material(aluminium, 64);
             glBegin(DisplayPrimitive::Triangles);
-            std::vector<std::vector<Vec>> outer(rimSec.size(), std::vector<Vec>(rimN)), inner = outer;
-            for (std::size_t k = 0; k < rimSec.size(); ++k)
+            std::vector<std::vector<Vec>> outer(rimCount, std::vector<Vec>(rimN)), inner = outer;
+            for (int k = 0; k < rimCount; ++k)
                 for (int i = 0; i < rimN; ++i) {
-                    outer[k][i] = rimOuter(static_cast<int>(k), i);
-                    inner[k][i] = rimInner(static_cast<int>(k), i);
+                    outer[k][i] = rimOuter(k, i);
+                    inner[k][i] = rimInner(k, i);
                 }
             const auto skipped = [&](int k, int i) {
                 return k == holeSeg && std::find(holes.begin(), holes.end(), i) != holes.end();
             };
-            for (std::size_t k = 0; k + 1 < rimSec.size(); ++k)
+            for (int k = 0; k + 1 < rimCount; ++k)
                 for (int i = 0; i < rimN; ++i) {
                     const int j = (i + 1) % rimN;
                     const double a = 2 * pi * (i + .5) / rimN;
                     const Vec rad{std::cos(a), 0, std::sin(a)};
                     quadFacing(outer[k][i], outer[k][j], outer[k + 1][j], outer[k + 1][i], rad);
-                    if (!skipped(static_cast<int>(k), i))
+                    if (!skipped(k, i))
                         quadFacing(inner[k][i], inner[k + 1][i], inner[k + 1][j], inner[k][j], rad * -1);
                 }
             for (int i = 0; i < rimN; ++i) {
                 const int j = (i + 1) % rimN;
-                const std::size_t end = rimSec.size() - 1;
+                const int last = rimCount - 1;
                 quadFacing(outer[0][i], inner[0][i], inner[0][j], outer[0][j], outer[0][i] - outer[1][i]);
-                quadFacing(outer[end][i], outer[end][j], inner[end][j], inner[end][i], outer[end][i] - outer[end - 1][i]);
+                quadFacing(outer[last][i], outer[last][j], inner[last][j], inner[last][i], outer[last][i] - outer[last - 1][i]);
             }
+            orientTriangleBatch();
             glEnd();
         }
         clearVisual();
-        // Hub sits inside the root bore with clearance. The cap is proud of it; five heads stand on seats.
+        // The support follows the root ring's real polygon, 0.8 mm inside every vertex,
+        // then steps down to the cap. The neck, cap, seat and head meet on shared circles.
         markVisual("hub-support", "wheel-rotor");
         material(aluminium, 36);
         {
-            constexpr int hn = 24;
             const auto at = [&](double radius, double angle, double axial) {
                 return Vec{x + radius * std::cos(angle), y + s * axial, .35 + radius * std::sin(angle)};
             };
-            glBegin(DisplayPrimitive::Triangles);
-            for (int i = 0; i < hn; ++i) {
-                const double a0 = 2 * pi * i / hn, a1 = 2 * pi * (i + 1) / hn;
-                const Vec hint{std::cos((a0 + a1) * .5), 0, std::sin((a0 + a1) * .5)};
-                quadFacing(at(.034, a0, .090), at(.034, a1, .090), at(.034, a1, .112), at(.034, a0, .112), hint);
-                quadFacing(at(.010, a0, .112), at(.010, a1, .112), at(.034, a1, .112), at(.034, a0, .112), {0, s, 0});
-                quadFacing(at(.010, a0, .090), at(.034, a0, .090), at(.034, a1, .090), at(.010, a1, .090), {0, -s, 0});
+            const double half = 0.011 / 0.0556;
+            std::vector<double> ang;
+            for (int sp = 0; sp < 5; ++sp) {
+                const double base = 2 * pi * sp / 5.;
+                ang.insert(ang.end(), {base - half, base, base + half});
             }
+            constexpr double bore = 0.010, neck = 0.026, inset = 0.0008;
+            const double rOut = 0.036 - inset;
+            glBegin(DisplayPrimitive::Triangles);
+            for (int i = 0; i < static_cast<int>(ang.size()); ++i) {
+                const int j = (i + 1) % static_cast<int>(ang.size());
+                const double a0 = ang[i], a1 = ang[j];
+                const Vec hint{std::cos((a0 + a1) * .5), 0, std::sin((a0 + a1) * .5)};
+                quadFacing(at(rOut, a0, .090), at(rOut, a1, .090), at(rOut, a1, .100), at(rOut, a0, .100), hint);
+                quadFacing(at(rOut, a0, .100), at(rOut, a1, .100), at(neck, a1, .100), at(neck, a0, .100), {0, s, 0});
+                quadFacing(at(neck, a0, .100), at(neck, a1, .100), at(neck, a1, .1132), at(neck, a0, .1132), hint);
+                quadFacing(at(bore, a0, .1132), at(bore, a1, .1132), at(neck, a1, .1132), at(neck, a0, .1132), {0, s, 0});
+                quadFacing(at(bore, a0, .1132), at(bore, a0, .090), at(bore, a1, .090), at(bore, a1, .1132), hint * -1);
+                quadFacing(at(bore, a0, .090), at(rOut, a0, .090), at(rOut, a1, .090), at(bore, a1, .090), {0, -s, 0});
+            }
+            orientTriangleBatch();
             glEnd();
         }
         clearVisual();
@@ -1662,31 +1835,100 @@ class StudioDraw final : public Recorder {
         material(graphite, 18);
         {
             constexpr int hn = 32;
+            constexpr double z0 = 0.1132, zTop = 0.120, rNeck = 0.026, rOut = 0.030, rad = 0.0006;
             const auto at = [&](double radius, double angle, double axial) {
                 return Vec{x + radius * std::cos(angle), y + s * axial, .35 + radius * std::sin(angle)};
             };
+            // Bottom annulus starts at the support neck, so the two end faces do not stack.
+            // The neck circle closes into a blind cup; the visible top is a separate solid disc.
+            const double zSide = zTop - rad, zCup = zTop - 0.0008;
+            std::vector<std::pair<double, double>> profile{{rNeck, z0}, {rOut, z0}, {rOut, zSide}};
+            for (int k = 1; k <= 3; ++k) {
+                const double a = .5 * pi * k / 3.;
+                profile.push_back({(rOut - rad) + rad * std::cos(a), zSide + rad * std::sin(a)});
+            }
             glBegin(DisplayPrimitive::Triangles);
             for (int i = 0; i < hn; ++i) {
-                const double a0 = 2 * pi * i / hn, a1 = 2 * pi * (i + 1) / hn;
-                const Vec hint{std::cos((a0 + a1) * .5), 0, std::sin((a0 + a1) * .5)};
-                quadFacing(at(.030, a0, .1132), at(.030, a1, .1132), at(.030, a1, .120), at(.030, a0, .120), hint);
-                const Vec capCenter{x, y + s * .120, .35};
-                triFacing(capCenter, at(.030, a1, .120), at(.030, a0, .120), {0, s, 0});
-                quadFacing(at(.030, a0, .1132), at(.008, a0, .1132), at(.008, a1, .1132), at(.030, a1, .1132), {0, -s, 0});
+                const int j = (i + 1) % hn;
+                const double a0 = 2 * pi * i / hn, a1 = 2 * pi * j / hn;
+                for (std::size_t k = 0; k + 1 < profile.size(); ++k) {
+                    const Vec hint{std::cos((a0 + a1) * .5), s * .2, std::sin((a0 + a1) * .5)};
+                    quadFacing(at(profile[k].first, a0, profile[k].second), at(profile[k].first, a1, profile[k].second),
+                               at(profile[k + 1].first, a1, profile[k + 1].second), at(profile[k + 1].first, a0, profile[k + 1].second), hint);
+                }
+                quadFacing(at(rNeck, a0, z0), at(rNeck, a1, z0), at(rNeck, a1, zCup), at(rNeck, a0, zCup), Vec{-std::cos((a0 + a1) * .5), 0, -std::sin((a0 + a1) * .5)});
+                const Vec cup{x, y + s * zCup, .35};
+                triFacing(cup, at(rNeck, a0, zCup), at(rNeck, a1, zCup), {0, -s, 0});
+                const auto lip = profile.back();
+                const Vec top{x, y + s * zTop, .35};
+                triFacing(top, at(lip.first, a1, lip.second), at(lip.first, a0, lip.second), {0, s, 0});
             }
+            orientTriangleBatch();
             glEnd();
         }
         clearVisual();
-        for (int i = 0; i < 5; ++i) {
-            const double a = 2 * pi * (i + .5) / 5.;
-            const Vec c{x + .022 * std::cos(a), y, .35 + .022 * std::sin(a)};
-            markVisual("bolt-seat", "wheel-rotor");
-            material(steel, 36);
-            cylinder(c + Vec{0, s * .1206, 0}, c + Vec{0, s * .1234, 0}, .0060, steel, 12);
-            markVisual("bolt-head", "wheel-rotor");
-            material(steel, 42);
-            cylinder(c + Vec{0, s * .1242, 0}, c + Vec{0, s * .1300, 0}, .0046, steel, 12);
+        markVisual("bolt-seat", "wheel-rotor");
+        material(steel, 36);
+        glBegin(DisplayPrimitive::Triangles);
+        for (int bolt = 0; bolt < 5; ++bolt) {
+            const double ba = 2 * pi * (bolt + .5) / 5.;
+            const Vec c{x + .022 * std::cos(ba), y, .35 + .022 * std::sin(ba)};
+            constexpr int hn = 12;
+            constexpr double rIn = 0.0046, rOut = 0.0060, rad = 0.0006, z0 = 0.120, z1 = 0.1242;
+            const auto bat = [&](double radius, double theta, double axial) {
+                return Vec{c.x + radius * std::cos(theta), y + s * axial, c.z + radius * std::sin(theta)};
+            };
+            std::vector<std::pair<double, double>> profile{{rIn, z0}, {rOut, z0}, {rOut, z1 - rad}};
+            for (int k = 1; k <= 3; ++k) {
+                const double a = .5 * pi * k / 3.;
+                profile.push_back({(rOut - rad) + rad * std::cos(a), (z1 - rad) + rad * std::sin(a)});
+            }
+            profile.push_back({rIn, z1});
+            for (int i = 0; i < hn; ++i) {
+                const int j = (i + 1) % hn;
+                const double a0 = 2 * pi * i / hn, a1 = 2 * pi * j / hn;
+                for (std::size_t k = 0; k + 1 < profile.size(); ++k) {
+                    const Vec hint{std::cos((a0 + a1) * .5), 0, std::sin((a0 + a1) * .5)};
+                    quadFacing(bat(profile[k].first, a0, profile[k].second), bat(profile[k].first, a1, profile[k].second),
+                               bat(profile[k + 1].first, a1, profile[k + 1].second), bat(profile[k + 1].first, a0, profile[k + 1].second), hint);
+                }
+                quadFacing(bat(rIn, a0, z1), bat(rIn, a0, z0), bat(rIn, a1, z0), bat(rIn, a1, z1), Vec{-std::cos((a0 + a1) * .5), 0, -std::sin((a0 + a1) * .5)});
+            }
         }
+        orientTriangleBatch();
+        glEnd();
+        markVisual("bolt-head", "wheel-rotor");
+        material(steel, 42);
+        glBegin(DisplayPrimitive::Triangles);
+        for (int bolt = 0; bolt < 5; ++bolt) {
+            const double ba = 2 * pi * (bolt + .5) / 5.;
+            const Vec c{x + .022 * std::cos(ba), y, .35 + .022 * std::sin(ba)};
+            constexpr int hn = 12;
+            constexpr double rOut = 0.0046, rad = 0.0006, z0 = 0.1242, z1 = 0.1300;
+            const auto bat = [&](double radius, double theta, double axial) {
+                return Vec{c.x + radius * std::cos(theta), y + s * axial, c.z + radius * std::sin(theta)};
+            };
+            std::vector<std::pair<double, double>> profile{{rOut, z0}, {rOut, z1 - rad}};
+            for (int k = 1; k <= 3; ++k) {
+                const double a = .5 * pi * k / 3.;
+                profile.push_back({(rOut - rad) + rad * std::cos(a), (z1 - rad) + rad * std::sin(a)});
+            }
+            for (int i = 0; i < hn; ++i) {
+                const int j = (i + 1) % hn;
+                const double a0 = 2 * pi * i / hn, a1 = 2 * pi * j / hn;
+                const Vec hint{std::cos((a0 + a1) * .5), 0, std::sin((a0 + a1) * .5)};
+                for (std::size_t k = 0; k + 1 < profile.size(); ++k)
+                    quadFacing(bat(profile[k].first, a0, profile[k].second), bat(profile[k].first, a1, profile[k].second),
+                               bat(profile[k + 1].first, a1, profile[k + 1].second), bat(profile[k + 1].first, a0, profile[k + 1].second), hint);
+                const auto top = profile.back();
+                const Vec center{c.x, y + s * z1, c.z};
+                triFacing(center, bat(top.first, a1, top.second), bat(top.first, a0, top.second), {0, s, 0});
+                const Vec bottom{c.x, y + s * z0, c.z};
+                triFacing(bottom, bat(rOut, a0, z0), bat(rOut, a1, z0), {0, -s, 0});
+            }
+        }
+        orientTriangleBatch();
+        glEnd();
         clearVisual();
         // Pads stay 0.3 mm off both disc faces. The bridge meets them and its outer corners are radiused.
         // Vertices stay on the pad stations, so the running clearance is not filled in.
@@ -1743,13 +1985,15 @@ class StudioDraw final : public Recorder {
             };
             pad(zIn0, zIn1);
             pad(zOut0, zOut1);
+            orientTriangleBatch();
             glEnd();
             material(aluminium, 40);
             glBegin(DisplayPrimitive::Triangles);
             for (int zi = 0; zi < 3; ++zi)
                 for (int k = 0; k + 1 < np; ++k)
                     quadFacing(ring[zi][k], ring[zi + 1][k], ring[zi + 1][k + 1], ring[zi][k + 1], (ring[zi][k] + ring[zi][k + 1]) * .5 - mid);
-            quadFacing(ring[1][np - 1], ring[1][0], ring[2][0], ring[2][np - 1], corner(r1, 0, .047) - mid);
+            // The bridge's inner span shares the profile's end edges. Walk those edges the other way.
+            quadFacing(ring[1][np - 1], ring[2][np - 1], ring[2][0], ring[1][0], corner(r1, 0, .047) - mid);
             const auto cap = [&](int zi, double dir) {
                 const Vec hint{0, s * dir, 0};
                 for (int k = 1; k + 1 < np; ++k) {
@@ -1761,6 +2005,7 @@ class StudioDraw final : public Recorder {
             };
             cap(0, -1);
             cap(3, 1);
+            orientTriangleBatch();
             glEnd();
         }
         clearVisual();
