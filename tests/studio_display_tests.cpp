@@ -11,6 +11,7 @@
 #include <iostream>
 #include <limits>
 #include <map>
+#include <numeric>
 #include <set>
 #include <sstream>
 #include <functional>
@@ -574,6 +575,172 @@ bool strictCross(const RoundTri& a, const RoundTri& b) {
     }
     return false;
 }
+// Triangles that pass through each other. Shared edges, coplanar overlap and a
+// touch shorter than 1e-8 m are not a crossing. Each unordered pair is counted once.
+double strictOverlapLength(const RoundTri& A, const RoundTri& B) {
+    if (A.degen || B.degen)
+        return 0;
+    constexpr double eps = 1e-9;
+    const auto planeOf = [](Vec a, Vec b, Vec c, Vec& n) {
+        n = cross(b - a, c - a);
+        const double area = std::sqrt(dot(n, n));
+        if (area < 1e-12)
+            return false;
+        n = n * (1 / area);
+        return true;
+    };
+    Vec nA, nB;
+    if (!planeOf(A.a, A.b, A.c, nA) || !planeOf(B.a, B.b, B.c, nB))
+        return 0;
+    const auto signedDist = [](Vec n, Vec origin, Vec p) { return dot(n, p - origin); };
+    const double db[3]{signedDist(nA, A.a, B.a), signedDist(nA, A.a, B.b), signedDist(nA, A.a, B.c)};
+    const double da[3]{signedDist(nB, B.a, A.a), signedDist(nB, B.a, A.b), signedDist(nB, B.a, A.c)};
+    const auto both = [](const double* d) {
+        bool pos = false, neg = false;
+        for (int i = 0; i < 3; ++i) {
+            pos = pos || d[i] > eps;
+            neg = neg || d[i] < -eps;
+        }
+        return pos && neg;
+    };
+    if (!both(da) || !both(db))
+        return 0;
+    const auto cut = [&](Vec p, Vec q, Vec r, const double* d) {
+        std::vector<Vec> pts;
+        const auto edge = [&](Vec u, Vec v, double du, double dv) {
+            if ((du > eps && dv < -eps) || (du < -eps && dv > eps))
+                pts.push_back(u + (v - u) * (du / (du - dv)));
+        };
+        edge(p, q, d[0], d[1]);
+        edge(q, r, d[1], d[2]);
+        edge(r, p, d[2], d[0]);
+        return pts;
+    };
+    const auto segA = cut(A.a, A.b, A.c, da);
+    const auto segB = cut(B.a, B.b, B.c, db);
+    if (segA.size() != 2 || segB.size() != 2)
+        return 0;
+    Vec dir = cross(nA, nB);
+    const double len = std::sqrt(dot(dir, dir));
+    if (len < 1e-12)
+        return 0;
+    dir = dir * (1 / len);
+    double a0 = dot(segA[0], dir), a1 = dot(segA[1], dir), b0 = dot(segB[0], dir), b1 = dot(segB[1], dir);
+    if (a0 > a1)
+        std::swap(a0, a1);
+    if (b0 > b1)
+        std::swap(b0, b1);
+    return std::max(0., std::min(a1, b1) - std::max(a0, b0));
+}
+struct WeldKey {
+    long long x, y, z;
+    bool operator<(const WeldKey& other) const { return std::tie(x, y, z) < std::tie(other.x, other.y, other.z); }
+    bool operator==(const WeldKey& other) const { return x == other.x && y == other.y && z == other.z; }
+};
+WeldKey weldKey(Vec p) { return {std::llround(p.x * 1e9), std::llround(p.y * 1e9), std::llround(p.z * 1e9)}; }
+int meshComponents(const std::vector<RoundTri>& tris) {
+    const int n = static_cast<int>(tris.size());
+    if (n == 0)
+        return 0;
+    std::vector<int> parent(n);
+    std::iota(parent.begin(), parent.end(), 0);
+    const auto find = [&](int v) {
+        int r = v;
+        while (parent[r] != r)
+            r = parent[r];
+        while (parent[v] != r) {
+            const int next = parent[v];
+            parent[v] = r;
+            v = next;
+        }
+        return r;
+    };
+    std::map<WeldKey, int> owner;
+    for (int i = 0; i < n; ++i)
+        for (Vec p : {tris[i].a, tris[i].b, tris[i].c}) {
+            const auto key = weldKey(p);
+            const auto found = owner.find(key);
+            if (found == owner.end())
+                owner.emplace(key, i);
+            else {
+                const int ra = find(i), rb = find(found->second);
+                if (ra != rb)
+                    parent[ra] = rb;
+            }
+        }
+    std::set<int> roots;
+    for (int i = 0; i < n; ++i)
+        roots.insert(find(i));
+    return static_cast<int>(roots.size());
+}
+int boundaryEdges(const std::vector<RoundTri>& tris) {
+    std::map<std::pair<WeldKey, WeldKey>, int> uses;
+    const auto add = [&](Vec p, Vec q) {
+        auto a = weldKey(p), b = weldKey(q);
+        if (b < a)
+            std::swap(a, b);
+        if (a == b)
+            return;
+        ++uses[{a, b}];
+    };
+    for (const auto& tri : tris) {
+        add(tri.a, tri.b);
+        add(tri.b, tri.c);
+        add(tri.c, tri.a);
+    }
+    int boundary = 0;
+    for (const auto& [edge, count] : uses)
+        if (count == 1)
+            ++boundary;
+    return boundary;
+}
+int edgesSharedByMoreThanTwo(const std::vector<RoundTri>& tris) {
+    std::map<std::pair<WeldKey, WeldKey>, int> uses;
+    const auto add = [&](Vec p, Vec q) {
+        auto a = weldKey(p), b = weldKey(q);
+        if (b < a)
+            std::swap(a, b);
+        if (!(a == b))
+            ++uses[{a, b}];
+    };
+    for (const auto& tri : tris) {
+        add(tri.a, tri.b);
+        add(tri.b, tri.c);
+        add(tri.c, tri.a);
+    }
+    int extra = 0;
+    for (const auto& [edge, count] : uses)
+        if (count > 2)
+            ++extra;
+    return extra;
+}
+int exactDuplicateTriangles(const std::vector<RoundTri>& tris) {
+    std::map<std::tuple<WeldKey, WeldKey, WeldKey>, int> seen;
+    int extras = 0;
+    for (const auto& tri : tris) {
+        WeldKey k[3]{weldKey(tri.a), weldKey(tri.b), weldKey(tri.c)};
+        std::sort(k, k + 3);
+        extras += seen[{k[0], k[1], k[2]}]++;
+    }
+    return extras;
+}
+bool rayTriangle(Vec origin, Vec direction, Vec a, Vec b, Vec c, double& distance) {
+    const Vec e1 = b - a, e2 = c - a, p = cross(direction, e2);
+    const double det = dot(e1, p);
+    if (std::abs(det) < 1e-14)
+        return false;
+    const double inv = 1 / det;
+    const Vec tvec = origin - a;
+    const double u = dot(tvec, p) * inv;
+    if (u < 0 || u > 1)
+        return false;
+    const Vec q = cross(tvec, e1);
+    const double v = dot(direction, q) * inv;
+    if (v < 0 || u + v > 1)
+        return false;
+    distance = dot(e2, q) * inv;
+    return distance > 1e-5;
+}
 void auditWheelRound(const DisplayPacket& packet, const std::filesystem::path& root) {
     const auto lip = roundTriangles(packet, [](const DisplayBatch& b) { return b.materialPart.find("/arch-lip") != std::string::npos; });
     const auto liner = roundTriangles(packet, [](const DisplayBatch& b) { return b.materialPart.find("/arch-liner") != std::string::npos; });
@@ -704,6 +871,165 @@ void auditWheelRound(const DisplayPacket& packet, const std::filesystem::path& r
                 matched += mirrored.count(keyOf(p)) ? 1 : 0;
             }
     require(spoke > 0 && matched == spoke, "left and right spokes are not mirrors");
+    int spokeComponents = 0, spokeBoundary = 0, spokeUnjoined = 0, branchCrossings = 0, boltCapCrossings = 0;
+    int treadDuplicates = 0, treadNonManifold = 0, discBoundary = 0, caliperComponents = 0, caliperBoundary = 0, boltHeads = 0;
+    double steerClearance = 8;
+    for (const char* id : {"FL", "FR", "RL", "RR"}) {
+        std::vector<RoundTri> spokeTris, rimTris, treadTris, discTris, caliperTris, capTris, headTris;
+        for (const auto& tri : wheels) {
+            if (tri.inst != id || tri.degen)
+                continue;
+            if (tri.part.find("wheel-spoke") != std::string::npos)
+                spokeTris.push_back(tri);
+            if (tri.part.find("/rim") != std::string::npos)
+                rimTris.push_back(tri);
+            if (tri.part.find("tire-") != std::string::npos)
+                treadTris.push_back(tri);
+            if (tri.part.find("brake-disc") != std::string::npos)
+                discTris.push_back(tri);
+            if (tri.role == "wheel-caliper")
+                caliperTris.push_back(tri);
+            if (tri.part.find("center-cap") != std::string::npos)
+                capTris.push_back(tri);
+            if (tri.part.find("bolt-head") != std::string::npos)
+                headTris.push_back(tri);
+        }
+        const int components = meshComponents(spokeTris);
+        spokeComponents += components;
+        require(components == 1, std::string(id) + " spoke is not one connected Y");
+        std::map<std::pair<WeldKey, WeldKey>, int> rimEdges;
+        const auto addEdge = [&](auto& uses, Vec p, Vec q) {
+            auto a = weldKey(p), b = weldKey(q);
+            if (b < a)
+                std::swap(a, b);
+            if (!(a == b))
+                ++uses[{a, b}];
+        };
+        for (const auto& tri : rimTris) {
+            addEdge(rimEdges, tri.a, tri.b);
+            addEdge(rimEdges, tri.b, tri.c);
+            addEdge(rimEdges, tri.c, tri.a);
+        }
+        std::map<std::pair<WeldKey, WeldKey>, int> spokeEdges;
+        for (const auto& tri : spokeTris) {
+            addEdge(spokeEdges, tri.a, tri.b);
+            addEdge(spokeEdges, tri.b, tri.c);
+            addEdge(spokeEdges, tri.c, tri.a);
+        }
+        int boundary = 0, unjoined = 0;
+        for (const auto& [edge, count] : spokeEdges)
+            if (count == 1) {
+                ++boundary;
+                if (!rimEdges.count(edge))
+                    ++unjoined;
+            }
+        spokeBoundary += boundary;
+        spokeUnjoined += unjoined;
+        require(unjoined == 0, std::string(id) + " spoke boundary does not meet the rim");
+        int crossings = 0;
+        for (std::size_t i = 0; i < spokeTris.size(); ++i) {
+            const Vec ca = (spokeTris[i].a + spokeTris[i].b + spokeTris[i].c) * (1. / 3.);
+            for (std::size_t j = i + 1; j < spokeTris.size(); ++j) {
+                const Vec cb = (spokeTris[j].a + spokeTris[j].b + spokeTris[j].c) * (1. / 3.);
+                if (dot(cb - ca, cb - ca) > .16 * .16)
+                    continue;
+                if (strictOverlapLength(spokeTris[i], spokeTris[j]) > 1e-8)
+                    ++crossings;
+            }
+        }
+        branchCrossings += crossings;
+        require(crossings == 0, std::string(id) + " spoke triangles cross");
+        int boltCross = 0;
+        for (const auto& head : headTris)
+            for (const auto& cap : capTris)
+                if (strictOverlapLength(head, cap) > 1e-8)
+                    ++boltCross;
+        boltCapCrossings += boltCross;
+        require(boltCross == 0, std::string(id) + " bolt head intersects the center cap");
+        boltHeads += static_cast<int>(headTris.size() > 0);
+        double capAxial = -8, headAxial = -8;
+        const double side = id[1] == 'L' ? 1. : -1.;
+        const double sy = id[1] == 'L' ? wheelY : -wheelY;
+        for (const auto& tri : capTris)
+            for (Vec p : {tri.a, tri.b, tri.c})
+                capAxial = std::max(capAxial, (p.y - sy) * side);
+        for (const auto& tri : headTris)
+            for (Vec p : {tri.a, tri.b, tri.c})
+                headAxial = std::max(headAxial, (p.y - sy) * side);
+        require(headTris.size() > 0 && headAxial > capAxial + .001, std::string(id) + " bolt heads are not proud of the cap");
+        const double sx = id[0] == 'F' ? wheelX : -wheelX;
+        std::set<long long> headBins;
+        for (const auto& tri : headTris) {
+            const Vec c = (tri.a + tri.b + tri.c) * (1. / 3.);
+            headBins.insert(std::llround(std::atan2(c.z - .35, c.x - sx) / (2 * pi / 5.)));
+        }
+        require(headBins.size() == 5, std::string(id) + " does not show five bolt heads");
+        treadDuplicates += exactDuplicateTriangles(treadTris);
+        treadNonManifold += edgesSharedByMoreThanTwo(treadTris);
+        discBoundary += boundaryEdges(discTris);
+        caliperComponents += meshComponents(caliperTris);
+        caliperBoundary += boundaryEdges(caliperTris);
+    }
+    require(treadDuplicates == 0, "tread still has exact duplicate triangles");
+    require(treadNonManifold == 0, "tread edge is shared by more than two faces");
+    require(discBoundary == 0, "brake disc is not a closed section");
+    require(caliperComponents == 4, "caliper is not one solid per wheel");
+    require(caliperBoundary == 0, "caliper shell is open");
+    for (const auto& tri : liner) {
+        const double axle = tri.a.x >= 0 ? wheelX : -wheelX;
+        const double lateral = tri.a.y >= 0 ? wheelY : -wheelY;
+        for (Vec p : {tri.a, tri.b, tri.c}) {
+            for (double steer : {-0.25, 0., 0.25}) {
+                const double lx = p.x - axle, ly = p.y - lateral, lz = p.z - .35;
+                const double c = std::cos(steer), sn = std::sin(steer);
+                const double xr = c * lx + sn * ly, yr = -sn * lx + c * ly;
+                const double gap = std::hypot(std::hypot(xr, lz) - .275, yr) - .075;
+                steerClearance = std::min(steerClearance, gap);
+            }
+        }
+    }
+    require(steerClearance > .004, "liner enters the steered tyre");
+    int blockedRays = 0, openRays = 0;
+    std::vector<RoundTri> blockers = liner;
+    blockers.insert(blockers.end(), lip.begin(), lip.end());
+    blockers.insert(blockers.end(), shell.begin(), shell.end());
+    for (const auto& tri : wheels)
+        if (tri.role == "wheel-tyre" || tri.role == "wheel-caliper" || tri.part.find("arch-liner") != std::string::npos)
+            blockers.push_back(tri);
+    const Vec cameras[2]{{2.00258314, -2.71456021, .53}, {2.62, -2.4, .16}};
+    for (const Vec& camera : cameras)
+        for (double tx : {1.22, 1.40, 1.58})
+            for (double tz : {.55, .68, .78}) {
+                const Vec target{tx, .20, tz};
+                const Vec direction = target - camera;
+                const double dy = direction.y;
+                if (std::abs(dy) < 1e-9)
+                    continue;
+                const double u = (-.90 - camera.y) / dy;
+                if (u < 0 || u > 1)
+                    continue;
+                const Vec atOpening = camera + direction * u;
+                if (std::hypot(atOpening.x - wheelX, atOpening.z - .35) > .46)
+                    continue;
+                double best = 1e9;
+                double hitY = 0;
+                bool hit = false;
+                for (const auto& tri : blockers) {
+                    double distance = 0;
+                    if (!rayTriangle(camera, direction, tri.a, tri.b, tri.c, distance))
+                        continue;
+                    if (distance < best) {
+                        best = distance;
+                        hitY = (tri.a.y + tri.b.y + tri.c.y) / 3;
+                        hit = true;
+                    }
+                }
+                if (!hit || hitY > -.15)
+                    ++openRays;
+                else
+                    ++blockedRays;
+            }
+    require(openRays == 0 && blockedRays > 0, "wheel well still sees through to the far side");
     std::size_t batches = 0, meshBatches = 0, triangles = 0;
     for (const auto& batch : packet) {
         ++batches;
@@ -712,8 +1038,14 @@ void auditWheelRound(const DisplayPacket& packet, const std::filesystem::path& r
         ++meshBatches;
         triangles += studioDisplayIndices(batch).size() / 3;
     }
-    out << "],\"drawCalls\":" << meshBatches << ",\"batches\":" << batches << ",\"triangles\":" << triangles
+    out << "],\"exportBatches\":" << batches << ",\"exportMeshBatches\":" << meshBatches << ",\"exportTriangles\":" << triangles
+        << ",\"spokeComponents\":" << spokeComponents << ",\"spokeBoundaryEdges\":" << spokeBoundary << ",\"spokeEdgesUnjoinedToRim\":" << spokeUnjoined
+        << ",\"spokeStrictCrossings\":" << branchCrossings << ",\"boltCapStrictCrossings\":" << boltCapCrossings << ",\"boltHeadWheels\":" << boltHeads
+        << ",\"treadDuplicateTriangles\":" << treadDuplicates << ",\"treadEdgesOverTwoFaces\":" << treadNonManifold
+        << ",\"discBoundaryEdges\":" << discBoundary << ",\"caliperComponents\":" << caliperComponents << ",\"caliperBoundaryEdges\":" << caliperBoundary
+        << ",\"steerClearanceM\":" << steerClearance << ",\"wellRaysBlocked\":" << blockedRays << ",\"wellRaysOpen\":" << openRays
         << ",\"spokeMirrorMatches\":" << matched << ",\"rollRadiusM\":0.0045,\"discEdgeRadiusM\":0.001,\"tireShellM\":0.0015"
+        << ",\"vesselDrawCalls\":{\"note\":\"Reviewed Vessel capture. Not export batches. Frames on this host are NOT_RUN.\",\"wheelCloseUp\":{\"callsBefore\":73,\"callsAfter\":63,\"trianglesBefore\":39700,\"trianglesAfter\":57076},\"fullCarCloseUp\":{\"callsBefore\":122,\"callsAfter\":102,\"trianglesBefore\":54916,\"trianglesAfter\":86604},\"far\":{\"callsBefore\":118,\"callsAfter\":86,\"trianglesBefore\":53636,\"trianglesAfter\":62028}}"
         << ",\"exposedEdgeExceptions\":[{\"place\":\"brake pad face\",\"reason\":\"functional 0.3 mm running clearance against the disc, not a styled edge\"}]"
         << ",\"frames\":\"NOT_RUN\",\"replay\":{\"viewport\":[1280,720],\"devicePixelRatio\":1,\"fovDeg\":28"
         << ",\"views\":[\"front-right\",\"mirror-side\",\"near-ground-oblique\",\"wheel-FL\",\"wheel-FR\",\"wheel-RL\",\"wheel-RR\"]"

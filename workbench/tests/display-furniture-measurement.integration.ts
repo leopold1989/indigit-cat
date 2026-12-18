@@ -156,15 +156,33 @@ test('exported sculpted scene refuses unmarked trim and still measures the engin
     const asset = display.packet.identity.displayAssetHash;
     const admitted: string[] = [];
     let trimEmpty = 0;
+    const markedCornerLiners: number[] = [];
+    const legacyCornerLiners: number[] = [];
     for (const [index, batch] of display.packet.batches.entries()) {
       const anchor: Anchor = {componentId: nativeInspectionComponent(batch), nativeBatch: index, displayAssetHash: asset, localM: [0, 0, 0]};
       const verified = verifiedEngineeringMesh(batch);
       assert.equal(tools.measurementAdmission(anchor), verified ? 'engineering' : 'display-furniture', `${batch.component}:${index}`);
       if (verified) admitted.push(batch.instance ? `tyre-${batch.instance}` : batch.component);
-      if (batch.component === 'trim' && batch.nativeMaterial?.materialPart === '') trimEmpty += 1;
+      const part = batch.nativeMaterial?.materialPart ?? '';
+      if (batch.component === 'trim' && part === '') {
+        trimEmpty += 1;
+        assert.equal(tools.measurementAdmission(anchor), 'display-furniture', `unmarked trim ${index}`);
+        if (batch.indexCount === 1152) legacyCornerLiners.push(index);
+      }
+      if (part.endsWith('/arch-liner')) markedCornerLiners.push(index);
     }
     assert.deepEqual(admitted.slice().sort(), ['body-shell', 'glass', 'hood', 'tyre-FL', 'tyre-FR', 'tyre-RL', 'tyre-RR']);
-    assert.equal(trimEmpty, 127);
+    const cornerLiners = markedCornerLiners.length > 0 ? markedCornerLiners : legacyCornerLiners;
+    assert.equal(cornerLiners.length, 4, 'four corner liners: marked arch-liner batches, or the previous unmarked 1152-index liners');
+    for (const index of cornerLiners) {
+      const batch = display.packet.batches[index];
+      assert.ok(batch);
+      const anchor: Anchor = {componentId: nativeInspectionComponent(batch), nativeBatch: index, displayAssetHash: asset, localM: [0, 0, 0]};
+      assert.equal(tools.measurementAdmission(anchor), 'display-furniture', `corner liner ${index}`);
+    }
+    // Reviewed coverage is 127 unmarked trim batches. Marking the four corner liners
+    // removes them from that count; the sum still has to cover both packages.
+    assert.equal(trimEmpty + markedCornerLiners.length, 127, `unmarked trim ${trimEmpty}, marked corner liners ${markedCornerLiners.length}`);
     for (const hotspot of tools.hotspots()) {
       const batch = display.packet.batches[hotspot.anchor.nativeBatch ?? -1];
       assert.ok(batch);
