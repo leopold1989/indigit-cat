@@ -1,12 +1,27 @@
 /** Real sculpted-scene package. Not collected by tests/run-tests.mjs.
- *  Required: GT405_S01_PACKAGE, a directory that contains canonical/ and sculpt/.
- *  A missing variable or a missing file fails this process. This file does not skip.
+ *  This file does not skip. A missing variable, a missing file, a tampered
+ *  payload, or a wrong baseline fails the process.
+ *
+ *  Package integrity and measurement source, for any real package:
+ *    GT405_S01_PACKAGE — a directory that contains canonical/ and sculpt/.
+ *    The geometry loader checks package, source, scientific, vertex, and
+ *    triangle bytes. The display loader checks display identity. Legal
+ *    measurements cite that loaded scientific identity. Refusals and the
+ *    foreign display identity stay asserted. No platform hash is required.
+ *
+ *  Exact baseline, only when the expected hash is supplied from outside the package:
+ *    GT405_S01_EXPECT_SCIENTIFIC — 64 lowercase hex, compared strictly.
+ *      linux selects the reviewed Linux receipt
+ *      34cc9a436abbb4f6d3f68d6dcb89a38b94093163603381102adeff641aba165a.
+ *    GT405_S01_BASELINE — a file outside the package. Its text is 64 lowercase
+ *      hex, or JSON whose scientificGeometryHash is that hex.
+ *    The package under test is not read to invent the expected hash.
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
-import {readFile} from 'node:fs/promises';
-import {join, resolve} from 'node:path';
+import {readFile, realpath} from 'node:fs/promises';
+import {isAbsolute, join, relative, resolve, sep} from 'node:path';
 import * as THREE from 'three';
 import {displayBodyPoint} from '../src/display-loader.ts';
 import type {DisplayBatch} from '../src/display-loader.ts';
@@ -21,6 +36,55 @@ const packageRoot = process.env.GT405_S01_PACKAGE;
 assert.ok(packageRoot, 'GT405_S01_PACKAGE must name a directory containing canonical/ and sculpt/. This integration does not skip.');
 const inputRoot = resolve(packageRoot);
 const visualId = FASTBACK_STUDIO_ANCHORS.visualSurfaceId;
+const LINUX_REVIEWED_SCIENTIFIC_GEOMETRY_HASH = '34cc9a436abbb4f6d3f68d6dcb89a38b94093163603381102adeff641aba165a';
+const SHA256_HEX = /^[0-9a-f]{64}$/;
+
+function insidePackage(root: string, file: string): boolean {
+  const rel = relative(root, file);
+  if (rel === '') return true;
+  if (isAbsolute(rel)) return false;
+  return rel !== '..' && !rel.startsWith(`..${sep}`);
+}
+
+function hashFromText(text: string, label: string): string {
+  const trimmed = text.trim();
+  if (SHA256_HEX.test(trimmed)) return trimmed;
+  let parsed: unknown;
+  try { parsed = JSON.parse(trimmed); }
+  catch { throw new Error(`${label} must be 64 lowercase hex or JSON with scientificGeometryHash. This integration does not skip.`); }
+  const value = parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? (parsed as {scientificGeometryHash?: unknown}).scientificGeometryHash : undefined;
+  if (typeof value === 'string' && SHA256_HEX.test(value)) return value;
+  throw new Error(`${label} must be 64 lowercase hex or JSON with scientificGeometryHash. This integration does not skip.`);
+}
+
+function explicitScientific(raw: string): string {
+  const text = raw.trim();
+  if (text === '') throw new Error('GT405_S01_EXPECT_SCIENTIFIC is empty. This integration does not skip.');
+  const value = text === 'linux' ? LINUX_REVIEWED_SCIENTIFIC_GEOMETRY_HASH : text;
+  if (!SHA256_HEX.test(value)) throw new Error(`GT405_S01_EXPECT_SCIENTIFIC must be 64 lowercase hex, or linux for the reviewed Linux receipt ${LINUX_REVIEWED_SCIENTIFIC_GEOMETRY_HASH}. This integration does not skip.`);
+  return value;
+}
+
+async function externalScientificGeometryHash(packageDir: string): Promise<string | undefined> {
+  const explicit = process.env.GT405_S01_EXPECT_SCIENTIFIC;
+  const baseline = process.env.GT405_S01_BASELINE;
+  if (explicit === undefined && baseline === undefined) return undefined;
+  if (baseline !== undefined && baseline.trim() === '') throw new Error('GT405_S01_BASELINE is empty. This integration does not skip.');
+  const fromExplicit = explicit === undefined ? undefined : explicitScientific(explicit);
+  if (baseline === undefined) return fromExplicit;
+  const lexicalRoot = resolve(packageDir);
+  const lexicalFile = resolve(baseline);
+  if (insidePackage(lexicalRoot, lexicalFile)) throw new Error('GT405_S01_BASELINE is inside GT405_S01_PACKAGE. The package under test cannot sign its own expected hash.');
+  const file = await realpath(lexicalFile);
+  const root = await realpath(lexicalRoot);
+  if (insidePackage(root, file)) throw new Error('GT405_S01_BASELINE is inside GT405_S01_PACKAGE. The package under test cannot sign its own expected hash.');
+  for (const name of ['canonical/manifest.json', 'canonical/package.canonical.json', 'canonical/scientific.canonical.json']) {
+    if (file === await realpath(join(packageDir, name))) throw new Error('GT405_S01_BASELINE is a file of the package under test. The package under test cannot sign its own expected hash.');
+  }
+  const fromFile = hashFromText(await readFile(file, 'utf8'), 'GT405_S01_BASELINE');
+  if (fromExplicit !== undefined && fromExplicit !== fromFile) throw new Error('GT405_S01_EXPECT_SCIENTIFIC and GT405_S01_BASELINE disagree.');
+  return fromFile;
+}
 
 function readDir(dir: string) {
   return async (name: string) => Uint8Array.from(await readFile(join(inputRoot, dir, name)));
@@ -82,7 +146,12 @@ test('exported sculpted scene refuses unmarked trim and still measures the engin
     assert.equal(display.packet.mapEligible, false);
     assert.equal(display.state().solverReady, false);
     assert.equal(display.state().mapEligible, false);
-    assert.equal(body.identity.scientificGeometryHash, '34cc9a436abbb4f6d3f68d6dcb89a38b94093163603381102adeff641aba165a');
+    assert.match(body.identity.scientificGeometryHash, SHA256_HEX);
+    const expectedScientific = await externalScientificGeometryHash(inputRoot);
+    if (expectedScientific !== undefined) {
+      console.log(JSON.stringify({event: 'gt405-s01-baseline', expectedScientificGeometryHash: expectedScientific}));
+      assert.equal(body.identity.scientificGeometryHash, expectedScientific);
+    }
     assert.deepEqual(manifest.excludedFromEngineeringBoundary, ['decorative trim, mirrors, exhaust, rims and calipers', 'cabin, inner skins, hinges and powertrain solids']);
     const asset = display.packet.identity.displayAssetHash;
     const admitted: string[] = [];
