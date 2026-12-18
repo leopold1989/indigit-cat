@@ -1,0 +1,143 @@
+scientific_validation	unvalidated
+study_identity	not_RD72
+provenance	assumed ExtendedConfig factory, Powertrain::Electric
+component_rectangle_excess_m	0.02760788151871163
+illustration_a2.4_T2_h10ms_m	0.024
+illustration_note	0.5*a*T*h with a=2.4 m/s^2 is 24 mm exactly; it is not a vehicle result
+initial_flat_position_m	0
+initial_flat_world_x_m	0
+initial_flat_motion_world_x_m	0
+initial_flat_lateral_m	0
+initial_flat_heading_rad	0
+initial_flat_speed_mps	10
+initial_flat_world_z_m	0.5
+flat_grade	0
+flat_wind_mps	0
+flat_steer_rad	0
+flat_crosswind_mps	0
+trial	primary_h_0.01	ok	
+trial_gap_m	primary_h_0.01	0.0241755219137616
+trial_energy_J	primary_h_0.01	-2.2784661268815398e-08
+trial_code_residual_m	primary_h_0.01	0
+trial	primary_h_0.0050000000000000001	ok	
+trial_gap_m	primary_h_0.0050000000000000001	0.012084814039269531
+trial_energy_J	primary_h_0.0050000000000000001	-9.3568814918398857e-09
+trial_code_residual_m	primary_h_0.0050000000000000001	0
+trial	primary_h_0.0025000000000000001	ok	
+trial_gap_m	primary_h_0.0025000000000000001	0.0060414387373981526
+trial_energy_J	primary_h_0.0025000000000000001	1.0129951988346875e-08
+trial_code_residual_m	primary_h_0.0025000000000000001	0
+trial	primary_h_0.001	ok	
+trial_gap_m	primary_h_0.001	0.0024163215106050018
+trial_energy_J	primary_h_0.001	9.9025783129036427e-09
+trial_code_residual_m	primary_h_0.001	0
+trial	coast_throttle0	ok	
+trial_gap_m	coast_throttle0	-0.0013734783145125107
+trial_energy_J	coast_throttle0	-1.4624674804508686e-09
+trial_code_residual_m	coast_throttle0	0
+trial	brake_0.2	ok	
+trial_gap_m	brake_0.2	-0.018447422078441633
+trial_energy_J	brake_0.2	8.149072527885437e-10
+trial_code_residual_m	brake_0.2	0
+trial	constant_speed	ok	
+trial_gap_m	constant_speed	-6.6791017161449417e-13
+trial_energy_J	constant_speed	0
+trial_code_residual_m	constant_speed	0
+trial	above_0.5	ok	
+trial_gap_m	above_0.5	0.0016325344408035375
+trial_energy_J	above_0.5	-8.7870120069055702e-09
+trial_code_residual_m	above_0.5	0
+trial	below_0.5	ok	
+trial_gap_m	below_0.5	0
+trial_energy_J	below_0.5	-4.6042156753856034e-09
+trial_code_residual_m	below_0.5	0
+trial	cross_0.5	ok	
+trial_gap_m	cross_0.5	-0.0013195931744938716
+trial_energy_J	cross_0.5	-1.046873876475729e-08
+trial_code_residual_m	cross_0.5	0
+trial	turn_left	ok	
+trial_gap_m	turn_left	-0.21475055177253211
+trial_energy_J	turn_left	0
+trial_code_residual_m	turn_left	0
+trial	turn_right	ok	
+trial_gap_m	turn_right	-0.21475055177253211
+trial_energy_J	turn_right	0
+trial_code_residual_m	turn_right	0
+trial	turn_left_h5ms	ok	
+trial_gap_m	turn_left_h5ms	-0.21311158382070516
+trial_energy_J	turn_left_h5ms	0
+trial_code_residual_m	turn_left_h5ms	0
+trial	turn_left_h2.5ms	ok	
+trial_gap_m	turn_left_h2.5ms	-0.21229046347124125
+trial_energy_J	turn_left_h2.5ms	0
+trial_code_residual_m	turn_left_h2.5ms	0
+trial	turn_accel_left	ok	
+trial_gap_m	turn_accel_left	-0.32081060552341256
+trial_energy_J	turn_accel_left	-2.2784661268815398e-08
+trial_code_residual_m	turn_accel_left	0
+trial	grade_0.10_h10ms	ok	
+trial_gap_m	grade_0.10_h10ms	-0.16563570284655427
+trial_energy_J	grade_0.10_h10ms	-2.0969309844076633e-08
+trial_code_residual_m	grade_0.10_h10ms	0
+trial	grade_0.10_h1ms	ok	
+trial_gap_m	grade_0.10_h1ms	-0.16563570284727902
+trial_energy_J	grade_0.10_h1ms	1.1183146852999926e-08
+trial_code_residual_m	grade_0.10_h1ms	0
+trial	below_0.5_steer	ok	
+trial_gap_m	below_0.5_steer	0
+trial_energy_J	below_0.5_steer	-4.6042156753856034e-09
+trial_code_residual_m	below_0.5_steer	0
+primary_10ms_gap_m	0.0241755219137616
+primary_10ms_gap_mm	24.1755219137616
+primary_10ms_speed_change_mps	4.8322972458245363
+primary_10ms_half_h_dv_m	0.024161486229122682
+primary_10ms_rectangle_minus_trapezoid_m	0.024161486229122682
+primary_10ms_arc_minus_trapezoid_m	-1.4035684635871348e-05
+primary_10ms_world_minus_rectangle_m	3.5527136788005009e-15
+primary_10ms_motion_world_minus_world_m	0
+primary_10ms_energy_residual_J	-2.2784661268815398e-08
+increments_identical	NOT_IDENTICAL
+clue_24mm	MEASURED_NEAR_24mm
+clue_24mm_note	classification band is 25 percent around 24 mm so a null gap cannot pass; full digits are above and are not rounded into that band
+mirror_heading_sum_rad	0
+mirror_lateral_sum_m	0
+mirror_world_x_diff_m	0
+mirror_arc_diff_m	0
+mirror_yaw_sum	0
+mirror_vy_sum	0
+grade	0.10000000000000001
+grade_arc_m	23.35045029719014
+grade_world_x_m	23.184814594343585
+grade_world_z_m	2.8209752404904029
+grade_geom_x_minus_world_m	0
+grade_geom_z_minus_world_m	0
+grade_world_x_minus_arc_m	-0.16563570284655427
+grade_horizontal_minus_arc_m	-0.11588384333605362
+grade_euclidean_minus_arc_m	3.5527136788005009e-15
+grade_potential_minus_mgsq_J	0
+grade_energy_residual_J	-2.0969309844076633e-08
+grade_initial_world_x_m	-0.049751859510499465
+grade_heading_rad	0
+grade_lateral_m	0
+turn_fine_x_m	19.788531717650361
+turn_fine_y_m	2.481751605048808
+turn_fine_heading_rad	0.25282934185119771
+turn_native_minus_fine_x_m	-0.0032822694222218729
+turn_native_minus_fine_y_m	0.025061156860775036
+turn_native_minus_fine_heading_rad	0.00065788588998172415
+turn_endpoint_map_minus_fine_x_m	-0.0032822694222218729
+turn_endpoint_map_minus_native_x_m	0
+turn_c1_macro_minus_fine_x_m	2.08708273525815e-05
+turn_c1_macro_minus_fine_y_m	-0.00018068088747691391
+turn_c2_macro_minus_fine_x_m	2.4884417442194717e-05
+turn_c2_macro_minus_fine_y_m	-0.00018013691554541467
+turn_native_speed_change_mps	0
+turn_native_arc_minus_world_x_m	0.21475055177253211
+turn_pose_error_10ms_m	0.025275183001521956
+turn_pose_error_5ms_m	0.012675160747572158
+turn_pose_error_2.5ms_m	0.0063469200925900492
+turn_pose_order_10_to_5	0.99571749406530596
+turn_pose_order_5_to_2.5	0.99787545934937627
+execution_failures	0
+execution_status	PASS
+physical_status_recorded_separately	see increments_identical clue_24mm grade and turn lines
