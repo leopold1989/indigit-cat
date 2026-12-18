@@ -1,12 +1,21 @@
 import type {VehicleScene} from '../renderer.ts';
 import {NativeError, object, text} from '../native-client.ts';
+import {GeometryError} from '../geometry-loader.ts';
 import type {GeometryTrust} from '../geometry-loader.ts';
 import type {DisplayGroup, DisplayRequest, DisplayGroupId} from '../display-loader.ts';
+import {DISPLAY_FURNITURE_MEASUREMENT} from '../scene-tools.ts';
 import type {NativeWheelMotion, SurfaceAnchor} from '../scene-tools.ts';
 import {NO_SOURCE_POWER, NO_WHEEL_MOTION} from './telemetry.ts';
 import type {SourcePower} from './telemetry.ts';
 
 const sides = ['A','B'] as const;
+export const NATIVE_SURFACE_MISS = '未命中可见原生表面；保留已有选择。';
+/** Null means the hit may become a measurement anchor. Miss and display furniture stay distinct. */
+export function measurementPickMessage(anchor: SurfaceAnchor | null, admission: 'engineering' | 'display-furniture'): string | null {
+  if(!anchor)return NATIVE_SURFACE_MISS;
+  if(admission==='display-furniture')return DISPLAY_FURNITURE_MEASUREMENT;
+  return null;
+}
 const labels:Readonly<Record<DisplayGroupId,string>>={body:'车身',cabin:'座舱',wheels:'车轮',engine:'发动机',drivetrain:'传动',suspension:'悬架',aeroTrim:'气动饰件',interior:'内饰'};
 const internal = new Set<DisplayGroupId>(['engine','drivetrain','suspension']);
 export function independentInternalGroup(group:Pick<DisplayGroup,'id'|'status'> & Readonly<{enabled:boolean}>):boolean {
@@ -113,7 +122,12 @@ export class NativeScenePanel {
     const anchors=document.createElement('div');anchors.id='native-anchor-buttons';anchors.className='native-display-actions';this.tools.append(anchors);
     this.tools.append(this.action('清除测距','clear-measurement',()=>{this.clearSelection();this.renderAnchors();}));
     viewport.addEventListener('click',event=>{if(!this.ready||!(event.target instanceof HTMLCanvasElement))return;
-      this.perform(()=>{const anchor=this.scene.pickBody(this.selectedSide(),[event.clientX,event.clientY]);if(anchor)this.selectAnchor(anchor);else this.selection.textContent='未命中可见原生表面；保留已有选择。';});},{signal:this.lifetime.signal});
+      this.perform(()=>{
+        const id=this.selectedSide(),anchor=this.scene.pickBody(id,[event.clientX,event.clientY]);
+        const message=measurementPickMessage(anchor,anchor?this.scene.inspection(id).measurementAdmission(anchor):'engineering');
+        if(message){this.selection.textContent=message;return;}
+        if(anchor)this.selectAnchor(anchor);
+      });},{signal:this.lifetime.signal});
     this.power.type='checkbox';this.power.id='native-power';this.power.disabled=true;this.power.setAttribute('aria-describedby','native-power-status');
     this.powerStatus.id='native-power-status';this.powerStatus.setAttribute('role','status');
     const powerLabel=document.createElement('label');powerLabel.append(this.power,document.createTextNode(' 原生轮端驱动功率流示意（所选两点，非传动拓扑或燃油/电池输入）'));this.tools.append(powerLabel,this.powerStatus);
@@ -165,7 +179,15 @@ export class NativeScenePanel {
   private clearSelection():void {for(const id of sides){this.anchors[id]=[];this.scene.inspection(id).clearMeasurement();this.scene.inspection(id).setPowerFlow([]);}this.power.checked=false;}
   private selectAnchor(anchor:SurfaceAnchor):void {
     if(sides.some(id=>this.scene.inspection(id).state().explosion>0)){this.each(t=>t.setExplode(0));this.explode.value='0';}
-    const id=this.selectedSide();if(this.anchors[id].length===2){this.anchors[id]=[];this.scene.inspection(id).clearMeasurement();}this.anchors[id].push(anchor);const [a,b]=this.anchors[id];if(a&&b)this.scene.inspection(id).measure(a,b);this.renderAnchors();}
+    const id=this.selectedSide(),tools=this.scene.inspection(id);
+    if(tools.measurementAdmission(anchor)==='display-furniture'){this.selection.textContent=DISPLAY_FURNITURE_MEASUREMENT;return;}
+    if(this.anchors[id].length===2){this.anchors[id]=[];tools.clearMeasurement();}this.anchors[id].push(anchor);const [a,b]=this.anchors[id];
+    if(a&&b)try{tools.measure(a,b);}catch(error){
+      this.anchors[id]=[];tools.clearMeasurement();
+      if(error instanceof GeometryError&&error.field===DISPLAY_FURNITURE_MEASUREMENT){this.selection.textContent=DISPLAY_FURNITURE_MEASUREMENT;return;}
+      throw error;
+    }
+    this.renderAnchors();}
   private renderAnchors():void {if(!this.ready)return;const id=this.selectedSide(),tools=this.scene.inspection(id),host=this.tools.querySelector('#native-anchor-buttons');host?.replaceChildren();
     for(const h of tools.hotspots())if(h.visible)host?.append(this.action('选点 '+h.id,'anchor-'+h.id,()=>this.selectAnchor(h.anchor)));
     const measurement=tools.state().measurement;this.selection.textContent=measurement?id+' · 原始几何距离 '+measurement.distanceM.toPrecision(16)+' m · '+measurement.authority:id+' · 已选 '+this.anchors[id].length+'/2 点';
