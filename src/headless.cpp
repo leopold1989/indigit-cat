@@ -1,6 +1,7 @@
 #include "cycle_import.hpp"
 #include "prototype_import.hpp"
 #include "strict_json.hpp"
+#include "vehicle/assembly_dynamics.hpp"
 #include "vehicle/common/io.hpp"
 #include "vehicle/common/sha256.hpp"
 #include "vehicle/manifest.hpp"
@@ -1374,6 +1375,59 @@ std::string asciiArgument(const Character* argument) {
     return result;
 }
 
+std::string assemblyPreview(const fs::path& path) {
+    const auto bytes = common::readFileBounded(path, prototype_io::definitionByteLimit);
+    const auto definition = prototype_io::importDefinition(bytes);
+    auto experiment = prototype::makeAssemblyPreview(definition);
+    const auto& c = experiment.config();
+    const auto& cg = definition.assembly().total().cgM;
+    const auto initial = experiment.snapshot();
+    experiment.start();
+    while (experiment.snapshot().motion.status == vehicle::RunStatus::Running)
+        experiment.step();
+    const auto result = experiment.snapshot();
+    if (result.motion.status != vehicle::RunStatus::Completed)
+        throw std::runtime_error("assembly preview did not complete");
+
+    J report;
+    report.object = {
+        {"schema", J::string("assembly-mechanical-preview-1")},
+        {"solver_version", J::string(vehicle::identity::extended.version)},
+        {"scientific_validation", J::string("unvalidated")},
+        {"definition_file_sha256", J::string(common::sha256(bytes))},
+        {"definition_sha256", J::string(definition.configurationSha256())},
+        {"assembly_sha256", J::string(definition.assembly().configurationSha256())},
+        {"aerodynamics", J::string("disabled")},
+        {"scenario_source", J::string("assumed")},
+        {"powertrain", J::string(c.base.powertrain == vehicle::Powertrain::Electric ? "electric" : "combustion")},
+        {"initial_speed_mps", J::number(c.base.initialSpeedMps)},
+        {"throttle", J::number(c.base.throttle)},
+        {"steer_angle_rad", J::number(c.steerAngleRad)},
+        {"step_s", J::number(c.base.stepS)},
+        {"mass_kg", J::number(c.base.massKg)},
+        {"cg_body_m", J::list({J::number(cg[0]), J::number(cg[1]), J::number(cg[2])})},
+        {"cg_height_m", J::number(c.cgHeightM)},
+        {"yaw_inertia_kg_m2", J::number(c.lateralAssumed.yawInertiaKgM2)},
+        {"front_axle_to_cg_m", J::number(c.lateralAssumed.frontAxleToCgM)},
+        {"rear_axle_to_cg_m", J::number(c.lateralAssumed.rearAxleToCgM)},
+        {"wheelbase_m", J::number(c.wheelbaseM)},
+        {"front_track_m", J::number(c.frontTrackM)},
+        {"rear_track_m", J::number(c.rearTrackM)},
+        {"effective_radius_m", J::number(c.base.wheelRadiusM)},
+        {"spin_inertia_per_axle_kg_m2", J::number(c.wheelInertiaKgM2)},
+        {"front_static_fraction", J::number(c.frontStaticLoadFraction)},
+        {"initial_front_normal_n", J::number(initial.axles[0].normalForceN)},
+        {"initial_rear_normal_n", J::number(initial.axles[1].normalForceN)},
+        {"time_s", J::number(result.motion.timeS)},
+        {"speed_mps", J::number(result.motion.speedMps)},
+        {"acceleration_mps2", J::number(result.motion.accelerationMps2)},
+        {"torque_cut", J::flag(result.shiftPhase == vehicle::ShiftPhase::TorqueCut)},
+        {"yaw_rate_rad_s", J::number(result.yawRateRadS)},
+        {"front_normal_n", J::number(result.axles[0].normalForceN)},
+        {"rear_normal_n", J::number(result.axles[1].normalForceN)}};
+    return dynamic_io::compact(report);
+}
+
 template <class Character>
 int run(int argc, Character** argv) {
     bool reportMode = false;
@@ -1390,6 +1444,12 @@ int run(int argc, Character** argv) {
              reportIntent = false, pairedIntent = false, studyIntent = false,
              prototypeReportIntent = false, prototypeBundleIntent = false;
         for (int i = 1; i < argc; ++i) {
+            if (is(argv[i], "--assembly-preview")) {
+                if (i != 1 || argc != 3 || !argv[2][0] || argv[2][0] == '-')
+                    throw std::invalid_argument("Expected --assembly-preview definition.json only");
+                std::cout << assemblyPreview(fs::path(argv[2])) << '\n';
+                return 0;
+            }
             dynamicIntent |= is(argv[i], "--dynamic-config") ||
                              (is(argv[i], "--model") && i + 1 < argc && is(argv[i + 1], "dynamic"));
             prototypeIntent |= is(argv[i], "--prototype-config") ||
@@ -1650,6 +1710,7 @@ int run(int argc, Character** argv) {
                              "difference <= 1e-6)\n"
                              "vehicle_cli --cycle-energy cycle.txt --road-load A,B,C --mass kg\n"
                              "vehicle_cli --model dynamic --dynamic-config synthetic.json --output new.csv\n"
+                             "vehicle_cli --assembly-preview definition.json  (assumed mechanical preview, no aero, JSON stdout)\n"
                              "vehicle_cli --model prototype --prototype-config prototype.json --output new.csv\n"
                              "  prototype.json may add battery, thermal and jointSolver; batteryTemperatureK is the fixed\n"
                              "  battery temperature only when battery is present and thermal is absent. Mechanical-only\n"

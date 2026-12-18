@@ -72,7 +72,7 @@ add_library(vehicle_mean_flow_import adapters/flow/mean_flow_import.cpp)
 target_include_directories(vehicle_mean_flow_import PUBLIC adapters/flow include)
 target_link_libraries(vehicle_mean_flow_import PUBLIC vehicle_common PRIVATE vehicle_json)
 add_library(vehicle_core src/simulation.cpp src/extended.cpp src/lateral.cpp src/aero.cpp src/tire.cpp src/cycle.cpp src/fuel.cpp src/rwd.cpp src/dynamic_fuel.cpp src/component_vehicle.cpp src/prototype_catalog.cpp src/wheel_contact.cpp src/component_dynamics.cpp src/component_suspension.cpp)
-target_sources(vehicle_core PRIVATE src/prototype_assembly.cpp)
+target_sources(vehicle_core PRIVATE src/prototype_assembly.cpp src/assembly_dynamics.cpp)
 target_sources(vehicle_core PRIVATE src/prototype_layout.cpp)
 target_sources(vehicle_core PRIVATE src/prototype_constraints.cpp)
 target_sources(vehicle_core PRIVATE src/prototype_design_space.cpp)
@@ -155,7 +155,9 @@ string(SHA256 VEHICLE_GEOMETRY_SOURCE_FINGERPRINT "${VEHICLE_GEOMETRY_HASH_INPUT
 target_compile_definitions(vehicle_geometry_export PRIVATE
     VEHICLE_GEOMETRY_SOURCE_FINGERPRINT="${VEHICLE_GEOMETRY_SOURCE_FINGERPRINT}")
 if(MINGW)
-    target_link_options(vehicle_cli PRIVATE -municode)
+    # Nested prototype setup and replay frames overflow the default 2 MiB
+    # MinGW stack in unoptimized builds. Reserve address space on demand.
+    target_link_options(vehicle_cli PRIVATE -municode "LINKER:--stack,8388608")
 endif()
 if(VEHICLE_DESKTOP)
     find_package(Qt6 6.8.3 EXACT REQUIRED COMPONENTS Widgets OpenGLWidgets Qml Quick QuickWidgets)
@@ -441,6 +443,15 @@ if(BUILD_TESTING)
     foreach(name roundtrip reject_malformed)
         add_test(NAME prototype_import.${name} COMMAND vehicle_prototype_import_tests ${name})
     endforeach()
+    add_executable(vehicle_assembly_dynamics_tests tests/assembly_dynamics_tests.cpp)
+    target_link_libraries(vehicle_assembly_dynamics_tests PRIVATE vehicle_prototype_import)
+    foreach(name geometry variations rejections)
+        add_test(NAME assembly_dynamics.${name} COMMAND vehicle_assembly_dynamics_tests ${name}
+            "${CMAKE_CURRENT_SOURCE_DIR}/tests/data/prototype/definition-ev.json")
+    endforeach()
+    add_test(NAME cli.assembly_preview COMMAND "${CMAKE_COMMAND}"
+        "-DCLI=$<TARGET_FILE:vehicle_cli>" "-DDATA=${CMAKE_CURRENT_SOURCE_DIR}/tests/data/prototype"
+        -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/assembly_preview_cli.cmake")
     target_link_libraries(vehicle_prototype_catalog_tests PRIVATE vehicle_core)
     foreach(name roundtrip reject_invalid)
         add_test(NAME prototype_catalog.${name} COMMAND vehicle_prototype_catalog_tests ${name})
