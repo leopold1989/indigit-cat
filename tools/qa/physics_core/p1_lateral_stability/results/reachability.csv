@@ -1,0 +1,8 @@
+channel,item,reachable,executed,evidence
+lateral::advance,baseline_vy0.001_r0_vx0.5_h10ms_delta0,yes,yes,"direct call recorded in comparison.csv"
+lateral::advance,h_20ms,yes,yes,"API has no 10 ms upper bound"
+ExtendedConfig,t0_nonzero_lateral,no,yes,"demo reset forces lateral state to zero"
+ExtendedConfig,public_vx0.5_h10ms,yes,see extended table,"stepS upper bound is 0.01 s"
+ExtendedConfig,stepS_20ms,no,yes,"config range rejects stepS above 0.01 s"
+DynamicInitial,nonzero_lateral_at_fixture_speed,yes,yes,"synthetic dynamic fixture, speed domain [6,12] m/s"
+DynamicInitial,baseline_ic_at_vx0.5,not rejected by lateral fields,NOT_RUN,"available synthetic fixture speed domain is [6,12]; lowering it is a longitudinal configuration outside this lateral audit"

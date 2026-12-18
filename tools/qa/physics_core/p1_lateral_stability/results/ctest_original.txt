@@ -1,0 +1,47 @@
+Internal ctest changing into directory: /data1/physics-audit/P1-evidence/build
+Test project /data1/physics-audit/P1-evidence/build
+      Start 288: extended.endpoint_ay
+ 1/19 Test #288: extended.endpoint_ay ..................   Passed    0.00 sec
+      Start 289: extended.endpoint_ay_symmetry
+ 2/19 Test #289: extended.endpoint_ay_symmetry .........   Passed    0.01 sec
+      Start 290: extended.endpoint_ay_refinement
+ 3/19 Test #290: extended.endpoint_ay_refinement .......   Passed    0.05 sec
+      Start 303: extended.lateral_turn
+ 4/19 Test #303: extended.lateral_turn .................   Passed    2.80 sec
+      Start 307: lateral.steady_gain_understeer
+ 5/19 Test #307: lateral.steady_gain_understeer ........   Passed    0.03 sec
+      Start 308: lateral.neutral_steer
+ 6/19 Test #308: lateral.neutral_steer .................   Passed    0.01 sec
+      Start 309: lateral.steady_radius
+ 7/19 Test #309: lateral.steady_radius .................   Passed    0.01 sec
+      Start 310: lateral.stability_boundary
+ 8/19 Test #310: lateral.stability_boundary ............   Passed    0.01 sec
+      Start 311: lateral.convergence_order
+ 9/19 Test #311: lateral.convergence_order .............   Passed    0.00 sec
+      Start 312: lateral.invalid_input
+10/19 Test #312: lateral.invalid_input .................   Passed    0.00 sec
+      Start 313: lateral.nonfinite_state
+11/19 Test #313: lateral.nonfinite_state ...............   Passed    0.00 sec
+      Start 314: lateral.stage_overflow
+12/19 Test #314: lateral.stage_overflow ................   Passed    0.00 sec
+      Start 315: lateral.endpoint_overflow
+13/19 Test #315: lateral.endpoint_overflow .............   Passed    0.00 sec
+      Start 316: lateral.radius_nonfinite_steer
+14/19 Test #316: lateral.radius_nonfinite_steer ........   Passed    0.00 sec
+      Start 317: lateral.gradient_invalid_parameters
+15/19 Test #317: lateral.gradient_invalid_parameters ...   Passed    0.00 sec
+      Start 318: lateral.analytic_overflow
+16/19 Test #318: lateral.analytic_overflow .............   Passed    0.00 sec
+      Start 319: lateral.singular_steady_state
+17/19 Test #319: lateral.singular_steady_state .........   Passed    0.00 sec
+      Start 320: lateral.analytic_reference
+18/19 Test #320: lateral.analytic_reference ............   Passed    0.00 sec
+      Start 321: lateral.external_equilibrium
+19/19 Test #321: lateral.external_equilibrium ..........   Passed    0.00 sec
+
+100% tests passed, 0 tests failed out of 19
+
+Label Time Summary:
+fast    =   2.95 sec*proc (19 tests)
+
+Total Test time (real) =   2.95 sec
