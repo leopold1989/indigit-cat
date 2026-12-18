@@ -93,8 +93,9 @@ try {
     throw new Error('候选编译产物没有采集入口。');
   }
   const view = new viewModule.StudioView(host);
+  const candidateRequest = {...requestBody, presentation: 'design'};
   const response = await fetch('/api/studio/display', {
-    method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify(requestBody),
+    method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify(candidateRequest),
   });
   if (!response.ok) throw new Error('显示请求失败。');
   const admission = await response.json();

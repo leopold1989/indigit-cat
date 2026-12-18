@@ -1,4 +1,5 @@
 import {designMountDiagnostic, loadNativeDisplay} from './display-loader.ts';
+import {applyPresentationMount, presentationMountStep} from './studio-presentation.ts';
 import type {DisplayGroup, NativeDisplayPacket} from './display-loader.ts';
 import {ENGINE_MODES, HOOD_SPEEDS, TEACHING_RPM, createSession, reduceSession, requestPose} from './studio-session.ts';
 import type {StudioAction, StudioPose, StudioSession} from './studio-session.ts';
@@ -547,18 +548,12 @@ function applyLiveHood(): void {
 }
 
 function attachDesign(pose: StudioPose, shownPacket: NativeDisplayPacket): void {
-  if (pose.object !== 'body') {
-    editor.closePart();
-    return;
-  }
-  if (shownPacket.presentation === 'design') {
-    editor.closePart();
-    const diagnostic = designMountDiagnostic(shownPacket.designSurfaceId ?? '');
-    designNotice = diagnostic ?? '造型展示面已显示。尾唇挂点仍是工程轮廓，不能绑到这张造型面上。已拒绝绑定。';
-    return;
-  }
-  try { editor.acceptOriginalBody({engineeringBodyId: shownPacket.engineeringBodyId}); }
-  catch (error) { designNotice = error instanceof Error ? error.message : String(error); }
+  designNotice = applyPresentationMount(editor, presentationMountStep({
+    object: pose.object === 'body' ? 'body' : 'engine',
+    presentation: shownPacket.presentation,
+    designSurfaceId: shownPacket.designSurfaceId,
+    engineeringBodyId: shownPacket.engineeringBodyId,
+  }));
 }
 
 async function pump(): Promise<void> {

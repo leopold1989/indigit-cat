@@ -148,13 +148,22 @@ function blankFrames(stage, reason, baselineReason = reason) {
   }));
 }
 
+function emptyRoles() {
+  return {baseline: null, candidate: null};
+}
+
 function notRendered() {
   return {
     kind: 'rendered-package', status: 'not-rendered', surface: null, object: null,
     displayAssetHash: null, sourceInputSha256: null, requestId: null,
     imageSource: false, realCapture: false,
     note: '页面尚未渲染。单独识别的导出包不是画面来源。',
+    roles: emptyRoles(),
   };
+}
+
+function pageRole(gitSha) {
+  return gitSha === REVIEW_BASELINE_COMMIT ? 'baseline' : 'candidate';
 }
 
 export function captureSession(stage, reason = '尚未读取画布。', baselineReason = reason) {
@@ -292,7 +301,10 @@ export async function acceptPostedFrame(state, body, evidence, options = {}) {
   const png = Buffer.from(body.pngBase64, 'base64');
   verifyBytes(body.record, rgba, png);
   const rendered = readRendered(body, body.record);
-  if (state.rendered.displayAssetHash && state.rendered.displayAssetHash !== rendered.displayAssetHash) throw new Error('画面来源与已接收的包不一致。');
+  const role = pageRole(body.record.gitSha);
+  const roles = state.rendered.roles ?? emptyRoles();
+  const known = roles[role];
+  if (known && known.displayAssetHash !== rendered.displayAssetHash) throw new Error('画面来源与已接收的包不一致。');
   const files = await writeFrame(evidence, body.record, rgba, png, verified);
   state.seen.add(key);
   const saved = {...files.stored, rgbaFile: files.rgba, pngFile: files.png, metaFile: files.meta};
@@ -302,15 +314,30 @@ export async function acceptPostedFrame(state, body, evidence, options = {}) {
     Object.assign(slot, saved, {status: 'captured', reason: ''});
   } else if (verified.role === 'lod-far') state.lodFrames.far = saved;
   else state.lodFrames.near = saved;
-  if (!state.rendered.displayAssetHash) {
-    const fixture = options.fixture === true;
-    state.rendered = {
-      kind: 'rendered-package', status: 'rendered', ...rendered,
+  const fixture = options.fixture === true;
+  if (!known) {
+    roles[role] = {
+      gitSha: body.record.gitSha,
+      page: role === 'baseline' ? 'baseline-page' : 'candidate-page',
+      surface: rendered.surface,
+      object: rendered.object,
+      displayAssetHash: rendered.displayAssetHash,
+      sourceInputSha256: rendered.sourceInputSha256,
+      requestId: rendered.requestId,
       imageSource: fixture ? false : true,
       realCapture: fixture ? false : true,
-      note: fixture ? '单元夹具，不是画布实拍。' : '页面实际渲染并读像素的包。单独识别的导出包不是画面来源。',
     };
   }
+  const primary = roles.candidate ?? roles.baseline;
+  state.rendered = {
+    kind: 'rendered-package', status: 'rendered',
+    surface: primary.surface, object: primary.object,
+    displayAssetHash: primary.displayAssetHash, sourceInputSha256: primary.sourceInputSha256, requestId: primary.requestId,
+    imageSource: fixture ? false : primary.imageSource,
+    realCapture: fixture ? false : primary.realCapture,
+    note: fixture ? '单元夹具，不是画布实拍。' : '页面实际渲染并读像素的包。单独识别的导出包不是画面来源。',
+    roles,
+  };
   return {stored: true, files};
 }
 

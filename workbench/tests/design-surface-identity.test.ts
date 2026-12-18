@@ -18,12 +18,12 @@ test('a design asset that is not the frozen mount is refused', () => {
   assert.match(designMountDiagnostic('') ?? '', /已拒绝绑定/);
 });
 
-test('presentation separates the product cache and does not change a pose that omits it', () => {
+test('omitted presentation is the historical native packet and explicit design stays separate', () => {
   const body = {object: 'body' as const, mode: 0 as const, phaseDeg: 0, hoodDeg: 0, electric: false, effects: false};
   assert.deepEqual(validateStudioPose({...body}), {...body});
   assert.deepEqual(validateStudioPose({...body, presentation: 'design'}), {...body, presentation: 'design'});
-  assert.notEqual(poseId(body), poseId({...body, presentation: 'native'}));
-  assert.equal(poseId(body), poseId({...body, presentation: 'design'}));
+  assert.equal(poseId(body), poseId({...body, presentation: 'native'}));
+  assert.notEqual(poseId(body), poseId({...body, presentation: 'design'}));
   assert.throws(() => validateStudioPose({...body, presentation: 'clay'}), /展示只接受/);
 });
 

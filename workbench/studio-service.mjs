@@ -61,8 +61,13 @@ export function validateStudioPose(input) {
   return pose;
 }
 
+/** Explicit design stays curve A. An omitted presentation is the historical engineering packet. */
+export function resolvedPresentation(pose) {
+  return pose.presentation === 'design' ? 'design' : 'native';
+}
+
 export function poseId(pose, component = '') {
-  const presentation = pose.presentation === 'native' ? 'native' : 'design';
+  const presentation = resolvedPresentation(pose);
   const canonical = JSON.stringify({component, presentation, effects: pose.effects, electric: pose.electric, hoodDeg: pose.hoodDeg, mode: pose.mode, object: pose.object, phaseDeg: pose.phaseDeg});
   return createHash('sha256').update(canonical).digest('hex');
 }
@@ -161,7 +166,7 @@ export async function createStudioService(options = {}) {
     if (cached) return {...cached, cache: 'hit'};
     const parent = await mkdtemp(path.join(tmpdir(), 'indigit-studio-'));
     const output = path.join(parent, 'out');
-    const presentation = pose.presentation === 'native' ? 'native' : 'design';
+    const presentation = resolvedPresentation(pose);
     const args = ['--output', output, '--surface', 'model-studio', '--object', pose.object, '--mode', String(pose.mode), '--phase-deg', argNumber(pose.phaseDeg), '--hood-deg', argNumber(pose.hoodDeg), '--electric', String(pose.electric), '--awd', 'false', '--neutral-track', 'true', '--structure', 'false', '--effects', String(pose.effects), '--appearance', 'A', '--presentation', presentation, ...(presentation === 'design' ? ['--curve', 'A'] : []), ...(component ? ['--component', component] : [])];
     const started = Date.now();
     let stdout = '', stderr = '';

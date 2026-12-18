@@ -837,3 +837,76 @@ test('serve mode prints a loopback URL and serves the selected dist', {timeout: 
     await rm(rootDir, {recursive: true, force: true});
   }
 });
+
+const HISTORICAL_MANIFEST_KEYS = [
+  'schema', 'surface', 'object', 'mode', 'crankRadians', 'hoodDegrees', 'electric', 'awd', 'neutralTrack', 'showStructure', 'effects', 'appearance', 'sourceInputSha256', 'engineeringBodyId', 'scientificStatus', 'completeCollision', 'sweepStatus', 'solverReady', 'mapEligible', 'classification', 'units', 'frame', 'normalTransform', 'groups', 'wheelInstances', 'buffer', 'batches', 'displayGeometryHash', 'displayAssemblyHash', 'displayAppearanceHash', 'displayAssetHash',
+];
+
+test('baseline request stays historical and each capture role keeps its own hash', {timeout: 180000}, async () => {
+  const {createStudioService} = await import('../studio-service.mjs');
+  const service = await createStudioService();
+  assert.equal(typeof service.executable, 'string');
+  try {
+    const baseline = await service.exportPose(BASELINE_REQUEST);
+    const baselineManifest = JSON.parse(baseline.manifest.toString('utf8')) as Record<string, unknown>;
+    for (const key of ['presentation', 'presentationLabel', 'designSurfaceId', 'designCurve']) {
+      assert.equal(Object.hasOwn(baselineManifest, key), false, key);
+    }
+    for (const key of Object.keys(baselineManifest)) assert.equal(HISTORICAL_MANIFEST_KEYS.includes(key), true, key);
+    const design = await service.exportPose({...BASELINE_REQUEST, presentation: 'design'});
+    const designManifest = JSON.parse(design.manifest.toString('utf8')) as Record<string, unknown>;
+    assert.equal(designManifest.presentation, 'design');
+    assert.equal(designManifest.presentationLabel, '造型展示');
+    assert.equal(designManifest.designCurve, 'A');
+    assert.equal(typeof designManifest.designSurfaceId, 'string');
+    assert.notEqual(baseline.trust.displayAssetHash, design.trust.displayAssetHash);
+    const stage = 'c'.repeat(40);
+    const rgba = new Uint8Array(REVIEW_CANVAS.width * REVIEW_CANVAS.height * 4);
+    rgba[0] = 9;
+    rgba[3] = 255;
+    const png = encodeRgbaPng(rgba, REVIEW_CANVAS.width, REVIEW_CANVAS.height);
+    const imageSha256 = createHash('sha256').update(rgba).digest('hex');
+    const pngSha256 = createHash('sha256').update(png).digest('hex');
+    const evidence = await mkdtemp(path.join(tmpdir(), 'gt405-s03-roles-'));
+    const frame = (gitSha: string, assetHash: string, camera: string, role: 'shot' | 'lod-far') => ({
+      kind: 'frame', role,
+      record: {
+        status: 'captured' as const, kind: 'frame' as const, gitSha, assetHash, requestId: 'd'.repeat(64),
+        camera, lightMode: 'studio-default' as const, surface: 'product-paint' as const, stripePosition: null,
+        gpu: 'unit-fixture', canvas: {width: REVIEW_CANVAS.width, height: REVIEW_CANVAS.height, devicePixelRatio: 1 as const},
+        drawCalls: 4, triangles: 12, imageSha256, pngSha256, imageEncoding: 'rgba8' as const,
+      },
+      rgbaBase64: Buffer.from(rgba).toString('base64'),
+      pngBase64: Buffer.from(png).toString('base64'),
+      rendered: {surface: 'model-studio', object: 'body', displayAssetHash: assetHash, sourceInputSha256: 'e'.repeat(64), requestId: 'd'.repeat(64)},
+    });
+    try {
+      const state = captureSession(stage);
+      await acceptPostedFrame(state, frame(REVIEW_BASELINE_COMMIT, baseline.trust.displayAssetHash, 'hero', 'shot'), evidence, {fixture: true});
+      await acceptPostedFrame(state, frame(stage, design.trust.displayAssetHash, 'hero', 'lod-far'), evidence, {fixture: true});
+      const roles = state.rendered.roles as {baseline: {gitSha: string; page: string; displayAssetHash: string}; candidate: {gitSha: string; page: string; displayAssetHash: string}};
+      assert.equal(roles.baseline.page, 'baseline-page');
+      assert.equal(roles.baseline.gitSha, REVIEW_BASELINE_COMMIT);
+      assert.equal(roles.baseline.displayAssetHash, baseline.trust.displayAssetHash);
+      assert.equal(roles.candidate.page, 'candidate-page');
+      assert.equal(roles.candidate.gitSha, stage);
+      assert.equal(roles.candidate.displayAssetHash, design.trust.displayAssetHash);
+      assert.notEqual(roles.baseline.displayAssetHash, roles.candidate.displayAssetHash);
+      await assert.rejects(
+        () => acceptPostedFrame(state, frame(REVIEW_BASELINE_COMMIT, design.trust.displayAssetHash, 'wheel', 'shot'), evidence, {fixture: true}),
+        /画面来源与已接收的包不一致/,
+      );
+      await assert.rejects(
+        () => acceptPostedFrame(state, frame(REVIEW_BASELINE_COMMIT, baseline.trust.displayAssetHash, 'hero', 'shot'), evidence, {fixture: true}),
+        /重复帧/,
+      );
+      const mismatched = frame(stage, design.trust.displayAssetHash, 'wheel', 'shot');
+      mismatched.rendered = {...mismatched.rendered, displayAssetHash: 'f'.repeat(64)};
+      await assert.rejects(() => acceptPostedFrame(state, mismatched, evidence, {fixture: true}), /画面来源与帧哈希不一致/);
+    } finally {
+      await rm(evidence, {recursive: true, force: true});
+    }
+  } finally {
+    await service.dispose();
+  }
+});

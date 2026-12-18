@@ -521,7 +521,14 @@ class StudioDraw final : public Recorder {
         glPopMatrix();
     }
     void emitDesignQuad(Vec a, Vec b, Vec c, Vec d, Vec na, Vec nb, Vec nc, Vec nd) {
-        if (dot(cross(b - a, d - a), na) < 0) {
+        // Quads split as (a,b,c) and (a,c,d). One corner cross(b-a, d-a) can agree with na
+        // while the arch kink makes the other triangle face the opposite way.
+        const auto score = [](Vec p, Vec q, Vec r, Vec np, Vec nq, Vec nr) {
+            return dot(cross(q - p, r - p), np + nq + nr);
+        };
+        const double keep = score(a, b, c, na, nb, nc) + score(a, c, d, na, nc, nd);
+        const double flip = score(a, d, c, na, nd, nc) + score(a, c, b, na, nc, nb);
+        if (flip > keep) {
             std::swap(b, d);
             std::swap(nb, nd);
         }
@@ -546,10 +553,16 @@ class StudioDraw final : public Recorder {
             n = n * -1;
         return n;
     }
-    Vec designSideNormal(double x, double u, double sign) const {
+    // xSide/uSide select the tangent that stays inside the quad. A central difference at the
+    // wheel-arch lip (x = axle ± 0.425) straddles the kink and flips the stored normal.
+    Vec designSideNormal(double x, double u, double sign, double xSide = 0, double uSide = 0) const {
         const double hx = 1e-3, hu = 1e-3;
-        const Vec du = designSide(designCurve, std::min(2.35, x + hx), u, sign) - designSide(designCurve, std::max(-2.35, x - hx), u, sign);
-        const Vec dv = designSide(designCurve, x, std::min(1., u + hu), sign) - designSide(designCurve, x, std::max(0., u - hu), sign);
+        const double x0 = xSide > 0 ? x : std::max(-2.35, x - hx);
+        const double x1 = xSide < 0 ? x : std::min(2.35, x + hx);
+        const double u0 = uSide > 0 ? u : std::max(0., u - hu);
+        const double u1 = uSide < 0 ? u : std::min(1., u + hu);
+        const Vec du = designSide(designCurve, x1, u, sign) - designSide(designCurve, x0, u, sign);
+        const Vec dv = designSide(designCurve, x, u1, sign) - designSide(designCurve, x, u0, sign);
         auto n = unit(cross(du, dv));
         if (n.y * sign < 0)
             n = n * -1;
@@ -589,14 +602,16 @@ class StudioDraw final : public Recorder {
                 if (!hoodCell(i, j))
                     continue;
                 const Vec p00 = hoodInnerPoint(at(i, j)), p10 = hoodInnerPoint(at(i + 1, j)), p11 = hoodInnerPoint(at(i + 1, j + 1)), p01 = hoodInnerPoint(at(i, j + 1));
+                // The inset keeps the outer hood's orientation. Reverse it so the face
+                // looks into the bay with the written normal {0,0,-1}.
                 normal({0, 0, -1});
                 vertex(p00);
-                vertex(p10);
-                vertex(p11);
-                normal({0, 0, -1});
-                vertex(p00);
-                vertex(p11);
                 vertex(p01);
+                vertex(p11);
+                normal({0, 0, -1});
+                vertex(p00);
+                vertex(p11);
+                vertex(p10);
             }
         glEnd();
         glBegin(DisplayPrimitive::Quads);
@@ -645,16 +660,47 @@ class StudioDraw final : public Recorder {
                     for (std::size_t j = 0; j + 1 < us.size(); ++j) {
                         const double x0 = xs[i], x1 = xs[i + 1], u0 = us[j], u1 = us[j + 1];
                         const auto at = [&](double x, double u) { return designSide(designCurve, x, u, sign); };
-                        const auto n = [&](double x, double u) { return designSideNormal(x, u, sign); };
-                        emitDesignQuad(at(x0, u0), at(x1, u0), at(x1, u1), at(x0, u1), n(x0, u0), n(x1, u0), n(x1, u1), n(x0, u1));
+                        const auto n = [&](double x, double u, double xSide, double uSide) { return designSideNormal(x, u, sign, xSide, uSide); };
+                        emitDesignQuad(at(x0, u0), at(x1, u0), at(x1, u1), at(x0, u1), n(x0, u0, 1, 1), n(x1, u0, -1, 1), n(x1, u1, -1, -1), n(x0, u1, 1, -1));
                     }
+            // The end cap uses the side's u stations. Its outer edge is the side and the
+            // top, so the continuous surface has one boundary and one normal there.
             for (double x : {-2.35, 2.35}) {
-                const std::vector<double> vs{0, .25, .5, .75, 1};
-                for (std::size_t j = 0; j + 1 < vs.size(); ++j)
+                const double intoBody = x > 0 ? -1. : 1.;
+                const auto capPoint = [&](double u, double t) {
+                    if (std::abs(std::abs(t) - 1.) < 1e-9)
+                        return designSide(designCurve, x, u, t > 0 ? 1. : -1.);
+                    if (std::abs(u - 1.) < 1e-9)
+                        return designTop(designCurve, x, t);
+                    return designEnd(designCurve, x, u, t);
+                };
+                const auto capNormal = [&](double u, double t) {
+                    const double side = t > 0 ? 1. : -1.;
+                    if (std::abs(std::abs(t) - 1.) < 1e-9 && std::abs(u - 1.) < 1e-9) {
+                        const Vec flank = designSideNormal(x, u, side, intoBody, -1);
+                        const Vec deck = designTopNormal(x, t);
+                        auto n = unit(flank + deck);
+                        if (dot(n, flank) < 0)
+                            n = n * -1;
+                        return n;
+                    }
+                    if (std::abs(std::abs(t) - 1.) < 1e-9)
+                        return designSideNormal(x, u, side, intoBody, u < 1 ? 1 : -1);
+                    if (std::abs(u - 1.) < 1e-9)
+                        return designTopNormal(x, t);
+                    const double hu = 1e-3, ht = 1e-3;
+                    const Vec du = capPoint(std::min(1., u + hu), t) - capPoint(std::max(0., u - hu), t);
+                    const Vec dv = capPoint(u, std::min(1., t + ht)) - capPoint(u, std::max(-1., t - ht));
+                    auto n = unit(cross(du, dv));
+                    if (n.x * x < 0)
+                        n = n * -1;
+                    return n;
+                };
+                for (std::size_t j = 0; j + 1 < us.size(); ++j)
                     for (std::size_t k = 0; k + 1 < ts.size(); ++k) {
-                        const auto at = [&](double u, double t) { return designEnd(designCurve, x, u, t); };
-                        const Vec n = x > 0 ? Vec{1, 0, 0} : Vec{-1, 0, 0};
-                        emitDesignQuad(at(vs[j], ts[k]), at(vs[j + 1], ts[k]), at(vs[j + 1], ts[k + 1]), at(vs[j], ts[k + 1]), n, n, n, n);
+                        const double u0 = us[j], u1 = us[j + 1], t0 = ts[k], t1 = ts[k + 1];
+                        emitDesignQuad(capPoint(u0, t0), capPoint(u1, t0), capPoint(u1, t1), capPoint(u0, t1),
+                                       capNormal(u0, t0), capNormal(u1, t0), capNormal(u1, t1), capNormal(u0, t1));
                     }
             }
         }

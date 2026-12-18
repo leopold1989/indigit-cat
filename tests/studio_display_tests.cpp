@@ -37,6 +37,39 @@ double distance(Vec a, Vec b) {
     const auto d = a - b;
     return std::sqrt(dot(d, d));
 }
+Vec inverseTransposeNormal(const DisplayMatrix& m, Vec n) {
+    const double a00 = m[0], a01 = m[4], a02 = m[8], a10 = m[1], a11 = m[5], a12 = m[9], a20 = m[2], a21 = m[6], a22 = m[10];
+    const double c00 = a11 * a22 - a12 * a21, c01 = a12 * a20 - a10 * a22, c02 = a10 * a21 - a11 * a20;
+    const double c10 = a02 * a21 - a01 * a22, c11 = a00 * a22 - a02 * a20, c12 = a01 * a20 - a00 * a21;
+    const double c20 = a01 * a12 - a02 * a11, c21 = a02 * a10 - a00 * a12, c22 = a00 * a11 - a01 * a10;
+    const double det = a00 * c00 + a01 * c01 + a02 * c02;
+    return unit({(c00 * n.x + c01 * n.y + c02 * n.z) / det, (c10 * n.x + c11 * n.y + c12 * n.z) / det, (c20 * n.x + c21 * n.y + c22 * n.z) / det});
+}
+void requireFacing(const DisplayPacket& packet, const std::string& label) {
+    const char* watched[]{"body-shell", "hood", "glass", "hood-inner"};
+    for (const auto& batch : packet) {
+        bool watch = false;
+        for (const char* name : watched)
+            watch = watch || batch.component == name;
+        if (!watch || batch.primitive == DisplayPrimitive::Lines || batch.primitive == DisplayPrimitive::LineStrip || batch.primitive == DisplayPrimitive::Points)
+            continue;
+        const auto ids = studioDisplayIndices(batch);
+        for (std::size_t i = 0; i + 2 < ids.size(); i += 3) {
+            const auto& va = batch.vertices[ids[i]];
+            const auto& vb = batch.vertices[ids[i + 1]];
+            const auto& vc = batch.vertices[ids[i + 2]];
+            const Vec a = displayPoint(batch.matrix, va.position), b = displayPoint(batch.matrix, vb.position), c = displayPoint(batch.matrix, vc.position);
+            const Vec face = cross(b - a, c - a);
+            if (dot(face, face) < 1e-16)
+                continue;
+            const Vec na = inverseTransposeNormal(batch.matrix, va.normal);
+            const Vec nb = inverseTransposeNormal(batch.matrix, vb.normal);
+            const Vec nc = inverseTransposeNormal(batch.matrix, vc.normal);
+            const double agreement = dot(unit(face), unit(na + nb + nc));
+            require(agreement >= -1e-8, label + " " + batch.component + " triangle faces its normals");
+        }
+    }
+}
 template <class F>
 void rejects(std::ofstream& log, const char* scenario, F action) {
     bool rejected = false;
@@ -429,6 +462,39 @@ int main(int argc, char** argv) {
         save(root / "design-A", designBody, designRequest);
         save(root / "design-B", comparison, curveB);
         save(root / "native-body", nativeBody, StudioDisplayRequest{});
+        requireFacing(nativeBody, "native");
+        for (double hood : {0., 32., 65.})
+            for (bool electric : {false, true}) {
+                auto posed = designRequest;
+                posed.hoodDegrees = hood;
+                posed.electric = electric;
+                requireFacing(makeStudioDisplay(posed), std::string(electric ? "design-ev-" : "design-ice-") + std::to_string(hood));
+            }
+        {
+            const double us[]{0, .08, .15, .25, .42, .58, .76, .9, 1};
+            std::vector<DisplayVertex> shell;
+            for (const auto& batch : designBody)
+                if (batch.component == "body-shell" && batch.materialPart.find("/shell") != std::string::npos)
+                    shell.insert(shell.end(), batch.vertices.begin(), batch.vertices.end());
+            for (double x : {-2.35, 2.35})
+                for (double sign : {-1., 1.})
+                    for (double u : us) {
+                        const Vec corner = designSide(DesignCurve::A, x, u, sign);
+                        int copies = 0;
+                        bool sidedNormal = false, hardCap = false;
+                        for (const auto& vertex : shell) {
+                            if (distance(vertex.position, corner) > 1e-6)
+                                continue;
+                            ++copies;
+                            if (std::abs(vertex.normal.y) > 0.2)
+                                sidedNormal = true;
+                            if (std::abs(vertex.normal.x) > 0.98 && std::abs(vertex.normal.y) < 1e-6 && std::abs(vertex.normal.z) < 1e-6)
+                                hardCap = true;
+                        }
+                        require(copies >= 2, "side boundary station is missing from the end cap");
+                        require(sidedNormal && !hardCap, "end cap kept a constant X normal on the shared boundary");
+                    }
+        }
         write(root / "receipt.json", "{\"passed\":true,\"deterministic\":true,\"paintOnly\":true,\"paintBatches\":13,\"groups\":8,\"wheelInstances\":4,\"engineKeyframes\":20,\"hoodKeyframes\":3,\"rejectedCases\":26,\"productionCurve\":\"A\",\"scientificStatus\":\"UNKNOWN\"}");
         std::cout << "PASS studio.display; artifacts=" << root.string() << " batches=" << a.size() << " paint=" << paint << " fixed=" << fixed << " scientificStatus=UNKNOWN\n";
         return 0;
