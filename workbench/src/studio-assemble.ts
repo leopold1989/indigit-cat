@@ -50,6 +50,7 @@ function makeMaterial(batch: DisplayBatch): THREE.Material {
     material.userData.reviewPaint = {
       color: material.color.getHex(), metalness: material.metalness, roughness: material.roughness,
       clearcoat: material.clearcoat, clearcoatRoughness: material.clearcoatRoughness,
+      opacity: material.opacity, transparent: material.transparent, depthWrite: material.depthWrite,
     };
     return material;
   }
@@ -58,13 +59,23 @@ function makeMaterial(batch: DisplayBatch): THREE.Material {
     : new THREE.MeshBasicMaterial(common);
 }
 
+/** Neutral clay gray. It is a review of body paint, not a new payload color. */
+export const CLAY_COLOR = 0xb7b8b4;
+
+export type ReviewSurfaceMode = 'paint' | 'clay';
+
+type SavedPaint = {
+  color: number; metalness: number; roughness: number; clearcoat: number; clearcoatRoughness: number;
+  opacity: number; transparent: boolean; depthWrite: boolean;
+};
+
 /** Clay review touches only body paint. Glass, lamps, rubber and metal stay put. */
-export function applyReviewFinish(material: THREE.Material, mode: 'paint' | 'clay'): void {
+export function applyReviewFinish(material: THREE.Material, mode: ReviewSurfaceMode): void {
   if (!(material instanceof THREE.MeshPhysicalMaterial) || material.userData.materialClass !== 'body-paint') return;
-  const saved = material.userData.reviewPaint as {color: number; metalness: number; roughness: number; clearcoat: number; clearcoatRoughness: number} | undefined;
+  const saved = material.userData.reviewPaint as SavedPaint | undefined;
   if (!saved) return;
   if (mode === 'clay') {
-    material.color.setHex(0xb7b8b4);
+    material.color.setHex(CLAY_COLOR);
     material.metalness = 0;
     material.roughness = 0.86;
     material.clearcoat = 0;
@@ -76,7 +87,128 @@ export function applyReviewFinish(material: THREE.Material, mode: 'paint' | 'cla
   material.roughness = saved.roughness;
   material.clearcoat = saved.clearcoat;
   material.clearcoatRoughness = saved.clearcoatRoughness;
+  material.opacity = saved.opacity;
+  material.transparent = saved.transparent;
+  material.depthWrite = saved.depthWrite;
 }
+
+/** The product surface survives reload, ICE/EV, hood, view and I4. Those events do not reset it. */
+export class PaintReview {
+  private mode: ReviewSurfaceMode = 'paint';
+
+  surface(): ReviewSurfaceMode { return this.mode; }
+
+  setSurface(mode: ReviewSurfaceMode): void {
+    if (mode !== 'paint' && mode !== 'clay') throw new Error('未知表面评审。');
+    this.mode = mode;
+  }
+
+  apply(materials: readonly THREE.Material[]): void {
+    for (const material of materials) applyReviewFinish(material, this.mode);
+  }
+}
+
+/** Three stripe indices. The shift is index/3 so each index lands on a different band. */
+export const STRIPE_POSITIONS = [0, 1, 2] as const;
+export const STRIPE_FREQUENCY = 6;
+
+export type StripePosition = (typeof STRIPE_POSITIONS)[number];
+
+export function reflectView(normal: readonly [number, number, number], viewDirection: readonly [number, number, number]): [number, number, number] {
+  const n = unit3(normal);
+  const v = unit3(viewDirection);
+  const dot = n[0] * v[0] + n[1] * v[1] + n[2] * v[2];
+  return [-v[0] + 2 * dot * n[0], -v[1] + 2 * dot * n[1], -v[2] + 2 * dot * n[2]];
+}
+
+/** Reflection X, shared by every face with the same normal. A normal break moves the band. */
+export function reflectionStripeCoordinate(normal: readonly [number, number, number], viewDirection: readonly [number, number, number], position: number): number {
+  if (!STRIPE_POSITIONS.includes(position as StripePosition)) throw new Error('条纹位置只接受 0、1、2。');
+  const reflected = reflectView(normal, viewDirection);
+  const coordinate = reflected[0] * STRIPE_FREQUENCY + position / STRIPE_POSITIONS.length;
+  return coordinate - Math.floor(coordinate);
+}
+
+function unit3(value: readonly [number, number, number]): [number, number, number] {
+  const length = Math.hypot(value[0], value[1], value[2]);
+  if (!(length > 0)) throw new Error('方向必须是非零向量。');
+  return [value[0] / length, value[1] / length, value[2] / length];
+}
+
+export const STRIPE_VERTEX = `
+varying vec3 vReflect;
+void main() {
+  vec3 worldNormal = normalize(mat3(modelMatrix) * normal);
+  vec3 worldPosition = (modelMatrix * vec4(position, 1.0)).xyz;
+  vec3 viewDirection = normalize(cameraPosition - worldPosition);
+  vReflect = reflect(-viewDirection, worldNormal);
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+}
+`;
+
+export const STRIPE_FRAGMENT = `
+uniform float stripePosition;
+varying vec3 vReflect;
+void main() {
+  float coordinate = vReflect.x * ${STRIPE_FREQUENCY}.0 + stripePosition / ${STRIPE_POSITIONS.length}.0;
+  float band = fract(coordinate);
+  gl_FragColor = vec4(vec3(step(0.5, band)), 1.0);
+}
+`;
+
+export type InspectionKind = 'silhouette' | 'matte-clay' | 'stripes';
+
+export type InspectionHold = {
+  readonly kind: InspectionKind;
+  readonly materials: readonly THREE.Material[];
+  materialFor(stripePosition: number): THREE.Material;
+  release(): void;
+};
+
+/** Test-only materials. They are not the product paint, and release() drops the GPU program. */
+export function createInspectionHold(kind: InspectionKind): InspectionHold {
+  const materials: THREE.Material[] = [];
+  if (kind === 'silhouette') {
+    const material = new THREE.MeshBasicMaterial({color: 0x000000, side: THREE.DoubleSide});
+    material.userData.inspection = 'silhouette';
+    materials.push(material);
+  } else if (kind === 'matte-clay') {
+    const material = new THREE.MeshStandardMaterial({color: CLAY_COLOR, roughness: 1, metalness: 0, side: THREE.DoubleSide});
+    material.userData.inspection = 'matte-clay';
+    materials.push(material);
+  } else if (kind === 'stripes') {
+    for (const position of STRIPE_POSITIONS) {
+      const material = new THREE.ShaderMaterial({
+        uniforms: {stripePosition: {value: position}},
+        vertexShader: STRIPE_VERTEX,
+        fragmentShader: STRIPE_FRAGMENT,
+        side: THREE.DoubleSide,
+      });
+      material.userData.inspection = 'stripes';
+      material.userData.stripePosition = position;
+      materials.push(material);
+    }
+  } else throw new Error('未知检查表面。');
+  let released = false;
+  return {
+    kind,
+    materials,
+    materialFor(position: number) {
+      if (released) throw new Error('检查材质已释放。');
+      if (kind !== 'stripes') return materials[0] ?? failInspection();
+      const found = materials.find(material => material.userData.stripePosition === position);
+      if (!found) throw new Error('条纹位置只接受 0、1、2。');
+      return found;
+    },
+    release() {
+      if (released) return;
+      released = true;
+      for (const material of materials) material.dispose();
+    },
+  };
+}
+
+function failInspection(): never { throw new Error('检查材质缺失。'); }
 
 /** Merge admitted batches that share a component, instance, matrix and material. Vertices stay the producer values. */
 export function assembleStudio(packet: NativeDisplayPacket): StudioAssembly {
@@ -107,6 +239,7 @@ export function assembleStudio(packet: NativeDisplayPacket): StudioAssembly {
     geometry.setIndex(group.indices);
     geometry.computeBoundingSphere();
     const material = makeMaterial(group.batch);
+    if (packet.appearance === 'A' || packet.appearance === 'B') material.userData.appearance = packet.appearance;
     materials.push(material);
     let object: THREE.Object3D;
     if (group.batch.primitive === 'points') object = new THREE.Points(geometry, material);

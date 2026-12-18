@@ -2,8 +2,8 @@ import {loadNativeDisplay} from './display-loader.ts';
 import type {DisplayGroup, NativeDisplayPacket} from './display-loader.ts';
 import {ENGINE_MODES, HOOD_SPEEDS, TEACHING_RPM, createSession, reduceSession, requestPose} from './studio-session.ts';
 import type {StudioAction, StudioPose, StudioSession} from './studio-session.ts';
-import {StudioView} from './studio-view.ts';
-import type {StudioSelection} from './studio-view.ts';
+import {REVIEW_CAMERAS, STRIPE_POSITIONS, StudioView, surfaceFromKey} from './studio-view.ts';
+import type {ReviewShotSurface, StudioSelection, StripePosition} from './studio-view.ts';
 import {adjacentVersion, STUDIO_MOUNTS} from './studio-design/editor-contract.ts';
 import type {StudioEditorHooks} from './studio-design/editor-contract.ts';
 import {connectManualStudio} from './studio-design/connect.ts';
@@ -33,6 +33,8 @@ let loadedStructural = '';
 let loadedPhase = Number.NaN;
 let loadedSupport = Number.NaN;
 let bodySelection: StudioSelection | null = null;
+let surface: 'paint' | 'clay' = 'paint';
+let admissionId = '';
 let versionSignature = '';
 let designNotice = '';
 const abort = {current: new AbortController()};
@@ -127,6 +129,11 @@ function numberField(id: string, label: string, min: number, max: number, step: 
   wrap.append(name, element);
   return wrap;
 }
+function setSurface(mode: 'paint' | 'clay'): void {
+  surface = mode;
+  view.setReviewSurface(mode);
+  paint();
+}
 function act(action: StudioAction, reload = false): void {
   session = reduceSession(session, action);
   paint();
@@ -175,7 +182,54 @@ wireInput.type = 'checkbox';
 wireInput.id = 'studio-wireframe';
 wire.append(wireInput, document.createTextNode(' 线框'));
 wireInput.addEventListener('change', () => view.setWireframe(wireInput.checked));
-controls.append(electric, wire);
+const surfaceGroup = document.createElement('div');
+surfaceGroup.className = 'studio-surface';
+surfaceGroup.setAttribute('role', 'radiogroup');
+surfaceGroup.setAttribute('aria-label', '表面。左右方向键在原漆和灰模之间切换。');
+const surfacePaint = button('studio-surface-paint', '原漆', () => setSurface('paint'));
+const surfaceClay = button('studio-surface-clay', '灰模', () => setSurface('clay'));
+surfacePaint.setAttribute('role', 'radio');
+surfaceClay.setAttribute('role', 'radio');
+surfaceGroup.append(surfacePaint, surfaceClay);
+surfaceGroup.addEventListener('keydown', event => {
+  const next = surfaceFromKey(surface, event.key);
+  if (!next) return;
+  event.preventDefault();
+  setSurface(next);
+  (next === 'clay' ? surfaceClay : surfacePaint).focus();
+});
+const reviewCamera = document.createElement('select');
+reviewCamera.id = 'studio-review-camera';
+reviewCamera.setAttribute('aria-label', '复核镜头');
+const reviewDefault = document.createElement('option');
+reviewDefault.value = '';
+reviewDefault.textContent = '产品镜头';
+reviewCamera.append(reviewDefault);
+for (const camera of REVIEW_CAMERAS) {
+  const option = document.createElement('option');
+  option.value = camera.id;
+  option.textContent = camera.projection === 'orthographic' ? camera.id + ' · 正交' : camera.id;
+  reviewCamera.append(option);
+}
+const reviewInspection = document.createElement('select');
+reviewInspection.id = 'studio-review-inspection';
+reviewInspection.setAttribute('aria-label', '测试检查');
+for (const [value, text] of [['product-paint', '检查关闭'], ['matte-clay', '哑光灰模'], ['silhouette', '纯黑剪影'], ['stripes', '反射条纹']] as const) {
+  const option = document.createElement('option');
+  option.value = value;
+  option.textContent = text;
+  reviewInspection.append(option);
+}
+const reviewStripe = document.createElement('select');
+reviewStripe.id = 'studio-review-stripe';
+reviewStripe.setAttribute('aria-label', '条纹位置');
+for (const position of STRIPE_POSITIONS) {
+  const option = document.createElement('option');
+  option.value = String(position);
+  option.textContent = '条纹 ' + position;
+  reviewStripe.append(option);
+}
+controls.append(electric, wire, surfaceGroup, reviewCamera, reviewInspection, reviewStripe, button('studio-review-read', '读取复核帧', () => { void readReviewFrame(); }));
 const sessionTitle = document.createElement('h2');
 sessionTitle.textContent = '机构与视图';
 sessionHost.append(sessionTitle, toolbar, controls);
@@ -305,13 +359,15 @@ function paint(): void {
   if (hoodSpeed instanceof HTMLSelectElement && document.activeElement !== hoodSpeed) hoodSpeed.value = String(session.hoodSpeed);
   if (hood instanceof HTMLInputElement) { hood.disabled = pose.object !== 'body'; if (document.activeElement !== hood) hood.value = String(pose.hoodDeg); }
   if (phase instanceof HTMLInputElement && document.activeElement !== phase) phase.value = String(pose.phaseDeg);
+  surfacePaint.setAttribute('aria-checked', surface === 'paint' ? 'true' : 'false');
+  surfaceClay.setAttribute('aria-checked', surface === 'clay' ? 'true' : 'false');
   electricInput.checked = session.electricPreferred;
   electricInput.disabled = pose.object !== 'body';
   const play = document.querySelector('#studio-play');
   if (play instanceof HTMLButtonElement) play.disabled = session.playing;
   const pause = document.querySelector('#studio-pause');
   if (pause instanceof HTMLButtonElement) pause.disabled = !session.playing;
-  const shown = packet ? `已显示 ${packet.object === 'body' ? '整车' : '独立 I4'} · 模式 ${ENGINE_MODES[packet.mode] ?? packet.mode} · 机盖 ${packet.hoodDegrees}° · 相位 ${(packet.crankRadians * 180 / Math.PI).toFixed(1)}°` : '尚未显示';
+  const shown = packet ? `已显示 ${packet.object === 'body' ? '整车' : '独立 I4'} · 模式 ${ENGINE_MODES[packet.mode] ?? packet.mode} · 机盖 ${packet.hoodDegrees}° · 相位 ${(packet.crankRadians * 180 / Math.PI).toFixed(1)}° · 表面 ${surface === 'clay' ? '灰模' : '原漆'}` : '尚未显示';
   const requested = `控制 · 机盖 ${pose.hoodDeg.toFixed(1)}° · 相位 ${pose.phaseDeg.toFixed(1)}°`;
   if (!loading) status.textContent = [session.error, notice, session.playing ? '播放中' : '已暂停', requested, shown, editor.diagnosticText].filter(Boolean).join(' · ');
   const p50 = view.frameP50();
@@ -440,8 +496,10 @@ async function fetchPacket(path: string, payload: unknown, signal: AbortSignal):
   const response = await fetch(path, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload), signal, cache: 'no-store'});
   const body: unknown = await response.json();
   if (!response.ok || !body || typeof body !== 'object') throw new Error(messageOf(body) || '显示请求失败。');
-  const record = body as {baseUrl?: unknown; trust?: unknown};
+  const record = body as {id?: unknown; baseUrl?: unknown; trust?: unknown};
+  if (typeof record.id !== 'string' || !/^[0-9a-f]{64}$/.test(record.id)) throw new Error('显示请求没有身份。');
   if (typeof record.baseUrl !== 'string' || !record.trust) throw new Error(messageOf(body) || '显示准入不完整。');
+  admissionId = record.id;
   const trust = record.trust as {manifestSha256?: unknown; displayAssetHash?: unknown; sourceInputSha256?: unknown};
   if (typeof trust.manifestSha256 !== 'string' || typeof trust.displayAssetHash !== 'string' || typeof trust.sourceInputSha256 !== 'string') throw new Error('显示身份不完整。');
   return loadNativeDisplay({baseUrl: new URL(record.baseUrl, location.origin).href, trust: {manifestSha256: trust.manifestSha256, displayAssetHash: trust.displayAssetHash, sourceInputSha256: trust.sourceInputSha256}, signal});
@@ -477,7 +535,7 @@ async function pump(): Promise<void> {
         const base = pose.object === 'body' ? {...pose, hoodDeg: 0} : pose;
         packet = await fetchPacket('/api/studio/display', base, signal);
         if (signal.aborted || disposed) return;
-        view.show(packet);
+        view.show(packet, {requestId: admissionId});
         view.setHidden(hiddenOwners, hiddenWheels);
         renderGroups();
         attachDesign(pose, packet);
@@ -518,6 +576,37 @@ function messageOf(value: unknown): string {
   if (!value || typeof value !== 'object' || !('error' in value)) return '';
   const error = value.error;
   return typeof error === 'string' ? error : '';
+}
+
+async function readReviewFrame(): Promise<void> {
+  const cameraId = reviewCamera.value;
+  if (!cameraId) {
+    status.textContent = '未改产品镜头。选择复核镜头后再读取画布。';
+    return;
+  }
+  if (!packet || !admissionId) {
+    status.textContent = '没有已载入的显示包，不能读取画布。';
+    return;
+  }
+  const chosen = reviewInspection.value;
+  const shot: ReviewShotSurface = chosen === 'matte-clay' || chosen === 'silhouette' || chosen === 'stripes' ? chosen : 'product-paint';
+  const stripe = Number(reviewStripe.value);
+  const stripePosition: StripePosition = stripe === 1 || stripe === 2 ? stripe : 0;
+  const result = await view.captureReviewFrame({
+    cameraId, expectedRequestId: admissionId, expectedAssetHash: packet.identity.displayAssetHash,
+    gitSha: '', surface: shot, stripePosition,
+  });
+  if (result.status !== 'captured') {
+    status.textContent = result.reason;
+    return;
+  }
+  const url = URL.createObjectURL(new Blob([JSON.stringify(result, null, 2)], {type: 'application/json'}));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = 'review-' + result.camera + '.json';
+  link.click();
+  URL.revokeObjectURL(url);
+  status.textContent = `复核帧 ${result.camera} · 图像 ${result.imageSha256} · 绘制 ${result.drawCalls} · 三角 ${result.triangles}。这是画布读数，不是页面截图。`;
 }
 
 view.dom.addEventListener('click', event => {
@@ -574,5 +663,5 @@ declare global {
   var studioQa: {snapshot: () => unknown} | undefined;
   var studioDesign: {mounts: typeof STUDIO_MOUNTS; hooks: StudioEditorHooks} | undefined;
 }
-globalThis.studioQa = {snapshot: () => ({playing: session.playing, error: session.error, pose: session.pose, displayed: {object: session.pose.object, mode: session.pose.mode, hoodDeg: session.pose.hoodDeg, phaseDeg: session.pose.phaseDeg}, status: status.textContent, selection: selection.textContent, view: view.snapshot(), packet: packet ? {object: packet.object, mode: packet.mode, hoodDegrees: packet.hoodDegrees, crankRadians: packet.crankRadians, engineeringBodyId: packet.engineeringBodyId, solverReady: packet.solverReady, mapEligible: packet.mapEligible, scientificStatus: packet.scientificStatus} : null, design: editor.snapshot()})};
+globalThis.studioQa = {snapshot: () => ({playing: session.playing, error: session.error, pose: session.pose, displayed: {object: session.pose.object, mode: session.pose.mode, hoodDeg: session.pose.hoodDeg, phaseDeg: session.pose.phaseDeg}, status: status.textContent, selection: selection.textContent, surface, view: view.snapshot(), packet: packet ? {object: packet.object, mode: packet.mode, hoodDegrees: packet.hoodDegrees, crankRadians: packet.crankRadians, engineeringBodyId: packet.engineeringBodyId, appearance: packet.appearance, solverReady: packet.solverReady, mapEligible: packet.mapEligible, scientificStatus: packet.scientificStatus} : null, design: editor.snapshot()})};
 globalThis.studioDesign = {mounts: STUDIO_MOUNTS, hooks: studio.hooks};

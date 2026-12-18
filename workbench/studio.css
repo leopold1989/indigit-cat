@@ -52,7 +52,9 @@ a { color: var(--cyan); }
 #studio-mount-compare { padding: 8px 14px; background: #1a2836; color: var(--amber); }
 #studio-mount-compare[hidden] { display: none; }
 #studio-session, #studio-editor, #studio-mount-requirements, #studio-mount-candidates, #studio-mount-checks, #studio-mount-packet { display: grid; gap: 8px; }
-.studio-toolbar, .studio-controls, #studio-groups, .studio-wheels, .studio-editor-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.studio-toolbar, .studio-controls, #studio-groups, .studio-wheels, .studio-editor-actions, .studio-surface { display: flex; flex-wrap: wrap; gap: 8px; }
+.studio-surface { align-items: center; }
+.studio-surface [aria-checked="true"] { border-color: var(--cyan); }
 .studio-controls label, #studio-editor label { display: grid; gap: 4px; min-width: 140px; flex: 1 1 140px; color: var(--muted); font-size: 13px; }
 .studio-controls select, .studio-controls input[type="range"], #studio-editor input[type="number"] { width: 100%; background: #0e1722; border: 1px solid #3c5166; border-radius: 6px; padding: 6px 8px; }
 #studio-groups { display: grid; }
