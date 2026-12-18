@@ -1092,9 +1092,97 @@ class StudioDraw final : public Recorder {
                 batch.vertices[t * 3 + k].normal = batch.vertices[t * 3 + k].normal * -1;
         }
     }
+    // Shared Side/WheelWell edges are the outer boundary of the engineering shell.
+    // The 5 mm smoothstep in engineeringArch drops about 170 mm. Sweeping the lip
+    // section through that kink folds the strip, so the sweep stops on the circular
+    // opening (|x-axle| <= 0.420) and the shell keeps the blend.
+    std::vector<Vec> nativeArchOpening(double axle, double sign) {
+        const auto& geometry = studioGeometry();
+        using Key = std::pair<std::uint32_t, std::uint32_t>;
+        const auto edgeKey = [](std::uint32_t a, std::uint32_t b) { return a < b ? Key{a, b} : Key{b, a}; };
+        std::map<Key, unsigned> used;
+        for (const auto& face : geometry.faces) {
+            if (face.component != 0)
+                continue;
+            unsigned bit = 0;
+            if (face.patch == BodyPatch::Side)
+                bit = 1;
+            else if (face.patch == BodyPatch::WheelWell)
+                bit = 2;
+            else
+                continue;
+            for (int e = 0; e < 3; ++e) {
+                const auto a = face.vertex[e], b = face.vertex[(e + 1) % 3];
+                if (a != b)
+                    used[edgeKey(a, b)] |= bit;
+            }
+        }
+        std::map<std::uint32_t, std::vector<std::uint32_t>> adj;
+        for (const auto& [key, bits] : used) {
+            if (bits != 3)
+                continue;
+            adj[key.first].push_back(key.second);
+            adj[key.second].push_back(key.first);
+        }
+        std::vector<char> visited(geometry.vertices.size(), 0);
+        std::vector<Vec> edge;
+        for (const auto& [start, neighbors] : adj) {
+            if (neighbors.size() != 1 || visited[start] || geometry.vertices[start].y * sign <= 0)
+                continue;
+            std::vector<std::uint32_t> chain{start};
+            visited[start] = 1;
+            std::uint32_t prev = start, cur = neighbors[0];
+            while (!visited[cur] && adj.count(cur)) {
+                chain.push_back(cur);
+                visited[cur] = 1;
+                const auto& nexts = adj[cur];
+                if (nexts.size() < 2)
+                    break;
+                std::uint32_t nxt = nexts[0] == prev ? nexts[1] : nexts[0];
+                if (nexts.size() > 2) {
+                    const double dir = geometry.vertices[cur].x - geometry.vertices[prev].x;
+                    double best = -1e300;
+                    for (const auto candidate : nexts) {
+                        if (candidate == prev)
+                            continue;
+                        const double score = dir * (geometry.vertices[candidate].x - geometry.vertices[cur].x);
+                        if (score > best) {
+                            best = score;
+                            nxt = candidate;
+                        }
+                    }
+                }
+                prev = cur;
+                cur = nxt;
+                if (chain.size() > adj.size())
+                    break;
+            }
+            std::vector<Vec> run, opening;
+            for (const auto id : chain) {
+                const Vec p = geometry.vertices[id];
+                if (p.y * sign > 0.5 && std::abs(p.x - axle) <= 0.425 + 1e-6)
+                    run.push_back(p);
+                else if (!run.empty()) {
+                    if (run.size() > opening.size())
+                        opening = run;
+                    run.clear();
+                }
+            }
+            if (run.size() > opening.size())
+                opening = std::move(run);
+            std::vector<Vec> faired;
+            faired.reserve(opening.size());
+            for (const auto& p : opening)
+                if (std::abs(p.x - axle) <= 0.420 + 1e-4)
+                    faired.push_back(p);
+            if (faired.size() > edge.size())
+                edge = std::move(faired);
+        }
+        return edge;
+    }
     // Opening polyline of the shell that is already in this presentation.
-    // Design uses the same stations as the skin. Native uses the side-patch vertices.
-    // A separate semicircle at width(x) cuts those facets; this polyline is the edge.
+    // Design uses the same stations as the skin. Native walks the connected
+    // Side/WheelWell boundary, then drops the steep blend before the sweep.
     std::vector<Vec> archEdge(double axle, double sign) {
         std::map<long long, Vec> best;
         const auto keep = [&](Vec p) {
@@ -1113,20 +1201,13 @@ class StudioDraw final : public Recorder {
             designSamples(xs, ts);
             for (double sample : xs)
                 keep(designSide(designCurve, sample, 0, sign));
-        } else {
-            const auto& geometry = studioGeometry();
-            for (const auto& face : geometry.faces) {
-                if (face.component != 0 || face.patch != BodyPatch::Side)
-                    continue;
-                for (const auto id : face.vertex)
-                    keep(geometry.vertices[id]);
-            }
+            std::vector<Vec> edge;
+            edge.reserve(best.size());
+            for (const auto& item : best)
+                edge.push_back(item.second);
+            return edge;
         }
-        std::vector<Vec> edge;
-        edge.reserve(best.size());
-        for (const auto& item : best)
-            edge.push_back(item.second);
-        return edge;
+        return nativeArchOpening(axle, sign);
     }
     // Outer skin, a 4.5 mm roll, and an inboard return with its own wall thickness.
     // The liner starts deeper in the opening so the two skins do not share a plane.
@@ -1162,8 +1243,10 @@ class StudioDraw final : public Recorder {
         std::vector<P2> inner(outer.size());
         for (std::size_t i = 0; i < outer.size(); ++i)
             inner[i] = {outer[i].u + inward[i].u * wall, outer[i].v + inward[i].v * wall};
-        const Vec inboard{0, -sign, 0};
-        const auto place = [&](Vec origin, Vec into, P2 p) { return origin + into * p.u + inboard * p.v; };
+        // Design rolls inboard across an empty well. Native keeps that roll on the
+        // outer wall: +Y on the left, -Y on the right, so it does not enter the roof.
+        const Vec lateral{0, presentation == DisplayPresentation::Design ? -sign : sign, 0};
+        const auto place = [&](Vec origin, Vec into, P2 p) { return origin + into * p.u + lateral * p.v; };
         std::vector<Vec> into(edge.size());
         for (std::size_t i = 0; i < edge.size(); ++i) {
             Vec toward{axle - edge[i].x, 0, 0.35 - edge[i].z};
@@ -1203,14 +1286,17 @@ class StudioDraw final : public Recorder {
         orientTriangleBatch();
         glEnd();
         clearVisual();
-        // Thick return, then a back wall and closed ends along this opening only.
-        // The liner stays off the lip plane. It does not paint the well black and
-        // does not continue into the full underbody.
+        // Design has an empty well, so the liner continues inboard to a back wall.
+        // Native already has a wheel-well roof and an inner wall. A second layer
+        // through that shell is not drawn. The native liner is the short return
+        // on the outer opening, closed on itself.
         markVisual("arch-liner");
         material(Color{.042f, .046f, .050f}, 6);
         glBegin(DisplayPrimitive::Triangles);
         const double linerWall = 0.0035;
-        const std::vector<P2> linerOuter{{0.010, 0.022}, {0.014, 0.055}, {0.020, 0.110}, {0.028, 0.175}};
+        const bool emptyWell = presentation == DisplayPresentation::Design;
+        const std::vector<P2> linerOuter = emptyWell ? std::vector<P2>{{0.010, 0.022}, {0.014, 0.055}, {0.020, 0.110}, {0.028, 0.175}}
+                                                     : std::vector<P2>{{0.010, 0.022}, {0.014, 0.040}};
         std::vector<P2> linerIn(linerOuter.size());
         for (std::size_t i = 0; i < linerOuter.size(); ++i) {
             const P2 d = i == 0 ? span(linerOuter[0], linerOuter[1]) : i + 1 == linerOuter.size() ? span(linerOuter[i - 1], linerOuter[i]) : span(linerOuter[i - 1], linerOuter[i + 1]);
@@ -1243,34 +1329,39 @@ class StudioDraw final : public Recorder {
             quadFacing(outR[0][k], inR[0][k], inR[0][k + 1], outR[0][k + 1], edge[0] - edge[1]);
             quadFacing(outR[lastE][k], outR[lastE][k + 1], inR[lastE][k + 1], inR[lastE][k], edge[lastE] - edge[lastE - 1]);
         }
-        // The inner sheet is the outer sheet translated by the real thickness, so the
-        // back-wall corner cannot cross itself. The lower edge follows the opening
-        // down to 0.34 m; 0.40 m left a slot onto the opposite disc. 0.655 m still
-        // clears a 0.25 rad steer.
-        const double wallY = sign * 0.655;
-        std::vector<Vec> topO(edge.size()), topI(edge.size()), botO(edge.size()), botI(edge.size());
-        for (std::size_t i = 0; i < edge.size(); ++i) {
-            const Vec outerEnd = outR[i][lastK];
-            const Vec thick = inR[i][lastK] - outerEnd;
-            const double zTop = outerEnd.z;
-            const double zBot = std::min(0.34, zTop - 0.012);
-            topO[i] = {edge[i].x, wallY, zTop};
-            botO[i] = {edge[i].x, wallY, zBot};
-            topI[i] = topO[i] + thick;
-            botI[i] = botO[i] + thick;
+        if (!emptyWell) {
+            for (std::size_t i = 0; i + 1 < edge.size(); ++i)
+                quadFacing(outR[i][lastK], outR[i + 1][lastK], inR[i + 1][lastK], inR[i][lastK], outR[i][lastK] - outR[i][lastK - 1]);
+        } else {
+            // The inner sheet is the outer sheet translated by the real thickness, so the
+            // back-wall corner cannot cross itself. The lower edge follows the opening
+            // down to 0.34 m; 0.40 m left a slot onto the opposite disc. 0.655 m still
+            // clears a 0.25 rad steer.
+            const double wallY = sign * 0.655;
+            std::vector<Vec> topO(edge.size()), topI(edge.size()), botO(edge.size()), botI(edge.size());
+            for (std::size_t i = 0; i < edge.size(); ++i) {
+                const Vec outerEnd = outR[i][lastK];
+                const Vec thick = inR[i][lastK] - outerEnd;
+                const double zTop = outerEnd.z;
+                const double zBot = std::min(0.34, zTop - 0.012);
+                topO[i] = {edge[i].x, wallY, zTop};
+                botO[i] = {edge[i].x, wallY, zBot};
+                topI[i] = topO[i] + thick;
+                botI[i] = botO[i] + thick;
+            }
+            const Vec wallHint{0, -sign, 0};
+            for (std::size_t i = 0; i + 1 < edge.size(); ++i) {
+                quadFacing(outR[i][lastK], outR[i + 1][lastK], topO[i + 1], topO[i], wallHint);
+                quadFacing(inR[i][lastK], topI[i], topI[i + 1], inR[i + 1][lastK], wallHint * -1);
+                quadFacing(topO[i], topO[i + 1], botO[i + 1], botO[i], wallHint);
+                quadFacing(topI[i], botI[i], botI[i + 1], topI[i + 1], wallHint * -1);
+                quadFacing(botO[i], botI[i], botI[i + 1], botO[i + 1], Vec{0, 0, -1});
+            }
+            quadFacing(outR[0][lastK], topO[0], topI[0], inR[0][lastK], edge[0] - edge[1]);
+            quadFacing(topO[0], botO[0], botI[0], topI[0], edge[0] - edge[1]);
+            quadFacing(outR[lastE][lastK], inR[lastE][lastK], topI[lastE], topO[lastE], edge[lastE] - edge[lastE - 1]);
+            quadFacing(topO[lastE], topI[lastE], botI[lastE], botO[lastE], edge[lastE] - edge[lastE - 1]);
         }
-        const Vec wallHint{0, -sign, 0};
-        for (std::size_t i = 0; i + 1 < edge.size(); ++i) {
-            quadFacing(outR[i][lastK], outR[i + 1][lastK], topO[i + 1], topO[i], wallHint);
-            quadFacing(inR[i][lastK], topI[i], topI[i + 1], inR[i + 1][lastK], wallHint * -1);
-            quadFacing(topO[i], topO[i + 1], botO[i + 1], botO[i], wallHint);
-            quadFacing(topI[i], botI[i], botI[i + 1], topI[i + 1], wallHint * -1);
-            quadFacing(botO[i], botI[i], botI[i + 1], botO[i + 1], Vec{0, 0, -1});
-        }
-        quadFacing(outR[0][lastK], topO[0], topI[0], inR[0][lastK], edge[0] - edge[1]);
-        quadFacing(topO[0], botO[0], botI[0], topI[0], edge[0] - edge[1]);
-        quadFacing(outR[lastE][lastK], inR[lastE][lastK], topI[lastE], topO[lastE], edge[lastE] - edge[lastE - 1]);
-        quadFacing(topO[lastE], topI[lastE], botI[lastE], botO[lastE], edge[lastE] - edge[lastE - 1]);
         orientTriangleBatch();
         glEnd();
         clearVisual();

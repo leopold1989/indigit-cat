@@ -1444,6 +1444,296 @@ void auditWheelRound(const DisplayPacket& packet, const std::filesystem::path& r
         << ",\"stimulus\":{\"steerRad\":0.25,\"spinRad\":[0,1.2]}}}";
     write(root / "wheel-round.json", out.str());
 }
+double coplanarOverlapArea(const RoundTri& A, const RoundTri& B) {
+    if (A.degen || B.degen)
+        return 0;
+    Vec n = cross(A.b - A.a, A.c - A.a);
+    const double area = std::sqrt(dot(n, n));
+    if (area < 1e-12)
+        return 0;
+    n = n * (1 / area);
+    if (std::abs(dot(n, B.a - A.a)) > 1e-8 || std::abs(dot(n, B.b - A.a)) > 1e-8 || std::abs(dot(n, B.c - A.a)) > 1e-8)
+        return 0;
+    Vec nB = cross(B.b - B.a, B.c - B.a);
+    const double areaB = std::sqrt(dot(nB, nB));
+    if (areaB < 1e-12 || std::abs(dot(n, nB * (1 / areaB))) < 1 - 1e-6)
+        return 0;
+    int axis = 0;
+    if (std::abs(n.y) >= std::abs(n.x) && std::abs(n.y) >= std::abs(n.z))
+        axis = 1;
+    else if (std::abs(n.z) >= std::abs(n.x) && std::abs(n.z) >= std::abs(n.y))
+        axis = 2;
+    using P = std::pair<double, double>;
+    const auto project = [&](Vec p) {
+        if (axis == 0)
+            return P{p.y, p.z};
+        if (axis == 1)
+            return P{p.x, p.z};
+        return P{p.x, p.y};
+    };
+    const auto left = [](P p, P q, P s) { return (q.first - p.first) * (s.second - p.second) - (q.second - p.second) * (s.first - p.first); };
+    const P tri[3]{project(A.a), project(A.b), project(A.c)};
+    const double orient = left(tri[0], tri[1], tri[2]);
+    if (std::abs(orient) < 1e-18)
+        return 0;
+    const double side = orient > 0 ? 1 : -1;
+    std::vector<P> poly{project(B.a), project(B.b), project(B.c)};
+    for (int e = 0; e < 3 && !poly.empty(); ++e) {
+        const P p = tri[e], q = tri[(e + 1) % 3];
+        std::vector<P> next;
+        for (std::size_t i = 0; i < poly.size(); ++i) {
+            const P a = poly[i], b = poly[(i + 1) % poly.size()];
+            const double da = side * left(p, q, a), db = side * left(p, q, b);
+            if (da >= -1e-12)
+                next.push_back(a);
+            if ((da > 1e-12 && db < -1e-12) || (da < -1e-12 && db > 1e-12)) {
+                const double t = da / (da - db);
+                next.push_back({a.first + (b.first - a.first) * t, a.second + (b.second - a.second) * t});
+            }
+        }
+        poly.swap(next);
+    }
+    if (poly.size() < 3)
+        return 0;
+    double acc = 0;
+    for (std::size_t i = 0; i < poly.size(); ++i) {
+        const auto& a = poly[i];
+        const auto& b = poly[(i + 1) % poly.size()];
+        acc += a.first * b.second - b.first * a.second;
+    }
+    const double axisN = axis == 0 ? std::abs(n.x) : axis == 1 ? std::abs(n.y) : std::abs(n.z);
+    return axisN < 1e-12 ? 0 : std::abs(acc) * 0.5 / axisN;
+}
+int coplanarPairs(const std::vector<RoundTri>& tris, double reach) {
+    int count = 0;
+    for (std::size_t i = 0; i < tris.size(); ++i) {
+        if (tris[i].degen)
+            continue;
+        const Vec ca = (tris[i].a + tris[i].b + tris[i].c) * (1. / 3.);
+        for (std::size_t j = i + 1; j < tris.size(); ++j) {
+            if (tris[j].degen)
+                continue;
+            const Vec cb = (tris[j].a + tris[j].b + tris[j].c) * (1. / 3.);
+            if (dot(cb - ca, cb - ca) > reach * reach)
+                continue;
+            if (coplanarOverlapArea(tris[i], tris[j]) > 1e-12)
+                ++count;
+        }
+    }
+    return count;
+}
+int coplanarPairsBetween(const std::vector<RoundTri>& a, const std::vector<RoundTri>& b, double reach) {
+    int count = 0;
+    for (const auto& tri : a) {
+        if (tri.degen)
+            continue;
+        const Vec ca = (tri.a + tri.b + tri.c) * (1. / 3.);
+        for (const auto& other : b) {
+            if (other.degen)
+                continue;
+            const Vec cb = (other.a + other.b + other.c) * (1. / 3.);
+            if (dot(cb - ca, cb - ca) > reach * reach)
+                continue;
+            if (coplanarOverlapArea(tri, other) > 1e-12)
+                ++count;
+        }
+    }
+    return count;
+}
+int openingFolds(const std::vector<Vec>& edge, double axle) {
+    int folds = 0, prev = 0;
+    for (std::size_t i = 1; i < edge.size(); ++i) {
+        const double a0 = std::atan2(edge[i - 1].z - .35, edge[i - 1].x - axle);
+        const double a1 = std::atan2(edge[i].z - .35, edge[i].x - axle);
+        double turn = a1 - a0;
+        if (turn > pi)
+            turn -= 2 * pi;
+        if (turn < -pi)
+            turn += 2 * pi;
+        const int sign = turn > 1e-9 ? 1 : turn < -1e-9 ? -1 : 0;
+        if (sign && prev && sign != prev)
+            ++folds;
+        if (sign)
+            prev = sign;
+    }
+    return folds;
+}
+void auditNativeArch(const std::filesystem::path& root) {
+    const auto requestFor = [](DisplaySurface surface) {
+        StudioDisplayRequest request;
+        request.surface = surface;
+        request.object = DisplayObject::Body;
+        request.mode = EngineMode::Assembled;
+        request.crankRadians = 0;
+        request.hoodDegrees = 0;
+        request.electric = false;
+        request.awd = false;
+        request.neutralTrack = true;
+        request.showStructure = false;
+        request.effects = false;
+        request.presentation = DisplayPresentation::Native;
+        request.designCurve = DesignCurve::A;
+        return request;
+    };
+    std::ostringstream out;
+    out << std::setprecision(8) << "{\"frames\":\"NOT_RUN\",\"surfaces\":[";
+    bool firstSurface = true;
+    for (const auto surface : {DisplaySurface::ModelStudio, DisplaySurface::SculptedScene}) {
+        const auto request = requestFor(surface);
+        const auto packet = makeStudioDisplay(request);
+        const char* name = surface == DisplaySurface::ModelStudio ? "model-studio" : "sculpted-scene";
+        const auto lip = roundTriangles(packet, [](const DisplayBatch& b) { return b.materialPart.find("/arch-lip") != std::string::npos; });
+        const auto liner = roundTriangles(packet, [](const DisplayBatch& b) { return b.materialPart.find("/arch-liner") != std::string::npos; });
+        const auto shell = roundTriangles(packet, [](const DisplayBatch& b) { return b.component == "body-shell"; });
+        require(std::count_if(lip.begin(), lip.end(), [](const RoundTri& t) { return t.degen; }) == 0, std::string(name) + " arch lip is degenerate");
+        require(std::count_if(liner.begin(), liner.end(), [](const RoundTri& t) { return t.degen; }) == 0, std::string(name) + " arch liner is degenerate");
+        auto cornerOf = [](Vec p) {
+            std::string id;
+            id += p.x >= 0 ? 'F' : 'R';
+            id += p.y >= 0 ? 'L' : 'R';
+            return id;
+        };
+        std::map<std::string, std::vector<RoundTri>> lipBy, linerBy, shellBy;
+        for (const auto& tri : lip)
+            lipBy[cornerOf((tri.a + tri.b + tri.c) * (1. / 3.))].push_back(tri);
+        for (const auto& tri : liner)
+            linerBy[cornerOf((tri.a + tri.b + tri.c) * (1. / 3.))].push_back(tri);
+        for (const auto& tri : shell) {
+            const Vec c = (tri.a + tri.b + tri.c) * (1. / 3.);
+            if (std::abs(std::abs(c.x) - wheelX) > 0.7 || std::abs(c.y) < 0.4 || c.z < 0.15 || c.z > 1.15)
+                continue;
+            shellBy[cornerOf(c)].push_back(tri);
+        }
+        if (!firstSurface)
+            out << ',';
+        firstSurface = false;
+        out << "{\"surface\":\"" << name << "\",\"presentation\":\"native\",\"corners\":[";
+        bool firstCorner = true;
+        std::map<std::string, int> pointsBy;
+        for (const char* id : {"FL", "FR", "RL", "RR"}) {
+            const auto& cornerLip = lipBy[id];
+            const auto& cornerLiner = linerBy[id];
+            const auto& cornerShell = shellBy[id];
+            const double axle = id[0] == 'F' ? wheelX : -wheelX;
+            const int lipSelf = strictPairs(cornerLip, 1.5);
+            const int linerSelf = strictPairs(cornerLiner, 1.5);
+            const int lipLiner = strictPairsBetween(cornerLip, cornerLiner, 0.8);
+            const int lipCoplanar = coplanarPairs(cornerLip, 0.4);
+            const int linerCoplanar = coplanarPairs(cornerLiner, 0.4);
+            const int betweenCoplanar = coplanarPairsBetween(cornerLip, cornerLiner, 0.3);
+            const int lipDir = sameDirectionSharedEdges(cornerLip);
+            const int linerDir = sameDirectionSharedEdges(cornerLiner);
+            int facing = 0;
+            for (const auto& tri : cornerLip)
+                facing += tri.wound ? 1 : 0;
+            for (const auto& tri : cornerLiner)
+                facing += tri.wound ? 1 : 0;
+            const int lipOpen = boundaryEdges(cornerLip);
+            const int linerOpen = boundaryEdges(cornerLiner);
+            const int shellCross = strictPairsBetween(cornerLip, cornerShell, 0.5) + strictPairsBetween(cornerLiner, cornerShell, 0.5);
+            const int shellCoplanar = coplanarPairsBetween(cornerLip, cornerShell, 0.25) + coplanarPairsBetween(cornerLiner, cornerShell, 0.25);
+            std::map<std::pair<WeldKey, WeldKey>, int> lipEdges, shellEdges;
+            const auto addEdge = [](auto& uses, Vec p, Vec q) {
+                auto a = weldKey(p), b = weldKey(q);
+                if (b < a)
+                    std::swap(a, b);
+                if (!(a == b))
+                    ++uses[{a, b}];
+            };
+            for (const auto& tri : cornerLip) {
+                addEdge(lipEdges, tri.a, tri.b);
+                addEdge(lipEdges, tri.b, tri.c);
+                addEdge(lipEdges, tri.c, tri.a);
+            }
+            for (const auto& tri : cornerShell) {
+                addEdge(shellEdges, tri.a, tri.b);
+                addEdge(shellEdges, tri.b, tri.c);
+                addEdge(shellEdges, tri.c, tri.a);
+            }
+            std::map<WeldKey, std::vector<WeldKey>> joinAdj;
+            int shellJoin = 0;
+            for (const auto& [edge, count] : lipEdges) {
+                if (!shellEdges.count(edge))
+                    continue;
+                ++shellJoin;
+                joinAdj[edge.first].push_back(edge.second);
+                joinAdj[edge.second].push_back(edge.first);
+            }
+            int ends = 0, branch = 0;
+            WeldKey start{};
+            bool haveStart = false;
+            for (const auto& [vertex, next] : joinAdj) {
+                if (next.size() == 1) {
+                    ++ends;
+                    if (!haveStart) {
+                        start = vertex;
+                        haveStart = true;
+                    }
+                } else if (next.size() != 2)
+                    ++branch;
+            }
+            std::vector<Vec> opening;
+            if (haveStart) {
+                WeldKey prev = start, cur = joinAdj[start][0];
+                opening.push_back({prev.x * 1e-9, prev.y * 1e-9, prev.z * 1e-9});
+                std::set<std::pair<WeldKey, WeldKey>> walked;
+                while (joinAdj.count(cur) && opening.size() <= joinAdj.size()) {
+                    opening.push_back({cur.x * 1e-9, cur.y * 1e-9, cur.z * 1e-9});
+                    const auto& next = joinAdj[cur];
+                    if (next.size() < 2)
+                        break;
+                    const WeldKey nxt = next[0] == prev ? next[1] : next[0];
+                    auto a = prev, b = cur;
+                    if (b < a)
+                        std::swap(a, b);
+                    if (!walked.insert({a, b}).second)
+                        break;
+                    prev = cur;
+                    cur = nxt;
+                }
+            }
+            const int folds = openingFolds(opening, axle);
+            double minZ = 8, maxGap = 0, angleMin = 8, angleMax = -8;
+            for (const auto& p : opening) {
+                minZ = std::min(minZ, p.z);
+                const double angle = std::atan2(p.z - .35, p.x - axle);
+                angleMin = std::min(angleMin, angle);
+                angleMax = std::max(angleMax, angle);
+            }
+            for (std::size_t i = 1; i < opening.size(); ++i)
+                maxGap = std::max(maxGap, distance(opening[i - 1], opening[i]));
+            pointsBy[id] = static_cast<int>(opening.size());
+            std::cout << "native-arch " << name << ' ' << id << " lipSelf=" << lipSelf << " linerSelf=" << linerSelf << " lipLiner=" << lipLiner
+                      << " lipCoplanar=" << lipCoplanar << " linerCoplanar=" << linerCoplanar << " betweenCoplanar=" << betweenCoplanar
+                      << " facing=" << facing << " lipBoundary=" << lipOpen << " linerBoundary=" << linerOpen << " points=" << opening.size()
+                      << " folds=" << folds << " shellJoin=" << shellJoin << " shellCross=" << shellCross << " shellCoplanar=" << shellCoplanar << '\n';
+            require(!cornerLip.empty() && !cornerLiner.empty(), std::string(name) + ' ' + id + " arch lip or liner is missing");
+            require(lipSelf == 0, std::string(name) + ' ' + id + " lip self-intersects " + std::to_string(lipSelf));
+            require(linerSelf == 0, std::string(name) + ' ' + id + " liner self-intersects " + std::to_string(linerSelf));
+            require(lipLiner == 0, std::string(name) + ' ' + id + " lip intersects liner " + std::to_string(lipLiner));
+            require(lipCoplanar == 0 && linerCoplanar == 0 && betweenCoplanar == 0, std::string(name) + ' ' + id + " arch has coplanar overlap");
+            require(facing == 0 && lipDir == 0 && linerDir == 0, std::string(name) + ' ' + id + " arch facing opposes its winding");
+            require(lipOpen == 0 && linerOpen == 0, std::string(name) + ' ' + id + " arch opening is not a closed solid");
+            require(ends == 2 && branch == 0 && folds == 0 && opening.size() >= 8, std::string(name) + ' ' + id + " opening is not one unfolded arch");
+            require(minZ > 0.40 && angleMax - angleMin > 2.5 && maxGap < 0.20, std::string(name) + ' ' + id + " steep blend was swept or the opening has a gap z=" + std::to_string(minZ) + " span=" + std::to_string(angleMax - angleMin) + " gap=" + std::to_string(maxGap));
+            require(shellCross == 0, std::string(name) + ' ' + id + " arch intersects the shell " + std::to_string(shellCross));
+            require(shellCoplanar == 0, std::string(name) + ' ' + id + " arch overlaps the shell in plane");
+            require(shellJoin + 1 == static_cast<int>(opening.size()), std::string(name) + ' ' + id + " shell join is not the opening path");
+            if (!firstCorner)
+                out << ',';
+            firstCorner = false;
+            out << "{\"id\":\"" << id << "\",\"lipSelf\":" << lipSelf << ",\"linerSelf\":" << linerSelf << ",\"lipLiner\":" << lipLiner
+                << ",\"lipCoplanar\":" << lipCoplanar << ",\"linerCoplanar\":" << linerCoplanar << ",\"lipLinerCoplanar\":" << betweenCoplanar
+                << ",\"facingOpposes\":" << facing << ",\"sameDirection\":" << lipDir + linerDir << ",\"lipBoundary\":" << lipOpen
+                << ",\"linerBoundary\":" << linerOpen << ",\"openingPoints\":" << opening.size() << ",\"openingFolds\":" << folds
+                << ",\"shellJoinEdges\":" << shellJoin << ",\"shellCrossings\":" << shellCross << ",\"shellCoplanarPairs\":" << shellCoplanar << '}';
+        }
+        require(pointsBy["FL"] == pointsBy["FR"] && pointsBy["RL"] == pointsBy["RR"], std::string(name) + " left and right openings differ");
+        out << "]}";
+    }
+    out << "]}";
+    write(root / "native-arch.json", out.str());
+}
 } // namespace
 int main(int argc, char** argv) {
     try {
@@ -1870,6 +2160,7 @@ int main(int argc, char** argv) {
             write(root / "boundary-transition.json", transitions.str());
         }
         auditWheelRound(designBody, root);
+        auditNativeArch(root);
         write(root / "receipt.json", "{\"passed\":true,\"deterministic\":true,\"paintOnly\":true,\"paintBatches\":13,\"groups\":8,\"wheelInstances\":4,\"engineKeyframes\":20,\"hoodKeyframes\":3,\"rejectedCases\":26,\"productionCurve\":\"A\",\"scientificStatus\":\"UNKNOWN\"}");
         std::cout << "PASS studio.display; artifacts=" << root.string() << " batches=" << a.size() << " paint=" << paint << " fixed=" << fixed << " scientificStatus=UNKNOWN\n";
         return 0;
