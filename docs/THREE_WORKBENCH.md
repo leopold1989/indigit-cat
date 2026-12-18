@@ -64,9 +64,11 @@ npm run studio
 
 复核镜头不是用户默认镜头。产品镜头仍是视野 40°、位置 (5.2, −3.4, 2.2)、目标 (0.4, 0, 0.7)。复核画布固定 1280×720、设备像素比 1、透视垂直视野 28°，默认目标 (0, 0, 0.71)。镜头清单是 `REVIEW_CAMERAS`：hero、side、rear、front、wheel、lamp、roof、hidden（隐藏 wheels），以及 θ 从 0° 到 350° 每 10° 的环绕。前、后、侧、顶和机盖 0/32/65° 在正交组，不拿透视图冒充正交图。本阶段没有改灯光，光照模式只有 `studio-default`，所以不另拍一套旧灯光。
 
-纯黑剪影、哑光灰模和反射条纹只在读取复核帧时使用。剪影把真实网格涂黑。条纹用视线和法向的反射方向，三个位置是 0、1、2；坐标跨面共用，法向断开时条纹会折断。这些材质在读完后释放。页面上的「读取复核帧」从 WebGL 画布读像素，不是页面截图，也不把隐藏页面的帧间隔当成帧率。没有显示包、没有车、请求对不上、上下文丢失或画面为空时返回诊断，不写图片。服务不增加写文件的接口；浏览器只在本地下载 JSON。
+日常控件只有「原漆 / 灰模」。纯黑剪影和反射条纹在侧栏「测试检查」里，不在这组控件中。剪影把真实网格涂黑，并在读取时藏起地面网格、坐标轴和接触阴影，读完再恢复。条纹用视线和法向的反射方向，三个位置是 0、1、2；坐标跨面共用，法向断开时条纹会折断。这些材质在读完后释放。灰模仍然只改车漆。
 
-无显示器时帧记 `NOT_RUN`。最小复现从 `workbench/` 执行：
+页面上的「读取复核帧」从 WebGL 画布读像素，不是页面截图，也不把隐藏页面的帧间隔当成帧率。它要求当前画面是已显示的整车、车身壳体可见、并且地址栏或 `gt405-git-sha` 带有 40 位提交 SHA。没有整车、只剩其他部件、独立 I4、正在加载、请求对不上、残帧、没有实际三角形或主体像素为空时返回诊断，不写图片。成功时下载 PNG、原始 RGBA 和逐帧 JSON。`imageSha256` 是 `readPixels` 的原始 RGBA8（宽×高×4，左下原点，无文件头）。`pngSha256` 是 PNG 文件字节。PNG 从上到下存行，每行多一个过滤字节，并带有签名、IHDR 和 zlib 包装，所以两个哈希不相等。复算时分别对 `.rgba` 和 `.png` 做 SHA-256。
+
+离线检查不读画布。从 `workbench/` 执行：
 
 ```sh
 npm ci --ignore-scripts --no-audit --no-fund
@@ -74,7 +76,17 @@ npm run build
 node --test tests/studio-review-entry.test.ts
 ```
 
-导出器不在标准相对路径时，设置 `WORKBENCH_STUDIO_EXPORT`。证据目录用 `GT405_S02_EVIDENCE`，报告里用 `native-display` 和 `base-body` 这两个名字，不要求复核机复用构建机的绝对路径或某一平台的几何哈希。有显示时，同一命令会读画布；原始提交 `792af392595c990ed01a33997a928387ee027de6` 与本阶段提交都要拍 hero、wheel、roof、hidden，再拍一组灰模和 hero 上的三个条纹位置。没有这些帧时不要补缺陷清单。
+要读画布，用采集入口。同一条命令在没有 Chrome 或 `DISPLAY` 时把帧记为 `NOT_RUN`，不发明图片；两者都有时才读取画布：
+
+```sh
+npm ci --ignore-scripts --no-audit --no-fund
+npm run build
+node tests/studio-review-capture.mjs
+```
+
+证据目录用 `GT405_S02_EVIDENCE` 或 `--evidence`。候选编译产物默认是当前检出的 `workbench/dist`，提交 SHA 用 `git rev-parse HEAD`。原始提交 `792af392595c990ed01a33997a928387ee027de6` 的编译产物用 `GT405_S02_BASELINE_DIST` 或 `--baseline-dist` 指向那次构建的 `dist`。导出包目录用 `GT405_S02_PACKAGE` 或 `--package`（内含 `display.json` 与 `display.bin`）；未指定时，若 `WORKBENCH_STUDIO_EXPORT` 或标准相对路径上有导出器，入口会自己导出一份。报告分开记录这三份身份和完整 SHA，不把其中一份的哈希写成另一份。
+
+原始提交与本阶段提交都要拍 hero、wheel、roof、hidden，再拍一组灰模和 hero 上的三个条纹位置。同一 hero 会在用户视距大于 8.5 m 和小于 6.5 m 之后各读一次；两次的绘制数和三角形数必须相同。没有这些帧时不要补缺陷清单。导出器不在标准相对路径时，设置 `WORKBENCH_STUDIO_EXPORT`。报告里用 `native-display` 和 `base-body` 这两个名字，不要求复核机复用构建机的绝对路径或某一平台的几何哈希。
 
 源码见 [Studio 服务](../workbench/studio-service.mjs)和[姿态约束](../workbench/src/studio-session.ts)。桌面参考入口见 [Qt 造型工作室](MODEL_STUDIO.md)。
 

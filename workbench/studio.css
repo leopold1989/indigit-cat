@@ -51,7 +51,10 @@ a { color: var(--cyan); }
 #studio-view canvas { width: 100%; height: 100%; display: block; }
 #studio-mount-compare { padding: 8px 14px; background: #1a2836; color: var(--amber); }
 #studio-mount-compare[hidden] { display: none; }
-#studio-session, #studio-editor, #studio-mount-requirements, #studio-mount-candidates, #studio-mount-checks, #studio-mount-packet { display: grid; gap: 8px; }
+#studio-session, #studio-editor, #studio-test-tools, #studio-mount-requirements, #studio-mount-candidates, #studio-mount-checks, #studio-mount-packet { display: grid; gap: 8px; }
+#studio-test-tools { margin-top: 4px; padding-top: 10px; border-top: 1px dashed var(--line); }
+#studio-test-tools h2 { margin: 0; font-size: 16px; }
+#studio-test-tools select { width: 100%; background: #0e1722; border: 1px solid #3c5166; border-radius: 6px; padding: 6px 8px; }
 .studio-toolbar, .studio-controls, #studio-groups, .studio-wheels, .studio-editor-actions, .studio-surface { display: flex; flex-wrap: wrap; gap: 8px; }
 .studio-surface { align-items: center; }
 .studio-surface [aria-checked="true"] { border-color: var(--cyan); }

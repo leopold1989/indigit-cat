@@ -34,7 +34,6 @@ let loadedPhase = Number.NaN;
 let loadedSupport = Number.NaN;
 let bodySelection: StudioSelection | null = null;
 let surface: 'paint' | 'clay' = 'paint';
-let admissionId = '';
 let versionSignature = '';
 let designNotice = '';
 const abort = {current: new AbortController()};
@@ -214,7 +213,7 @@ for (const camera of REVIEW_CAMERAS) {
 const reviewInspection = document.createElement('select');
 reviewInspection.id = 'studio-review-inspection';
 reviewInspection.setAttribute('aria-label', '测试检查');
-for (const [value, text] of [['product-paint', '检查关闭'], ['matte-clay', '哑光灰模'], ['silhouette', '纯黑剪影'], ['stripes', '反射条纹']] as const) {
+for (const [value, text] of [['', '不额外检查'], ['silhouette', '纯黑剪影'], ['stripes', '反射条纹']] as const) {
   const option = document.createElement('option');
   option.value = value;
   option.textContent = text;
@@ -229,10 +228,17 @@ for (const position of STRIPE_POSITIONS) {
   option.textContent = '条纹 ' + position;
   reviewStripe.append(option);
 }
-controls.append(electric, wire, surfaceGroup, reviewCamera, reviewInspection, reviewStripe, button('studio-review-read', '读取复核帧', () => { void readReviewFrame(); }));
+controls.append(electric, wire, surfaceGroup);
 const sessionTitle = document.createElement('h2');
 sessionTitle.textContent = '机构与视图';
 sessionHost.append(sessionTitle, toolbar, controls);
+const testTools = required('#studio-test-tools');
+const testTitle = document.createElement('h2');
+testTitle.textContent = '测试检查';
+const testNote = document.createElement('p');
+testNote.className = 'studio-note';
+testNote.textContent = '剪影和条纹只在这里读取复核帧。日常表面只有原漆 / 灰模。';
+testTools.append(testTitle, testNote, reviewCamera, reviewInspection, reviewStripe, button('studio-review-read', '读取复核帧', () => { void readReviewFrame(); }));
 
 const editorTitle = document.createElement('h2');
 editorTitle.textContent = '尾唇尺寸';
@@ -492,17 +498,26 @@ function structuralKey(pose: StudioPose): string {
   return [pose.object, pose.mode, pose.electric, pose.effects].join('|');
 }
 
-async function fetchPacket(path: string, payload: unknown, signal: AbortSignal): Promise<NativeDisplayPacket> {
+async function fetchPacket(path: string, payload: unknown, signal: AbortSignal): Promise<{packet: NativeDisplayPacket; requestId: string}> {
   const response = await fetch(path, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload), signal, cache: 'no-store'});
   const body: unknown = await response.json();
   if (!response.ok || !body || typeof body !== 'object') throw new Error(messageOf(body) || '显示请求失败。');
   const record = body as {id?: unknown; baseUrl?: unknown; trust?: unknown};
   if (typeof record.id !== 'string' || !/^[0-9a-f]{64}$/.test(record.id)) throw new Error('显示请求没有身份。');
   if (typeof record.baseUrl !== 'string' || !record.trust) throw new Error(messageOf(body) || '显示准入不完整。');
-  admissionId = record.id;
   const trust = record.trust as {manifestSha256?: unknown; displayAssetHash?: unknown; sourceInputSha256?: unknown};
   if (typeof trust.manifestSha256 !== 'string' || typeof trust.displayAssetHash !== 'string' || typeof trust.sourceInputSha256 !== 'string') throw new Error('显示身份不完整。');
-  return loadNativeDisplay({baseUrl: new URL(record.baseUrl, location.origin).href, trust: {manifestSha256: trust.manifestSha256, displayAssetHash: trust.displayAssetHash, sourceInputSha256: trust.sourceInputSha256}, signal});
+  const packet = await loadNativeDisplay({baseUrl: new URL(record.baseUrl, location.origin).href, trust: {manifestSha256: trust.manifestSha256, displayAssetHash: trust.displayAssetHash, sourceInputSha256: trust.sourceInputSha256}, signal});
+  if (packet.identity.displayAssetHash !== trust.displayAssetHash) throw new Error('显示身份不完整。');
+  return {packet, requestId: record.id};
+}
+
+function pageGitSha(): string {
+  const injected = typeof globalThis.GT405_GIT_SHA === 'string' ? globalThis.GT405_GIT_SHA.trim() : '';
+  const query = new URLSearchParams(location.search).get('gitSha')?.trim() ?? '';
+  const meta = document.querySelector('meta[name="gt405-git-sha"]')?.getAttribute('content')?.trim() ?? '';
+  const sha = injected || query || meta;
+  return /^[0-9a-f]{40}$/.test(sha) ? sha : '';
 }
 
 function applyLiveHood(): void {
@@ -533,9 +548,21 @@ async function pump(): Promise<void> {
         notice = '';
         status.textContent = '正在向原生显示导出器请求姿态…';
         const base = pose.object === 'body' ? {...pose, hoodDeg: 0} : pose;
-        packet = await fetchPacket('/api/studio/display', base, signal);
-        if (signal.aborted || disposed) return;
-        view.show(packet, {requestId: admissionId});
+        view.beginPackageChange();
+        let admitted: {packet: NativeDisplayPacket; requestId: string};
+        try {
+          admitted = await fetchPacket('/api/studio/display', base, signal);
+        } catch (error) {
+          view.cancelPackageChange();
+          throw error;
+        }
+        if (signal.aborted || disposed) { view.cancelPackageChange(); return; }
+        if (admitted.packet.object !== pose.object) {
+          view.cancelPackageChange();
+          throw new Error('显示包与当前对象不一致。');
+        }
+        packet = admitted.packet;
+        view.show(packet, {requestId: admitted.requestId});
         view.setHidden(hiddenOwners, hiddenWheels);
         renderGroups();
         attachDesign(pose, packet);
@@ -549,7 +576,10 @@ async function pump(): Promise<void> {
         loadedSupport = pose.hoodDeg;
         const supports = await fetchPacket('/api/studio/part', {pose: supportPose, component: 'hood-supports'}, signal);
         if (signal.aborted || disposed) return;
-        if (loadedSupport === supportPose.hoodDeg) view.replaceComponents(supports, ['hood-supports'], supportPose.hoodDeg);
+        if (loadedSupport === supportPose.hoodDeg && view.vehicleBinding()) {
+          view.notePart({requestId: supports.requestId, assetHash: supports.packet.identity.displayAssetHash, component: 'hood-supports'});
+          view.replaceComponents(supports.packet, ['hood-supports'], supportPose.hoodDeg);
+        }
       }
       if (loadedPhase !== pose.phaseDeg) {
         const phase = pose.phaseDeg;
@@ -557,7 +587,10 @@ async function pump(): Promise<void> {
         const movingPose = pose.object === 'body' ? {...pose, hoodDeg: 0, effects: false} : pose;
         const moving = await fetchPacket('/api/studio/part', {pose: movingPose, component: 'engine-moving'}, signal);
         if (signal.aborted || disposed) return;
-        if (loadedPhase === phase) view.replaceComponents(moving, ['engine-moving']);
+        if (loadedPhase === phase && view.vehicleBinding()) {
+          view.notePart({requestId: moving.requestId, assetHash: moving.packet.identity.displayAssetHash, component: 'engine-moving'});
+          view.replaceComponents(moving.packet, ['engine-moving']);
+        }
       }
       applyLiveHood();
       notice = pose.object === 'body' ? '机盖按铰链矩阵更新' : '曲轴相位只替换运动件';
@@ -578,35 +611,52 @@ function messageOf(value: unknown): string {
   return typeof error === 'string' ? error : '';
 }
 
+function saveBlob(bytes: Uint8Array, type: string, filename: string): void {
+  const copy = new Uint8Array(bytes.byteLength);
+  copy.set(bytes);
+  const url = URL.createObjectURL(new Blob([copy], {type}));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1500);
+}
+
 async function readReviewFrame(): Promise<void> {
   const cameraId = reviewCamera.value;
   if (!cameraId) {
     status.textContent = '未改产品镜头。选择复核镜头后再读取画布。';
     return;
   }
-  if (!packet || !admissionId) {
-    status.textContent = '没有已载入的显示包，不能读取画布。';
+  const binding = view.vehicleBinding();
+  if (!packet || !binding || binding.object !== 'body') {
+    status.textContent = view.admission().phase === 'loading' ? '显示包正在载入。' : '没有已载入的整车，不能读取画布。';
+    return;
+  }
+  const gitSha = pageGitSha();
+  if (!gitSha) {
+    status.textContent = '没有完整提交标识。请用采集入口打开页面。';
     return;
   }
   const chosen = reviewInspection.value;
-  const shot: ReviewShotSurface = chosen === 'matte-clay' || chosen === 'silhouette' || chosen === 'stripes' ? chosen : 'product-paint';
+  const shot: ReviewShotSurface = chosen === 'silhouette' || chosen === 'stripes' ? chosen : surface === 'clay' ? 'matte-clay' : 'product-paint';
   const stripe = Number(reviewStripe.value);
   const stripePosition: StripePosition = stripe === 1 || stripe === 2 ? stripe : 0;
   const result = await view.captureReviewFrame({
-    cameraId, expectedRequestId: admissionId, expectedAssetHash: packet.identity.displayAssetHash,
-    gitSha: '', surface: shot, stripePosition,
+    cameraId, expectedRequestId: binding.requestId, expectedAssetHash: binding.assetHash,
+    gitSha, surface: shot, stripePosition,
   });
-  if (result.status !== 'captured') {
+  if (!('record' in result)) {
     status.textContent = result.reason;
     return;
   }
-  const url = URL.createObjectURL(new Blob([JSON.stringify(result, null, 2)], {type: 'application/json'}));
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = 'review-' + result.camera + '.json';
-  link.click();
-  URL.revokeObjectURL(url);
-  status.textContent = `复核帧 ${result.camera} · 图像 ${result.imageSha256} · 绘制 ${result.drawCalls} · 三角 ${result.triangles}。这是画布读数，不是页面截图。`;
+  const stem = `review-${result.record.camera}-${result.record.surface}${result.record.stripePosition === null ? '' : '-' + result.record.stripePosition}`;
+  saveBlob(result.png, 'image/png', stem + '.png');
+  saveBlob(result.rgba, 'application/octet-stream', stem + '.rgba');
+  saveBlob(new TextEncoder().encode(JSON.stringify(result.record, null, 2) + '\n'), 'application/json', stem + '.json');
+  status.textContent = `复核帧 ${result.record.camera} · RGBA ${result.record.imageSha256} · PNG ${result.record.pngSha256} · 绘制 ${result.record.drawCalls} · 三角 ${result.record.triangles}。这是画布读数，不是页面截图。`;
 }
 
 view.dom.addEventListener('click', event => {
@@ -660,6 +710,7 @@ renderSelection();
 void pump();
 
 declare global {
+  var GT405_GIT_SHA: string | undefined;
   var studioQa: {snapshot: () => unknown} | undefined;
   var studioDesign: {mounts: typeof STUDIO_MOUNTS; hooks: StudioEditorHooks} | undefined;
 }

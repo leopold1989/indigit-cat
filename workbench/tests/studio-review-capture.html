@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GT405-S02 采集</title>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+</head>
+<body>
+<p id="capture-status">正在准备采集。</p>
+<div id="host" style="width:1280px;height:720px"></div>
+<script type="module">
+const params = new URLSearchParams(location.search);
+const gitSha = params.get('gitSha') || '';
+const stage = params.get('stage') || gitSha;
+const modules = params.get('modules') === 'baseline' ? '/baseline-dist/' : '/dist/';
+const status = document.querySelector('#capture-status');
+window.__capture = {done: false, error: '', gitSha, modules, lod: null};
+
+function bytesToBase64(bytes) {
+  let text = '';
+  const chunk = 0x8000;
+  for (let index = 0; index < bytes.length; index += chunk) {
+    text += String.fromCharCode(...bytes.subarray(index, index + chunk));
+  }
+  return btoa(text);
+}
+
+async function postCapture(body) {
+  const response = await fetch('/__capture', {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify(body)});
+  if (!response.ok) throw new Error(await response.text());
+}
+
+async function postResult(result, role) {
+  if (!result || !('record' in result)) {
+    await postCapture({kind: 'diagnostic', gitSha, role, record: result});
+    return result;
+  }
+  await postCapture({
+    kind: 'frame', gitSha, role, record: result.record,
+    rgbaBase64: bytesToBase64(result.rgba), pngBase64: bytesToBase64(result.png),
+  });
+  return result;
+}
+
+try {
+  if (!/^[0-9a-f]{40}$/.test(gitSha)) throw new Error('没有完整提交标识。');
+  const viewModule = await import(modules + 'studio-view.js');
+  const loaderModule = await import(modules + 'display-loader.js');
+  if (typeof viewModule.captureDetailNear !== 'function' || typeof viewModule.StudioView !== 'function') {
+    throw new Error('该编译产物没有采集入口。');
+  }
+  const host = document.querySelector('#host');
+  const view = new viewModule.StudioView(host);
+  const response = await fetch('/api/studio/display', {
+    method: 'POST', headers: {'content-type': 'application/json'},
+    body: JSON.stringify({object: 'body', mode: 0, phaseDeg: 0, hoodDeg: 0, electric: false, effects: false}),
+  });
+  if (!response.ok) throw new Error('显示请求失败。');
+  const admission = await response.json();
+  const packet = await loaderModule.loadNativeDisplay({
+    baseUrl: new URL(admission.baseUrl, location.origin).href,
+    trust: admission.trust,
+  });
+  view.show(packet, {requestId: admission.id});
+  const shotOptions = {
+    expectedRequestId: admission.id,
+    expectedAssetHash: packet.identity.displayAssetHash,
+    gitSha,
+    surface: 'product-paint',
+  };
+  view.setReviewUserDistance(9);
+  const far = await postResult(await view.captureReviewFrame({...shotOptions, cameraId: 'hero'}), 'lod-far');
+  view.setReviewUserDistance(5);
+  const near = await postResult(await view.captureReviewFrame({...shotOptions, cameraId: 'hero'}), 'lod-near');
+  if (!('record' in far) || !('record' in near)) throw new Error(('reason' in far && far.reason) || ('reason' in near && near.reason) || 'hero 复拍失败。');
+  if (far.record.drawCalls !== near.record.drawCalls || far.record.triangles !== near.record.triangles) {
+    throw new Error(`同一 hero 绘制不一致：${far.record.drawCalls}/${far.record.triangles} 与 ${near.record.drawCalls}/${near.record.triangles}。`);
+  }
+  window.__capture.lod = {drawCalls: far.record.drawCalls, triangles: far.record.triangles, imageSha256: [far.record.imageSha256, near.record.imageSha256]};
+  const shots = viewModule.requiredReviewShots(stage).filter(shot => shot.commit === gitSha);
+  for (const shot of shots) {
+    const captured = await view.captureReviewFrame({
+      cameraId: shot.camera,
+      expectedRequestId: admission.id,
+      expectedAssetHash: packet.identity.displayAssetHash,
+      gitSha,
+      surface: shot.surface,
+      stripePosition: shot.stripePosition ?? 0,
+    });
+    await postResult(captured, 'shot');
+    if (!('record' in captured)) throw new Error(captured.reason);
+  }
+  status.textContent = '采集完成';
+  window.__capture.done = true;
+} catch (error) {
+  window.__capture.error = error instanceof Error ? error.message : String(error);
+  status.textContent = window.__capture.error;
+  window.__capture.done = true;
+}
+</script>
+</body>
+</html>

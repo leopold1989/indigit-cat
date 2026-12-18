@@ -52,6 +52,13 @@ export const REVIEW_REPLAY_COMMANDS = Object.freeze([
   'npm run build',
   'node --test tests/studio-review-entry.test.ts',
 ]);
+/** Reads the canvas when Chrome and DISPLAY exist. The node test above does not. */
+export const REVIEW_CAPTURE_COMMAND = 'node tests/studio-review-capture.mjs';
+/**
+ * imageSha256 hashes the raw readPixels buffer. pngSha256 hashes the PNG file.
+ * They are not interchangeable: the PNG is top-down, filtered, and zlib-wrapped.
+ */
+export const REVIEW_HASH_NOTE = 'imageSha256 是 readPixels 的原始 RGBA8（宽×高×4，左下原点，无文件头，不压缩）。pngSha256 是 PNG 文件字节的 SHA-256。PNG 从上到下存行，每行多一个过滤字节，并带有签名、IHDR 和 zlib 包装。同一幅画面的两个哈希不相等。复算时对 .rgba 文件做 SHA-256 得到 imageSha256，对 .png 文件做 SHA-256 得到 pngSha256。';
 export const SILHOUETTE_BACKGROUND = 0xd5dbe3;
 
 export type ReviewProjection = 'perspective' | 'orthographic';
@@ -92,7 +99,9 @@ export type ReviewCaptureRecord = {
   readonly drawCalls: number;
   readonly triangles: number;
   readonly imageSha256: string;
+  readonly pngSha256: string;
   readonly imageEncoding: 'rgba8';
+  readonly hashNote: typeof REVIEW_HASH_NOTE;
 };
 export type ReviewCaptureDiagnostic = {
   readonly status: 'NOT_RUN' | 'missing';
@@ -106,8 +115,14 @@ export type ReviewCaptureDiagnostic = {
 export type ReviewReadInput = {
   readonly webglAvailable: boolean;
   readonly packageLoaded: boolean;
-  readonly carPresent: boolean;
+  readonly wholeVehicle: boolean;
+  readonly bodyShellVisible: boolean;
+  readonly otherPartsOnly: boolean;
+  readonly loading: boolean;
   readonly rendered: boolean;
+  /** Scene checks run before the draw. Frame checks also require triangles and subject pixels. */
+  readonly stage: 'scene' | 'frame';
+  readonly triangles: number;
   readonly requestId: string | null;
   readonly expectedRequestId: string;
   readonly assetHash: string | null;
@@ -115,7 +130,50 @@ export type ReviewReadInput = {
   readonly contextLost: boolean;
   readonly pixelBytes: number;
   readonly subjectPixels: number;
+  readonly frameGeneration: number;
+  readonly readGeneration: number;
 };
+
+export type VehicleBinding = {readonly requestId: string; readonly assetHash: string; readonly object: 'body' | 'engine'};
+export type PartBinding = {readonly requestId: string; readonly assetHash: string; readonly component: string};
+export type AdmissionBook = {
+  readonly phase: 'idle' | 'loading' | 'shown';
+  readonly generation: number;
+  readonly vehicle: VehicleBinding | null;
+  readonly parts: readonly PartBinding[];
+};
+
+export function emptyAdmission(): AdmissionBook {
+  return {phase: 'idle', generation: 0, vehicle: null, parts: []};
+}
+
+/** Suspend capture before the whole package returns. The previous picture keeps its old identity. */
+export function beginPackageChange(book: AdmissionBook): AdmissionBook {
+  return {phase: 'loading', generation: book.generation + 1, vehicle: book.vehicle, parts: book.parts};
+}
+
+/** Bind a whole package only after it has been validated and placed in the scene. Parts are dropped. */
+export function commitShownVehicle(book: AdmissionBook, vehicle: VehicleBinding): AdmissionBook {
+  return {phase: 'shown', generation: book.generation + 1, vehicle, parts: []};
+}
+
+/** A cancelled or failed load restores the previous whole-package identity and invalidates an in-flight read. */
+export function cancelPackageChange(book: AdmissionBook): AdmissionBook {
+  if (book.phase !== 'loading') return book;
+  return {
+    phase: book.vehicle ? 'shown' : 'idle',
+    generation: book.generation + 1,
+    vehicle: book.vehicle,
+    parts: book.parts,
+  };
+}
+
+/** A support part is recorded beside the whole package. It does not become the canvas identity. */
+export function notePartAdmission(book: AdmissionBook, part: PartBinding): AdmissionBook {
+  if (book.phase !== 'shown' || !book.vehicle) return book;
+  const parts = book.parts.filter(item => item.component !== part.component);
+  return {phase: 'shown', generation: book.generation, vehicle: book.vehicle, parts: [...parts, part]};
+}
 
 const NAMED_REVIEW_CAMERAS: readonly ReviewCamera[] = [
   perspectiveCamera('hero', [4.95, -4.85, 2.32]),
@@ -195,26 +253,155 @@ export function requiredReviewShots(stageCommit: string): readonly ReviewShotPla
   return Object.freeze([...paint(REVIEW_BASELINE_COMMIT), ...paint(stageCommit), ...clay, ...stripes]);
 }
 
-/** Stop before readPixels unless this request has a car, a finished render and a live context. */
+/** Stop before readPixels unless this request is the current whole vehicle, with a visible body shell. */
 export function reviewReadDecision(input: ReviewReadInput): {read: true} | {read: false; status: 'NOT_RUN' | 'missing'; reason: string} {
   if (!input.webglAvailable) return {read: false, status: 'NOT_RUN', reason: '无 WebGL 显示，不能读取画布。'};
+  if (input.loading) return {read: false, status: 'missing', reason: '显示包正在载入。'};
+  if (input.frameGeneration !== input.readGeneration) return {read: false, status: 'missing', reason: '失败残帧不能冒充新的请求。'};
   if (!input.packageLoaded) return {read: false, status: 'missing', reason: '显示包尚未载入。'};
-  if (!input.carPresent) return {read: false, status: 'missing', reason: '画面里没有车身。'};
+  if (!input.wholeVehicle) return {read: false, status: 'missing', reason: '当前不是有效整车。'};
+  if (!input.bodyShellVisible) return {read: false, status: 'missing', reason: input.otherPartsOnly ? '画面里只剩下其他部件。' : '画面里没有车身。'};
   if (!input.requestId || input.requestId !== input.expectedRequestId || input.assetHash !== input.expectedAssetHash) return {read: false, status: 'missing', reason: '画布不属于这一次请求。'};
   if (input.contextLost) return {read: false, status: 'missing', reason: 'WebGL 上下文已丢失。'};
+  if (input.stage === 'scene') return {read: true};
   if (!input.rendered) return {read: false, status: 'missing', reason: '显示包尚未完成渲染。'};
+  if (input.triangles <= 0) return {read: false, status: 'missing', reason: '没有实际绘制。'};
   if (input.pixelBytes <= 0 || input.subjectPixels <= 0) return {read: false, status: 'missing', reason: '画布为空。'};
   return {read: true};
 }
 
-export function subjectPixelCount(pixels: Uint8Array): number {
+/** Pixels that differ from the corner. Matching `excluded` samples (ground grid, axes) are not the subject. */
+export function subjectPixelCount(pixels: Uint8Array, excluded?: Uint8Array): number {
   if (pixels.length < 4) return 0;
-  const r = pixels[0] ?? 0, g = pixels[1] ?? 0, b = pixels[2] ?? 0;
+  const backgroundR = pixels[0] ?? 0, backgroundG = pixels[1] ?? 0, backgroundB = pixels[2] ?? 0;
+  const furniture = excluded && excluded.length === pixels.length ? excluded : null;
   let count = 0;
   for (let i = 0; i + 3 < pixels.length; i += 4) {
-    if ((pixels[i] ?? 0) !== r || (pixels[i + 1] ?? 0) !== g || (pixels[i + 2] ?? 0) !== b) count += 1;
+    const r = pixels[i] ?? 0, g = pixels[i + 1] ?? 0, b = pixels[i + 2] ?? 0;
+    if (r === backgroundR && g === backgroundG && b === backgroundB) continue;
+    if (furniture && r === (furniture[i] ?? 0) && g === (furniture[i + 1] ?? 0) && b === (furniture[i + 2] ?? 0)) continue;
+    count += 1;
   }
   return count;
+}
+
+export function cameraDistance(position: readonly [number, number, number], target: readonly [number, number, number]): number {
+  return Math.hypot(position[0] - target[0], position[1] - target[1], position[2] - target[2]);
+}
+
+/** Live view: near tread hides past 8.5 m and returns inside 6.5 m. */
+export function liveDetailNear(previous: boolean, distanceM: number): boolean {
+  if (previous && distanceM > 8.5) return false;
+  if (!previous && distanceM < 6.5) return true;
+  return previous;
+}
+
+/** Review shots use one threshold, so a camera inside the live band does not inherit the previous view. */
+export function reviewDetailNear(distanceM: number): boolean {
+  return Number.isFinite(distanceM) && distanceM <= 8.5;
+}
+
+export function captureDetailNear(shot: ReviewCamera): boolean {
+  return reviewDetailNear(cameraDistance(shot.position, shot.target));
+}
+
+export type DetailSample = {readonly detail: '' | 'near'; readonly owner: string; readonly instance: string};
+
+export function detailPartVisible(part: DetailSample, detailNear: boolean, hiddenOwners: readonly string[], hiddenWheels: readonly string[]): boolean {
+  const ownerHidden = hiddenOwners.includes(part.owner);
+  const wheelHidden = part.owner === 'wheels' && hiddenWheels.includes(part.instance);
+  if (part.detail === 'near') return detailNear && !ownerHidden && !wheelHidden;
+  return !ownerHidden && !wheelHidden;
+}
+
+const CRC_TABLE = (() => {
+  const table = new Uint32Array(256);
+  for (let n = 0; n < 256; n += 1) {
+    let c = n;
+    for (let k = 0; k < 8; k += 1) c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1);
+    table[n] = c >>> 0;
+  }
+  return table;
+})();
+
+function crc32(bytes: Uint8Array): number {
+  let c = 0xffffffff;
+  for (let i = 0; i < bytes.length; i += 1) c = (CRC_TABLE[(c ^ (bytes[i] ?? 0)) & 255] ?? 0) ^ (c >>> 8);
+  return (c ^ 0xffffffff) >>> 0;
+}
+
+function adler32(bytes: Uint8Array): number {
+  let a = 1, b = 0;
+  for (let i = 0; i < bytes.length; i += 1) {
+    a = (a + (bytes[i] ?? 0)) % 65521;
+    b = (b + a) % 65521;
+  }
+  return ((b << 16) | a) >>> 0;
+}
+
+function pngChunk(type: string, data: Uint8Array): Uint8Array {
+  const out = new Uint8Array(12 + data.length);
+  const view = new DataView(out.buffer);
+  view.setUint32(0, data.length);
+  out[4] = type.charCodeAt(0);
+  out[5] = type.charCodeAt(1);
+  out[6] = type.charCodeAt(2);
+  out[7] = type.charCodeAt(3);
+  out.set(data, 8);
+  view.setUint32(8 + data.length, crc32(out.subarray(4, 8 + data.length)));
+  return out;
+}
+
+function zlibStore(data: Uint8Array): Uint8Array {
+  const blocks: Uint8Array[] = [Uint8Array.of(0x78, 0x01)];
+  let offset = 0;
+  if (data.length === 0) blocks.push(Uint8Array.of(1, 0, 0, 0xff, 0xff));
+  while (offset < data.length) {
+    const size = Math.min(65535, data.length - offset);
+    const block = new Uint8Array(5 + size);
+    block[0] = offset + size >= data.length ? 1 : 0;
+    block[1] = size & 255;
+    block[2] = (size >> 8) & 255;
+    const complement = size ^ 0xffff;
+    block[3] = complement & 255;
+    block[4] = (complement >> 8) & 255;
+    block.set(data.subarray(offset, offset + size), 5);
+    blocks.push(block);
+    offset += size;
+  }
+  const tail = new Uint8Array(4);
+  new DataView(tail.buffer).setUint32(0, adler32(data));
+  blocks.push(tail);
+  const length = blocks.reduce((sum, block) => sum + block.length, 0);
+  const zlib = new Uint8Array(length);
+  let cursor = 0;
+  for (const block of blocks) { zlib.set(block, cursor); cursor += block.length; }
+  return zlib;
+}
+
+/** PNG file bytes for an upright image. readPixels stays bottom-up; this flips rows into the file. */
+export function encodeRgbaPng(rgba: Uint8Array, width: number, height: number): Uint8Array {
+  if (width < 1 || height < 1 || rgba.length !== width * height * 4) throw new Error('RGBA 长度与画布不一致。');
+  const rowBytes = width * 4;
+  const raw = new Uint8Array(height * (1 + rowBytes));
+  for (let y = 0; y < height; y += 1) {
+    const src = (height - 1 - y) * rowBytes;
+    const dest = y * (1 + rowBytes);
+    raw[dest] = 0;
+    raw.set(rgba.subarray(src, src + rowBytes), dest + 1);
+  }
+  const ihdr = new Uint8Array(13);
+  const header = new DataView(ihdr.buffer);
+  header.setUint32(0, width);
+  header.setUint32(4, height);
+  ihdr[8] = 8;
+  ihdr[9] = 6;
+  const signature = Uint8Array.of(137, 80, 78, 71, 13, 10, 26, 10);
+  const parts = [signature, pngChunk('IHDR', ihdr), pngChunk('IDAT', zlibStore(raw)), pngChunk('IEND', new Uint8Array())];
+  const png = new Uint8Array(parts.reduce((sum, part) => sum + part.length, 0));
+  let cursor = 0;
+  for (const part of parts) { png.set(part, cursor); cursor += part.length; }
+  return png;
 }
 
 export type LivePerspective = {
@@ -348,8 +535,11 @@ export class StudioView implements DesignViewport {
   private inspectionHold: InspectionHold | null = null;
   private readonly inspectionSaved: {object: THREE.Mesh; material: THREE.Material | THREE.Material[]}[] = [];
   private savedBackground: THREE.Color | null = null;
-  private shownRequest: {requestId: string; assetHash: string} | null = null;
+  private book: AdmissionBook = emptyAdmission();
   private detailNear = true;
+  private readonly grid: THREE.GridHelper;
+  private readonly axes: THREE.AxesHelper;
+  private furnitureHidden = false;
   private environment: THREE.Texture | null = null;
   private readonly pmrem: THREE.PMREMGenerator;
   private readonly contact: THREE.Mesh[] = [];
@@ -380,12 +570,14 @@ export class StudioView implements DesignViewport {
     const rim = new THREE.DirectionalLight(PRODUCT_LIGHTS.rim.color, PRODUCT_LIGHTS.rim.intensity);
     rim.position.set(PRODUCT_LIGHTS.rim.position[0], PRODUCT_LIGHTS.rim.position[1], PRODUCT_LIGHTS.rim.position[2]);
     this.scene.add(roof, side, rim);
-    const grid = new THREE.GridHelper(12, 24, 0x3d5366, 0x243240);
-    grid.rotation.x = Math.PI / 2;
-    grid.position.z = 0;
-    this.scene.add(grid);
-    const axes = new THREE.AxesHelper(1.2);
-    this.scene.add(axes);
+    this.grid = new THREE.GridHelper(12, 24, 0x3d5366, 0x243240);
+    this.grid.name = 'studio-grid';
+    this.grid.rotation.x = Math.PI / 2;
+    this.grid.position.z = 0;
+    this.scene.add(this.grid);
+    this.axes = new THREE.AxesHelper(1.2);
+    this.axes.name = 'studio-axes';
+    this.scene.add(this.axes);
     try {
       this.renderer = new THREE.WebGLRenderer({antialias: true, alpha: false, powerPreference: 'high-performance'});
     } catch (error) {
@@ -459,18 +651,45 @@ export class StudioView implements DesignViewport {
     this.controls.enabled = enabled;
   }
 
+  /** Mark the current picture unreadable until show() binds the next whole package. */
+  beginPackageChange(): void {
+    if (this.disposed) return;
+    this.book = beginPackageChange(this.book);
+  }
+
+  /** Keep the previous whole-package identity when a load is cancelled or fails. */
+  cancelPackageChange(): void {
+    if (this.disposed) return;
+    this.book = cancelPackageChange(this.book);
+  }
+
+  /** Record a hood support or moving part without replacing the whole-package identity. */
+  notePart(part: PartBinding): void {
+    if (this.disposed) return;
+    this.book = notePartAdmission(this.book, part);
+  }
+
+  /** Identity of the package actually on screen. Null while a replacement is loading. */
+  vehicleBinding(): VehicleBinding | null {
+    return this.book.phase === 'shown' ? this.book.vehicle : null;
+  }
+
+  admission(): AdmissionBook {
+    return this.book;
+  }
+
   show(packet: NativeDisplayPacket, binding?: {requestId?: string}): void {
     if (this.disposed) return;
     this.releaseInspection();
     this.clearSelection();
-    this.shownRequest = {
-      requestId: binding?.requestId || packet.identity.displayAssetHash,
-      assetHash: packet.identity.displayAssetHash,
-    };
     disposeAssembly(this.assembly);
     this.assembly = assembleStudio(packet);
     this.manageBay = packet.object === 'body';
     this.scene.add(this.assembly.root);
+    const requestId = binding?.requestId || packet.identity.displayAssetHash;
+    this.book = commitShownVehicle(this.book, {
+      requestId, assetHash: packet.identity.displayAssetHash, object: packet.object,
+    });
     this.contactsEnabled = packet.object === 'body';
     this.applyVisibility();
     this.applyWireframe();
@@ -533,7 +752,7 @@ export class StudioView implements DesignViewport {
 
   /** Swap one producer component. Used for hood struts and the teaching engine, not a full car rebuild. */
   replaceComponents(packet: NativeDisplayPacket, names: readonly string[], supportDeg: number | null = null): void {
-    if (!this.assembly || this.disposed) { this.show(packet); return; }
+    if (!this.assembly || this.disposed || this.book.phase !== 'shown') return;
     const inspection = this.inspection;
     const stripe = this.stripePosition;
     this.releaseInspection();
@@ -617,7 +836,7 @@ export class StudioView implements DesignViewport {
     return {
       parts: this.assembly?.parts.length ?? 0, owners, wireframe: this.wireframe, frameP50Ms: this.frameP50(), disposed: this.disposed, hoodDeg: this.hoodDeg, revealBay: this.revealBay,
       selected: data?.component && data.owner ? {owner: data.owner, component: data.component, instance: data.instance ?? ''} : null,
-      designAttached: this.designRoot.children.length, review: this.paintReview.surface(), inspection: this.inspection, requestId: this.shownRequest?.requestId ?? null,
+      designAttached: this.designRoot.children.length, review: this.paintReview.surface(), inspection: this.inspection, requestId: this.vehicleBinding()?.requestId ?? null,
     };
   }
 
@@ -736,6 +955,15 @@ export class StudioView implements DesignViewport {
    * Read the WebGL frame after the admitted package has rendered.
    * Restores the product camera, surface and lights. This is not a page screenshot.
    */
+  /** Move the user camera and apply live LOD hysteresis. Review capture then pins its own LOD. */
+  setReviewUserDistance(distanceM: number): void {
+    if (!(distanceM > 0) || !Number.isFinite(distanceM)) throw new Error('用户视距必须大于 0。');
+    const target = this.controls.target;
+    this.camera.position.set(target.x + distanceM, target.y, target.z);
+    this.controls.update();
+    this.updateDetail();
+  }
+
   async captureReviewFrame(options: {
     cameraId: string;
     expectedRequestId: string;
@@ -743,34 +971,42 @@ export class StudioView implements DesignViewport {
     gitSha: string;
     surface?: ReviewShotSurface;
     stripePosition?: StripePosition;
-  }): Promise<ReviewCaptureRecord | ReviewCaptureDiagnostic> {
+  }): Promise<{record: ReviewCaptureRecord; rgba: Uint8Array; png: Uint8Array} | ReviewCaptureDiagnostic> {
     const shot = reviewCameraById(options.cameraId);
     const surface = options.surface ?? 'product-paint';
     const stripePosition = options.stripePosition ?? 0;
     const diagnostic = (status: 'NOT_RUN' | 'missing', reason: string): ReviewCaptureDiagnostic => ({
-      status, kind: 'diagnostic', camera: shot.id, reason, requestId: this.shownRequest?.requestId ?? null,
-      assetHash: this.shownRequest?.assetHash ?? null, imageSha256: null,
+      status, kind: 'diagnostic', camera: shot.id, reason, requestId: this.book.vehicle?.requestId ?? null,
+      assetHash: this.book.vehicle?.assetHash ?? null, imageSha256: null,
     });
-    const carPresent = (this.assembly?.parts ?? []).some(part => part.primitive === 'mesh' && part.vertexCount > 0 && part.visible);
     const contextLost = () => this.dom.dataset.webgl === 'lost' || this.renderer.getContext().isContextLost();
+    const shell = this.bodyShellState();
+    const generation = this.book.generation;
+    const boundId = this.book.vehicle?.requestId ?? null;
     const before = reviewReadDecision({
-      webglAvailable: true, packageLoaded: !!this.assembly && !!this.shownRequest, carPresent,
-      rendered: true, requestId: this.shownRequest?.requestId ?? null, expectedRequestId: options.expectedRequestId,
-      assetHash: this.shownRequest?.assetHash ?? null, expectedAssetHash: options.expectedAssetHash,
-      contextLost: contextLost(), pixelBytes: 1, subjectPixels: 1,
+      ...this.readInput(shell, generation, options.expectedRequestId, options.expectedAssetHash, contextLost()),
+      stage: 'scene', rendered: false, triangles: 0, pixelBytes: 0, subjectPixels: 0,
     });
     if (!before.read) return diagnostic(before.status, before.reason);
+    if (!/^[0-9a-f]{40}$/.test(options.gitSha)) return diagnostic('missing', '没有完整提交标识。');
     const live = readLivePerspective(this.camera, this.controls.target);
     const savedReview = this.paintReview.surface();
     const savedHiddenOwners = [...this.hiddenOwners];
     const savedHiddenWheels = [...this.hiddenWheels];
     const savedHood = this.hoodDeg;
     const savedReveal = this.revealBay;
+    const savedWireframe = this.wireframe;
+    const savedDetail = this.detailNear;
+    const savedSelection = this.selected;
     const controlsEnabled = this.controls.enabled;
     this.renderer.setAnimationLoop(null);
     try {
       this.releaseInspection();
+      this.highlight(null);
       this.controls.enabled = false;
+      this.wireframe = false;
+      this.applyWireframe();
+      this.detailNear = captureDetailNear(shot);
       this.renderer.setPixelRatio(REVIEW_CANVAS.devicePixelRatio);
       this.renderer.setSize(REVIEW_CANVAS.width, REVIEW_CANVAS.height, false);
       const aspect = REVIEW_CANVAS.width / REVIEW_CANVAS.height;
@@ -781,40 +1017,58 @@ export class StudioView implements DesignViewport {
         writeReviewCamera(this.camera, this.controls.target, shot, aspect);
         this.active = this.camera;
       }
-      if (shot.hideWheels) this.setHidden([...this.hiddenOwners, 'wheels'], [...this.hiddenWheels]);
+      this.setHidden(shot.hideWheels ? ['wheels'] : [], []);
+      this.applyDetail();
+      this.designRoot.visible = false;
       if (shot.hoodDeg !== this.hoodDeg) this.setHood(shot.hoodDeg, shot.hoodDeg > 0.1);
       if (surface === 'product-paint') this.setReviewSurface('paint');
       else if (surface === 'matte-clay') this.setInspection('matte-clay');
       else this.setInspection(surface, stripePosition);
-      this.renderer.render(this.scene, this.active);
-      if (contextLost()) return diagnostic('missing', 'WebGL 上下文已丢失。');
-      const gl = this.renderer.getContext();
-      const width = gl.drawingBufferWidth;
-      const height = gl.drawingBufferHeight;
-      if (width !== REVIEW_CANVAS.width || height !== REVIEW_CANVAS.height) return diagnostic('missing', '画布尺寸不是 1280×720。');
-      const pixels = new Uint8Array(width * height * 4);
-      gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
-      const subject = subjectPixelCount(pixels);
+      const hideFurniture = surface === 'silhouette';
+      this.setFurnitureHidden(true);
+      const subject = this.readFrame();
+      if (!subject) return diagnostic('missing', contextLost() ? 'WebGL 上下文已丢失。' : '画布尺寸不是 1280×720。');
+      const subjectPixels = subjectPixelCount(subject.pixels);
+      const subjectInfo = this.renderer.info.render;
+      let image = subject;
+      if (!hideFurniture) {
+        this.setFurnitureHidden(false);
+        const drawn = this.readFrame();
+        if (!drawn) return diagnostic('missing', contextLost() ? 'WebGL 上下文已丢失。' : '画布尺寸不是 1280×720。');
+        image = drawn;
+      }
+      const info = this.renderer.info.render;
       const after = reviewReadDecision({
-        webglAvailable: true, packageLoaded: true, carPresent, rendered: true,
-        requestId: this.shownRequest?.requestId ?? null, expectedRequestId: options.expectedRequestId,
-        assetHash: this.shownRequest?.assetHash ?? null, expectedAssetHash: options.expectedAssetHash,
-        contextLost: contextLost(), pixelBytes: pixels.byteLength, subjectPixels: subject,
+        ...this.readInput(shell, generation, options.expectedRequestId, options.expectedAssetHash, contextLost()),
+        stage: 'frame', rendered: true, triangles: subjectInfo.triangles, pixelBytes: subject.pixels.byteLength, subjectPixels,
       });
       if (!after.read) return diagnostic(after.status, after.reason);
-      const info = this.renderer.info.render;
-      return {
+      const imageSha256 = await sha256Hex(image.pixels);
+      const png = encodeRgbaPng(image.pixels, image.width, image.height);
+      const pngSha256 = await sha256Hex(png);
+      if (this.book.generation !== generation || this.book.phase !== 'shown' || this.book.vehicle?.requestId !== boundId) {
+        return diagnostic('missing', '失败残帧不能冒充新的请求。');
+      }
+      const record: ReviewCaptureRecord = {
         status: 'captured', kind: 'frame', gitSha: options.gitSha, assetHash: options.expectedAssetHash,
         requestId: options.expectedRequestId, camera: shot.id, lightMode: shot.lightMode, surface,
-        stripePosition: surface === 'stripes' ? stripePosition : null, gpu: gpuName(gl),
+        stripePosition: surface === 'stripes' ? stripePosition : null, gpu: gpuName(image.gl),
         canvas: {width: REVIEW_CANVAS.width, height: REVIEW_CANVAS.height, devicePixelRatio: REVIEW_CANVAS.devicePixelRatio},
-        drawCalls: info.calls, triangles: info.triangles, imageSha256: await sha256Hex(pixels), imageEncoding: 'rgba8',
+        drawCalls: info.calls, triangles: info.triangles, imageSha256, pngSha256,
+        imageEncoding: 'rgba8', hashNote: REVIEW_HASH_NOTE,
       };
+      return {record, rgba: image.pixels, png};
     } finally {
       this.releaseInspection();
+      this.setFurnitureHidden(false);
       this.setReviewSurface(savedReview);
+      this.wireframe = savedWireframe;
+      this.applyWireframe();
+      this.detailNear = savedDetail;
       this.setHidden(savedHiddenOwners, savedHiddenWheels);
+      this.applyDetail();
       this.setHood(savedHood, savedReveal);
+      this.highlight(savedSelection);
       this.active = this.camera;
       restoreLivePerspective(this.camera, this.controls.target, live);
       this.controls.enabled = controlsEnabled;
@@ -831,8 +1085,75 @@ export class StudioView implements DesignViewport {
 
   private syncContacts(): void {
     if (!this.contact.length) this.contact.push(...createWheelContacts([]));
+    if (this.furnitureHidden) {
+      for (const shadow of this.contact) shadow.visible = false;
+      return;
+    }
     const wheels = this.assembly?.root.getObjectByName('wheels') ?? null;
     applyWheelContactVisibility(this.contact, this.scene, wheels, this.hiddenOwners, this.hiddenWheels, this.contactsEnabled);
+  }
+
+  private setFurnitureHidden(hidden: boolean): void {
+    this.furnitureHidden = hidden;
+    this.grid.visible = !hidden;
+    this.axes.visible = !hidden;
+    this.syncContacts();
+  }
+
+  private bodyShellState(): {visible: boolean; otherPartsOnly: boolean} {
+    if (!this.assembly || this.book.phase !== 'shown' || this.book.vehicle?.object !== 'body') return {visible: false, otherPartsOnly: false};
+    let visible = false;
+    let other = false;
+    for (const owner of this.assembly.root.children) {
+      if (this.hiddenOwners.has(owner.name) || !owner.visible) continue;
+      for (const child of owner.children) {
+        if (!(child instanceof THREE.Mesh) || !child.visible) continue;
+        const count = child.geometry.getAttribute('position')?.count ?? 0;
+        if (count <= 0) continue;
+        if (child.userData.component === 'body-shell') visible = true;
+        else other = true;
+      }
+    }
+    return {visible, otherPartsOnly: !visible && other};
+  }
+
+  private readInput(
+    shell: {visible: boolean; otherPartsOnly: boolean},
+    generation: number,
+    expectedRequestId: string,
+    expectedAssetHash: string,
+    lost: boolean,
+  ): Omit<ReviewReadInput, 'stage' | 'rendered' | 'triangles' | 'pixelBytes' | 'subjectPixels'> {
+    const vehicle = this.book.vehicle;
+    return {
+      webglAvailable: true,
+      packageLoaded: this.book.phase === 'shown' && !!this.assembly && !!vehicle,
+      wholeVehicle: this.book.phase === 'shown' && vehicle?.object === 'body',
+      bodyShellVisible: shell.visible,
+      otherPartsOnly: shell.otherPartsOnly,
+      loading: this.book.phase === 'loading',
+      requestId: vehicle?.requestId ?? null,
+      expectedRequestId,
+      assetHash: vehicle?.assetHash ?? null,
+      expectedAssetHash,
+      contextLost: lost,
+      frameGeneration: this.book.generation,
+      readGeneration: generation,
+    };
+  }
+
+  private readFrame(): {pixels: Uint8Array; width: number; height: number; gl: WebGLRenderingContext | WebGL2RenderingContext} | null {
+    const gl = this.renderer.getContext();
+    if (this.dom.dataset.webgl === 'lost' || gl.isContextLost()) return null;
+    this.renderer.clear();
+    this.renderer.render(this.scene, this.active);
+    if (gl.isContextLost()) return null;
+    const width = gl.drawingBufferWidth;
+    const height = gl.drawingBufferHeight;
+    if (width !== REVIEW_CANVAS.width || height !== REVIEW_CANVAS.height) return null;
+    const pixels = new Uint8Array(width * height * 4);
+    gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+    return {pixels, width, height, gl};
   }
 
   private applyVisibility(): void {
@@ -909,9 +1230,12 @@ export class StudioView implements DesignViewport {
   /** Near tread hides past 8.5 m and returns inside 6.5 m. The switch is camera distance, not a clock. */
   private updateDetail(): void {
     if (!this.assembly) return;
-    const distance = this.camera.position.distanceTo(this.controls.target);
-    if (this.detailNear && distance > 8.5) this.detailNear = false;
-    else if (!this.detailNear && distance < 6.5) this.detailNear = true;
+    this.detailNear = liveDetailNear(this.detailNear, this.camera.position.distanceTo(this.controls.target));
+    this.applyDetail();
+  }
+
+  private applyDetail(): void {
+    if (!this.assembly) return;
     for (const owner of this.assembly.root.children) for (const child of owner.children) {
       if (child.userData.detail !== 'near') continue;
       const instance = String(child.userData.instance ?? '');

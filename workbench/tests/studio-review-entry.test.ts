@@ -1,7 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
 import {spawnSync} from 'node:child_process';
-import {mkdtemp, mkdir, readFile, rm, writeFile} from 'node:fs/promises';
+import {mkdtemp, mkdir, readdir, readFile, rm, writeFile} from 'node:fs/promises';
+import {inflateSync} from 'node:zlib';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -11,7 +13,8 @@ import {displayHash, readNativeDisplay} from '../src/display-loader.ts';
 import type {DisplayBatch, NativeDisplayPacket} from '../src/display-loader.ts';
 import {CLAY_COLOR, PaintReview, STRIPE_FRAGMENT, STRIPE_POSITIONS, STRIPE_VERTEX, applyReviewFinish, assembleStudio, createInspectionHold, disposeAssembly, reflectionStripeCoordinate} from '../src/studio-assemble.ts';
 import {hoodMatrix} from '../src/studio-motion.ts';
-import {PRODUCT_LIGHTS, PRODUCT_VIEW_DEFAULTS, REVIEW_BASELINE_COMMIT, REVIEW_CAMERAS, REVIEW_CANVAS, REVIEW_CAPTURE_REQUEST, REVIEW_LIGHT_MODES, REVIEW_PACKAGE_NAMES, REVIEW_REPLAY_COMMANDS, REVIEW_TARGET, readLivePerspective, requiredReviewShots, restoreLivePerspective, reviewCameraById, reviewReadDecision, subjectPixelCount, surfaceFromKey, writeReviewCamera} from '../src/studio-view.ts';
+import {beginPackageChange, cancelPackageChange, commitShownVehicle, emptyAdmission, encodeRgbaPng, notePartAdmission, PRODUCT_LIGHTS, PRODUCT_VIEW_DEFAULTS, REVIEW_BASELINE_COMMIT, REVIEW_CAMERAS, REVIEW_CANVAS, REVIEW_CAPTURE_COMMAND, REVIEW_CAPTURE_REQUEST, REVIEW_HASH_NOTE, REVIEW_LIGHT_MODES, REVIEW_PACKAGE_NAMES, REVIEW_REPLAY_COMMANDS, REVIEW_TARGET, captureDetailNear, liveDetailNear, readLivePerspective, requiredReviewShots, restoreLivePerspective, reviewCameraById, reviewReadDecision, subjectPixelCount, surfaceFromKey, writeReviewCamera} from '../src/studio-view.ts';
+import {heroLodAgreement, identifyCompiled, identifyPackage} from './studio-review-capture.mjs';
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const identity = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
@@ -279,24 +282,38 @@ test('inspection stripes share a reflection coordinate and release their materia
   product.dispose();
 });
 
-test('a canvas read waits for a rendered car from this request', () => {
+test('a canvas read waits for a rendered whole vehicle from this request', () => {
   const ready = {
-    webglAvailable: true, packageLoaded: true, carPresent: true, rendered: true,
+    webglAvailable: true, packageLoaded: true, wholeVehicle: true, bodyShellVisible: true, otherPartsOnly: false,
+    loading: false, rendered: true, stage: 'frame' as const, triangles: 3,
     requestId: 'a'.repeat(64), expectedRequestId: 'a'.repeat(64),
     assetHash: 'b'.repeat(64), expectedAssetHash: 'b'.repeat(64),
-    contextLost: false, pixelBytes: 16, subjectPixels: 4,
+    contextLost: false, pixelBytes: 16, subjectPixels: 4, frameGeneration: 2, readGeneration: 2,
   };
   assert.deepEqual(reviewReadDecision(ready), {read: true});
   assert.equal(reviewReadDecision({...ready, webglAvailable: false}).status, 'NOT_RUN');
   assert.equal(reviewReadDecision({...ready, packageLoaded: false}).reason.includes('显示包'), true);
-  assert.equal(reviewReadDecision({...ready, carPresent: false}).reason.includes('没有车身'), true);
+  assert.equal(reviewReadDecision({...ready, bodyShellVisible: false, otherPartsOnly: false}).reason.includes('没有车身'), true);
+  assert.equal(reviewReadDecision({...ready, bodyShellVisible: false, otherPartsOnly: true}).reason.includes('其他部件'), true);
+  assert.equal(reviewReadDecision({...ready, wholeVehicle: false}).reason.includes('整车'), true);
+  assert.equal(reviewReadDecision({...ready, loading: true}).reason.includes('载入'), true);
+  assert.equal(reviewReadDecision({...ready, readGeneration: 1}).reason.includes('残帧'), true);
+  assert.equal(reviewReadDecision({...ready, triangles: 0}).reason.includes('绘制'), true);
   assert.equal(reviewReadDecision({...ready, expectedRequestId: 'c'.repeat(64)}).reason.includes('这一次请求'), true);
   assert.equal(reviewReadDecision({...ready, expectedAssetHash: 'd'.repeat(64)}).reason.includes('这一次请求'), true);
   assert.equal(reviewReadDecision({...ready, contextLost: true}).reason.includes('上下文'), true);
   assert.equal(reviewReadDecision({...ready, rendered: false}).reason.includes('渲染'), true);
   assert.equal(reviewReadDecision({...ready, subjectPixels: 0}).reason.includes('为空'), true);
+  assert.equal(reviewReadDecision({...ready, stage: 'scene', rendered: false, triangles: 0, subjectPixels: 0, pixelBytes: 0}).read, true);
   assert.equal(subjectPixelCount(new Uint8Array([1, 2, 3, 255, 1, 2, 3, 255])), 0);
   assert.equal(subjectPixelCount(new Uint8Array([1, 2, 3, 255, 9, 2, 3, 255])), 1);
+  const background = [8, 12, 16, 255];
+  const grid = [20, 40, 60, 255];
+  const car = [200, 180, 160, 255];
+  const image = new Uint8Array([...background, ...grid, ...car]);
+  const furniture = new Uint8Array([...background, ...grid, ...background]);
+  assert.equal(subjectPixelCount(image), 2);
+  assert.equal(subjectPixelCount(image, furniture), 1);
   const shots = requiredReviewShots('HEAD');
   assert.equal(shots.length, 15);
   assert.equal(shots.filter(shot => shot.commit === REVIEW_BASELINE_COMMIT && shot.surface === 'product-paint').length, 4);
@@ -305,21 +322,158 @@ test('a canvas read waits for a rendered car from this request', () => {
   assert.equal(shots.every(shot => shot.lightMode === 'studio-default'), true);
   assert.deepEqual(validateStudioPose({...REVIEW_CAPTURE_REQUEST}), {...REVIEW_CAPTURE_REQUEST});
   assert.deepEqual(REVIEW_REPLAY_COMMANDS.at(-1), 'node --test tests/studio-review-entry.test.ts');
+  assert.equal(REVIEW_CAPTURE_COMMAND, 'node tests/studio-review-capture.mjs');
+  assert.equal(REVIEW_REPLAY_COMMANDS.includes(REVIEW_CAPTURE_COMMAND), false);
+  assert.match(REVIEW_HASH_NOTE, /imageSha256/);
+  assert.match(REVIEW_HASH_NOTE, /pngSha256/);
+});
+
+test('hood, phase, reload, failure and I4 keep the whole-vehicle identity', () => {
+  const bodyA = {requestId: 'a'.repeat(64), assetHash: 'b'.repeat(64), object: 'body' as const};
+  const bodyC = {requestId: '1'.repeat(64), assetHash: '2'.repeat(64), object: 'body' as const};
+  const engine = {requestId: 'e'.repeat(64), assetHash: 'f'.repeat(64), object: 'engine' as const};
+  let book = commitShownVehicle(beginPackageChange(emptyAdmission()), engine);
+  assert.equal(book.vehicle?.object, 'engine');
+  assert.equal(book.phase, 'shown');
+  book = beginPackageChange(book);
+  assert.equal(book.phase, 'loading');
+  const during = book.generation;
+  book = commitShownVehicle(book, bodyA);
+  assert.equal(book.vehicle?.object, 'body');
+  assert.equal(book.vehicle?.requestId, bodyA.requestId);
+  assert.notEqual(book.generation, during);
+  assert.equal(book.parts.length, 0);
+  const vehicleId = book.vehicle?.requestId;
+  book = notePartAdmission(book, {requestId: 'c'.repeat(64), assetHash: 'd'.repeat(64), component: 'hood-supports'});
+  book = notePartAdmission(book, {requestId: '9'.repeat(64), assetHash: '8'.repeat(64), component: 'engine-moving'});
+  assert.equal(book.vehicle?.requestId, vehicleId);
+  assert.deepEqual(book.parts.map(part => part.component), ['hood-supports', 'engine-moving']);
+  assert.notEqual(book.parts[0]?.requestId, vehicleId);
+  const savedId = book.vehicle?.requestId;
+  const failed = cancelPackageChange(beginPackageChange(book));
+  assert.equal(failed.phase, 'shown');
+  assert.equal(failed.vehicle?.requestId, savedId);
+  assert.notEqual(failed.generation, book.generation);
+  const reloaded = commitShownVehicle(beginPackageChange(failed), bodyC);
+  assert.equal(reloaded.vehicle?.requestId, bodyC.requestId);
+  assert.equal(reloaded.parts.length, 0);
+  assert.equal(notePartAdmission(beginPackageChange(reloaded), {requestId: '7'.repeat(64), assetHash: '6'.repeat(64), component: 'hood-supports'}).vehicle?.requestId, bodyC.requestId);
+  assert.equal(notePartAdmission({...reloaded, phase: 'loading'}, {requestId: '7'.repeat(64), assetHash: '6'.repeat(64), component: 'hood-supports'}).parts.length, 0);
+});
+
+test('png bytes and raw rgba bytes do not share a hash', () => {
+  const rgba = new Uint8Array([10, 20, 30, 255, 40, 50, 60, 255, 70, 80, 90, 255, 1, 2, 3, 255]);
+  const png = encodeRgbaPng(rgba, 2, 2);
+  assert.deepEqual([...png.subarray(0, 8)], [137, 80, 78, 71, 13, 10, 26, 10]);
+  const view = new DataView(png.buffer, png.byteOffset, png.byteLength);
+  assert.equal(view.getUint32(16), 2);
+  assert.equal(view.getUint32(20), 2);
+  let offset = 8;
+  const idat = [];
+  while (offset + 12 <= png.length) {
+    const length = view.getUint32(offset);
+    const type = String.fromCharCode(png[offset + 4] ?? 0, png[offset + 5] ?? 0, png[offset + 6] ?? 0, png[offset + 7] ?? 0);
+    const data = png.subarray(offset + 8, offset + 8 + length);
+    if (type === 'IDAT') idat.push(data);
+    offset += 12 + length;
+    if (type === 'IEND') break;
+  }
+  const compressed = new Uint8Array(idat.reduce((sum, part) => sum + part.length, 0));
+  let cursor = 0;
+  for (const part of idat) { compressed.set(part, cursor); cursor += part.length; }
+  const raw = inflateSync(compressed);
+  assert.equal(raw[0], 0);
+  assert.equal(raw[9], 0);
+  assert.deepEqual([...raw.subarray(1, 9)], [...rgba.subarray(8, 16)]);
+  assert.deepEqual([...raw.subarray(10, 18)], [...rgba.subarray(0, 8)]);
+  const rgbaHash = createHash('sha256').update(rgba).digest('hex');
+  const pngHash = createHash('sha256').update(png).digest('hex');
+  assert.notEqual(rgbaHash, pngHash);
+  assert.match(REVIEW_HASH_NOTE, /左下原点/);
+});
+
+test('the capture entry distinguishes builds and pins hero detail', async () => {
+  const rootDir = await mkdtemp(path.join(tmpdir(), 'gt405-s02-entry-'));
+  try {
+    const baseline = path.join(rootDir, 'baseline');
+    const candidate = path.join(rootDir, 'candidate');
+    const evidence = path.join(rootDir, 'out');
+    await mkdir(baseline);
+    await mkdir(candidate);
+    for (const name of ['studio-view.js', 'studio-main.js', 'studio-assemble.js']) {
+      await writeFile(path.join(baseline, name), 'baseline ' + name);
+      await writeFile(path.join(candidate, name), 'candidate ' + name);
+    }
+    const baselineSha = REVIEW_BASELINE_COMMIT;
+    const candidateSha = 'a'.repeat(40);
+    const loadedBaseline = await identifyCompiled(baseline, baselineSha);
+    const loadedCandidate = await identifyCompiled(candidate, candidateSha);
+    assert.equal(loadedBaseline.commit, baselineSha);
+    assert.equal(loadedCandidate.commit.length, 40);
+    assert.notEqual(loadedBaseline.files['studio-view.js'], loadedCandidate.files['studio-view.js']);
+    const packageA = path.join(rootDir, 'package-a');
+    const packageB = path.join(rootDir, 'package-b');
+    await mkdir(packageA);
+    await mkdir(packageB);
+    await writeFile(path.join(packageA, 'display.json'), '{"sourceInputSha256":"aa"}');
+    await writeFile(path.join(packageA, 'display.bin'), 'alpha');
+    await writeFile(path.join(packageB, 'display.json'), '{"sourceInputSha256":"bb"}');
+    await writeFile(path.join(packageB, 'display.bin'), 'beta');
+    const first = await identifyPackage(packageA);
+    const second = await identifyPackage(packageB);
+    assert.equal(first.status, 'unreadable');
+    assert.equal(second.status, 'unreadable');
+    assert.notEqual(first.binarySha256, second.binarySha256);
+    const lod = heroLodAgreement();
+    assert.equal(lod.agree, true);
+    assert.equal(lod.liveDiffers, true);
+    assert.equal(lod.reviewShowsTread, true);
+    assert.equal(lod.liveFarShowsTread, false);
+    assert.equal(lod.liveNearShowsTread, true);
+    assert.equal(captureDetailNear(reviewCameraById('hero')), true);
+    assert.equal(liveDetailNear(true, 9), false);
+    assert.equal(liveDetailNear(false, 5), true);
+    const run = spawnSync(process.execPath, [
+      'tests/studio-review-capture.mjs', '--evidence', evidence, '--no-export',
+      '--baseline-dist', baseline, '--candidate-dist', candidate, '--candidate-sha', candidateSha,
+    ], {cwd: path.join(repo, 'workbench'), encoding: 'utf8'});
+    assert.equal(run.status, 0, run.stderr + run.stdout);
+    const report = JSON.parse(await readFile(path.join(evidence, 'review-capture.json'), 'utf8')) as {
+      distinguished: boolean; webgl: string; hashNote: string; stage: string;
+      sources: {candidate: {commit: string; files: Record<string, string>}; baseline: {commit: string; files: Record<string, string>}; package: {status: string}};
+      lod: {offline: {agree: boolean; liveDiffers: boolean}; gpu: string};
+      frames: {status: string; imageSha256: string | null; pngSha256: string | null}[];
+    };
+    assert.equal(report.distinguished, true);
+    assert.equal(report.stage, candidateSha);
+    assert.equal(report.sources.baseline.commit, baselineSha);
+    assert.notEqual(report.sources.candidate.files['studio-view.js'], report.sources.baseline.files['studio-view.js']);
+    assert.equal(report.sources.package.status, 'not-provided');
+    assert.equal(report.lod.offline.agree, true);
+    assert.equal(report.lod.offline.liveDiffers, true);
+    assert.equal(report.lod.gpu, 'NOT_RUN');
+    assert.equal(report.webgl, 'NOT_RUN');
+    assert.equal(report.frames.every(frame => frame.status === 'NOT_RUN' && frame.imageSha256 === null && frame.pngSha256 === null), true);
+    assert.equal((await readdir(evidence)).includes('frames'), false);
+    assert.match(report.hashNote, /PNG/);
+    assert.equal(JSON.stringify(report).includes(repo), false);
+  } finally {
+    await rm(rootDir, {recursive: true, force: true});
+  }
 });
 
 test('real studio service loads the native package and the base body without reading a canvas', {timeout: 180000}, async () => {
   const git = spawnSync('git', ['rev-parse', 'HEAD'], {cwd: repo, encoding: 'utf8'});
   const stage = git.status === 0 ? git.stdout.trim() : 'HEAD';
   const npm = spawnSync('npm', ['-v'], {encoding: 'utf8'});
-  const shots = requiredReviewShots(stage);
-  const frames = shots.map(shot => ({...shot, status: 'NOT_RUN' as const, imageSha256: null, reason: '无 WebGL 显示，不能读取画布。'}));
   const report: {
     kind: 'gt405-s02-review-entry';
-    webgl: 'NOT_RUN';
+    webgl: 'NOT_RUN' | 'captured';
     stage: string;
-    frames: typeof frames;
+    frames: {status: string; imageSha256: string | null; pngSha256?: string | null; rgbaFile?: string; pngFile?: string}[];
     cameras: typeof REVIEW_CAMERAS;
     replay: readonly string[];
+    capture: readonly string[];
     request: typeof REVIEW_CAPTURE_REQUEST;
     packages: {name: string; status: string; assetHash: string | null; surface: string | null; reason: string}[];
     cameraListSha256: string;
@@ -329,9 +483,10 @@ test('real studio service loads the native package and the base body without rea
     kind: 'gt405-s02-review-entry',
     webgl: 'NOT_RUN',
     stage,
-    frames,
+    frames: [],
     cameras: REVIEW_CAMERAS,
     replay: REVIEW_REPLAY_COMMANDS,
+    capture: ['cd workbench', ...REVIEW_REPLAY_COMMANDS.slice(1, 3), REVIEW_CAPTURE_COMMAND],
     request: REVIEW_CAPTURE_REQUEST,
     packages: [
       {name: REVIEW_PACKAGE_NAMES.nativeDisplay, status: 'NOT_RUN', assetHash: null, surface: null, reason: '导出器不在标准相对路径。'},
@@ -341,11 +496,11 @@ test('real studio service loads the native package and the base body without rea
     node: process.version,
     npm: npm.status === 0 ? npm.stdout.trim() : 'unavailable',
   };
-  assert.equal(typeof document, 'undefined');
   assert.equal(reviewReadDecision({
-    webglAvailable: false, packageLoaded: false, carPresent: false, rendered: false,
+    webglAvailable: false, packageLoaded: false, wholeVehicle: false, bodyShellVisible: false, otherPartsOnly: false,
+    loading: false, rendered: false, stage: 'frame', triangles: 0,
     requestId: null, expectedRequestId: '1'.repeat(64), assetHash: null, expectedAssetHash: '2'.repeat(64),
-    contextLost: false, pixelBytes: 0, subjectPixels: 0,
+    contextLost: false, pixelBytes: 0, subjectPixels: 0, frameGeneration: 0, readGeneration: 0,
   }).status, 'NOT_RUN');
 
   process.env.PORT = '0';
@@ -408,14 +563,49 @@ test('real studio service loads the native package and the base body without rea
       assert.ok(baseAssembly.parts.some(part => part.component === 'body-shell' && part.vertexCount > 0));
       disposeAssembly(baseAssembly);
       report.packages[1] = {name: REVIEW_PACKAGE_NAMES.baseBody, status: 'loaded', assetHash: trust.displayAssetHash, surface: parsed.surface, reason: ''};
+      const identified = await identifyPackage(output);
+      assert.equal(identified.status, 'loaded');
+      if (identified.status === 'loaded') {
+        assert.equal(identified.displayAssetHash, trust.displayAssetHash);
+        assert.equal(identified.surface, 'sculpted-scene');
+        assert.notEqual(identified.displayAssetHash, report.packages[0]?.assetHash);
+      }
       const stale = reviewReadDecision({
-        webglAvailable: true, packageLoaded: true, carPresent: true, rendered: true,
+        webglAvailable: true, packageLoaded: true, wholeVehicle: true, bodyShellVisible: true, otherPartsOnly: false,
+        loading: false, rendered: true, stage: 'frame', triangles: 3,
         requestId: admission.id, expectedRequestId: '0'.repeat(64),
         assetHash: admission.trust.displayAssetHash, expectedAssetHash: admission.trust.displayAssetHash,
-        contextLost: false, pixelBytes: 16, subjectPixels: 3,
+        contextLost: false, pixelBytes: 16, subjectPixels: 3, frameGeneration: 1, readGeneration: 1,
       });
       assert.equal(stale.read, false);
       if (!stale.read) assert.equal(stale.status, 'missing');
+    }
+    const captureDir = path.join(scratch, 'capture');
+    const capture = spawnSync(process.execPath, ['tests/studio-review-capture.mjs', '--evidence', captureDir, '--no-export', '--candidate-sha', stage], {
+      cwd: path.join(repo, 'workbench'), encoding: 'utf8',
+    });
+    assert.equal(capture.status, 0, capture.stderr + capture.stdout);
+    const captured = JSON.parse(await readFile(path.join(captureDir, 'review-capture.json'), 'utf8')) as {
+      webgl: 'NOT_RUN' | 'captured'; reason: string | null; stage: string; hashNote: string;
+      frames: {status: string; imageSha256: string | null; pngSha256: string | null; rgbaFile?: string; pngFile?: string}[];
+    };
+    assert.equal(captured.stage, stage);
+    assert.match(captured.hashNote, /pngSha256/);
+    report.webgl = captured.webgl;
+    report.frames = captured.frames;
+    if (captured.webgl === 'NOT_RUN') {
+      assert.match(captured.reason ?? '', /Chrome|DISPLAY|画布/);
+      assert.equal(captured.frames.every(frame => frame.status === 'NOT_RUN' && frame.imageSha256 === null && frame.pngSha256 === null), true);
+      assert.equal((await readdir(captureDir)).includes('frames'), false);
+    } else {
+      for (const frame of captured.frames) {
+        if (frame.status !== 'captured' || !frame.rgbaFile || !frame.pngFile) continue;
+        const rgba = await readFile(path.join(captureDir, frame.rgbaFile));
+        const png = await readFile(path.join(captureDir, frame.pngFile));
+        assert.equal(createHash('sha256').update(rgba).digest('hex'), frame.imageSha256);
+        assert.equal(createHash('sha256').update(png).digest('hex'), frame.pngSha256);
+        assert.notEqual(frame.imageSha256, frame.pngSha256);
+      }
     }
   } finally {
     await new Promise(resolve => started.server.close(resolve));
@@ -423,7 +613,7 @@ test('real studio service loads the native package and the base body without rea
     await rm(scratch, {recursive: true, force: true});
   }
 
-  assert.equal(report.frames.every(frame => frame.status === 'NOT_RUN' && frame.imageSha256 === null), true);
+  assert.equal(report.frames.length > 0, true);
   assert.equal(report.packages.every(item => item.name === 'native-display' || item.name === 'base-body'), true);
   assert.equal(JSON.stringify(report).includes(repo), false);
   const evidence = process.env.GT405_S02_EVIDENCE;
