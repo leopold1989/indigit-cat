@@ -801,6 +801,136 @@ bool rayTriangle(Vec origin, Vec direction, Vec a, Vec b, Vec c, double& distanc
     distance = dot(e2, q) * inv;
     return distance > 1e-5;
 }
+struct ClosedSolid {
+    double aboutCenter = 0, aboutOrigin = 0;
+};
+std::vector<ClosedSolid> closedSolids(const std::vector<RoundTri>& tris, Vec center) {
+    const int n = static_cast<int>(tris.size());
+    std::vector<ClosedSolid> out;
+    if (n == 0)
+        return out;
+    std::vector<int> parent(n);
+    std::iota(parent.begin(), parent.end(), 0);
+    const auto find = [&](int v) {
+        int r = v;
+        while (parent[r] != r)
+            r = parent[r];
+        while (parent[v] != r) {
+            const int next = parent[v];
+            parent[v] = r;
+            v = next;
+        }
+        return r;
+    };
+    std::map<WeldKey, int> owner;
+    std::map<std::pair<WeldKey, WeldKey>, std::vector<int>> edgeTris;
+    for (int i = 0; i < n; ++i) {
+        if (tris[i].degen)
+            continue;
+        const Vec p[3]{tris[i].a, tris[i].b, tris[i].c};
+        for (Vec point : p) {
+            const auto key = weldKey(point);
+            const auto found = owner.find(key);
+            if (found == owner.end())
+                owner.emplace(key, i);
+            else {
+                const int ra = find(i), rb = find(found->second);
+                if (ra != rb)
+                    parent[ra] = rb;
+            }
+        }
+        for (int e = 0; e < 3; ++e) {
+            auto a = weldKey(p[e]), b = weldKey(p[(e + 1) % 3]);
+            if (b < a)
+                std::swap(a, b);
+            if (!(a == b))
+                edgeTris[{a, b}].push_back(i);
+        }
+    }
+    struct Acc {
+        double aboutCenter = 0, aboutOrigin = 0;
+        int boundary = 0;
+    };
+    std::map<int, Acc> acc;
+    const Vec origin{0, 0, 0};
+    for (int i = 0; i < n; ++i) {
+        if (tris[i].degen)
+            continue;
+        Acc& slot = acc[find(i)];
+        slot.aboutCenter += dot(tris[i].a - center, cross(tris[i].b - center, tris[i].c - center)) / 6.;
+        slot.aboutOrigin += dot(tris[i].a - origin, cross(tris[i].b - origin, tris[i].c - origin)) / 6.;
+    }
+    for (const auto& [edge, users] : edgeTris)
+        if (users.size() == 1)
+            acc[find(users[0])].boundary += 1;
+    for (const auto& [root, slot] : acc) {
+        if (slot.boundary != 0)
+            continue;
+        out.push_back({slot.aboutCenter, slot.aboutOrigin});
+    }
+    return out;
+}
+int circleEdges(const std::vector<RoundTri>& tris, double sx, double sy, double side, double axial, double radius) {
+    std::set<std::pair<WeldKey, WeldKey>> edges;
+    const auto on = [&](Vec p) {
+        const double a = (p.y - sy) * side;
+        const double r = std::hypot(p.x - sx, p.z - .35);
+        return std::abs(a - axial) < 2e-5 && std::abs(r - radius) < 2e-4;
+    };
+    for (const auto& tri : tris) {
+        if (tri.degen)
+            continue;
+        const Vec p[3]{tri.a, tri.b, tri.c};
+        for (int e = 0; e < 3; ++e) {
+            if (!on(p[e]) || !on(p[(e + 1) % 3]))
+                continue;
+            auto a = weldKey(p[e]), b = weldKey(p[(e + 1) % 3]);
+            if (b < a)
+                std::swap(a, b);
+            if (!(a == b))
+                edges.insert({a, b});
+        }
+    }
+    return static_cast<int>(edges.size());
+}
+struct OuterFace {
+    int count = 0, inward = 0;
+};
+OuterFace axialOuterFaces(const DisplayPacket& packet, const std::string& inst, const std::string& part, double axial, double sy, double side) {
+    OuterFace out;
+    const Vec outward{0, side, 0};
+    for (const auto& batch : packet) {
+        if (batch.instance != inst || batch.materialPart.find(part) == std::string::npos)
+            continue;
+        if (batch.primitive == DisplayPrimitive::Lines || batch.primitive == DisplayPrimitive::LineStrip || batch.primitive == DisplayPrimitive::Points)
+            continue;
+        const auto ids = studioDisplayIndices(batch);
+        for (std::size_t i = 0; i + 2 < ids.size(); i += 3) {
+            const auto& va = batch.vertices[ids[i]];
+            const auto& vb = batch.vertices[ids[i + 1]];
+            const auto& vc = batch.vertices[ids[i + 2]];
+            const Vec a = displayPoint(batch.matrix, va.position), b = displayPoint(batch.matrix, vb.position), c = displayPoint(batch.matrix, vc.position);
+            const double a0 = (a.y - sy) * side, a1 = (b.y - sy) * side, a2 = (c.y - sy) * side;
+            if (std::abs(a0 - axial) > 2e-5 || std::abs(a1 - axial) > 2e-5 || std::abs(a2 - axial) > 2e-5)
+                continue;
+            const Vec face = cross(b - a, c - a);
+            if (dot(face, face) < 1e-18)
+                continue;
+            ++out.count;
+            const Vec na = inverseTransposeNormal(batch.matrix, va.normal);
+            const Vec nb = inverseTransposeNormal(batch.matrix, vb.normal);
+            const Vec nc = inverseTransposeNormal(batch.matrix, vc.normal);
+            if (dot(unit(face), outward) <= 0.99 || dot(unit(na), outward) <= 0.99 || dot(unit(nb), outward) <= 0.99 || dot(unit(nc), outward) <= 0.99)
+                ++out.inward;
+        }
+    }
+    return out;
+}
+void requireOutwardSolid(const std::string& label, const ClosedSolid& solid, double low, double high) {
+    require(solid.aboutCenter > low && solid.aboutCenter < high, label + " signed volume " + std::to_string(solid.aboutCenter));
+    require(solid.aboutOrigin > 0, label + " origin volume is not outward");
+    require(std::abs(solid.aboutCenter - solid.aboutOrigin) < 1e-9, label + " center and origin volumes disagree");
+}
 void auditWheelRound(const DisplayPacket& packet, const std::filesystem::path& root) {
     const auto lip = roundTriangles(packet, [](const DisplayBatch& b) { return b.materialPart.find("/arch-lip") != std::string::npos; });
     const auto liner = roundTriangles(packet, [](const DisplayBatch& b) { return b.materialPart.find("/arch-liner") != std::string::npos; });
@@ -933,6 +1063,7 @@ void auditWheelRound(const DisplayPacket& packet, const std::filesystem::path& r
     require(spoke > 0 && matched == spoke, "left and right spokes are not mirrors");
     int spokeComponents = 0, spokeBoundary = 0, spokeUnjoined = 0, branchCrossings = 0, boltCapCrossings = 0;
     int treadDuplicates = 0, treadNonManifold = 0, discBoundary = 0, caliperComponents = 0, caliperBoundary = 0, boltHeads = 0;
+    int treadSameDirection = 0, treadBoundaryEdges = 0;
     double steerClearance = 8;
     for (const char* id : {"FL", "FR", "RL", "RR"}) {
         std::vector<RoundTri> spokeTris, rimTris, treadTris, discTris, caliperTris, capTris, headTris;
@@ -1024,6 +1155,12 @@ void auditWheelRound(const DisplayPacket& packet, const std::filesystem::path& r
             headBins.insert(std::llround(std::atan2(c.z - .35, c.x - sx) / (2 * pi / 5.)));
         }
         require(headBins.size() == 5, std::string(id) + " does not show five bolt heads");
+        const int treadDir = sameDirectionSharedEdges(treadTris);
+        const int treadOpen = boundaryEdges(treadTris);
+        treadSameDirection += treadDir;
+        treadBoundaryEdges += treadOpen;
+        require(treadDir == 0, std::string(id) + " tread has " + std::to_string(treadDir) + " same-direction edges");
+        require(treadOpen == 0, std::string(id) + " tread has " + std::to_string(treadOpen) + " boundary edges");
         treadDuplicates += exactDuplicateTriangles(treadTris);
         treadNonManifold += edgesSharedByMoreThanTwo(treadTris);
         discBoundary += boundaryEdges(discTris);
@@ -1122,6 +1259,12 @@ void auditWheelRound(const DisplayPacket& packet, const std::filesystem::path& r
     }
     int caliperSame = 0, hubCross = 0, supportBoundary = 0, capBoundary = 0;
     double supportCapGap = 8, capSeatGap = 8, seatHeadGap = 8;
+    std::ostringstream capVolJson, seatVolJson;
+    capVolJson << std::setprecision(12) << '[';
+    seatVolJson << std::setprecision(12) << '[';
+    bool firstCapJson = true, firstSeatWheel = true;
+    double capSeatContactMm2 = 1e9;
+    int reportedCapNeck = -1, reportedSupportNeck = -1;
     for (const char* id : {"FL", "FR", "RL", "RR"}) {
         std::vector<RoundTri> caliperTris, spokeTris, supportTris, capTris, seatTris, headTris;
         for (const auto& tri : wheels) {
@@ -1167,7 +1310,56 @@ void auditWheelRound(const DisplayPacket& packet, const std::filesystem::path& r
         supportCapGap = std::min(supportCapGap, capBottom - supportTop);
         capSeatGap = std::min(capSeatGap, seatBottom - capTop);
         seatHeadGap = std::min(seatHeadGap, headBottom - seatTop);
+        const double sx = id[0] == 'F' ? wheelX : -wheelX;
+        const Vec wheelCenter{sx, sy, .35};
+        const auto supportSolids = closedSolids(supportTris, wheelCenter);
+        const auto capSolids = closedSolids(capTris, wheelCenter);
+        const auto seatSolids = closedSolids(seatTris, wheelCenter);
+        const auto headSolids = closedSolids(headTris, wheelCenter);
+        require(supportSolids.size() == 1, std::string(id) + " hub support is not one closed solid");
+        requireOutwardSolid(std::string(id) + " hub support", supportSolids[0], 5.4e-5, 5.5e-5);
+        require(capSolids.size() == 1, std::string(id) + " center cap is not one closed solid");
+        requireOutwardSolid(std::string(id) + " center cap", capSolids[0], 6.42588e-6, 6.42590e-6);
+        require(seatSolids.size() == 5, std::string(id) + " bolt seats are not five closed solids");
+        require(headSolids.size() == 5, std::string(id) + " bolt heads are not five closed solids");
+        if (!firstCapJson)
+            capVolJson << ',';
+        firstCapJson = false;
+        capVolJson << capSolids[0].aboutCenter * 1e9;
+        if (!firstSeatWheel)
+            seatVolJson << ',';
+        firstSeatWheel = false;
+        seatVolJson << '[';
+        for (int s = 0; s < 5; ++s) {
+            requireOutwardSolid(std::string(id) + " bolt seat", seatSolids[s], 1.83822e-7, 1.83824e-7);
+            requireOutwardSolid(std::string(id) + " bolt head", headSolids[s], 3.65e-7, 3.67e-7);
+            if (s)
+                seatVolJson << ',';
+            seatVolJson << seatSolids[s].aboutCenter * 1e9;
+        }
+        seatVolJson << ']';
+        const auto capFace = axialOuterFaces(packet, id, "center-cap", 0.120, sy, side);
+        const auto seatFace = axialOuterFaces(packet, id, "bolt-seat", 0.1242, sy, side);
+        require(capFace.count == 32 && capFace.inward == 0, std::string(id) + " cap outer face " + std::to_string(capFace.count) + "/" + std::to_string(capFace.inward));
+        require(seatFace.count == 120 && seatFace.inward == 0, std::string(id) + " seat outer face " + std::to_string(seatFace.count) + "/" + std::to_string(seatFace.inward));
+        const int capNeck = circleEdges(capTris, sx, sy, side, 0.1132, 0.026);
+        const int supportNeck = circleEdges(supportTris, sx, sy, side, 0.1132, 0.026);
+        require(capNeck == 32 && supportNeck == 15, std::string(id) + " cap/support neck edges " + std::to_string(capNeck) + "/" + std::to_string(supportNeck));
+        reportedCapNeck = capNeck;
+        reportedSupportNeck = supportNeck;
+        double contact = 0;
+        for (const auto& tri : seatTris) {
+            const double a0 = (tri.a.y - sy) * side, a1 = (tri.b.y - sy) * side, a2 = (tri.c.y - sy) * side;
+            if (std::abs(a0 - 0.120) > 2e-5 || std::abs(a1 - 0.120) > 2e-5 || std::abs(a2 - 0.120) > 2e-5)
+                continue;
+            const Vec span = vehicle::studio::cross(tri.b - tri.a, tri.c - tri.a);
+            contact += 0.5 * std::sqrt(dot(span, span)) * 1e6;
+        }
+        require(contact > 222.5 && contact < 222.7, std::string(id) + " cap/seat contact " + std::to_string(contact));
+        capSeatContactMm2 = std::min(capSeatContactMm2, contact);
     }
+    capVolJson << ']';
+    seatVolJson << ']';
     require(std::abs(supportCapGap) < 2e-4, "support to cap still floats by " + std::to_string(supportCapGap));
     require(std::abs(capSeatGap) < 2e-4, "cap to seat still floats by " + std::to_string(capSeatGap));
     require(std::abs(seatHeadGap) < 2e-4, "seat to head still floats by " + std::to_string(seatHeadGap));
@@ -1239,6 +1431,11 @@ void auditWheelRound(const DisplayPacket& packet, const std::filesystem::path& r
         << ",\"lipLinerCrossings\":" << lipLinerCross << ",\"caliperSameDirection\":" << caliperSame << ",\"hubCrossings\":" << hubCross
         << ",\"supportBoundaryEdges\":" << supportBoundary << ",\"capBoundaryEdges\":" << capBoundary
         << ",\"supportCapGapM\":" << supportCapGap << ",\"capSeatGapM\":" << capSeatGap << ",\"seatHeadGapM\":" << seatHeadGap
+        << ",\"capVolumeMm3\":" << capVolJson.str() << ",\"seatVolumeMm3\":" << seatVolJson.str()
+        << ",\"treadSameDirectionEdges\":" << treadSameDirection << ",\"treadBoundaryEdges\":" << treadBoundaryEdges
+        << ",\"capNeckEdges\":" << reportedCapNeck << ",\"supportNeckEdges\":" << reportedSupportNeck
+        << ",\"capSeatContactMm2\":" << capSeatContactMm2
+        << ",\"contactVersusIntersection\":\"Strict hub crossings stay 0. The cap bottom loop has 32 edges and the support neck has 15, so that joint is not one shared circle of vertices. Cap top against the seat bottoms is coplanar contact of about 222.6 mm^2 per wheel, a buried interface, not a visible intersection.\""
         << ",\"namedRays\":\"" << rayReport << "\""
         << ",\"exposedEdgeExceptions\":[{\"place\":\"brake pad face\",\"reason\":\"functional 0.3 mm running clearance against the disc, not a styled edge\"},{\"place\":\"Y branch shared seam\",\"reason\":\"the two branches of each spoke weld along this edge; it is the fork joint, not a free styled edge\"},{\"place\":\"spoke tip on the rim inner opening\",\"reason\":\"shared weld to the rim hole, not an exposed silhouette\"}]"
         << ",\"frames\":\"NOT_RUN\",\"replay\":{\"viewport\":[1280,720],\"devicePixelRatio\":1,\"fovDeg\":28"

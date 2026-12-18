@@ -978,6 +978,9 @@ class StudioDraw final : public Recorder {
     }
     // Two faces on one edge must walk it in opposite directions. quadFacing can
     // flip only one of a quad's triangles; this pass restores a consistent shell.
+    // Propagation keeps the seed's side, so a closed solid can come out inside-out.
+    // Only a complete, closed, orientable component is turned to positive volume.
+    // An open arc, one spoke, one rim, or a tread sheet is left on its seed.
     void orientTriangleBatch() {
         if (packet.empty() || packet.back().primitive != DisplayPrimitive::Triangles)
             return;
@@ -1003,20 +1006,30 @@ class StudioDraw final : public Recorder {
             }
         }
         std::vector<std::vector<std::pair<int, bool>>> neighbors(nTri);
+        std::vector<int> boundary(nTri, 0), nonManifold(nTri, 0);
         for (const auto& item : edges) {
             const auto& uses = item.second;
-            if (uses.size() != 2)
-                continue;
-            const bool same = uses[0].sign == uses[1].sign;
-            neighbors[uses[0].tri].push_back({uses[1].tri, same});
-            neighbors[uses[1].tri].push_back({uses[0].tri, same});
+            if (uses.size() == 1)
+                boundary[uses[0].tri] += 1;
+            else if (uses.size() > 2) {
+                for (const auto& use : uses)
+                    nonManifold[use.tri] += 1;
+            } else if (uses.size() == 2) {
+                const bool same = uses[0].sign == uses[1].sign;
+                neighbors[uses[0].tri].push_back({uses[1].tri, same});
+                neighbors[uses[1].tri].push_back({uses[0].tri, same});
+            }
         }
-        std::vector<int> flip(nTri, 0);
+        std::vector<int> flip(nTri, 0), component(nTri, -1);
+        std::vector<char> orientable;
         std::vector<int> stack;
+        int nComp = 0;
         for (int seed = 0; seed < nTri; ++seed) {
             if (flip[seed] != 0)
                 continue;
             flip[seed] = 1;
+            component[seed] = nComp;
+            orientable.push_back(1);
             stack.push_back(seed);
             while (!stack.empty()) {
                 const int t = stack.back();
@@ -1025,9 +1038,50 @@ class StudioDraw final : public Recorder {
                     const int want = link.second ? -flip[t] : flip[t];
                     if (flip[link.first] == 0) {
                         flip[link.first] = want;
+                        component[link.first] = nComp;
                         stack.push_back(link.first);
-                    }
+                    } else if (flip[link.first] != want)
+                        orientable[nComp] = 0;
                 }
+            }
+            ++nComp;
+        }
+        for (int c = 0; c < nComp; ++c) {
+            if (!orientable[c])
+                continue;
+            int open = 0, tris = 0;
+            for (int t = 0; t < nTri; ++t) {
+                if (component[t] != c)
+                    continue;
+                ++tris;
+                open += boundary[t] + nonManifold[t];
+            }
+            if (open != 0 || tris < 4)
+                continue;
+            Vec center{0, 0, 0};
+            for (int t = 0; t < nTri; ++t) {
+                if (component[t] != c)
+                    continue;
+                Vec a = batch.vertices[t * 3].position, b = batch.vertices[t * 3 + 1].position, d = batch.vertices[t * 3 + 2].position;
+                if (flip[t] < 0)
+                    std::swap(b, d);
+                center = center + (a + b + d) * (1. / 3.);
+            }
+            center = center * (1. / tris);
+            double signedVolume = 0;
+            for (int t = 0; t < nTri; ++t) {
+                if (component[t] != c)
+                    continue;
+                Vec a = batch.vertices[t * 3].position, b = batch.vertices[t * 3 + 1].position, d = batch.vertices[t * 3 + 2].position;
+                if (flip[t] < 0)
+                    std::swap(b, d);
+                signedVolume += dot(a - center, cross(b - center, d - center));
+            }
+            signedVolume /= 6.;
+            if (signedVolume < -1e-12) {
+                for (int t = 0; t < nTri; ++t)
+                    if (component[t] == c)
+                        flip[t] = -flip[t];
             }
         }
         for (int t = 0; t < nTri; ++t) {
@@ -1410,11 +1464,13 @@ class StudioDraw final : public Recorder {
                 p.z = 0;
             return p;
         };
-        const auto carcass = [&](double angle) { return Vec{x + .275 * std::cos(angle), y, .35 + .275 * std::sin(angle)}; };
         // Visual section stays outside the engineering torus. The crown between the
         // grooves is the engineering surface, so the near tread does not bury a ring
         // inside it or add fine stripes to the far view.
         // capStart/capEnd close only a free boundary. A material change shares that ring.
+        // Inner, outer, and caps share one section order. A hint from the carcass
+        // flips the concave groove wall against its neighbour, so the index order
+        // itself carries the orientation. The left wheel mirrors axial Y.
         const auto revolve = [&](const std::vector<std::pair<double, double>>& section, bool capStart, bool capEnd) {
             const auto innerOf = [&](double radial, double axial) {
                 const double du = .275 - radial, dv = -axial, n = std::hypot(du, dv);
@@ -1437,22 +1493,39 @@ class StudioDraw final : public Recorder {
                 }
             }
             glBegin(DisplayPrimitive::Triangles);
+            const auto emitOriented = [&](Vec p, Vec q, Vec r) {
+                const Vec n = cross(q - p, r - p);
+                if (dot(n, n) < 1e-18)
+                    return;
+                normal(unit(n));
+                vertex(p);
+                vertex(q);
+                vertex(r);
+            };
+            const auto shellTri = [&](Vec p, Vec q, Vec r) {
+                if (s > 0)
+                    emitOriented(p, r, q);
+                else
+                    emitOriented(p, q, r);
+            };
             for (std::size_t k = 0; k + 1 < section.size(); ++k)
                 for (int i = 0; i < around; ++i) {
                     const int j = (i + 1) % around;
-                    const double a = 2 * pi * (i + .5) / around;
-                    const Vec out = outer[k][i] - carcass(a);
-                    quadFacing(outer[k][i], outer[k][j], outer[k + 1][j], outer[k + 1][i], out);
-                    quadFacing(inner[k][i], inner[k + 1][i], inner[k + 1][j], inner[k][j], out * -1);
+                    shellTri(outer[k][i], outer[k][j], outer[k + 1][j]);
+                    shellTri(outer[k][i], outer[k + 1][j], outer[k + 1][i]);
+                    shellTri(inner[k][i], inner[k + 1][i], inner[k + 1][j]);
+                    shellTri(inner[k][i], inner[k + 1][j], inner[k][j]);
                 }
             const auto capRing = [&](std::size_t end, bool start) {
                 for (int i = 0; i < around; ++i) {
                     const int j = (i + 1) % around;
-                    const Vec dir = start ? outer[0][i] - outer[1][i] : outer[end][i] - outer[end - 1][i];
-                    if (start)
-                        quadFacing(outer[0][i], inner[0][i], inner[0][j], outer[0][j], dir);
-                    else
-                        quadFacing(outer[end][i], outer[end][j], inner[end][j], inner[end][i], dir);
+                    if (start) {
+                        shellTri(outer[0][i], inner[0][i], inner[0][j]);
+                        shellTri(outer[0][i], inner[0][j], outer[0][j]);
+                    } else {
+                        shellTri(outer[end][i], outer[end][j], inner[end][j]);
+                        shellTri(outer[end][i], inner[end][j], inner[end][i]);
+                    }
                 }
             };
             if (capStart && section.size() >= 2)
@@ -1800,7 +1873,8 @@ class StudioDraw final : public Recorder {
         }
         clearVisual();
         // The support follows the root ring's real polygon, 0.8 mm inside every vertex,
-        // then steps down to the cap. The neck, cap, seat and head meet on shared circles.
+        // then steps down to the cap. The cap neck is a 32-edge loop and the support
+        // neck is 15; they meet on the plane, not on one shared circle of vertices.
         markVisual("hub-support", "wheel-rotor");
         material(aluminium, 36);
         {
@@ -1852,7 +1926,10 @@ class StudioDraw final : public Recorder {
                 const int j = (i + 1) % hn;
                 const double a0 = 2 * pi * i / hn, a1 = 2 * pi * j / hn;
                 for (std::size_t k = 0; k + 1 < profile.size(); ++k) {
-                    const Vec hint{std::cos((a0 + a1) * .5), s * .2, std::sin((a0 + a1) * .5)};
+                    const double dr = profile[k + 1].first - profile[k].first, da = profile[k + 1].second - profile[k].second;
+                    const double mid = (a0 + a1) * .5;
+                    // Material is to the right of this walk. (da, -dr) is outward in (radius, axial).
+                    const Vec hint{da * std::cos(mid), s * (-dr), da * std::sin(mid)};
                     quadFacing(at(profile[k].first, a0, profile[k].second), at(profile[k].first, a1, profile[k].second),
                                at(profile[k + 1].first, a1, profile[k + 1].second), at(profile[k + 1].first, a0, profile[k + 1].second), hint);
                 }
@@ -1888,7 +1965,9 @@ class StudioDraw final : public Recorder {
                 const int j = (i + 1) % hn;
                 const double a0 = 2 * pi * i / hn, a1 = 2 * pi * j / hn;
                 for (std::size_t k = 0; k + 1 < profile.size(); ++k) {
-                    const Vec hint{std::cos((a0 + a1) * .5), 0, std::sin((a0 + a1) * .5)};
+                    const double dr = profile[k + 1].first - profile[k].first, da = profile[k + 1].second - profile[k].second;
+                    const double mid = (a0 + a1) * .5;
+                    const Vec hint{da * std::cos(mid), s * (-dr), da * std::sin(mid)};
                     quadFacing(bat(profile[k].first, a0, profile[k].second), bat(profile[k].first, a1, profile[k].second),
                                bat(profile[k + 1].first, a1, profile[k + 1].second), bat(profile[k + 1].first, a0, profile[k + 1].second), hint);
                 }
