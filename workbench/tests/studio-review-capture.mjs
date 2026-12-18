@@ -233,12 +233,15 @@ function readRendered(body, record) {
   if (typeof rendered.surface !== 'string' || !rendered.surface.trim()) throw new Error('画面来源缺失。');
   if (typeof rendered.displayAssetHash !== 'string' || !/^[0-9a-f]{64}$/.test(rendered.displayAssetHash)) throw new Error('画面来源缺失。');
   if (rendered.displayAssetHash !== record.assetHash) throw new Error('画面来源与帧哈希不一致。');
+  const requestId = typeof rendered.requestId === 'string' ? rendered.requestId : '';
+  const frameRequestId = typeof record.requestId === 'string' ? record.requestId : '';
+  if (!requestId || !frameRequestId || requestId !== frameRequestId) throw new Error('画面请求与帧不一致。');
   return {
     surface: rendered.surface,
     object: typeof rendered.object === 'string' ? rendered.object : null,
     displayAssetHash: rendered.displayAssetHash,
     sourceInputSha256: typeof rendered.sourceInputSha256 === 'string' ? rendered.sourceInputSha256 : null,
-    requestId: typeof rendered.requestId === 'string' ? rendered.requestId : null,
+    requestId,
   };
 }
 
@@ -305,6 +308,7 @@ export async function acceptPostedFrame(state, body, evidence, options = {}) {
   const roles = state.rendered.roles ?? emptyRoles();
   const known = roles[role];
   if (known && known.displayAssetHash !== rendered.displayAssetHash) throw new Error('画面来源与已接收的包不一致。');
+  if (known && known.requestId !== rendered.requestId) throw new Error('画面请求与已接收的包不一致。');
   const files = await writeFrame(evidence, body.record, rgba, png, verified);
   state.seen.add(key);
   const saved = {...files.stored, rgbaFile: files.rgba, pngFile: files.png, metaFile: files.meta};

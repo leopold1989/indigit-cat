@@ -186,6 +186,9 @@ inline Vec designEnd(DesignCurve curve, double x, double u, double t) {
     const auto p = designTop(curve, x, t);
     return {p.x - std::copysign(.08 * (1 - u) * (1 - u), x), p.y * (.86 + .14 * std::sin(pi * u / 2)), .245 + u * (p.z - .245)};
 }
+// Radius of the design-skin transition on the exposed nose, tail and shoulder.
+// The floor for an exposed solid edge is 0.5 mm; the skin uses 8 mm.
+inline constexpr double designExposedEdgeRadius = 0.008;
 inline const char* designSurfaceIdentity(DesignCurve curve) {
     return curve == DesignCurve::B ? designComparisonSurfaceId : designSurfaceId;
 }

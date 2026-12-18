@@ -636,7 +636,89 @@ class StudioDraw final : public Recorder {
         if (!packet.empty() && packet.back().vertices.empty())
             packet.pop_back();
     }
+    Vec designEndNormal(double x, double u, double t) const {
+        const double hu = 1e-3, ht = 1e-3;
+        const double u0 = std::max(0., u - hu);
+        const double u1 = u >= 1. - 1e-12 ? u : std::min(1., u + hu);
+        const bool tEdge = std::abs(std::abs(t) - 1.) < 1e-9;
+        const double t0 = tEdge ? t - std::copysign(ht, t) : std::max(-1., t - ht);
+        const double t1 = tEdge ? t : std::min(1., t + ht);
+        const Vec du = designEnd(designCurve, x, u1, t) - designEnd(designCurve, x, u0, t);
+        const Vec dv = designEnd(designCurve, x, u, t1) - designEnd(designCurve, x, u, t0);
+        auto n = unit(cross(du, dv));
+        if (dot(n, n) < 1e-16)
+            n = {x >= 0 ? 1. : -1., 0, 0};
+        if (n.x * x < 0)
+            n = n * -1;
+        return n;
+    }
+    // A circular section between two outward surface normals. The arc is the
+    // exposed edge; it is not a later average of triangle normals.
+    struct SurfaceJoin {
+        Vec center, onFirst, onSecond, normalFirst, normalSecond;
+        double radius = designExposedEdgeRadius;
+    };
+    struct CornerBlend {
+        Vec center, onTop, onSide, onEnd, normalTop, normalSide, normalEnd;
+        double radius = designExposedEdgeRadius;
+    };
+    SurfaceJoin joinBoundary(Vec sharp, Vec nFirst, Vec nSecond) const {
+        nFirst = unit(nFirst);
+        nSecond = unit(nSecond);
+        const double c = std::clamp(dot(nFirst, nSecond), -1., 1.);
+        const double radius = designExposedEdgeRadius;
+        const double denom = std::max(1e-4, 1. + c);
+        const Vec center = sharp + (nFirst + nSecond) * (-radius / denom);
+        return {center, center + nFirst * radius, center + nSecond * radius, nFirst, nSecond, radius};
+    }
+    CornerBlend blendCorner(Vec sharp, Vec nTop, Vec nSide, Vec nEnd) const {
+        nTop = unit(nTop);
+        nSide = unit(nSide);
+        nEnd = unit(nEnd);
+        const double radius = designExposedEdgeRadius;
+        const double det = dot(nTop, cross(nSide, nEnd));
+        const double scale = std::abs(det) < 1e-8 ? 0. : 1. / det;
+        const Vec d = (cross(nSide, nEnd) + cross(nEnd, nTop) + cross(nTop, nSide)) * (-radius * scale);
+        const Vec center = std::abs(det) < 1e-8 ? sharp + (nTop + nSide + nEnd) * (-radius / 3.) : sharp + d;
+        return {center, center + nTop * radius, center + nSide * radius, center + nEnd * radius, nTop, nSide, nEnd, radius};
+    }
+    static Vec arcOn(Vec center, Vec from, Vec to, double s, double radius) {
+        const Vec u = unit(from - center), v = unit(to - center);
+        const double angle = std::acos(std::clamp(dot(u, v), -1., 1.));
+        if (angle < 1e-7)
+            return center + u * radius;
+        const double sa = std::sin(angle);
+        const Vec dir = u * (std::sin((1. - s) * angle) / sa) + v * (std::sin(s * angle) / sa);
+        return center + unit(dir) * radius;
+    }
+    void emitJoinStrip(const SurfaceJoin& a, const SurfaceJoin& b) {
+        constexpr int n = 4;
+        for (int i = 0; i < n; ++i) {
+            const double s0 = double(i) / n, s1 = double(i + 1) / n;
+            const Vec a0 = arcOn(a.center, a.onFirst, a.onSecond, s0, a.radius);
+            const Vec b0 = arcOn(b.center, b.onFirst, b.onSecond, s0, b.radius);
+            const Vec b1 = arcOn(b.center, b.onFirst, b.onSecond, s1, b.radius);
+            const Vec a1 = arcOn(a.center, a.onFirst, a.onSecond, s1, a.radius);
+            emitDesignQuad(a0, b0, b1, a1, unit(a0 - a.center), unit(b0 - b.center), unit(b1 - b.center), unit(a1 - a.center));
+        }
+    }
+    void emitCornerPatch(const CornerBlend& c) {
+        constexpr int n = 4;
+        Vec grid[5][5];
+        for (int i = 0; i <= n; ++i) {
+            const Vec edge = arcOn(c.center, c.onTop, c.onSide, double(i) / n, c.radius);
+            for (int j = 0; j <= n; ++j)
+                grid[i][j] = arcOn(c.center, edge, c.onEnd, double(j) / n, c.radius);
+        }
+        for (int i = 0; i < n; ++i)
+            for (int j = 0; j < n; ++j) {
+                const Vec a = grid[i][j], b = grid[i + 1][j], d = grid[i + 1][j + 1], e = grid[i][j + 1];
+                emitDesignQuad(a, b, d, e, unit(a - c.center), unit(b - c.center), unit(d - c.center), unit(e - c.center));
+            }
+    }
     // Replaces the engineering shell, glass and hood. It does not also draw them.
+    // The shell's exposed nose, tail and shoulder are a radius of designExposedEdgeRadius,
+    // generated with the boundary rather than chamfered from every triangle afterwards.
     void designSkin(int skin) {
         part(std::string(designSurfaceIdentity(designCurve)) + (skin == 1 ? "/glass" : skin == 2 ? "/hood" : "/shell"));
         materialSolid = 1;
@@ -644,64 +726,174 @@ class StudioDraw final : public Recorder {
         std::vector<double> xs, ts;
         designSamples(xs, ts);
         const auto region = [](double x, double t) { return hoodAt(x, t) ? 2 : glassAt(x, t) ? 1 : 0; };
+        const bool shell = skin == 0;
+        const std::vector<double> us{0, .08, .15, .25, .42, .58, .76, .9, 1};
+        const auto slot = [](double sign) { return sign > 0 ? 1 : 0; };
+        const auto isEnd = [](double x) { return std::abs(std::abs(x) - 2.35) < 1e-9; };
+        const auto isShoulder = [](double t) { return std::abs(std::abs(t) - 1.) < 1e-9; };
+        std::array<std::vector<SurfaceJoin>, 2> shoulder;
+        std::array<std::vector<SurfaceJoin>, 2> endTop;
+        std::array<std::array<std::vector<SurfaceJoin>, 2>, 2> endSide;
+        std::array<std::array<CornerBlend, 2>, 2> corners{};
+        std::array<std::size_t, 2> endAt{0, 0};
+        if (shell) {
+            const auto locate = [&](double x) {
+                for (std::size_t i = 0; i < xs.size(); ++i)
+                    if (std::abs(xs[i] - x) < 1e-8)
+                        return i;
+                throw std::invalid_argument("design boundary station missing");
+            };
+            endAt = {locate(-2.35), locate(2.35)};
+            for (auto& row : shoulder)
+                row.resize(xs.size());
+            for (int e = 0; e < 2; ++e) {
+                endTop[e].resize(ts.size());
+                for (int s = 0; s < 2; ++s)
+                    endSide[e][s].resize(us.size());
+            }
+            for (int s = 0; s < 2; ++s) {
+                const double sign = s ? 1. : -1.;
+                for (std::size_t i = 0; i < xs.size(); ++i) {
+                    if (isEnd(xs[i]))
+                        continue;
+                    const Vec sharp = designTop(designCurve, xs[i], sign);
+                    shoulder[s][i] = joinBoundary(sharp, designTopNormal(xs[i], sign), designSideNormal(xs[i], 1, sign, 0, -1));
+                }
+            }
+            for (int e = 0; e < 2; ++e) {
+                const double x = e ? 2.35 : -2.35;
+                const double xSide = e ? -1. : 1.;
+                for (int s = 0; s < 2; ++s) {
+                    const double sign = s ? 1. : -1.;
+                    const Vec sharp = designTop(designCurve, x, sign);
+                    corners[e][s] = blendCorner(sharp, designTopNormal(x, sign), designSideNormal(x, 1, sign, xSide, -1), designEndNormal(x, 1, sign));
+                    const auto& c = corners[e][s];
+                    shoulder[s][endAt[e]] = SurfaceJoin{c.center, c.onTop, c.onSide, c.normalTop, c.normalSide, c.radius};
+                }
+                for (std::size_t j = 0; j < ts.size(); ++j) {
+                    const double t = ts[j];
+                    if (isShoulder(t)) {
+                        const auto& c = corners[e][slot(t)];
+                        endTop[e][j] = SurfaceJoin{c.center, c.onTop, c.onEnd, c.normalTop, c.normalEnd, c.radius};
+                    } else {
+                        const Vec sharp = designTop(designCurve, x, t);
+                        endTop[e][j] = joinBoundary(sharp, designTopNormal(x, t), designEndNormal(x, 1, t));
+                    }
+                }
+                for (int s = 0; s < 2; ++s) {
+                    const double sign = s ? 1. : -1.;
+                    for (std::size_t k = 0; k < us.size(); ++k) {
+                        const double u = us[k];
+                        if (std::abs(u - 1.) < 1e-9) {
+                            const auto& c = corners[e][s];
+                            endSide[e][s][k] = SurfaceJoin{c.center, c.onSide, c.onEnd, c.normalSide, c.normalEnd, c.radius};
+                        } else {
+                            const double uSide = u <= 1e-9 ? 1. : 0.;
+                            const Vec sharp = designSide(designCurve, x, u, sign);
+                            endSide[e][s][k] = joinBoundary(sharp, designSideNormal(x, u, sign, xSide, uSide), designEndNormal(x, u, sign));
+                        }
+                    }
+                }
+            }
+        }
+        const auto topP = [&](std::size_t i, std::size_t j) {
+            const double x = xs[i], t = ts[j];
+            if (!shell)
+                return designTop(designCurve, x, t);
+            if (isShoulder(t) && isEnd(x))
+                return corners[x > 0 ? 1 : 0][slot(t)].onTop;
+            if (isShoulder(t))
+                return shoulder[slot(t)][i].onFirst;
+            if (isEnd(x))
+                return endTop[x > 0 ? 1 : 0][j].onFirst;
+            return designTop(designCurve, x, t);
+        };
+        const auto topNv = [&](std::size_t i, std::size_t j) {
+            const double x = xs[i], t = ts[j];
+            if (!shell)
+                return designTopNormal(x, t);
+            if (isShoulder(t) && isEnd(x))
+                return corners[x > 0 ? 1 : 0][slot(t)].normalTop;
+            if (isShoulder(t))
+                return shoulder[slot(t)][i].normalFirst;
+            if (isEnd(x))
+                return endTop[x > 0 ? 1 : 0][j].normalFirst;
+            return designTopNormal(x, t);
+        };
         glBegin(DisplayPrimitive::Quads);
         for (std::size_t i = 0; i + 1 < xs.size(); ++i)
             for (std::size_t j = 0; j + 1 < ts.size(); ++j) {
                 const double x0 = xs[i], x1 = xs[i + 1], t0 = ts[j], t1 = ts[j + 1];
                 if (region((x0 + x1) / 2, (t0 + t1) / 2) != skin)
                     continue;
-                emitDesignQuad(designTop(designCurve, x0, t0), designTop(designCurve, x1, t0), designTop(designCurve, x1, t1), designTop(designCurve, x0, t1),
-                               designTopNormal(x0, t0), designTopNormal(x1, t0), designTopNormal(x1, t1), designTopNormal(x0, t1));
+                emitDesignQuad(topP(i, j), topP(i + 1, j), topP(i + 1, j + 1), topP(i, j + 1), topNv(i, j), topNv(i + 1, j), topNv(i + 1, j + 1), topNv(i, j + 1));
             }
-        if (skin == 0) {
-            const std::vector<double> us{0, .08, .15, .25, .42, .58, .76, .9, 1};
+        if (shell) {
+            const auto sideP = [&](std::size_t i, std::size_t k, double sign) {
+                const double x = xs[i], u = us[k];
+                const bool topEdge = std::abs(u - 1.) < 1e-9;
+                if (topEdge && isEnd(x))
+                    return corners[x > 0 ? 1 : 0][slot(sign)].onSide;
+                if (topEdge)
+                    return shoulder[slot(sign)][i].onSecond;
+                if (isEnd(x))
+                    return endSide[x > 0 ? 1 : 0][slot(sign)][k].onFirst;
+                return designSide(designCurve, x, u, sign);
+            };
+            const auto sideNv = [&](std::size_t i, std::size_t k, double sign, double xSide, double uSide) {
+                const double x = xs[i], u = us[k];
+                const bool topEdge = std::abs(u - 1.) < 1e-9;
+                if (topEdge && isEnd(x))
+                    return corners[x > 0 ? 1 : 0][slot(sign)].normalSide;
+                if (topEdge)
+                    return shoulder[slot(sign)][i].normalSecond;
+                if (isEnd(x))
+                    return endSide[x > 0 ? 1 : 0][slot(sign)][k].normalFirst;
+                return designSideNormal(x, u, sign, xSide, uSide);
+            };
             for (double sign : {-1., 1.})
                 for (std::size_t i = 0; i + 1 < xs.size(); ++i)
-                    for (std::size_t j = 0; j + 1 < us.size(); ++j) {
-                        const double x0 = xs[i], x1 = xs[i + 1], u0 = us[j], u1 = us[j + 1];
-                        const auto at = [&](double x, double u) { return designSide(designCurve, x, u, sign); };
-                        const auto n = [&](double x, double u, double xSide, double uSide) { return designSideNormal(x, u, sign, xSide, uSide); };
-                        emitDesignQuad(at(x0, u0), at(x1, u0), at(x1, u1), at(x0, u1), n(x0, u0, 1, 1), n(x1, u0, -1, 1), n(x1, u1, -1, -1), n(x0, u1, 1, -1));
-                    }
-            // The end cap uses the side's u stations. Its outer edge is the side and the
-            // top, so the continuous surface has one boundary and one normal there.
-            for (double x : {-2.35, 2.35}) {
-                const double intoBody = x > 0 ? -1. : 1.;
-                const auto capPoint = [&](double u, double t) {
-                    if (std::abs(std::abs(t) - 1.) < 1e-9)
-                        return designSide(designCurve, x, u, t > 0 ? 1. : -1.);
-                    if (std::abs(u - 1.) < 1e-9)
-                        return designTop(designCurve, x, t);
-                    return designEnd(designCurve, x, u, t);
-                };
-                const auto capNormal = [&](double u, double t) {
-                    const double side = t > 0 ? 1. : -1.;
-                    if (std::abs(std::abs(t) - 1.) < 1e-9 && std::abs(u - 1.) < 1e-9) {
-                        const Vec flank = designSideNormal(x, u, side, intoBody, -1);
-                        const Vec deck = designTopNormal(x, t);
-                        auto n = unit(flank + deck);
-                        if (dot(n, flank) < 0)
-                            n = n * -1;
-                        return n;
-                    }
-                    if (std::abs(std::abs(t) - 1.) < 1e-9)
-                        return designSideNormal(x, u, side, intoBody, u < 1 ? 1 : -1);
-                    if (std::abs(u - 1.) < 1e-9)
-                        return designTopNormal(x, t);
-                    const double hu = 1e-3, ht = 1e-3;
-                    const Vec du = capPoint(std::min(1., u + hu), t) - capPoint(std::max(0., u - hu), t);
-                    const Vec dv = capPoint(u, std::min(1., t + ht)) - capPoint(u, std::max(-1., t - ht));
-                    auto n = unit(cross(du, dv));
-                    if (n.x * x < 0)
-                        n = n * -1;
-                    return n;
-                };
-                for (std::size_t j = 0; j + 1 < us.size(); ++j)
-                    for (std::size_t k = 0; k + 1 < ts.size(); ++k) {
-                        const double u0 = us[j], u1 = us[j + 1], t0 = ts[k], t1 = ts[k + 1];
-                        emitDesignQuad(capPoint(u0, t0), capPoint(u1, t0), capPoint(u1, t1), capPoint(u0, t1),
-                                       capNormal(u0, t0), capNormal(u1, t0), capNormal(u1, t1), capNormal(u0, t1));
-                    }
+                    for (std::size_t k = 0; k + 1 < us.size(); ++k)
+                        emitDesignQuad(sideP(i, k, sign), sideP(i + 1, k, sign), sideP(i + 1, k + 1, sign), sideP(i, k + 1, sign),
+                                       sideNv(i, k, sign, 1, 1), sideNv(i + 1, k, sign, -1, 1), sideNv(i + 1, k + 1, sign, -1, -1), sideNv(i, k + 1, sign, 1, -1));
+            const auto endP = [&](int e, std::size_t k, std::size_t j) {
+                const double x = e ? 2.35 : -2.35, u = us[k], t = ts[j];
+                const bool uEdge = std::abs(u - 1.) < 1e-9;
+                if (uEdge && isShoulder(t))
+                    return corners[e][slot(t)].onEnd;
+                if (isShoulder(t))
+                    return endSide[e][slot(t)][k].onSecond;
+                if (uEdge)
+                    return endTop[e][j].onSecond;
+                return designEnd(designCurve, x, u, t);
+            };
+            const auto endNv = [&](int e, std::size_t k, std::size_t j) {
+                const double x = e ? 2.35 : -2.35, u = us[k], t = ts[j];
+                const bool uEdge = std::abs(u - 1.) < 1e-9;
+                if (uEdge && isShoulder(t))
+                    return corners[e][slot(t)].normalEnd;
+                if (isShoulder(t))
+                    return endSide[e][slot(t)][k].normalSecond;
+                if (uEdge)
+                    return endTop[e][j].normalSecond;
+                return designEndNormal(x, u, t);
+            };
+            for (int e = 0; e < 2; ++e)
+                for (std::size_t k = 0; k + 1 < us.size(); ++k)
+                    for (std::size_t j = 0; j + 1 < ts.size(); ++j)
+                        emitDesignQuad(endP(e, k, j), endP(e, k + 1, j), endP(e, k + 1, j + 1), endP(e, k, j + 1),
+                                       endNv(e, k, j), endNv(e, k + 1, j), endNv(e, k + 1, j + 1), endNv(e, k, j + 1));
+            for (int s = 0; s < 2; ++s)
+                for (std::size_t i = 0; i + 1 < xs.size(); ++i)
+                    emitJoinStrip(shoulder[s][i], shoulder[s][i + 1]);
+            for (int e = 0; e < 2; ++e) {
+                for (std::size_t j = 0; j + 1 < ts.size(); ++j)
+                    emitJoinStrip(endTop[e][j], endTop[e][j + 1]);
+                for (int s = 0; s < 2; ++s)
+                    for (std::size_t k = 0; k + 1 < us.size(); ++k)
+                        emitJoinStrip(endSide[e][s][k], endSide[e][s][k + 1]);
+                for (int s = 0; s < 2; ++s)
+                    emitCornerPatch(corners[e][s]);
             }
         }
         glEnd();

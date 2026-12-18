@@ -910,3 +910,84 @@ test('baseline request stays historical and each capture role keeps its own hash
     await service.dispose();
   }
 });
+
+test('rejects a mismatched request id before any evidence is written', async () => {
+  const stage = 'c'.repeat(40);
+  const baselineId = 'a'.repeat(64);
+  const candidateId = 'c'.repeat(64);
+  const baselineHash = '1'.repeat(64);
+  const candidateHash = '2'.repeat(64);
+  const rgba = new Uint8Array(REVIEW_CANVAS.width * REVIEW_CANVAS.height * 4);
+  rgba[0] = 11;
+  rgba[3] = 255;
+  const png = encodeRgbaPng(rgba, REVIEW_CANVAS.width, REVIEW_CANVAS.height);
+  const imageSha256 = createHash('sha256').update(rgba).digest('hex');
+  const pngSha256 = createHash('sha256').update(png).digest('hex');
+  const frame = (gitSha: string, assetHash: string, camera: string, recordRequestId: string, renderedRequestId: string) => ({
+    kind: 'frame', role: 'shot' as const,
+    record: {
+      status: 'captured' as const, kind: 'frame' as const, gitSha, assetHash, requestId: recordRequestId,
+      camera, lightMode: 'studio-default' as const, surface: 'product-paint' as const, stripePosition: null,
+      gpu: 'unit-fixture',
+      canvas: {width: REVIEW_CANVAS.width, height: REVIEW_CANVAS.height, devicePixelRatio: REVIEW_CANVAS.devicePixelRatio},
+      drawCalls: 4, triangles: 12, imageSha256, pngSha256, imageEncoding: 'rgba8' as const,
+    },
+    rgbaBase64: Buffer.from(rgba).toString('base64'),
+    pngBase64: Buffer.from(png).toString('base64'),
+    rendered: {
+      surface: 'model-studio', object: 'body', displayAssetHash: assetHash,
+      sourceInputSha256: 'e'.repeat(64), requestId: renderedRequestId,
+    },
+  });
+  const listed = async (dir: string) => (await readdir(path.join(dir, 'frames')).catch(() => [] as string[])).sort();
+  const slotOf = (state: ReturnType<typeof captureSession>, gitSha: string, camera: string) => state.frames.find(item => item.commit === gitSha && item.camera === camera && item.surface === 'product-paint' && item.stripePosition === null);
+  const evidence = await mkdtemp(path.join(tmpdir(), 'gt405-s03-request-'));
+  const freshDir = await mkdtemp(path.join(tmpdir(), 'gt405-s03-request-role-'));
+  try {
+    const state = captureSession(stage);
+    await acceptPostedFrame(state, frame(REVIEW_BASELINE_COMMIT, baselineHash, 'hero', baselineId, baselineId), evidence, {fixture: true});
+    const seen = [...state.seen];
+    const files = await listed(evidence);
+    const baselineRole = {...state.rendered.roles.baseline};
+    assert.equal(slotOf(state, stage, 'hero')?.status, 'NOT_RUN');
+    await assert.rejects(
+      () => acceptPostedFrame(state, frame(stage, candidateHash, 'hero', candidateId, baselineId), evidence, {fixture: true}),
+      /画面请求与帧不一致/,
+    );
+    assert.deepEqual([...state.seen], seen);
+    assert.deepEqual(await listed(evidence), files);
+    assert.equal(slotOf(state, stage, 'hero')?.status, 'NOT_RUN');
+    assert.equal(state.rendered.roles.candidate ?? null, null);
+    assert.deepEqual(state.rendered.roles.baseline, baselineRole);
+    assert.equal(slotOf(state, REVIEW_BASELINE_COMMIT, 'hero')?.status, 'captured');
+    await acceptPostedFrame(state, frame(stage, candidateHash, 'hero', candidateId, candidateId), evidence, {fixture: true});
+    assert.equal(slotOf(state, stage, 'hero')?.status, 'captured');
+    assert.equal(state.rendered.roles.candidate?.requestId, candidateId);
+    assert.equal(state.rendered.roles.baseline?.requestId, baselineId);
+
+    const fresh = captureSession(stage);
+    await acceptPostedFrame(fresh, frame(stage, candidateHash, 'hero', candidateId, candidateId), freshDir, {fixture: true});
+    const seenWheel = [...fresh.seen];
+    const wheelFiles = await listed(freshDir);
+    const candidateRole = {...fresh.rendered.roles.candidate};
+    assert.equal(fresh.rendered.roles.baseline ?? null, null);
+    await assert.rejects(
+      () => acceptPostedFrame(fresh, frame(stage, candidateHash, 'wheel', baselineId, baselineId), freshDir, {fixture: true}),
+      /画面请求与已接收的包不一致/,
+    );
+    assert.deepEqual([...fresh.seen], seenWheel);
+    assert.deepEqual(await listed(freshDir), wheelFiles);
+    assert.equal(slotOf(fresh, stage, 'wheel')?.status, 'NOT_RUN');
+    assert.equal(slotOf(fresh, stage, 'hero')?.status, 'captured');
+    assert.equal(fresh.rendered.roles.baseline ?? null, null);
+    assert.deepEqual(fresh.rendered.roles.candidate, candidateRole);
+    await acceptPostedFrame(fresh, frame(stage, candidateHash, 'wheel', candidateId, candidateId), freshDir, {fixture: true});
+    assert.equal(slotOf(fresh, stage, 'wheel')?.status, 'captured');
+    assert.equal(fresh.seen.size, 2);
+    assert.equal(fresh.rendered.roles.candidate?.requestId, candidateId);
+    assert.equal(fresh.rendered.roles.candidate?.displayAssetHash, candidateHash);
+  } finally {
+    await rm(evidence, {recursive: true, force: true});
+    await rm(freshDir, {recursive: true, force: true});
+  }
+});

@@ -1,14 +1,20 @@
 #include "vehicle/studio_display.hpp"
 #include "vehicle/studio_geometry.hpp"
 #include "vehicle/common/sha256.hpp"
+#include <algorithm>
+#include <bit>
 #include <cmath>
+#include <cstdint>
 #include <iomanip>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
 #include <limits>
+#include <map>
 #include <set>
 #include <sstream>
+#include <tuple>
+#include <vector>
 
 using namespace vehicle::studio;
 namespace {
@@ -69,6 +75,332 @@ void requireFacing(const DisplayPacket& packet, const std::string& label) {
             require(agreement >= -1e-8, label + " " + batch.component + " triangle faces its normals");
         }
     }
+}
+Vec designTopNormalAt(double x, double t) {
+    const double hx = std::min(0.02, std::min(x + 2.35, 2.35 - x) * 0.5 + 1e-4);
+    const double ht = std::min(0.02, std::min(t + 1, 1 - t) * 0.5 + 1e-4);
+    const Vec du = designTop(DesignCurve::A, x + hx, t) - designTop(DesignCurve::A, x - hx, t);
+    const Vec dv = designTop(DesignCurve::A, x, t + ht) - designTop(DesignCurve::A, x, t - ht);
+    auto n = unit(cross(du, dv));
+    if (n.z < 0)
+        n = n * -1;
+    return n;
+}
+Vec designSideNormalAt(double x, double u, double sign, double xSide = 0) {
+    const double hx = 1e-3, hu = 1e-3;
+    const double x0 = xSide > 0 ? x : std::max(-2.35, x - hx);
+    const double x1 = xSide < 0 ? x : std::min(2.35, x + hx);
+    const double u0 = std::max(0., u - hu);
+    const Vec du = designSide(DesignCurve::A, x1, u, sign) - designSide(DesignCurve::A, x0, u, sign);
+    const Vec dv = designSide(DesignCurve::A, x, u, sign) - designSide(DesignCurve::A, x, u0, sign);
+    auto n = unit(cross(du, dv));
+    if (n.y * sign < 0)
+        n = n * -1;
+    return n;
+}
+Vec designEndNormalAt(double x, double u, double t) {
+    const double hu = 1e-3, ht = 1e-3;
+    const double u0 = std::max(0., u - hu);
+    const double u1 = u >= 1. - 1e-12 ? u : std::min(1., u + hu);
+    const bool tEdge = std::abs(std::abs(t) - 1.) < 1e-9;
+    const double t0 = tEdge ? t - std::copysign(ht, t) : std::max(-1., t - ht);
+    const double t1 = tEdge ? t : std::min(1., t + ht);
+    const Vec du = designEnd(DesignCurve::A, x, u1, t) - designEnd(DesignCurve::A, x, u0, t);
+    const Vec dv = designEnd(DesignCurve::A, x, u, t1) - designEnd(DesignCurve::A, x, u, t0);
+    auto n = unit(cross(du, dv));
+    if (n.x * x < 0)
+        n = n * -1;
+    return n;
+}
+struct ExportedShell {
+    std::vector<Vec> position, normal;
+    std::vector<std::uint32_t> indices;
+};
+ExportedShell readDesignShell(const std::filesystem::path& file, const DisplayPacket& packet) {
+    std::ifstream in(file, std::ios::binary);
+    require(in.good(), "design display.bin was not written");
+    in.seekg(0, std::ios::end);
+    const auto length = static_cast<std::size_t>(in.tellg());
+    in.seekg(0);
+    std::string bytes(length, '\0');
+    in.read(bytes.data(), static_cast<std::streamsize>(bytes.size()));
+    require(static_cast<std::size_t>(in.gcount()) == length, "design display.bin was short");
+    const DisplayBatch* shell = nullptr;
+    std::size_t vertexCursor = 0, indexCursor = 0, shellVertex = 0, shellIndex = 0;
+    for (const auto& batch : packet) {
+        const auto ids = studioDisplayIndices(batch);
+        if (batch.component == "body-shell" && batch.materialPart.find("/shell") != std::string::npos && (!shell || batch.vertices.size() > shell->vertices.size())) {
+            shell = &batch;
+            shellVertex = vertexCursor;
+            shellIndex = indexCursor;
+        }
+        vertexCursor += batch.vertices.size();
+        indexCursor += ids.size();
+    }
+    require(shell != nullptr, "design shell batch missing from display.bin");
+    const std::size_t indexBase = vertexCursor * 48;
+    require(indexBase + indexCursor * 4 == length, "display.bin length does not match the exported batches");
+    const auto f64 = [&](std::size_t off) {
+        std::uint64_t bits = 0;
+        for (int k = 0; k < 8; ++k)
+            bits |= static_cast<std::uint64_t>(static_cast<unsigned char>(bytes[off + k])) << (8 * k);
+        return std::bit_cast<double>(bits);
+    };
+    const auto u32 = [&](std::size_t off) {
+        std::uint32_t value = 0;
+        for (int k = 0; k < 4; ++k)
+            value |= static_cast<std::uint32_t>(static_cast<unsigned char>(bytes[off + k])) << (8 * k);
+        return value;
+    };
+    ExportedShell mesh;
+    mesh.position.resize(shell->vertices.size());
+    mesh.normal.resize(shell->vertices.size());
+    for (std::size_t i = 0; i < shell->vertices.size(); ++i) {
+        const std::size_t off = (shellVertex + i) * 48;
+        const Vec local{f64(off), f64(off + 8), f64(off + 16)};
+        const Vec normal{f64(off + 24), f64(off + 32), f64(off + 40)};
+        require(distance(local, shell->vertices[i].position) == 0, "display.bin vertex does not match the shell batch");
+        mesh.position[i] = displayPoint(shell->matrix, local);
+        mesh.normal[i] = inverseTransposeNormal(shell->matrix, normal);
+    }
+    const auto ids = studioDisplayIndices(*shell);
+    mesh.indices.resize(ids.size());
+    for (std::size_t i = 0; i < ids.size(); ++i) {
+        const auto stored = u32(indexBase + (shellIndex + i) * 4);
+        require(stored == ids[i], "display.bin index does not match the shell batch");
+        mesh.indices[i] = stored;
+    }
+    return mesh;
+}
+void appendVec(std::ostringstream& out, Vec p) {
+    out << '[' << p.x << ',' << p.y << ',' << p.z << ']';
+}
+// The locator is the old sharp station. A transition is an exported section whose
+// interior leaves both tangent planes, between the two side tangents.
+void requireBoundaryTransition(const ExportedShell& mesh, const std::string& name, Vec locator, Vec edgeDir, Vec nA, Vec nB, std::ostringstream& out) {
+    edgeDir = unit(edgeDir);
+    nA = unit(nA);
+    nB = unit(nB);
+    std::vector<int> canon(mesh.position.size());
+    std::vector<Vec> welded;
+    std::map<std::tuple<long long, long long, long long>, int> weld;
+    const auto keyOf = [](Vec p) {
+        const auto q = [](double v) { return std::llround(v * 1e6); };
+        return std::tuple{q(p.x), q(p.y), q(p.z)};
+    };
+    for (std::size_t i = 0; i < mesh.position.size(); ++i) {
+        const auto key = keyOf(mesh.position[i]);
+        const auto found = weld.find(key);
+        if (found == weld.end()) {
+            canon[i] = static_cast<int>(welded.size());
+            weld.emplace(key, canon[i]);
+            welded.push_back(mesh.position[i]);
+        } else
+            canon[i] = found->second;
+    }
+    struct Use {
+        int opposite;
+    };
+    std::map<std::pair<int, int>, std::vector<Use>> shared;
+    for (std::size_t i = 0; i + 2 < mesh.indices.size(); i += 3) {
+        const int id[3] = {canon[mesh.indices[i]], canon[mesh.indices[i + 1]], canon[mesh.indices[i + 2]]};
+        const int a[3] = {0, 1, 2}, b[3] = {1, 2, 0}, o[3] = {2, 0, 1};
+        for (int e = 0; e < 3; ++e) {
+            int u = id[a[e]], v = id[b[e]];
+            if (u == v)
+                continue;
+            if (u > v)
+                std::swap(u, v);
+            shared[{u, v}].push_back(Use{id[o[e]]});
+        }
+    }
+    for (const auto& [edge, uses] : shared) {
+        if (uses.size() < 2)
+            continue;
+        const Vec p = welded[edge.first], q = welded[edge.second], dir = q - p;
+        const double len2 = dot(dir, dir);
+        if (len2 < 1e-12)
+            continue;
+        const double t = std::clamp(dot(locator - p, dir) / len2, 0., 1.);
+        if (distance(p + dir * t, locator) > 0.009)
+            continue;
+        const auto height = [&](int opposite) {
+            const Vec w = welded[opposite] - p;
+            return distance(w, dir * (dot(w, dir) / len2));
+        };
+        for (std::size_t i = 0; i < uses.size(); ++i)
+            for (std::size_t j = i + 1; j < uses.size(); ++j)
+                require(!(height(uses[i].opposite) > 0.010 && height(uses[j].opposite) > 0.010), name + " is still a single sharp intersection");
+    }
+    std::vector<std::pair<Vec, Vec>> segments;
+    for (std::size_t i = 0; i + 2 < mesh.indices.size(); i += 3) {
+        const Vec p[3] = {mesh.position[mesh.indices[i]], mesh.position[mesh.indices[i + 1]], mesh.position[mesh.indices[i + 2]]};
+        const double d[3] = {dot(p[0] - locator, edgeDir), dot(p[1] - locator, edgeDir), dot(p[2] - locator, edgeDir)};
+        Vec hits[3];
+        int count = 0;
+        const auto cut = [&](int a, int b) {
+            if (count >= 3)
+                return;
+            const double da = d[a], db = d[b];
+            if ((da > 1e-12 && db > 1e-12) || (da < -1e-12 && db < -1e-12))
+                return;
+            if (std::abs(da) <= 1e-12 && std::abs(db) <= 1e-12)
+                return;
+            if (std::abs(da) <= 1e-12)
+                hits[count++] = p[a];
+            else if (std::abs(db) <= 1e-12)
+                hits[count++] = p[b];
+            else
+                hits[count++] = p[a] + (p[b] - p[a]) * (da / (da - db));
+        };
+        cut(0, 1);
+        cut(1, 2);
+        cut(2, 0);
+        if (count < 2)
+            continue;
+        Vec a = hits[0], b = hits[1];
+        if (count == 3) {
+            if (distance(hits[0], hits[1]) < 1e-8)
+                b = hits[2];
+            else if (distance(hits[1], hits[2]) >= 1e-8 && distance(hits[0], hits[2]) > distance(hits[0], hits[1]))
+                b = hits[2];
+        }
+        if (distance(a, b) < 1e-8)
+            continue;
+        const Vec dir = b - a;
+        const double len2 = dot(dir, dir);
+        const double t = std::clamp(dot(locator - a, dir) / len2, 0., 1.);
+        if (distance(a + dir * t, locator) <= 0.02)
+            segments.push_back({a, b});
+    }
+    require(!segments.empty(), name + " section missed the exported shell");
+    struct Node {
+        Vec p;
+        std::vector<int> adj;
+    };
+    std::vector<Node> nodes;
+    const auto addNode = [&](Vec p) {
+        for (int i = 0; i < static_cast<int>(nodes.size()); ++i)
+            if (distance(nodes[i].p, p) < 1e-6)
+                return i;
+        nodes.push_back({p, {}});
+        return static_cast<int>(nodes.size() - 1);
+    };
+    struct Link {
+        int a, b;
+    };
+    std::vector<Link> links;
+    for (const auto& segment : segments) {
+        const int a = addNode(segment.first), b = addNode(segment.second);
+        if (a == b)
+            continue;
+        links.push_back({a, b});
+        nodes[a].adj.push_back(static_cast<int>(links.size() - 1));
+        nodes[b].adj.push_back(static_cast<int>(links.size() - 1));
+    }
+    int start = 0;
+    double nearest = 1e9;
+    for (int i = 0; i < static_cast<int>(nodes.size()); ++i) {
+        const double d = distance(nodes[i].p, locator);
+        if (d < nearest) {
+            nearest = d;
+            start = i;
+        }
+    }
+    std::vector<char> seen(nodes.size());
+    std::vector<int> stack{start}, component;
+    seen[start] = 1;
+    while (!stack.empty()) {
+        const int u = stack.back();
+        stack.pop_back();
+        component.push_back(u);
+        for (int edge : nodes[u].adj) {
+            const int v = links[edge].a == u ? links[edge].b : links[edge].a;
+            if (!seen[v]) {
+                seen[v] = 1;
+                stack.push_back(v);
+            }
+        }
+    }
+    int endpoint = component.front();
+    for (int u : component)
+        if (nodes[u].adj.size() == 1) {
+            endpoint = u;
+            break;
+        }
+    std::vector<int> chain{endpoint};
+    int previous = -1, current = endpoint;
+    while (chain.size() <= component.size() + 1) {
+        int next = -1;
+        for (int edge : nodes[current].adj) {
+            const int v = links[edge].a == current ? links[edge].b : links[edge].a;
+            if (v != previous) {
+                next = v;
+                break;
+            }
+        }
+        if (next < 0 || std::find(chain.begin(), chain.end(), next) != chain.end())
+            break;
+        previous = current;
+        current = next;
+        chain.push_back(current);
+    }
+    require(chain.size() >= 3, name + " section is not a cross-section transition");
+    std::vector<int> kind(chain.size(), 0);
+    for (std::size_t i = 0; i < chain.size(); ++i) {
+        const Vec p = nodes[chain[i]].p;
+        if (distance(p, locator) > 0.018) {
+            kind[i] = -1;
+            continue;
+        }
+        const double dA = dot(p - locator, nA), dB = dot(p - locator, nB);
+        kind[i] = dA < -0.0003 && dB < -0.0003 ? 2 : 0;
+    }
+    int run = -1, bestRun = -1, bestLen = 0;
+    for (std::size_t i = 0; i <= chain.size(); ++i) {
+        if (i < chain.size() && kind[i] == 2) {
+            if (run < 0)
+                run = static_cast<int>(i);
+        } else if (run >= 0) {
+            const int len = static_cast<int>(i) - run;
+            if (len > bestLen) {
+                bestLen = len;
+                bestRun = run;
+            }
+            run = -1;
+        }
+    }
+    require(bestLen >= 1, name + " has no transition strip between the two tangents");
+    require(bestRun > 0 && bestRun + bestLen < static_cast<int>(chain.size()), name + " transition does not sit between two side tangents");
+    const Vec tangentA = nodes[chain[bestRun - 1]].p;
+    const Vec tangentB = nodes[chain[bestRun + bestLen]].p;
+    const double chord = distance(tangentA, tangentB);
+    require(chord >= 0.0005, name + " transition is narrower than 0.5 mm");
+    require(chord <= 0.03, name + " section left the local transition");
+    const Vec p0 = nodes[chain[bestRun]].p;
+    const Vec p1 = nodes[chain[bestRun + bestLen / 2]].p;
+    const Vec p2 = bestLen >= 2 ? nodes[chain[bestRun + bestLen - 1]].p : tangentB;
+    const Vec left = bestLen >= 3 ? p0 : tangentA;
+    const Vec mid = p1;
+    const Vec right = bestLen >= 3 ? p2 : tangentB;
+    const double ab = distance(left, mid), bc = distance(mid, right), ca = distance(right, left);
+    const double area = 0.5 * std::sqrt(std::max(0., dot(cross(mid - left, right - left), cross(mid - left, right - left))));
+    require(area > 1e-12, name + " transition is colinear");
+    const double fitted = ab * bc * ca / (4. * area);
+    require(fitted >= 0.0005 && fitted <= 0.02, name + " fitted section radius is outside the design transition");
+    out << "{\"id\":\"" << name << "\",\"locator\":";
+    appendVec(out, locator);
+    out << ",\"designRadiusM\":" << designExposedEdgeRadius << ",\"chordM\":" << chord << ",\"fittedRadiusM\":" << fitted << ",\"tangentA\":";
+    appendVec(out, tangentA);
+    out << ",\"tangentB\":";
+    appendVec(out, tangentB);
+    out << ",\"transition\":[";
+    for (int i = 0; i < bestLen; ++i) {
+        if (i)
+            out << ',';
+        appendVec(out, nodes[chain[bestRun + i]].p);
+    }
+    out << "]}";
 }
 template <class F>
 void rejects(std::ofstream& log, const char* scenario, F action) {
@@ -480,20 +812,38 @@ int main(int argc, char** argv) {
                 for (double sign : {-1., 1.})
                     for (double u : us) {
                         const Vec corner = designSide(DesignCurve::A, x, u, sign);
-                        int copies = 0;
-                        bool sidedNormal = false, hardCap = false;
+                        bool sharp = false;
+                        int near = 0;
+                        bool sidedNormal = false;
                         for (const auto& vertex : shell) {
-                            if (distance(vertex.position, corner) > 1e-6)
+                            const double gap = distance(vertex.position, corner);
+                            if (gap <= 1e-5)
+                                sharp = true;
+                            if (gap > designExposedEdgeRadius * 1.7)
                                 continue;
-                            ++copies;
+                            ++near;
                             if (std::abs(vertex.normal.y) > 0.2)
                                 sidedNormal = true;
-                            if (std::abs(vertex.normal.x) > 0.98 && std::abs(vertex.normal.y) < 1e-6 && std::abs(vertex.normal.z) < 1e-6)
-                                hardCap = true;
                         }
-                        require(copies >= 2, "side boundary station is missing from the end cap");
-                        require(sidedNormal && !hardCap, "end cap kept a constant X normal on the shared boundary");
+                        require(!sharp, "exposed end still keeps the sharp side station");
+                        require(near >= 2 && sidedNormal, "end and side no longer meet through a sided transition");
                     }
+            const auto exported = readDesignShell(root / "design-A" / "display.bin", designBody);
+            std::ostringstream transitions;
+            transitions << std::setprecision(8) << "{\"designRadiusM\":" << designExposedEdgeRadius << ",\"minimumRadiusM\":0.0005,\"stations\":[";
+            const auto tailEdge = designTop(DesignCurve::A, -2.35, .18) - designTop(DesignCurve::A, -2.35, 0);
+            const Vec tail = designTop(DesignCurve::A, -2.35, .09);
+            requireBoundaryTransition(exported, "tail-centerline", tail, tailEdge, designTopNormalAt(-2.35, .09), designEndNormalAt(-2.35, 1, .09), transitions);
+            transitions << ',';
+            const auto noseEdge = designTop(DesignCurve::A, 2.35, .18) - designTop(DesignCurve::A, 2.35, 0);
+            const Vec nose = designTop(DesignCurve::A, 2.35, .09);
+            requireBoundaryTransition(exported, "nose-centerline", nose, noseEdge, designTopNormalAt(2.35, .09), designEndNormalAt(2.35, 1, .09), transitions);
+            transitions << ',';
+            const Vec shoulderA = designSide(DesignCurve::A, 2.32, 1, -1), shoulderB = designSide(DesignCurve::A, 2.35, 1, -1);
+            const Vec shoulder = (shoulderA + shoulderB) * .5;
+            requireBoundaryTransition(exported, "front-shoulder-outer", shoulder, shoulderB - shoulderA, designTopNormalAt(2.335, -1), designSideNormalAt(2.335, 1, -1, 0), transitions);
+            transitions << "]}";
+            write(root / "boundary-transition.json", transitions.str());
         }
         write(root / "receipt.json", "{\"passed\":true,\"deterministic\":true,\"paintOnly\":true,\"paintBatches\":13,\"groups\":8,\"wheelInstances\":4,\"engineKeyframes\":20,\"hoodKeyframes\":3,\"rejectedCases\":26,\"productionCurve\":\"A\",\"scientificStatus\":\"UNKNOWN\"}");
         std::cout << "PASS studio.display; artifacts=" << root.string() << " batches=" << a.size() << " paint=" << paint << " fixed=" << fixed << " scientificStatus=UNKNOWN\n";
