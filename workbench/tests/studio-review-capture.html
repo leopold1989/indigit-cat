@@ -59,6 +59,11 @@ async function postDiagnostic(gitSha, camera, surface, stripePosition, reason) {
   await postCapture({kind: 'diagnostic', role: 'shot', gitSha, camera, surface, stripePosition, reason});
 }
 
+function candidateHasCaptureEntry(viewModule) {
+  return typeof viewModule?.StudioView === 'function'
+    && typeof viewModule.StudioView.prototype?.captureReviewFrame === 'function';
+}
+
 let finishError = '';
 let finishNotes = [];
 try {
@@ -84,10 +89,7 @@ try {
   status.textContent = '正在读取候选帧。';
   const viewModule = await import('/dist/studio-view.js');
   const loaderModule = await import('/dist/display-loader.js');
-  if (typeof viewModule.captureReviewFrame !== 'function' && viewModule.StudioView) {
-    throw new Error('候选编译产物没有采集入口。');
-  }
-  if (typeof viewModule.StudioView !== 'function' || typeof viewModule.captureReviewFrame !== 'function') {
+  if (!candidateHasCaptureEntry(viewModule)) {
     throw new Error('候选编译产物没有采集入口。');
   }
   const view = new viewModule.StudioView(host);
