@@ -57,7 +57,29 @@ npm run studio
 - **整车**　选择燃油或电动示意，机盖范围为 0–65°。整车只支持装配模式。没有车门开闭或悬架运动，座椅和方向盘是静态件。
 - **独立直四**　切换装配、检视、剖切、爆炸四种模式，改变教学曲轴相位。渲染帧间隔、首次整车导出和单次姿态计算需要分别计时。
 - **几何身份**　原创展示几何为 `original-sculpted-fastback-display-v1`。闭合工程几何 `original-sculpted-fastback-engineering-v2` 只含壳体和四条轮胎。展示姿态不改工程几何，不生成 CdA 或 CFD 数据。显示包的 `solverReady` 与 `mapEligible` 都是 `false`。
-- **展示家具**　`original-sculpted-fastback-visual-v1` 只加在展示生成里：轮拱唇、3.5 mm 视觉缝、玻璃立柱与遮蔽边、灯腔/透镜、五辐轮与制动盘。壳体、玻璃、机盖和轮胎顶点仍是工程主面。`materialPart` 带这个前缀的批次不能当测量、剖切、载荷或流场依据。工作室锚点只属于这辆 Fastback：轮心 X=±1.4 m、Y=±0.86 m、Z=0.35 m，轴距 2.80 m，轮距 1.72 m，轮胎半径 0.35 m。车身壳体 x 测得 -2.35 m 到 2.35 m，长度 4.70 m。不要把这组数套到别的车。
+- **展示家具**　`original-sculpted-fastback-visual-v1` 只加在展示生成里：轮拱唇、3.5 mm 视觉缝、玻璃立柱与遮蔽边、灯腔/透镜、五辐轮与制动盘。`materialPart` 带这个前缀的批次不能当测量、剖切、载荷或流场依据。工作室锚点只属于这辆 Fastback：轮心 X=±1.4 m、Y=±0.86 m、Z=0.35 m，轴距 2.80 m，轮距 1.72 m，轮胎半径 0.35 m。车身壳体 x 测得 -2.35 m 到 2.35 m，长度 4.70 m。不要把这组数套到别的车。
+
+### 展示边界（GT405-S03）
+
+`upperBody` / `drawSharedGeometry` / `bodyShell` 画的是 `studioGeometry()` 的工程主面。玻璃和机盖是同一网格的另外两块。主工作台的工程测量读 sculpted-scene 里 `materialPart` 为空、`materialSolid` 为 0 的壳体、玻璃、机盖和轮胎。`/studio` 通过 `studio-service` 请求的是 model-studio。造型展示不再叠一层旧壳。
+
+| 层 | 身份 | 谁在画 | 能不能当测量依据 |
+|---|---|---|---|
+| 工程轮廓 | `original-sculpted-fastback-engineering-v2` | `presentation=native` 时的 `drawSharedGeometry` | 能。测量、载荷、剖切、流场仍只认这层 |
+| 可变展示面 | `original-sculpted-fastback-design-surface-v1` | `presentation=design` 时替换壳体、玻璃和机盖 | 不能。`materialPart` 非空，测量拒绝 |
+| 装配硬点 | 轮心 X=±1.4、Y=±0.86、Z=0.35 m；铰链 x=1.02 m；壳体 x 约 ±2.35 m；轮拱半径 0.425 m | 两条曲线共用，不随造型移动 | 硬点本身不是一张可替换的壳 |
+
+产品默认 `--presentation design --curve A`。界面和导出写「造型展示」。`原生忠实` 或 `--presentation native` 恢复工程壳，清单里不写「造型展示」。两条曲线的几何哈希不同，也和工程壳不同。曲线 B 的身份是 `original-sculpted-fastback-design-curve-b-v1`，只供复拍，加载器拒绝把它绑成生产挂点。尾唇仍挂在工程轮廓上，造型面绑上去会被拒绝。
+
+生产曲线 A 是更长的顶弧和缓降的尾部。曲线 B 后肩更高、座舱尾部更陡，不作为生产方案。机盖中线在剪口内抬高 46 mm，剪口和铰链仍落在工程面上。下门只有一处 8 mm 浅凹，肩线不是黑色装饰条。曲率来自五次埃尔米特和有限差分；铰链过渡和机盖鼓包是 C1，不是已证明的 G2。本阶段不做最终车漆、轮毂、灯腔和镜壳。
+
+复拍仍走 S02 的 Vessel 入口 `node tests/studio-review-capture.mjs --serve`。服务在姿态没有写 `presentation` 时按 design 导出，所以采集页拿到的 model-studio 整车是造型面。正交镜头是已有的 `ortho-front`、`ortho-rear`、`ortho-side`、`ortho-top`。灰模用 hero、rear、side。条纹位置 0、1、2。机盖 0/32/65，ICE 与 EV 各导出一次。没有显示器时这些帧记 `NOT_RUN`。
+
+```sh
+"$WORKBENCH_STUDIO_EXPORT" --output <树外目录>/design-A --surface model-studio --object body --mode 0 --phase-deg 0 --hood-deg 0 --electric false --effects false --appearance A --presentation design --curve A
+"$WORKBENCH_STUDIO_EXPORT" --output <树外目录>/design-B --surface model-studio --object body --mode 0 --phase-deg 0 --hood-deg 0 --electric false --effects false --appearance A --presentation design --curve B
+"$WORKBENCH_STUDIO_EXPORT" --output <树外目录>/native --surface model-studio --object body --mode 0 --phase-deg 0 --hood-deg 0 --electric false --effects false --appearance A --presentation native
+```
 - **运动**　机盖仍绕既有铰链，角度来自姿态，不来自渲染时钟。轮毂和制动盘吃已提交的轮角；`wheel-caliper` 只跟随转向，不随盘转。没有轮角时保持静止，并保留说明。A/B 换色只改 `body-paint`。侧栏「原漆 / 灰模」可键盘切换，默认原漆；灰模只把这些车漆换成中性浅灰，玻璃、灯、橡胶和金属不动，切回后颜色、透明、清漆、线框和选中态回来。摄影棚环境贴图在创建视图时生成一次。重载、燃油/电机舱、开盖、换镜头和独立 I4 不把原始载荷涂灰。
 
 ### 复拍

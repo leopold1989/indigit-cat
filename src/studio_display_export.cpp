@@ -37,7 +37,7 @@ int main(int argc, char** argv) {
         std::string component;
         std::set<std::string> seen;
         if (argc == 2 && std::string_view(argv[1]) == "--help") {
-            std::cout << "vehicle_studio_display_export --output NEW_DIRECTORY [--surface sculpted-scene|model-studio] [--object body|engine] [--mode 0|1|2|3] [--phase-deg NUMBER] [--hood-deg 0..65] [--electric true|false] [--awd true|false] [--neutral-track true|false] [--structure true|false] [--effects true|false] [--appearance A|B] [--component NATIVE_COMPONENT]\n";
+            std::cout << "vehicle_studio_display_export --output NEW_DIRECTORY [--surface sculpted-scene|model-studio] [--object body|engine] [--mode 0|1|2|3] [--phase-deg NUMBER] [--hood-deg 0..65] [--electric true|false] [--awd true|false] [--neutral-track true|false] [--structure true|false] [--effects true|false] [--appearance A|B] [--presentation native|design] [--curve A|B] [--component NATIVE_COMPONENT]\n";
             return 0;
         }
         for (int i = 1; i < argc; i += 2) {
@@ -84,6 +84,20 @@ int main(int argc, char** argv) {
                 if (value != "A" && value != "B")
                     throw std::invalid_argument("unknown appearance");
                 r.alternatePaint = value == "B";
+            } else if (key == "--presentation") {
+                if (value == "native")
+                    r.presentation = DisplayPresentation::Native;
+                else if (value == "design")
+                    r.presentation = DisplayPresentation::Design;
+                else
+                    throw std::invalid_argument("unknown presentation");
+            } else if (key == "--curve") {
+                if (value == "A")
+                    r.designCurve = DesignCurve::A;
+                else if (value == "B")
+                    r.designCurve = DesignCurve::B;
+                else
+                    throw std::invalid_argument("unknown design curve");
             } else if (key == "--component")
                 component = value;
             else

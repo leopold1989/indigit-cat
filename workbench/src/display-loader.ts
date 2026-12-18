@@ -19,6 +19,7 @@ export type NativeDisplayPacket = Readonly<{
   identity: DisplayTrust & Readonly<{displayGeometryHash: string; displayAssemblyHash: string; displayAppearanceHash: string}>;
   surface: 'sculpted-scene' | 'model-studio'; object: 'body' | 'engine'; mode: number; crankRadians: number; hoodDegrees: number;
   electric: boolean; awd: boolean; neutralTrack: boolean; showStructure: boolean; effects: boolean; appearance: 'A' | 'B'; engineeringBodyId: string;
+  presentation?: 'native' | 'design'; presentationLabel?: string; designSurfaceId?: string; designCurve?: 'A' | 'B';
   groups: readonly DisplayGroup[]; wheelInstances: readonly string[]; batches: readonly DisplayBatch[];
   boundsM: Readonly<{min: DisplayPoint; max: DisplayPoint}>;
   solverReady: false; mapEligible: false; scientificStatus: 'UNKNOWN'; completeCollision: 'UNKNOWN'; sweepStatus: 'UNKNOWN';
@@ -29,6 +30,12 @@ export class DisplayError extends Error {
   constructor(code: DisplayError['code'], field: string) {
     super(`${code}: ${field}`); this.name = 'DisplayError';this.code=code;this.field=field;
   }
+}
+/** Frozen production mount for GT405-S03. Curve B and any other id are refused. */
+export const DESIGN_SURFACE_MOUNT = 'original-sculpted-fastback-design-surface-v1';
+export function designMountDiagnostic(id: string): string | null {
+  if (id === DESIGN_SURFACE_MOUNT) return null;
+  return `设计挂点不匹配：资产 ${id || '（空）'} 不是已冻结的造型面 ${DESIGN_SURFACE_MOUNT}。已拒绝绑定。`;
 }
 const groupIds = ['body','cabin','wheels','engine','drivetrain','suspension','aeroTrim','interior'] as const;
 const components = ['body-shell','glass','hood','trim','interior','wheel','engine-static','engine-moving','engine-bay','electric-bay','hood-inner','hood-supports','scene-engine','scene-drivetrain','scene-suspension'] as const;
@@ -80,7 +87,15 @@ export async function readNativeDisplay(reader: DisplayReader, inputTrust: Displ
   let text:string,m:Record<string,unknown>;
   try{text=decoder.decode(manifestBytes);m=record(JSON.parse(text));}catch(error){if(error instanceof DisplayError)throw error;throw new DisplayError('Format','JSON/UTF-8');}
   equal(m.schema,'native-studio-display-1','schema');equal(m.sourceInputSha256,hash(trust.sourceInputSha256),'source identity');
-  keys(m,['schema','surface','object','mode','crankRadians','hoodDegrees','electric','awd','neutralTrack','showStructure','effects','appearance','sourceInputSha256','engineeringBodyId','scientificStatus','completeCollision','sweepStatus','solverReady','mapEligible','classification','units','frame','normalTransform','groups','wheelInstances','buffer','batches','displayGeometryHash','displayAssemblyHash','displayAppearanceHash','displayAssetHash'],'manifest');
+  keys(m,['schema','surface','object','mode','crankRadians','hoodDegrees','electric','awd','neutralTrack','showStructure','effects','appearance','sourceInputSha256','engineeringBodyId','presentation','presentationLabel','designSurfaceId','designCurve','scientificStatus','completeCollision','sweepStatus','solverReady','mapEligible','classification','units','frame','normalTransform','groups','wheelInstances','buffer','batches','displayGeometryHash','displayAssemblyHash','displayAppearanceHash','displayAssetHash'],'manifest');
+  const presentationFields = ['presentation','presentationLabel','designSurfaceId','designCurve'] as const;
+  const presented = presentationFields.some(key => key in m);
+  let presentation: 'design' | undefined;
+  if (presented) {
+    if (m.presentation !== 'design' || m.presentationLabel !== '造型展示' || m.designCurve !== 'A' || m.designSurfaceId !== DESIGN_SURFACE_MOUNT)
+      throw new DisplayError('Asset', designMountDiagnostic(typeof m.designSurfaceId === 'string' ? m.designSurfaceId : '') ?? '设计挂点不匹配。已拒绝绑定。');
+    presentation = 'design';
+  }
   equal(m.units,'metre','units');equal(m.frame,'right-handed X forward Y left Z up','frame');equal(m.normalTransform,'inverse transpose of batch matrix, normalize','normal transform');
   for(const key of ['scientificStatus','completeCollision','sweepStatus'])equal(m[key],'UNKNOWN',key);
   equal(m.solverReady,false,'solverReady');equal(m.mapEligible,false,'mapEligible');
@@ -142,6 +157,7 @@ export async function readNativeDisplay(reader: DisplayReader, inputTrust: Displ
   equal(nextVertex,vertexCount,'covered vertices');equal(nextIndex,indexCount,'covered indices');
   return Object.freeze({identity:Object.freeze({...trust,displayGeometryHash:hash(m.displayGeometryHash),displayAssemblyHash:hash(m.displayAssemblyHash),displayAppearanceHash:hash(m.displayAppearanceHash)}),
     surface,object,appearance,mode,crankRadians,hoodDegrees,electric:bool(m.electric),awd:bool(m.awd),neutralTrack:bool(m.neutralTrack),showStructure:bool(m.showStructure),effects:bool(m.effects),engineeringBodyId:string(m.engineeringBodyId),
+    ...(presentation === 'design' ? {presentation, presentationLabel: '造型展示' as const, designSurfaceId: DESIGN_SURFACE_MOUNT, designCurve: 'A' as const} : {}),
     groups:Object.freeze(groups),wheelInstances:Object.freeze(wheelInstances),batches:Object.freeze(batches),boundsM:Object.freeze({min:point(min[0]??fail('bounds'),min[1]??fail('bounds'),min[2]??fail('bounds')),max:point(max[0]??fail('bounds'),max[1]??fail('bounds'),max[2]??fail('bounds'))}),
     solverReady:false,mapEligible:false,scientificStatus:'UNKNOWN',completeCollision:'UNKNOWN',sweepStatus:'UNKNOWN'});
 }

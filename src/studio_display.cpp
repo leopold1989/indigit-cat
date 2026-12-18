@@ -3,6 +3,7 @@
 #include "vehicle/display_parts.hpp"
 #include "vehicle/neutral_body.hpp"
 #include "vehicle/common/sha256.hpp"
+#include <algorithm>
 #include <bit>
 #include <iomanip>
 #include <limits>
@@ -99,6 +100,8 @@ class Recorder {
 class StudioDraw final : public Recorder {
   public:
     Color paint{.58f, .64f, .69f};
+    DisplayPresentation presentation = DisplayPresentation::Native;
+    DesignCurve designCurve = DesignCurve::A;
     std::vector<StudioMaterialContact> contacts;
     void part(const std::string& name) {
         materialPart = name;
@@ -517,7 +520,165 @@ class StudioDraw final : public Recorder {
         glEnd();
         glPopMatrix();
     }
+    void emitDesignQuad(Vec a, Vec b, Vec c, Vec d, Vec na, Vec nb, Vec nc, Vec nd) {
+        if (dot(cross(b - a, d - a), na) < 0) {
+            std::swap(b, d);
+            std::swap(nb, nd);
+        }
+        auto put = [&](Vec p, Vec n) {
+            if (dot(n, n) < 1e-16)
+                n = {0, 0, 1};
+            normal(unit(n));
+            vertex(p);
+        };
+        put(a, na);
+        put(b, nb);
+        put(c, nc);
+        put(d, nd);
+    }
+    Vec designTopNormal(double x, double t) const {
+        const double hx = std::min(0.02, std::min(x + 2.35, 2.35 - x) * 0.5 + 1e-4);
+        const double ht = std::min(0.02, std::min(t + 1, 1 - t) * 0.5 + 1e-4);
+        const Vec du = designTop(designCurve, x + hx, t) - designTop(designCurve, x - hx, t);
+        const Vec dv = designTop(designCurve, x, t + ht) - designTop(designCurve, x, t - ht);
+        auto n = unit(cross(du, dv));
+        if (n.z < 0)
+            n = n * -1;
+        return n;
+    }
+    Vec designSideNormal(double x, double u, double sign) const {
+        const double hx = 1e-3, hu = 1e-3;
+        const Vec du = designSide(designCurve, std::min(2.35, x + hx), u, sign) - designSide(designCurve, std::max(-2.35, x - hx), u, sign);
+        const Vec dv = designSide(designCurve, x, std::min(1., u + hu), sign) - designSide(designCurve, x, std::max(0., u - hu), sign);
+        auto n = unit(cross(du, dv));
+        if (n.y * sign < 0)
+            n = n * -1;
+        return n;
+    }
+    void designSamples(std::vector<double>& xs, std::vector<double>& ts) const {
+        const auto span = [&](double a, double b, double step) {
+            if (b < a)
+                std::swap(a, b);
+            for (double x = a; x < b - 1e-9; x += step)
+                xs.push_back(x);
+        };
+        span(-2.35, -1.55, 0.04);
+        span(-1.55, -0.20, 0.06);
+        span(-0.20, 1.02, 0.035);
+        span(1.02, 2.26, 0.045);
+        span(2.26, 2.35, 0.03);
+        xs.insert(xs.end(), {-2.35, -1.825, -1.4, -0.975, 1.02, 1.4, 1.825, 2.26, 2.35});
+        std::sort(xs.begin(), xs.end());
+        xs.erase(std::unique(xs.begin(), xs.end(), [](double a, double b) { return std::abs(a - b) < 1e-9; }), xs.end());
+        ts = {-1, -.96, -.78, -.76, -.73, -.55, -.36, -.18, 0, .18, .36, .55, .73, .76, .78, .96, 1};
+    }
+    // The inner panel is the same grid as the design hood, inset by the existing hood rule.
+    void designHoodInner() {
+        std::vector<double> xs, ts;
+        designSamples(xs, ts);
+        const auto hoodCell = [&](int i, int j) {
+            if (i < 0 || j < 0 || i + 1 >= static_cast<int>(xs.size()) || j + 1 >= static_cast<int>(ts.size()))
+                return false;
+            return hoodAt((xs[i] + xs[i + 1]) / 2, (ts[j] + ts[j + 1]) / 2);
+        };
+        const auto at = [&](int i, int j) { return designTop(designCurve, xs[i], ts[j]); };
+        material(graphite);
+        glBegin(DisplayPrimitive::Triangles);
+        for (int i = 0; i + 1 < static_cast<int>(xs.size()); ++i)
+            for (int j = 0; j + 1 < static_cast<int>(ts.size()); ++j) {
+                if (!hoodCell(i, j))
+                    continue;
+                const Vec p00 = hoodInnerPoint(at(i, j)), p10 = hoodInnerPoint(at(i + 1, j)), p11 = hoodInnerPoint(at(i + 1, j + 1)), p01 = hoodInnerPoint(at(i, j + 1));
+                normal({0, 0, -1});
+                vertex(p00);
+                vertex(p10);
+                vertex(p11);
+                normal({0, 0, -1});
+                vertex(p00);
+                vertex(p11);
+                vertex(p01);
+            }
+        glEnd();
+        glBegin(DisplayPrimitive::Quads);
+        for (int i = 0; i + 1 < static_cast<int>(xs.size()); ++i)
+            for (int j = 0; j + 1 < static_cast<int>(ts.size()); ++j) {
+                if (!hoodCell(i, j))
+                    continue;
+                const auto wall = [&](int ai, int aj, int bi, int bj) {
+                    const Vec p = at(ai, aj), q = at(bi, bj);
+                    quad(q, p, hoodInnerPoint(p), hoodInnerPoint(q));
+                };
+                if (!hoodCell(i, j - 1))
+                    wall(i, j, i + 1, j);
+                if (!hoodCell(i + 1, j))
+                    wall(i + 1, j, i + 1, j + 1);
+                if (!hoodCell(i, j + 1))
+                    wall(i + 1, j + 1, i, j + 1);
+                if (!hoodCell(i - 1, j))
+                    wall(i, j + 1, i, j);
+            }
+        glEnd();
+        if (!packet.empty() && packet.back().vertices.empty())
+            packet.pop_back();
+    }
+    // Replaces the engineering shell, glass and hood. It does not also draw them.
+    void designSkin(int skin) {
+        part(std::string(designSurfaceIdentity(designCurve)) + (skin == 1 ? "/glass" : skin == 2 ? "/hood" : "/shell"));
+        materialSolid = 1;
+        material(skin == 1 ? Color{.09f, .16f, .21f, .90f} : paint, skin == 1 ? 80 : 100);
+        std::vector<double> xs, ts;
+        designSamples(xs, ts);
+        const auto region = [](double x, double t) { return hoodAt(x, t) ? 2 : glassAt(x, t) ? 1 : 0; };
+        glBegin(DisplayPrimitive::Quads);
+        for (std::size_t i = 0; i + 1 < xs.size(); ++i)
+            for (std::size_t j = 0; j + 1 < ts.size(); ++j) {
+                const double x0 = xs[i], x1 = xs[i + 1], t0 = ts[j], t1 = ts[j + 1];
+                if (region((x0 + x1) / 2, (t0 + t1) / 2) != skin)
+                    continue;
+                emitDesignQuad(designTop(designCurve, x0, t0), designTop(designCurve, x1, t0), designTop(designCurve, x1, t1), designTop(designCurve, x0, t1),
+                               designTopNormal(x0, t0), designTopNormal(x1, t0), designTopNormal(x1, t1), designTopNormal(x0, t1));
+            }
+        if (skin == 0) {
+            const std::vector<double> us{0, .08, .15, .25, .42, .58, .76, .9, 1};
+            for (double sign : {-1., 1.})
+                for (std::size_t i = 0; i + 1 < xs.size(); ++i)
+                    for (std::size_t j = 0; j + 1 < us.size(); ++j) {
+                        const double x0 = xs[i], x1 = xs[i + 1], u0 = us[j], u1 = us[j + 1];
+                        const auto at = [&](double x, double u) { return designSide(designCurve, x, u, sign); };
+                        const auto n = [&](double x, double u) { return designSideNormal(x, u, sign); };
+                        emitDesignQuad(at(x0, u0), at(x1, u0), at(x1, u1), at(x0, u1), n(x0, u0), n(x1, u0), n(x1, u1), n(x0, u1));
+                    }
+            for (double x : {-2.35, 2.35}) {
+                const std::vector<double> vs{0, .25, .5, .75, 1};
+                for (std::size_t j = 0; j + 1 < vs.size(); ++j)
+                    for (std::size_t k = 0; k + 1 < ts.size(); ++k) {
+                        const auto at = [&](double u, double t) { return designEnd(designCurve, x, u, t); };
+                        const Vec n = x > 0 ? Vec{1, 0, 0} : Vec{-1, 0, 0};
+                        emitDesignQuad(at(vs[j], ts[k]), at(vs[j + 1], ts[k]), at(vs[j + 1], ts[k + 1]), at(vs[j], ts[k + 1]), n, n, n, n);
+                    }
+            }
+        }
+        glEnd();
+        if (packet.back().vertices.empty())
+            packet.pop_back();
+        if (skin == 0) {
+            material(graphite, 12);
+            glBegin(DisplayPrimitive::Quads);
+            const std::vector<double> floorX{-2.2, -1.6, -1.0, -0.4, 0.2, 0.8, 1.4, 2.1};
+            const std::vector<double> floorY{-0.70, -0.35, 0, 0.35, 0.70};
+            for (std::size_t i = 0; i + 1 < floorX.size(); ++i)
+                for (std::size_t j = 0; j + 1 < floorY.size(); ++j) {
+                    const Vec n{0, 0, -1};
+                    emitDesignQuad({floorX[i], floorY[j], .22}, {floorX[i], floorY[j + 1], .22}, {floorX[i + 1], floorY[j + 1], .22}, {floorX[i + 1], floorY[j], .22}, n, n, n, n);
+                }
+            glEnd();
+        }
+    }
     void upperBody(int part) {
+        if (presentation == DisplayPresentation::Design) {
+            designSkin(part);
+            return;
+        }
         material(part == 1 ? Color{.09f, .16f, .21f, .90f} : paint, 100);
         drawSharedGeometry(part);
     }
@@ -525,6 +686,15 @@ class StudioDraw final : public Recorder {
         upperBody(0);
     }
     void trim(bool electric) {
+        const auto face = [&](double x, double u, double t) {
+            return presentation == DisplayPresentation::Design ? designEnd(designCurve, x, u, t) : endFace(x, u, t);
+        };
+        const auto deck = [&](double x, double t) {
+            return presentation == DisplayPresentation::Design ? designTop(designCurve, x, t) : top(x, t);
+        };
+        const auto flank = [&](double x, double u, double sign) {
+            return presentation == DisplayPresentation::Design ? designSide(designCurve, x, u, sign) : side(x, u, sign);
+        };
         for (double s : {-1., 1.}) {
             // Rolled arch lip and recessed liner. The opening radius stays on the existing 0.425 m arch.
             for (double axle : {-wheelX, wheelX}) {
@@ -549,24 +719,27 @@ class StudioDraw final : public Recorder {
             for (double x : {-.25, .88, -1.12}) {
                 std::vector<Vec> gap;
                 for (int k = 1; k <= 16; ++k)
-                    gap.push_back(side(x, .08 + .72 * k / 16., s));
+                    gap.push_back(flank(x, .08 + .72 * k / 16., s));
                 channel(gap, .002, .0035, graphite, "panel-gap");
             }
-            std::vector<Vec> belt;
-            const auto flushBelt = [&] {
-                if (belt.size() >= 2)
-                    channel(belt, .0032, .0025, graphite, "beltline");
-                belt.clear();
-            };
-            for (int k = 0; k <= 28; ++k) {
-                const double x = -1.5 + 2.45 * k / 28.;
-                if (std::abs(x - wheelX) < .50 || std::abs(x + wheelX) < .50) {
-                    flushBelt();
-                    continue;
+            // The shoulder is a surface highlight. A graphite belt is not drawn on the design skin.
+            if (presentation != DisplayPresentation::Design) {
+                std::vector<Vec> belt;
+                const auto flushBelt = [&] {
+                    if (belt.size() >= 2)
+                        channel(belt, .0032, .0025, graphite, "beltline");
+                    belt.clear();
+                };
+                for (int k = 0; k <= 28; ++k) {
+                    const double x = -1.5 + 2.45 * k / 28.;
+                    if (std::abs(x - wheelX) < .50 || std::abs(x + wheelX) < .50) {
+                        flushBelt();
+                        continue;
+                    }
+                    belt.push_back(flank(x, .76, s));
                 }
-                belt.push_back(side(x, .76, s));
+                flushBelt();
             }
-            flushBelt();
             for (double x : {.15, -.75})
                 housing({x, s * (width(x) + .007), .80}, {.065, .012, .012}, graphite);
             pipe({{.65, s * .80, .99}, {.56, s * 1.02, 1.03}}, .016, graphite);
@@ -585,25 +758,25 @@ class StudioDraw final : public Recorder {
             // Head lamp: cavity, gasket, lens and two optics. No unlit light-strip.
             markVisual("head-lamp");
             material(graphite, 10);
-            patch([=](double u, double v) {auto p=endFace(2.35,.66+.18*u,s*(.34+.56*v));p.x-=.012;return p; }, 4, 12, s > 0);
+            patch([=](double u, double v) {auto p=face(2.35,.66+.18*u,s*(.34+.56*v));p.x-=.012;return p; }, 4, 12, s > 0);
             material(Color{.07f, .08f, .09f}, 18);
-            patch([=](double u, double v) {auto p=endFace(2.35,.70+.10*u,s*(.42+.42*v));p.x-=.004;return p; }, 3, 8, s > 0);
+            patch([=](double u, double v) {auto p=face(2.35,.70+.10*u,s*(.42+.42*v));p.x-=.004;return p; }, 3, 8, s > 0);
             style.blend = true;
             material(Color{.68f, .74f, .78f, .40f}, 96);
-            patch([=](double u, double v) {auto p=endFace(2.35,.67+.16*u,s*(.36+.54*v));p.x+=.009;return p; }, 4, 12, s > 0);
+            patch([=](double u, double v) {auto p=face(2.35,.67+.16*u,s*(.36+.54*v));p.x+=.009;return p; }, 4, 12, s > 0);
             style.blend = false;
             for (int i = 0; i < 2; ++i) {
-                auto p = endFace(2.35, .74, s * (.50 + i * .16));
+                auto p = face(2.35, .74, s * (.50 + i * .16));
                 p.x += .001;
                 cylinder(p, p + Vec{.005, 0, 0}, .016, aluminium, 12);
             }
             clearVisual();
             markVisual("tail-lamp");
             material(graphite, 10);
-            patch([=](double u, double v) {auto p=endFace(-2.35,.70+.14*u,s*(.24+.64*v));p.x+=.010;return p; }, 4, 12, s < 0);
+            patch([=](double u, double v) {auto p=face(-2.35,.70+.14*u,s*(.24+.64*v));p.x+=.010;return p; }, 4, 12, s < 0);
             style.blend = true;
             material(Color{.18f, .025f, .018f, .76f}, 36);
-            patch([=](double u, double v) {auto p=endFace(-2.35,.73+.10*u,s*(.28+.58*v));p.x-=.008;return p; }, 3, 12, s < 0);
+            patch([=](double u, double v) {auto p=face(-2.35,.73+.10*u,s*(.28+.58*v));p.x-=.008;return p; }, 3, 12, s < 0);
             style.blend = false;
             clearVisual();
             box({0, s * .88, .27}, {.91, .025, .025}, graphite);
@@ -616,7 +789,7 @@ class StudioDraw final : public Recorder {
                     const double t = double(i) / steps;
                     const double x = pillar[0] + t * (pillar[1] - pillar[0]);
                     const double y = pillar[2] + t * (pillar[3] - pillar[2]);
-                    auto p = top(x, y);
+                    auto p = deck(x, y);
                     p.z += .005;
                     spine.push_back(p);
                 }
@@ -646,7 +819,7 @@ class StudioDraw final : public Recorder {
                         x = bounds[0];
                         y = bounds[3] - t * (bounds[3] - bounds[2]);
                     }
-                    auto p = top(x, y);
+                    auto p = deck(x, y);
                     p.z += .004;
                     edge.push_back(p);
                 }
@@ -654,16 +827,16 @@ class StudioDraw final : public Recorder {
             }
         }
         material(graphite);
-        patch([=](double u, double v) {auto p=endFace(2.35,.13+(electric?.19:.32)*u,-.73+1.46*v);p.x+=.005;return p; }, 12, 48, true);
+        patch([=](double u, double v) {auto p=face(2.35,.13+(electric?.19:.32)*u,-.73+1.46*v);p.x+=.005;return p; }, 12, 48, true);
         if (!electric)
             for (int i = -12; i <= 12; ++i) {
-                auto a = endFace(2.35, .16, i * .053), b = endFace(2.35, .42, i * .053);
+                auto a = face(2.35, .16, i * .053), b = face(2.35, .42, i * .053);
                 a.x += .009;
                 b.x += .009;
                 cylinder(a, b, .0035, aluminium, 8);
             }
         material(graphite);
-        patch([](double u, double v) {auto p=endFace(-2.35,.03+.20*u,-.84+1.68*v);p.x-=.006;return p; }, 8, 40);
+        patch([&](double u, double v) {auto p=face(-2.35,.03+.20*u,-.84+1.68*v);p.x-=.006;return p; }, 8, 40);
         for (int i = -3; i <= 3; ++i)
             box({-2.30, i * .18, .27}, {.13, .009, .05}, graphite);
         if (!electric)
@@ -672,11 +845,11 @@ class StudioDraw final : public Recorder {
         // Rear lower return gives the bumper a visible edge thickness. It stays off the painted lip.
         markVisual("rear-return");
         material(graphite, 12);
-        patch([](double u, double v) {auto p=endFace(-2.35,.02+.10*u,-.86+1.72*v);p.x+=.006*(1-u);p.z-=.012*u;return p; }, 4, 16);
+        patch([&](double u, double v) {auto p=face(-2.35,.02+.10*u,-.86+1.72*v);p.x+=.006*(1-u);p.z-=.012*u;return p; }, 4, 16);
         clearVisual();
         // Low integrated rear lip follows the original body's deck.
         material(paint, 80);
-        patch([](double u, double v) {const double x=-2.34+.14*u;auto p=top(x,-.94+1.88*v);p.z+=.025*std::sin(pi*u);return p; }, 10, 48);
+        patch([&](double u, double v) {const double x=-2.34+.14*u;auto p=deck(x,-.94+1.88*v);p.z+=.025*std::sin(pi*u);return p; }, 10, 48);
     }
     void cabin() {
         box(cabinFloorCenter, cabinFloorHalf, graphite);
@@ -1461,6 +1634,22 @@ void validateRequest(const StudioDisplayRequest& r) {
     if (!std::isfinite(r.crankRadians))
         throw std::invalid_argument("nonfinite display crank phase");
     (void)hoodTransform(r.hoodDegrees);
+    switch (r.presentation) {
+    case DisplayPresentation::Native:
+    case DisplayPresentation::Design:
+        break;
+    default:
+        throw std::invalid_argument("unknown display presentation");
+    }
+    switch (r.designCurve) {
+    case DesignCurve::A:
+    case DesignCurve::B:
+        break;
+    default:
+        throw std::invalid_argument("unknown design curve");
+    }
+    if (r.presentation != DisplayPresentation::Design && r.designCurve != DesignCurve::A)
+        throw std::invalid_argument("comparison curve B is only a design-presentation recapture");
     if (r.surface == DisplaySurface::SculptedScene && (r.object != DisplayObject::Body || r.mode != EngineMode::Assembled || r.hoodDegrees != 0))
         throw std::invalid_argument("sculpted-scene is a closed body with static driving powertrain; I4 modes/hood require model-studio");
     if (r.surface == DisplaySurface::ModelStudio && ((r.object == DisplayObject::Body && r.mode != EngineMode::Assembled) || (r.object == DisplayObject::Engine && r.hoodDegrees != 0)))
@@ -1616,6 +1805,8 @@ DisplayPacket makeStudioDisplayComponent(DisplayComponent c, const StudioDisplay
     }
     StudioDraw b;
     configure(b, c, r);
+    b.presentation = r.presentation;
+    b.designCurve = r.designCurve;
     if (r.alternatePaint)
         b.paint = {.22f, .38f, .58f};
     const int mode = static_cast<int>(r.mode);
@@ -1656,6 +1847,10 @@ DisplayPacket makeStudioDisplayComponent(DisplayComponent c, const StudioDisplay
         b.pipe({{.9, .30, .60}, {.8, .48, .5}, {.6, .48, .36}}, .020, {.85f, .30f, .06f});
         break;
     case DisplayComponent::HoodInner:
+        if (r.presentation == DisplayPresentation::Design) {
+            b.designHoodInner();
+            break;
+        }
         b.material(graphite);
         {
             const auto& g = studioGeometry();
@@ -2812,7 +3007,11 @@ StudioDisplayPayload studioDisplayPayload(const DisplayPacket& packet, const Stu
       << ",\"object\":" << std::quoted(r.object == DisplayObject::Body ? "body" : "engine") << ",\"mode\":" << static_cast<int>(r.mode) << ",\"crankRadians\":" << r.crankRadians << ",\"hoodDegrees\":" << r.hoodDegrees
       << ",\"electric\":" << (r.electric ? "true" : "false") << ",\"awd\":" << (r.awd ? "true" : "false") << ",\"neutralTrack\":" << (r.neutralTrack ? "true" : "false") << ",\"showStructure\":" << (r.showStructure ? "true" : "false") << ",\"effects\":" << (r.effects ? "true" : "false")
       << ",\"appearance\":" << std::quoted(r.alternatePaint ? "B" : "A") << ",\"sourceInputSha256\":" << std::quoted(studioDisplaySourceFingerprint())
-      << ",\"engineeringBodyId\":" << std::quoted(engineeringBodyId) << ",\"scientificStatus\":\"UNKNOWN\",\"completeCollision\":\"UNKNOWN\",\"sweepStatus\":\"UNKNOWN\",\"solverReady\":false,\"mapEligible\":false,\"classification\":\"assumed display-only geometry, not a CFD boundary\",\"units\":\"metre\",\"frame\":\"right-handed X forward Y left Z up\",\"normalTransform\":\"inverse transpose of batch matrix, normalize\",\"groups\":[";
+      << ",\"engineeringBodyId\":" << std::quoted(engineeringBodyId);
+    if (r.presentation == DisplayPresentation::Design)
+        s << ",\"presentation\":\"design\",\"presentationLabel\":\"造型展示\",\"designSurfaceId\":" << std::quoted(designSurfaceIdentity(r.designCurve))
+          << ",\"designCurve\":" << std::quoted(r.designCurve == DesignCurve::B ? "B" : "A");
+    s << ",\"scientificStatus\":\"UNKNOWN\",\"completeCollision\":\"UNKNOWN\",\"sweepStatus\":\"UNKNOWN\",\"solverReady\":false,\"mapEligible\":false,\"classification\":\"assumed display-only geometry, not a CFD boundary\",\"units\":\"metre\",\"frame\":\"right-handed X forward Y left Z up\",\"normalTransform\":\"inverse transpose of batch matrix, normalize\",\"groups\":[";
     bool comma = false;
     for (const auto& b : studioDisplayBoundaries(r)) {
         if (comma)

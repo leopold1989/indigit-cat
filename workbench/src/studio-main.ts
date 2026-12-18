@@ -1,4 +1,4 @@
-import {loadNativeDisplay} from './display-loader.ts';
+import {designMountDiagnostic, loadNativeDisplay} from './display-loader.ts';
 import type {DisplayGroup, NativeDisplayPacket} from './display-loader.ts';
 import {ENGINE_MODES, HOOD_SPEEDS, TEACHING_RPM, createSession, reduceSession, requestPose} from './studio-session.ts';
 import type {StudioAction, StudioPose, StudioSession} from './studio-session.ts';
@@ -133,6 +133,11 @@ function setSurface(mode: 'paint' | 'clay'): void {
   view.setReviewSurface(mode);
   paint();
 }
+let presentation: 'design' | 'native' = 'design';
+function setPresentation(next: 'design' | 'native'): void {
+  presentation = next;
+  void pump();
+}
 function act(action: StudioAction, reload = false): void {
   session = reduceSession(session, action);
   paint();
@@ -228,7 +233,16 @@ for (const position of STRIPE_POSITIONS) {
   option.textContent = '条纹 ' + position;
   reviewStripe.append(option);
 }
-controls.append(electric, wire, surfaceGroup);
+const presentationGroup = document.createElement('div');
+presentationGroup.className = 'studio-surface';
+presentationGroup.setAttribute('role', 'radiogroup');
+presentationGroup.setAttribute('aria-label', '外形。造型展示是当前车身，原生忠实恢复工程轮廓。');
+const presentationDesign = button('studio-presentation-design', '造型展示', () => setPresentation('design'));
+const presentationNative = button('studio-presentation-native', '原生忠实', () => setPresentation('native'));
+presentationDesign.setAttribute('role', 'radio');
+presentationNative.setAttribute('role', 'radio');
+presentationGroup.append(presentationDesign, presentationNative);
+controls.append(electric, wire, presentationGroup, surfaceGroup);
 const sessionTitle = document.createElement('h2');
 sessionTitle.textContent = '机构与视图';
 sessionHost.append(sessionTitle, toolbar, controls);
@@ -339,6 +353,10 @@ function setStudioMode(mode: 'design' | 'compare' | 'check'): void {
 }
 function bindLoadedBody(): void {
   if (!packet || packet.object !== 'body') throw new Error('当前没有可绑定的整车画面。设计记录未改变。');
+  if (packet.presentation === 'design') {
+    const diagnostic = designMountDiagnostic(packet.designSurfaceId ?? '');
+    throw new Error(diagnostic ?? '造型展示面不能绑到工程尾唇挂点。已拒绝绑定。');
+  }
   editor.acceptOriginalBody({engineeringBodyId: packet.engineeringBodyId});
 }
 function browserDesignStore(): DesignStore {
@@ -367,13 +385,16 @@ function paint(): void {
   if (phase instanceof HTMLInputElement && document.activeElement !== phase) phase.value = String(pose.phaseDeg);
   surfacePaint.setAttribute('aria-checked', surface === 'paint' ? 'true' : 'false');
   surfaceClay.setAttribute('aria-checked', surface === 'clay' ? 'true' : 'false');
+  presentationDesign.setAttribute('aria-checked', presentation === 'design' ? 'true' : 'false');
+  presentationNative.setAttribute('aria-checked', presentation === 'native' ? 'true' : 'false');
   electricInput.checked = session.electricPreferred;
   electricInput.disabled = pose.object !== 'body';
   const play = document.querySelector('#studio-play');
   if (play instanceof HTMLButtonElement) play.disabled = session.playing;
   const pause = document.querySelector('#studio-pause');
   if (pause instanceof HTMLButtonElement) pause.disabled = !session.playing;
-  const shown = packet ? `已显示 ${packet.object === 'body' ? '整车' : '独立 I4'} · 模式 ${ENGINE_MODES[packet.mode] ?? packet.mode} · 机盖 ${packet.hoodDegrees}° · 相位 ${(packet.crankRadians * 180 / Math.PI).toFixed(1)}° · 表面 ${surface === 'clay' ? '灰模' : '原漆'}` : '尚未显示';
+  const shownLabel = packet?.presentation === 'design' ? (packet.presentationLabel ?? '造型展示') : '原生忠实';
+  const shown = packet ? `已显示 ${packet.object === 'body' ? '整车' : '独立 I4'} · ${shownLabel} · 模式 ${ENGINE_MODES[packet.mode] ?? packet.mode} · 机盖 ${packet.hoodDegrees}° · 相位 ${(packet.crankRadians * 180 / Math.PI).toFixed(1)}° · 表面 ${surface === 'clay' ? '灰模' : '原漆'}` : '尚未显示';
   const requested = `控制 · 机盖 ${pose.hoodDeg.toFixed(1)}° · 相位 ${pose.phaseDeg.toFixed(1)}°`;
   if (!loading) status.textContent = [session.error, notice, session.playing ? '播放中' : '已暂停', requested, shown, editor.diagnosticText].filter(Boolean).join(' · ');
   const p50 = view.frameP50();
@@ -495,7 +516,7 @@ function labelGroup(group: DisplayGroup): string {
 }
 
 function structuralKey(pose: StudioPose): string {
-  return [pose.object, pose.mode, pose.electric, pose.effects].join('|');
+  return [pose.object, pose.mode, pose.electric, pose.effects, presentation].join('|');
 }
 
 async function fetchPacket(path: string, payload: unknown, signal: AbortSignal): Promise<{packet: NativeDisplayPacket; requestId: string}> {
@@ -530,6 +551,12 @@ function attachDesign(pose: StudioPose, shownPacket: NativeDisplayPacket): void 
     editor.closePart();
     return;
   }
+  if (shownPacket.presentation === 'design') {
+    editor.closePart();
+    const diagnostic = designMountDiagnostic(shownPacket.designSurfaceId ?? '');
+    designNotice = diagnostic ?? '造型展示面已显示。尾唇挂点仍是工程轮廓，不能绑到这张造型面上。已拒绝绑定。';
+    return;
+  }
   try { editor.acceptOriginalBody({engineeringBodyId: shownPacket.engineeringBodyId}); }
   catch (error) { designNotice = error instanceof Error ? error.message : String(error); }
 }
@@ -551,7 +578,7 @@ async function pump(): Promise<void> {
         view.beginPackageChange();
         let admitted: {packet: NativeDisplayPacket; requestId: string};
         try {
-          admitted = await fetchPacket('/api/studio/display', base, signal);
+          admitted = await fetchPacket('/api/studio/display', {...base, presentation}, signal);
         } catch (error) {
           view.cancelPackageChange();
           throw error;
@@ -574,7 +601,7 @@ async function pump(): Promise<void> {
       if (pose.object === 'body' && pose.hoodDeg > 0 && loadedSupport !== pose.hoodDeg) {
         const supportPose = pose;
         loadedSupport = pose.hoodDeg;
-        const supports = await fetchPacket('/api/studio/part', {pose: supportPose, component: 'hood-supports'}, signal);
+        const supports = await fetchPacket('/api/studio/part', {pose: {...supportPose, presentation}, component: 'hood-supports'}, signal);
         if (signal.aborted || disposed) return;
         if (loadedSupport === supportPose.hoodDeg && view.vehicleBinding()) {
           view.notePart({requestId: supports.requestId, assetHash: supports.packet.identity.displayAssetHash, component: 'hood-supports'});
@@ -585,7 +612,7 @@ async function pump(): Promise<void> {
         const phase = pose.phaseDeg;
         loadedPhase = phase;
         const movingPose = pose.object === 'body' ? {...pose, hoodDeg: 0, effects: false} : pose;
-        const moving = await fetchPacket('/api/studio/part', {pose: movingPose, component: 'engine-moving'}, signal);
+        const moving = await fetchPacket('/api/studio/part', {pose: {...movingPose, presentation}, component: 'engine-moving'}, signal);
         if (signal.aborted || disposed) return;
         if (loadedPhase === phase && view.vehicleBinding()) {
           view.notePart({requestId: moving.requestId, assetHash: moving.packet.identity.displayAssetHash, component: 'engine-moving'});

@@ -1,11 +1,14 @@
 #include "vehicle/studio_display.hpp"
 #include "vehicle/studio_geometry.hpp"
 #include "vehicle/common/sha256.hpp"
+#include <cmath>
+#include <iomanip>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
 #include <limits>
 #include <set>
+#include <sstream>
 
 using namespace vehicle::studio;
 namespace {
@@ -225,6 +228,8 @@ int main(int argc, char** argv) {
         rejects(failures, "nan-phase", [&] {auto r=request;r.crankRadians=nan;(void)makeStudioDisplay(r); });
         rejects(failures, "nan-hood", [&] {auto r=request;r.hoodDegrees=nan;(void)makeStudioDisplay(r); });
         rejects(failures, "hood-outside-domain", [&] {auto r=request;r.hoodDegrees=66;(void)makeStudioDisplay(r); });
+        rejects(failures, "unknown-presentation", [&] {auto r=request;r.presentation=static_cast<DisplayPresentation>(9);(void)makeStudioDisplay(r); });
+        rejects(failures, "curve-b-on-native", [&] {auto r=request;r.designCurve=DesignCurve::B;(void)makeStudioDisplay(r); });
         rejects(failures, "nan-wheel", [&] { (void)makeStudioDisplayComponent(DisplayComponent::Wheel, request, {0, nan, 0}); });
         rejects(failures, "unknown-wheel-side", [&] { (void)makeStudioDisplayComponent(DisplayComponent::Wheel); });
         rejects(failures, "nan-vertex", [&] {auto p=shell;p[0].vertices[0].position.x=nan;validateStudioDisplay(p); });
@@ -297,7 +302,134 @@ int main(int argc, char** argv) {
             require(studioDisplayPayload(reloaded, request).binary == pa.binary, "repeated load changed display bytes");
         }
         write(root / "visual-anchors.json", std::string("{\"visualSurfaceId\":\"") + visualSurfaceId + "\",\"wheelbaseM\":2.8,\"trackM\":1.72,\"wheelRadiusM\":0.35,\"wheelCenterZM\":0.35,\"measuredShellLengthM\":" + std::to_string(shellLength) + ",\"shellMinXM\":" + std::to_string(shellMinX) + ",\"shellMaxXM\":" + std::to_string(shellMaxX) + ",\"lengthNote\":\"station span is 4.70 m; shell bbox is the measured display envelope\",\"solverReady\":false,\"mapEligible\":false,\"scientificStatus\":\"UNKNOWN\"}");
-        write(root / "receipt.json", "{\"passed\":true,\"deterministic\":true,\"paintOnly\":true,\"paintBatches\":13,\"groups\":8,\"wheelInstances\":4,\"engineKeyframes\":20,\"hoodKeyframes\":3,\"rejectedCases\":24,\"scientificStatus\":\"UNKNOWN\"}");
+        const auto beforeGeometry = studioGeometryManifest(studioGeometry());
+        const auto scientificHash = field(beforeGeometry, "scientificGeometryHash");
+        require(beforeGeometry.find("\"scientificValidation\":\"unvalidated\"") != std::string::npos, "scientific qualification changed before the design skin");
+        require(std::abs(designWidth(DesignCurve::A, 1.4) - width(1.4)) < 1e-12 && std::abs(designWidth(DesignCurve::A, -1.4) - width(-1.4)) < 1e-12, "design width moved a wheel arch");
+        require(std::abs(designWidth(DesignCurve::B, wheelX) - width(wheelX)) < 1e-12, "curve B moved the front arch");
+        require(hoodCrown(1.02, 0) == 0 && hoodCrown(2.26, 0) == 0 && hoodCrown(1.64, 0.76) == 0 && hoodCrown(1.64, 0) > 0.04, "hood crown does not die on the cut");
+        require(distance(designTop(DesignCurve::A, 1.02, 0.4), top(1.02, 0.4)) == 0, "hinge section left the engineering hard point");
+        require(designTop(DesignCurve::A, 1.64, 0).z > top(1.64, 0).z + 0.03, "hood center did not leave the flat engineering chord");
+        const double oldWindshield = engineeringCenterSlope(0.55);
+        double steepA = 0, steepB = 0;
+        for (double x = 0.20; x < 1.02; x += 0.02) {
+            steepA = std::min(steepA, designCenterSlope(DesignCurve::A, x));
+            steepB = std::min(steepB, designCenterSlope(DesignCurve::B, x));
+        }
+        require(oldWindshield < -0.95 && steepA > -0.75 && steepB < steepA, "curve choice is not visible in the windshield slope");
+        require(designCenter(DesignCurve::A, -2.35) < 0.78 && designCenter(DesignCurve::A, -2.35) > 0.70, "curve A tail did not fall");
+        require(designCenter(DesignCurve::B, -1.30) > designCenter(DesignCurve::A, -1.30) + 0.05, "curve B has no extra rear section");
+        require(designCenter(DesignCurve::A, -0.70) > 1.30, "curve A roof entered the cabin");
+        require(designSide(DesignCurve::B, 0.52, 0.22, 1).y - designSide(DesignCurve::A, 0.52, 0.22, 1).y > 0.006, "lower door has no single shallow recess");
+        require(std::abs(designSide(DesignCurve::A, 0.52, 0.22, 1).y + designSide(DesignCurve::A, 0.52, 0.22, -1).y) < 1e-9, "door recess is not mirrored");
+        StudioDisplayRequest design;
+        design.surface = DisplaySurface::ModelStudio;
+        design.presentation = DisplayPresentation::Design;
+        design.effects = false;
+        design.crankRadians = 0;
+        const auto nativeBody = makeStudioDisplay(StudioDisplayRequest{});
+        auto designRequest = design;
+        const auto designBody = makeStudioDisplay(designRequest);
+        auto curveB = designRequest;
+        curveB.designCurve = DesignCurve::B;
+        const auto comparison = makeStudioDisplay(curveB);
+        const auto nativePayload = studioDisplayPayload(nativeBody, StudioDisplayRequest{});
+        const auto designPayload = studioDisplayPayload(designBody, designRequest);
+        const auto comparisonPayload = studioDisplayPayload(comparison, curveB);
+        require(nativePayload.binary != designPayload.binary, "design skin shares the engineering display hash");
+        require(field(nativePayload.manifest, "displayGeometryHash") != field(designPayload.manifest, "displayGeometryHash"), "design and native geometry hashes collided");
+        require(field(designPayload.manifest, "displayGeometryHash") != field(comparisonPayload.manifest, "displayGeometryHash"), "curve A and curve B share one hash");
+        require(nativePayload.manifest.find("造型展示") == std::string::npos, "native export was labeled as a design skin");
+        require(designPayload.manifest.find("\"presentationLabel\":\"造型展示\"") != std::string::npos, "design export omitted 造型展示");
+        require(field(designPayload.manifest, "designSurfaceId") == designSurfaceId && field(designPayload.manifest, "designCurve") == "A", "production mount is not curve A");
+        require(field(comparisonPayload.manifest, "designSurfaceId") == designComparisonSurfaceId && field(comparisonPayload.manifest, "designCurve") == "B", "curve B was published as the production mount");
+        require(field(designPayload.manifest, "engineeringBodyId") == engineeringBodyId && field(nativePayload.manifest, "engineeringBodyId") == engineeringBodyId, "engineering identity changed");
+        require(field(studioGeometryManifest(studioGeometry()), "scientificGeometryHash") == scientificHash, "design skin mutated the engineering qualification");
+        auto countRole = [](const DisplayPacket& packet, const char* component, const std::string& prefix) {
+            std::size_t n = 0;
+            for (const auto& batch : packet)
+                if (batch.component == component && batch.materialPart.rfind(prefix, 0) == 0)
+                    ++n;
+            return n;
+        };
+        require(countRole(designBody, "body-shell", designSurfaceId) > 0 && countRole(designBody, "glass", designSurfaceId) > 0 && countRole(designBody, "hood", designSurfaceId) > 0, "design skin did not replace shell, glass and hood");
+        for (const auto& batch : designBody)
+            if (batch.component == "body-shell" || batch.component == "glass" || batch.component == "hood")
+                require(batch.materialPart.rfind(designSurfaceId, 0) == 0 && batch.materialPart.find(visualSurfaceId) == std::string::npos, "design skin reused the engineering or furniture identity");
+        for (const auto& batch : nativeBody)
+            if (batch.component == "body-shell")
+                require(batch.materialPart.empty(), "native shell was relabeled");
+        double designMinX = 8, designMaxX = -8;
+        std::size_t shellVertices = 0;
+        for (const auto& batch : designBody)
+            if (batch.component == "body-shell" || batch.component == "hood" || batch.component == "glass")
+                for (const auto& vertex : batch.vertices) {
+                    const auto p = displayPoint(batch.matrix, vertex.position);
+                    designMinX = std::min(designMinX, p.x);
+                    designMaxX = std::max(designMaxX, p.x);
+                    if (batch.component == "body-shell")
+                        ++shellVertices;
+                    if (batch.component == "body-shell" && p.z > 0.75 && hoodAt(p.x, 0) && std::abs(p.y) < 0.2 && p.x > 1.08 && p.x < 2.20)
+                        require(false, "design shell filled the hood opening");
+                }
+        require(shellVertices > 100 && designMinX < -2.30 && designMaxX > 2.30 && designMaxX - designMinX < 4.85, "design shell left the fastback length");
+        for (const auto& id : instances) {
+            const double sx = id[0] == 'F' ? wheelX : -wheelX, sy = id[1] == 'L' ? wheelY : -wheelY;
+            Vec sum{};
+            std::size_t count = 0;
+            for (const auto& batch : designBody)
+                if (batch.instance == id && batch.assemblyRole == "wheel-tyre")
+                    for (const auto& vertex : batch.vertices) {
+                        sum = sum + displayPoint(batch.matrix, vertex.position);
+                        ++count;
+                    }
+            const Vec center = sum * (1. / static_cast<double>(count));
+            require(std::abs(center.x - sx) < 2e-3 && std::abs(center.y - sy) < 2e-3 && std::abs(center.z - .35) < 2e-3, "design presentation moved a wheel");
+        }
+        auto designIce = designRequest;
+        designIce.electric = false;
+        auto designEv = designRequest;
+        designEv.electric = true;
+        const auto iceHood = auditStudioHoodPackaging(designIce, makeStudioDisplay(designIce));
+        const auto evHood = auditStudioHoodPackaging(designEv, makeStudioDisplay(designEv));
+        const auto witness = [](const HoodPackagingAudit& audit) {
+            std::ostringstream out;
+            out << std::setprecision(8) << audit.detail << " [" << audit.movingComponent << '/' << audit.fixedComponent << ']';
+            for (const auto& p : audit.witnessMoving)
+                out << " (" << p.x << ',' << p.y << ',' << p.z << ')';
+            return out.str();
+        };
+        require(iceHood.passed && evHood.passed, "design hood intersected the shell or bay: " + witness(iceHood) + " / " + witness(evHood));
+        std::ostringstream sections;
+        sections << std::setprecision(8);
+        sections << "{\"productionCurve\":\"A\",\"comparisonCurve\":\"B\",\"continuity\":\"C2 quintic knots match the engineering basis; the hood crown and hinge blend are C1. Curvature is sampled by finite differences, not a certified G2 CAD join.\",\"sections\":[";
+        bool firstSample = true;
+        for (double x : {-2.35, -1.70, -1.30, -0.70, -0.15, 0.35, 0.55, 1.02, 1.64, 2.26, 2.35}) {
+            if (!firstSample)
+                sections << ',';
+            firstSample = false;
+            const auto slopeOf = [](auto surface, double sample) {
+                const double h = 1e-3;
+                return (surface(sample + h) - surface(sample - h)) / (2 * h);
+            };
+            const auto engineeringSurface = [](double sample) { return top(sample, 0).z; };
+            const auto curveSurface = [](DesignCurve curve) { return [curve](double sample) { return designTop(curve, sample, 0).z; }; };
+            sections << "{\"x\":" << x << ",\"engineeringZ\":" << engineeringSurface(x) << ",\"curveAZ\":" << designTop(DesignCurve::A, x, 0).z << ",\"curveBZ\":" << designTop(DesignCurve::B, x, 0).z
+                     << ",\"engineeringSlope\":" << slopeOf(engineeringSurface, x) << ",\"curveASlope\":" << slopeOf(curveSurface(DesignCurve::A), x) << ",\"curveBSlope\":" << slopeOf(curveSurface(DesignCurve::B), x)
+                     << ",\"engineeringWidth\":" << width(x) << ",\"curveAWidth\":" << designWidth(DesignCurve::A, x) << ",\"curveBWidth\":" << designWidth(DesignCurve::B, x)
+                     << ",\"hoodCrown\":" << hoodCrown(x, 0) << '}';
+        }
+        sections << "],\"oldVisibleProblems\":["
+                 << "{\"view\":\"ortho-side\",\"problem\":\"hood chord is nearly straight and the windshield slope reaches about -1\",\"section\":\"x 0.30 to 2.26\",\"effect\":\"curve A crowns the hood 46 mm and keeps the windshield slope above -0.75\",\"missing\":\"clay and stripe frames are NOT_RUN on this host\"},"
+                 << "{\"view\":\"ortho-side\",\"problem\":\"tail deck stays near 0.91 m and the end cap is tall\",\"section\":\"x -2.35 to -1.55\",\"effect\":\"curve A drops the visible deck to about 0.77 m and keeps a falling slope\",\"missing\":\"lamp cavities are unchanged\"},"
+                 << "{\"view\":\"ortho-top\",\"problem\":\"plan width does not narrow through the rear half of the front door\",\"section\":\"x 0.25 and x -1.15\",\"effect\":\"curve A tucks the door 16 mm and opens the rear shoulder 10 mm without moving y at x=±1.4\",\"missing\":\"mirror shells stay on the old housing coordinates\"},"
+                 << "{\"view\":\"clay-hero\",\"problem\":\"the product model-studio shell is the engineering mesh\",\"section\":\"body-shell / glass / hood\",\"effect\":\"design presentation replaces those three and labels 造型展示\",\"missing\":\"final paint, wheels, lamp cavities and mirror shells\"}"
+                 << "],\"replay\":{\"presentation\":[\"native\",\"design\"],\"curve\":[\"A\",\"B\"],\"hoodDeg\":[0,32,65],\"electric\":[false,true],\"cameras\":[\"ortho-front\",\"ortho-rear\",\"ortho-side\",\"ortho-top\",\"hero\",\"rear\",\"side\"],\"stripes\":[0,1,2],\"frames\":\"NOT_RUN\"}}";
+        write(root / "design-surface.json", sections.str());
+        save(root / "design-A", designBody, designRequest);
+        save(root / "design-B", comparison, curveB);
+        save(root / "native-body", nativeBody, StudioDisplayRequest{});
+        write(root / "receipt.json", "{\"passed\":true,\"deterministic\":true,\"paintOnly\":true,\"paintBatches\":13,\"groups\":8,\"wheelInstances\":4,\"engineKeyframes\":20,\"hoodKeyframes\":3,\"rejectedCases\":26,\"productionCurve\":\"A\",\"scientificStatus\":\"UNKNOWN\"}");
         std::cout << "PASS studio.display; artifacts=" << root.string() << " batches=" << a.size() << " paint=" << paint << " fixed=" << fixed << " scientificStatus=UNKNOWN\n";
         return 0;
     } catch (const std::exception& e) {
