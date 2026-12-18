@@ -304,7 +304,9 @@ install(FILES tests/data/sample-cycle.txt DESTINATION examples)
 install(FILES docs/beta/README.md docs/beta/QUICKSTART.md docs/beta/LAB-01-ice-vs-ev.md
     docs/beta/BETA_AGREEMENT.md docs/beta/FEEDBACK_FORM.md DESTINATION docs/beta OPTIONAL)
 install(FILES docs/beta/README.md DESTINATION . RENAME README-BETA.md OPTIONAL)
-install(FILES LICENSES-PENDING.txt DESTINATION .)
+# Ship notices alongside the beta restrictions. Draft contracts and internal
+# review records are deliberately outside the customer-facing install set.
+install(FILES LICENSE COPYRIGHT THIRD_PARTY_NOTICES.md LICENSES-PENDING.txt DESTINATION .)
 execute_process(COMMAND git rev-parse --short HEAD
     WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
     RESULT_VARIABLE VEHICLE_GIT_RESULT OUTPUT_VARIABLE VEHICLE_GIT_HASH
@@ -316,6 +318,15 @@ file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/VERSION.txt"
     "DigitalVehicle ${PROJECT_VERSION}\ngit ${VEHICLE_GIT_HASH}\n")
 install(FILES "${CMAKE_CURRENT_BINARY_DIR}/VERSION.txt" DESTINATION .)
 set(CPACK_GENERATOR ZIP)
+# Some installer generators display this resource separately from installed
+# files. NSIS needs a UTF-8 BOM to display the Chinese notice correctly.
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
+    "${CMAKE_CURRENT_SOURCE_DIR}/LICENSES-PENDING.txt" "${CMAKE_CURRENT_SOURCE_DIR}/LICENSE")
+file(READ "${CMAKE_CURRENT_SOURCE_DIR}/LICENSES-PENDING.txt" beta_notice)
+file(READ "${CMAKE_CURRENT_SOURCE_DIR}/LICENSE" rights_notice)
+string(ASCII 239 187 191 utf8_bom)
+set(CPACK_RESOURCE_FILE_LICENSE "${CMAKE_CURRENT_BINARY_DIR}/BetaInstallNotice.txt")
+file(WRITE "${CPACK_RESOURCE_FILE_LICENSE}" "${utf8_bom}${beta_notice}\n\n${rights_notice}")
 find_program(VEHICLE_MAKENSIS_EXE NAMES makensis)
 if(VEHICLE_MAKENSIS_EXE)
     list(APPEND CPACK_GENERATOR NSIS)
