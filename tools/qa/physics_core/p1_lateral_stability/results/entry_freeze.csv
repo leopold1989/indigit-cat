@@ -1,0 +1,9 @@
+case,channel,speed_mps,step_s,threw,exception_type,message,vy_mps,r_rad_s
+below_floor_0.49,lateral::advance,4.8999999999999999e-01,1.0000000000000000e-03,true,std::invalid_argument,"speedMps must be finite and at least minimumSpeedMps",0.0000000000000000e+00,0.0000000000000000e+00
+just_below_floor,lateral::advance,4.9999999999999994e-01,1.0000000000000000e-03,true,std::invalid_argument,"speedMps must be finite and at least minimumSpeedMps",0.0000000000000000e+00,0.0000000000000000e+00
+zero_speed,lateral::advance,0.0000000000000000e+00,1.0000000000000000e-03,true,std::invalid_argument,"speedMps must be finite and at least minimumSpeedMps",0.0000000000000000e+00,0.0000000000000000e+00
+negative_speed,lateral::advance,-1.0000000000000000e+00,1.0000000000000000e-03,true,std::invalid_argument,"speedMps must be finite and at least minimumSpeedMps",0.0000000000000000e+00,0.0000000000000000e+00
+nan_speed,lateral::advance,nan,1.0000000000000000e-03,true,std::invalid_argument,"speedMps must be finite and at least minimumSpeedMps",0.0000000000000000e+00,0.0000000000000000e+00
+floor_accepted,lateral::advance,5.0000000000000000e-01,1.0000000000000000e-02,false,none,"",1.8277333333333334e-03,0.0000000000000000e+00
+api_step_above_public_max,lateral::advance,5.0000000000000000e-01,2.0000000000000000e-02,false,none,"",4.1294399999999995e-02,0.0000000000000000e+00
+extended_freeze,ExtendedExperiment,4.8999999999999999e-01,1.0000000000000000e-02,false,none,"published vy=r=ay=0 while lateral::advance rejects 0.49",0.0000000000000000e+00,0.0000000000000000e+00
