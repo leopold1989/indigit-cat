@@ -18,6 +18,8 @@ export type PowerFlow = Readonly<{from: SurfaceAnchor; to: SurfaceAnchor; watts:
 export type Measurement = Readonly<{a: SurfaceAnchor; b: SurfaceAnchor; distanceM: number; frame: 'body'; geometryHash: string; authority: 'canonical-binary64' | 'native-display-binary64' | 'mixed-binary64'}>;
 /** Shown when a selectable display-furniture point is refused as an engineering measurement. */
 export const DISPLAY_FURNITURE_MEASUREMENT = '展示件不可用于工程测量';
+/** Native batch id and display asset hash are one anchor. Either field alone is not a canonical point. */
+export const INCOMPLETE_NATIVE_ANCHOR = 'incomplete native surface anchor';
 export type AvailableNativeForce = Readonly<{kind:'available'; name:string; sourceIdentity:string; pointM:PointM; vectorN:PointM}> &
   (Readonly<{frame:'body'}> | Readonly<{frame:'world'; displayOffsetM?:PointM}>);
 export type NativeForce = AvailableNativeForce | Readonly<{kind:'unavailable'; name:string; sourceIdentity:string; reason:string}>;
@@ -29,6 +31,15 @@ const xyz = (v: THREE.Vector3): PointM => Object.freeze([v.x,v.y,v.z]);
 function visualFurniture(batch: DisplayBatch): boolean {
   const part=batch.nativeMaterial?.materialPart??'';
   return part.startsWith(FASTBACK_STUDIO_ANCHORS.visualSurfaceId);
+}
+/** Shared engineering mesh copied into the display: shell, glass, hood, and wheel-tyre triangles.
+ *  materialSolid 0 with an empty materialPart is that mesh's unset display-solid identity.
+ *  Visual-v1 parts, unmarked trim, and every other batch stay selectable and are not sources. */
+function engineeringDisplaySource(batch: DisplayBatch): boolean {
+  const material=batch.nativeMaterial;
+  if(!material||visualFurniture(batch)||material.materialPart!==''||material.materialSolid!==0||batch.primitive!=='triangles')return false;
+  if(material.assemblyRole==='wheel-tyre')return batch.component==='wheel'&&batch.instance!=='';
+  return material.assemblyRole===''&&(batch.component==='body-shell'||batch.component==='glass'||batch.component==='hood');
 }
 export function finitePoint(p: PointM): void {
   if (!Array.isArray(p) || p.length !== 3 || !p.every(Number.isFinite)) throw new GeometryError('Transform','finite point');
@@ -112,8 +123,12 @@ export class SceneTools {
     this.setStructure(this.structure);this.setExplode(this.explosion);this.setHotspots(this.hotspotsVisible);
   }
   private nativeBatch(anchor: SurfaceAnchor): DisplayBatch | null {
-    if(anchor.nativeBatch===undefined)return null;
-    const display=this.nativeSlot?.display,batch=display?.packet.batches[anchor.nativeBatch];
+    const listed=anchor.nativeBatch!==undefined,named=anchor.displayAssetHash!==undefined;
+    if(!listed&&!named)return null;
+    if(!listed||!named)throw new GeometryError('Component',INCOMPLETE_NATIVE_ANCHOR);
+    const index=anchor.nativeBatch;
+    if(typeof index!=='number'||!Number.isSafeInteger(index)||index<0)throw new GeometryError('Component','stale native surface anchor');
+    const display=this.nativeSlot?.display,batch=display?.packet.batches[index];
     if(!batch||anchor.displayAssetHash!==display?.packet.identity.displayAssetHash||anchor.componentId!==nativeInspectionComponent(batch))throw new GeometryError('Component','stale native surface anchor');
     return batch;
   }
@@ -195,7 +210,7 @@ export class SceneTools {
   setHotspots(visible: boolean): void {this.hotspotsVisible=visible;for(const marker of this.markers.values())marker.visible=visible&&!this.nativeSlot;this.refresh();}
   hotspots(): readonly Readonly<{id: InspectionId; anchor: SurfaceAnchor; sourceM: PointM; displayM: PointM; visible: boolean}>[] {
     const display=this.nativeSlot?.display;
-    if(display){const entries=new Map<InspectionId,number>();display.packet.batches.forEach((batch,i)=>{if(display.objects[i]?.visible&&!visualFurniture(batch)){const id=batch.instance?nativeInspectionComponent(batch):batch.canonicalPart;entries.set(id,entries.get(id)??i);}});
+    if(display){const entries=new Map<InspectionId,number>();display.packet.batches.forEach((batch,i)=>{if(display.objects[i]?.visible&&engineeringDisplaySource(batch)){const id=batch.instance?nativeInspectionComponent(batch):batch.canonicalPart;entries.set(id,entries.get(id)??i);}});
       return [...entries].map(([id,index])=>{const batch=display.packet.batches[index],object=display.objects[index];if(!batch||!object)throw new GeometryError('Component','native hotspot');
         const [x,y,z]=batch.positions;if(x===undefined||y===undefined||z===undefined)throw new GeometryError('Format','native hotspot vertex');
         const anchor:SurfaceAnchor=Object.freeze({componentId:nativeInspectionComponent(batch),nativeBatch:index,displayAssetHash:display.packet.identity.displayAssetHash,localM:Object.freeze([x,y,z] satisfies PointM)});
@@ -204,10 +219,10 @@ export class SceneTools {
     return this.body.components.map(c=>{const local:PointM=Object.freeze(c.id==='closed_body'?[0,0,.45]:[0,0,0]);const anchor=Object.freeze({componentId:c.id,localM:local});
       return Object.freeze({id:c.id,anchor,sourceM:bodyPoint(c,local),displayM:xyz(this.anchor(anchor)),visible:this.hotspotsVisible&&this.group(c.id).visible});});
   }
-  /** Selectable display furniture is not an engineering source. Stale and foreign anchors still fail closed. */
+  /** Selectable display furniture is not an engineering source. An incomplete or foreign native anchor fails closed. */
   measurementAdmission(anchor: SurfaceAnchor): 'engineering' | 'display-furniture' {
     const batch=this.nativeBatch(anchor);
-    return batch&&visualFurniture(batch)?'display-furniture':'engineering';
+    return !batch||engineeringDisplaySource(batch)?'engineering':'display-furniture';
   }
   measure(a: SurfaceAnchor,b: SurfaceAnchor): Measurement {
     if(this.measurementAdmission(a)==='display-furniture'||this.measurementAdmission(b)==='display-furniture')
