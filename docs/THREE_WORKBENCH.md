@@ -76,15 +76,41 @@ npm run build
 node --test tests/studio-review-entry.test.ts
 ```
 
-要读画布，用采集入口。同一条命令在没有 Chrome 或 `DISPLAY` 时把帧记为 `NOT_RUN`，不发明图片；两者都有时才读取画布：
+要读画布，用两次检出。没有 Chrome 或 `DISPLAY` 时，下面这条不带 `--serve` 的命令仍把 15 张镜头记为 `NOT_RUN`，不写图片：
 
 ```sh
 npm ci --ignore-scripts --no-audit --no-fund
 npm run build
-node tests/studio-review-capture.mjs
+node tests/studio-review-capture.mjs --no-export --evidence <树外目录>
 ```
 
-证据目录用 `GT405_S02_EVIDENCE` 或 `--evidence`。候选编译产物默认是当前检出的 `workbench/dist`，提交 SHA 用 `git rev-parse HEAD`。原始提交 `792af392595c990ed01a33997a928387ee027de6` 的编译产物用 `GT405_S02_BASELINE_DIST` 或 `--baseline-dist` 指向那次构建的 `dist`。导出包目录用 `GT405_S02_PACKAGE` 或 `--package`（内含 `display.json` 与 `display.bin`）；未指定时，若 `WORKBENCH_STUDIO_EXPORT` 或标准相对路径上有导出器，入口会自己导出一份。报告分开记录这三份身份和完整 SHA，不把其中一份的哈希写成另一份。
+Vessel 里不要靠这条命令。它在打开服务之前会找 Chrome 和 `DISPLAY`。改用 `--serve`。这个模式只监听环回地址，打印一个 URL，等页面自己把帧 POST 回来，校验后写入文件和汇总再退出。它不启动浏览器，不开调试端口，也不关闭沙箱。
+
+两次检出、构建、导出、服务和访问：
+
+1. 检出本阶段。在这份 `workbench/` 执行 `npm ci --ignore-scripts --no-audit --no-fund` 和 `npm run build`。候选目录就是这次得到的 `workbench/dist`。
+2. 另一次检出固定在 `792af392595c990ed01a33997a928387ee027de6`。在那份 `workbench/` 执行同样的 `npm ci` 和 `npm run build`。原始目录是那份 `workbench/dist`。不要把本阶段的 `dist` 当作原始产物。
+3. 如需单独识别导出包，在导出器可用时执行。`WORKBENCH_STUDIO_EXPORT` 或标准相对路径上的 `vehicle_studio_display_export`：
+
+```sh
+"$WORKBENCH_STUDIO_EXPORT" --output <树外目录>/sculpted-scene --surface sculpted-scene --object body --mode 0 --phase-deg 0 --hood-deg 0 --electric false --effects false --appearance A
+```
+
+这一步得到的是 sculpted-scene。页面通过 `/api/studio/display` 实际渲染的是 model-studio。报告把两者分开。没有被页面加载的包不是画面来源。
+
+4. 回到本阶段的 `workbench/`，只启动本地服务：
+
+```sh
+node tests/studio-review-capture.mjs --serve \
+  --baseline-dist <792af392 工作树>/workbench/dist \
+  --candidate-dist ./dist \
+  --evidence <树外目录> \
+  --package <树外目录>/sculpted-scene
+```
+
+5. 用 Vessel 打开标准输出第一行的 `http://127.0.0.1:<端口>/tests/studio-review-capture.html?session=...`。页面会先用 `tests/studio-review-baseline-adapter.mjs` 读取原始 4 张，再读取候选 11 张和 2 张 hero 远近帧。Node 写完 RGBA、PNG、JSON 和 `review-capture.json` 后退出。
+
+`--candidate-dist` 是 HTTP `/dist/` 实际返回的目录。`--baseline-dist` 是 `/baseline-dist/` 实际返回的目录。服务只接受本次 URL 里的会话、`http://127.0.0.1:<端口>` 同源 POST，单次 POST 不超过 16 MiB，帧数不超过 17。原始适配器只导入那份产物自己的 `StudioView` 和 `loadNativeDisplay`，用同一显示请求、hero / wheel / roof / hidden、设备像素比 1 和既有工作室灯光设置原版 renderer 与 camera，再 `render` / `readPixels`。它不调用本阶段才有的采集接口。缺的原始文件或灯光会写明未完成，不补图。
 
 原始提交与本阶段提交都要拍 hero、wheel、roof、hidden，再拍一组灰模和 hero 上的三个条纹位置。同一 hero 会在用户视距大于 8.5 m 和小于 6.5 m 之后各读一次；两次的绘制数和三角形数必须相同。没有这些帧时不要补缺陷清单。导出器不在标准相对路径时，设置 `WORKBENCH_STUDIO_EXPORT`。报告里用 `native-display` 和 `base-body` 这两个名字，不要求复核机复用构建机的绝对路径或某一平台的几何哈希。
 

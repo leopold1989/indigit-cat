@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
-import {spawnSync} from 'node:child_process';
+import {spawn, spawnSync} from 'node:child_process';
 import {mkdtemp, mkdir, readdir, readFile, rm, writeFile} from 'node:fs/promises';
 import {inflateSync} from 'node:zlib';
 import {tmpdir} from 'node:os';
@@ -14,7 +14,8 @@ import type {DisplayBatch, NativeDisplayPacket} from '../src/display-loader.ts';
 import {CLAY_COLOR, PaintReview, STRIPE_FRAGMENT, STRIPE_POSITIONS, STRIPE_VERTEX, applyReviewFinish, assembleStudio, createInspectionHold, disposeAssembly, reflectionStripeCoordinate} from '../src/studio-assemble.ts';
 import {hoodMatrix} from '../src/studio-motion.ts';
 import {beginPackageChange, cancelPackageChange, commitShownVehicle, emptyAdmission, encodeRgbaPng, notePartAdmission, PRODUCT_LIGHTS, PRODUCT_VIEW_DEFAULTS, REVIEW_BASELINE_COMMIT, REVIEW_CAMERAS, REVIEW_CANVAS, REVIEW_CAPTURE_COMMAND, REVIEW_CAPTURE_REQUEST, REVIEW_HASH_NOTE, REVIEW_LIGHT_MODES, REVIEW_PACKAGE_NAMES, REVIEW_REPLAY_COMMANDS, REVIEW_TARGET, captureDetailNear, liveDetailNear, readLivePerspective, requiredReviewShots, restoreLivePerspective, reviewCameraById, reviewReadDecision, subjectPixelCount, surfaceFromKey, writeReviewCamera} from '../src/studio-view.ts';
-import {heroLodAgreement, identifyCompiled, identifyPackage} from './studio-review-capture.mjs';
+import {acceptPostedFrame, captureSession, heroLodAgreement, identifyCompiled, identifyPackage, matchExpectedFrame, readBackFrame, summarizeCaptureHandoff, verifiedFrameName} from './studio-review-capture.mjs';
+import {BASELINE_CANVAS, BASELINE_LIGHTS, BASELINE_REQUEST, BASELINE_REVIEW_CAMERAS, assessBaselineModule, encodeReviewPng} from './studio-review-baseline-adapter.mjs';
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const identity = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
@@ -439,8 +440,13 @@ test('the capture entry distinguishes builds and pins hero detail', async () => 
     ], {cwd: path.join(repo, 'workbench'), encoding: 'utf8'});
     assert.equal(run.status, 0, run.stderr + run.stdout);
     const report = JSON.parse(await readFile(path.join(evidence, 'review-capture.json'), 'utf8')) as {
-      distinguished: boolean; webgl: string; hashNote: string; stage: string;
-      sources: {candidate: {commit: string; files: Record<string, string>}; baseline: {commit: string; files: Record<string, string>}; package: {status: string}};
+      distinguished: boolean; webgl: string; realCapture: boolean; hashNote: string; stage: string;
+      sources: {
+        candidate: {commit: string; files: Record<string, string>; servedDirectory: string; httpRoute: string};
+        baseline: {commit: string; files: Record<string, string>; servedDirectory: string; httpRoute: string};
+        package: {status: string; imageSource: boolean; loadedByPage: boolean};
+        rendered: {status: string; imageSource: boolean};
+      };
       lod: {offline: {agree: boolean; liveDiffers: boolean}; gpu: string};
       frames: {status: string; imageSha256: string | null; pngSha256: string | null}[];
     };
@@ -449,6 +455,15 @@ test('the capture entry distinguishes builds and pins hero detail', async () => 
     assert.equal(report.sources.baseline.commit, baselineSha);
     assert.notEqual(report.sources.candidate.files['studio-view.js'], report.sources.baseline.files['studio-view.js']);
     assert.equal(report.sources.package.status, 'not-provided');
+    assert.equal(report.sources.package.imageSource, false);
+    assert.equal(report.sources.package.loadedByPage, false);
+    assert.equal(report.sources.rendered.status, 'not-rendered');
+    assert.equal(report.sources.rendered.imageSource, false);
+    assert.equal(report.realCapture, false);
+    assert.equal(report.sources.candidate.servedDirectory, 'candidate-dist');
+    assert.equal(report.sources.candidate.httpRoute, '/dist/');
+    assert.equal(report.sources.baseline.servedDirectory, 'baseline-dist');
+    assert.equal(report.sources.baseline.httpRoute, '/baseline-dist/');
     assert.equal(report.lod.offline.agree, true);
     assert.equal(report.lod.offline.liveDiffers, true);
     assert.equal(report.lod.gpu, 'NOT_RUN');
@@ -620,5 +635,205 @@ test('real studio service loads the native package and the base body without rea
   if (evidence) {
     await mkdir(evidence, {recursive: true});
     await writeFile(path.join(evidence, 'review-entry.json'), JSON.stringify(report, null, 2) + '\n');
+  }
+});
+
+test('baseline adapter keeps the original cameras and refuses this build', () => {
+  const refused = assessBaselineModule(
+    {StudioView: class StudioView { captureReviewFrame(): void {} }, captureDetailNear() {}, requiredReviewShots() {}},
+    {loadNativeDisplay() {}},
+  );
+  assert.equal(refused.ok, false);
+  assert.match(refused.reason, /792af392|本阶段/);
+  const current = assessBaselineModule(
+    {StudioView: class StudioView { captureReviewFrame(): void {} }},
+    {loadNativeDisplay() {}},
+  );
+  assert.equal(current.ok, false);
+  const older = assessBaselineModule({StudioView: class StudioView {}}, {loadNativeDisplay() {}});
+  assert.equal(older.ok, true);
+  const missing = assessBaselineModule({}, {loadNativeDisplay() {}});
+  assert.equal(missing.ok, false);
+  assert.match(missing.reason, /StudioView/);
+  assert.deepEqual(BASELINE_REVIEW_CAMERAS.map(item => item.id), ['hero', 'wheel', 'roof', 'hidden']);
+  assert.deepEqual(BASELINE_REQUEST, {...REVIEW_CAPTURE_REQUEST});
+  assert.equal(BASELINE_CANVAS.width, REVIEW_CANVAS.width);
+  assert.equal(BASELINE_CANVAS.height, REVIEW_CANVAS.height);
+  assert.equal(BASELINE_CANVAS.devicePixelRatio, REVIEW_CANVAS.devicePixelRatio);
+  assert.equal(BASELINE_CANVAS.fovDeg, REVIEW_CANVAS.fovDeg);
+  assert.equal(BASELINE_LIGHTS.hemisphere.intensity, PRODUCT_LIGHTS.hemisphere.intensity);
+  assert.deepEqual(BASELINE_LIGHTS.roof.position, [...PRODUCT_LIGHTS.roof.position]);
+  assert.deepEqual(BASELINE_LIGHTS.side.position, [...PRODUCT_LIGHTS.side.position]);
+  assert.deepEqual(BASELINE_LIGHTS.rim.position, [...PRODUCT_LIGHTS.rim.position]);
+  for (const spec of BASELINE_REVIEW_CAMERAS) {
+    const camera = reviewCameraById(spec.id);
+    assert.deepEqual([...spec.position], [...camera.position]);
+    assert.deepEqual([...spec.target], [...camera.target]);
+    assert.equal(spec.hideWheels, camera.hideWheels);
+    assert.equal(camera.projection, 'perspective');
+    assert.equal(camera.fovDeg, 28);
+    assert.equal(camera.lightMode, 'studio-default');
+  }
+  const rgba = new Uint8Array([1, 2, 3, 255, 4, 5, 6, 255, 7, 8, 9, 255, 10, 11, 12, 255]);
+  assert.deepEqual([...encodeReviewPng(rgba, 2, 2)], [...encodeRgbaPng(rgba, 2, 2)]);
+});
+
+test('capture handoff stores a real record shape without calling it a canvas capture', {timeout: 30000}, async () => {
+  const stage = 'a'.repeat(40);
+  const assetHash = 'b'.repeat(64);
+  const requestId = 'c'.repeat(64);
+  const rgba = new Uint8Array(REVIEW_CANVAS.width * REVIEW_CANVAS.height * 4);
+  rgba[0] = 8;
+  rgba[1] = 12;
+  rgba[2] = 16;
+  rgba[3] = 255;
+  rgba[4] = 200;
+  const png = encodeRgbaPng(rgba, REVIEW_CANVAS.width, REVIEW_CANVAS.height);
+  const imageSha256 = createHash('sha256').update(rgba).digest('hex');
+  const pngSha256 = createHash('sha256').update(png).digest('hex');
+  const record = {
+    status: 'captured' as const, kind: 'frame' as const, gitSha: stage, assetHash, requestId,
+    camera: 'hero', lightMode: 'studio-default' as const, surface: 'product-paint' as const, stripePosition: null,
+    gpu: 'unit-fixture', canvas: {width: REVIEW_CANVAS.width, height: REVIEW_CANVAS.height, devicePixelRatio: 1 as const},
+    drawCalls: 3, triangles: 9, imageSha256, pngSha256, imageEncoding: 'rgba8' as const, hashNote: REVIEW_HASH_NOTE,
+  };
+  assert.equal('commit' in record, false);
+  const verified = matchExpectedFrame(stage, 'lod-far', record);
+  assert.equal(verifiedFrameName(verified), `${stage.slice(0, 12)}-lod-far`);
+  const evidence = await mkdtemp(path.join(tmpdir(), 'gt405-s02-handoff-'));
+  try {
+    const state = captureSession(stage);
+    const rendered = {surface: 'model-studio', object: 'body', displayAssetHash: assetHash, sourceInputSha256: 'd'.repeat(64), requestId};
+    const bodyFor = (role: 'lod-far' | 'lod-near' | 'shot', shot = record) => ({
+      kind: 'frame', role, record: shot, rgbaBase64: Buffer.from(rgba).toString('base64'), pngBase64: Buffer.from(png).toString('base64'), rendered,
+    });
+    await acceptPostedFrame(state, bodyFor('lod-far'), evidence, {fixture: true});
+    await acceptPostedFrame(state, bodyFor('lod-near'), evidence, {fixture: true});
+    await acceptPostedFrame(state, bodyFor('shot'), evidence, {fixture: true});
+    await assert.rejects(() => acceptPostedFrame(state, bodyFor('lod-far'), evidence, {fixture: true}), /重复帧/);
+    const unexpected = {...record, camera: 'lamp'};
+    await assert.rejects(() => acceptPostedFrame(state, bodyFor('shot', unexpected), evidence, {fixture: true}), /意外帧/);
+    const unnamed = {...record};
+    delete (unnamed as {gitSha?: string}).gitSha;
+    (unnamed as {commit?: string}).commit = stage;
+    await assert.rejects(async () => matchExpectedFrame(stage, 'lod-far', unnamed), /没有完整提交标识/);
+    const summary = await summarizeCaptureHandoff(state, evidence, {fixture: true});
+    assert.equal(summary.kind, 'gt405-s02-capture-handoff-fixture');
+    assert.equal(summary.realCapture, false);
+    assert.equal(summary.webgl, 'NOT_RUN');
+    assert.equal(summary.fixture, 'unit-fixture');
+    assert.match(summary.note ?? '', /夹具/);
+    assert.equal(summary.readBack, 3);
+    assert.equal(summary.rendered.imageSource, false);
+    assert.equal(summary.rendered.realCapture, false);
+    assert.equal(summary.rendered.surface, 'model-studio');
+    assert.notEqual(summary.rendered.displayAssetHash, 'e'.repeat(64));
+    const folder = path.join(evidence, 'frames');
+    const names = await readdir(folder);
+    assert.equal(names.includes(`${stage.slice(0, 12)}-lod-far.rgba`), true);
+    assert.equal(names.includes(`${stage.slice(0, 12)}-lod-near.png`), true);
+    assert.equal(names.includes(`${stage.slice(0, 12)}-hero-product-paint.json`), true);
+    for (const file of summary.files) {
+      assert.equal(file.realCapture, false);
+      const back = await readBackFrame(evidence, {rgba: file.rgba, png: file.png, meta: file.rgba.replace(/\.rgba$/, '.json'), gitSha: file.metaGitSha});
+      assert.equal(back.imageSha256, file.imageSha256);
+      assert.equal(back.meta.gitSha, stage);
+      assert.equal('commit' in back.meta, false);
+    }
+    const written = JSON.parse(await readFile(path.join(evidence, 'handoff-summary.json'), 'utf8')) as {realCapture: boolean; webgl: string; kind: string};
+    assert.equal(written.realCapture, false);
+    assert.equal(written.webgl, 'NOT_RUN');
+    assert.equal(written.kind, 'gt405-s02-capture-handoff-fixture');
+    assert.equal(JSON.stringify(written).includes('"webgl": "captured"'), false);
+  } finally {
+    await rm(evidence, {recursive: true, force: true});
+  }
+});
+
+test('serve mode prints a loopback URL and serves the selected dist', {timeout: 30000}, async () => {
+  const rootDir = await mkdtemp(path.join(tmpdir(), 'gt405-s02-serve-'));
+  const candidate = path.join(rootDir, 'candidate');
+  const baseline = path.join(rootDir, 'baseline');
+  const evidence = path.join(rootDir, 'out');
+  await mkdir(candidate);
+  await mkdir(baseline);
+  await writeFile(path.join(candidate, 'studio-view.js'), 'candidate-studio-view');
+  await writeFile(path.join(candidate, 'studio-main.js'), 'candidate-studio-main');
+  await writeFile(path.join(candidate, 'studio-assemble.js'), 'candidate-studio-assemble');
+  await writeFile(path.join(baseline, 'studio-view.js'), 'baseline-studio-view');
+  await writeFile(path.join(baseline, 'studio-main.js'), 'baseline-studio-main');
+  await writeFile(path.join(baseline, 'studio-assemble.js'), 'baseline-studio-assemble');
+  const stage = 'b'.repeat(40);
+  const child = spawn(process.execPath, [
+    'tests/studio-review-capture.mjs', '--serve', '--no-export',
+    '--evidence', evidence, '--baseline-dist', baseline, '--candidate-dist', candidate, '--candidate-sha', stage,
+  ], {
+    cwd: path.join(repo, 'workbench'),
+    env: {...process.env, DISPLAY: '', CHROME_PATH: '', GT405_S02_EVIDENCE: '', GT405_S02_BASELINE_DIST: '', GT405_S02_PACKAGE: '', WORKBENCH_STUDIO_EXPORT: ''},
+  });
+  let stdout = '';
+  let stderr = '';
+  child.stdout.setEncoding('utf8');
+  child.stderr.setEncoding('utf8');
+  child.stdout.on('data', chunk => { stdout += chunk; });
+  child.stderr.on('data', chunk => { stderr += chunk; });
+  try {
+    const pageUrl = await new Promise<string>((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error('serve did not print a URL\n' + stdout + stderr)), 15000);
+      const look = () => {
+        const line = stdout.split('\n').map(item => item.trim()).find(item => item.startsWith('http://127.0.0.1:'));
+        if (!line) return;
+        clearTimeout(timer);
+        resolve(line);
+      };
+      child.stdout.on('data', look);
+      child.on('exit', code => {
+        clearTimeout(timer);
+        reject(new Error('serve exited ' + code + '\n' + stdout + stderr));
+      });
+    });
+    const origin = new URL(pageUrl).origin;
+    assert.equal(pageUrl.startsWith('http://127.0.0.1:'), true);
+    assert.equal(new URL(pageUrl).searchParams.get('stage'), stage);
+    assert.equal(new URL(pageUrl).searchParams.get('baseline'), '1');
+    assert.equal(new URL(pageUrl).searchParams.get('baselineSha'), REVIEW_BASELINE_COMMIT);
+    if (!stderr.includes('Vessel')) {
+      await new Promise((resolve, reject) => {
+        const timer = setTimeout(() => reject(new Error('stderr: ' + stderr)), 3000);
+        child.stderr.on('data', () => {
+          if (!stderr.includes('Vessel')) return;
+          clearTimeout(timer);
+          resolve(undefined);
+        });
+      });
+    }
+    assert.match(stderr, /Vessel/);
+    assert.equal(stderr.includes('--no-sandbox'), false);
+    const session = new URL(pageUrl).searchParams.get('session') || '';
+    const candidateBody = await fetch(origin + '/dist/studio-view.js').then(response => response.text());
+    const baselineBody = await fetch(origin + '/baseline-dist/studio-view.js').then(response => response.text());
+    assert.equal(candidateBody, 'candidate-studio-view');
+    assert.equal(baselineBody, 'baseline-studio-view');
+    const escaped = await fetch(origin + '/dist/../package.json');
+    assert.equal(escaped.status, 404);
+    const denied = await fetch(origin + '/__capture', {method: 'POST', headers: {'content-type': 'application/json'}, body: '{}'});
+    assert.equal(denied.status, 403);
+    const missingBytes = await fetch(origin + '/__capture', {
+      method: 'POST',
+      headers: {'content-type': 'application/json', origin, 'x-capture-session': session},
+      body: JSON.stringify({
+        kind: 'frame', role: 'lod-far', session,
+        record: {status: 'captured', kind: 'frame', gitSha: stage, camera: 'hero', surface: 'product-paint', stripePosition: null, lightMode: 'studio-default', imageEncoding: 'rgba8', canvas: {width: 1280, height: 720, devicePixelRatio: 1}},
+      }),
+    });
+    const missingText = await missingBytes.text();
+    assert.equal(missingBytes.status, 400);
+    assert.equal(missingText.includes('slice'), false);
+    assert.equal(missingText.includes('Cannot read properties'), false);
+    assert.equal((await readdir(evidence).catch(() => [])).includes('frames'), false);
+  } finally {
+    child.kill('SIGKILL');
+    await new Promise(resolve => child.once('exit', resolve));
+    await rm(rootDir, {recursive: true, force: true});
   }
 });

@@ -54,6 +54,8 @@ export const REVIEW_REPLAY_COMMANDS = Object.freeze([
 ]);
 /** Reads the canvas when Chrome and DISPLAY exist. The node test above does not. */
 export const REVIEW_CAPTURE_COMMAND = 'node tests/studio-review-capture.mjs';
+/** Roles the capture entry may store. Filenames come from the verified shot, not from the browser. */
+export const REVIEW_CAPTURE_ROLES = Object.freeze(['shot', 'lod-far', 'lod-near'] as const);
 /**
  * imageSha256 hashes the raw readPixels buffer. pngSha256 hashes the PNG file.
  * They are not interchangeable: the PNG is top-down, filtered, and zlib-wrapped.
@@ -87,6 +89,7 @@ export type ReviewShotPlan = {
 export type ReviewCaptureRecord = {
   readonly status: 'captured';
   readonly kind: 'frame';
+  /** Forty-character commit. Capture files are named from this field. */
   readonly gitSha: string;
   readonly assetHash: string;
   readonly requestId: string;
