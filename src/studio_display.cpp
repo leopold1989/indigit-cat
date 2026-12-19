@@ -2424,7 +2424,7 @@ class StudioDraw final : public Recorder {
             if (chamferA) {
                 glBegin(DisplayPrimitive::QuadStrip);
                 for (int i = 0; i <= n; ++i) {
-                    const Vec r = radial(n - i);
+                    const Vec r = radial(i);
                     normal(unit(r - w));
                     vertex(aWall + r * radius);
                     vertex(a + r * capA);

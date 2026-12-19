@@ -2568,6 +2568,72 @@ void auditWindowCloseout(const std::filesystem::path& root, const DisplayPacket&
                 require(gap < 1e-7, "handle upright does not touch its pad");
             }
             require(!item->bar.empty(), "handle grip is missing");
+            {
+                std::map<std::pair<WeldKey, WeldKey>, std::pair<int, int>> edges;
+                int reversedFaces = 0, faces = 0;
+                double minDot = 1;
+                for (const auto& batch : packet) {
+                    if (batch.materialPart.find("/door-handle") == std::string::npos)
+                        continue;
+                    if (batch.primitive == DisplayPrimitive::Triangles || batch.primitive == DisplayPrimitive::Lines || batch.primitive == DisplayPrimitive::LineStrip || batch.primitive == DisplayPrimitive::Points)
+                        continue;
+                    const bool graphite = batch.style.rgba.r < .1f && batch.style.rgba.g < .1f && batch.style.rgba.b < .12f;
+                    if (graphite)
+                        continue;
+                    const auto ids = studioDisplayIndices(batch);
+                    if (ids.size() < 3)
+                        continue;
+                    Vec c{};
+                    int n = 0;
+                    for (std::size_t i = 0; i + 2 < ids.size(); i += 3) {
+                        c = c + (displayPoint(batch.matrix, batch.vertices[ids[i]].position) + displayPoint(batch.matrix, batch.vertices[ids[i + 1]].position) + displayPoint(batch.matrix, batch.vertices[ids[i + 2]].position)) * (1. / 3.);
+                        ++n;
+                    }
+                    c = c * (1. / std::max(1, n));
+                    if ((c.y >= 0 ? 1. : -1.) != pad.sign || std::abs((c.x > 0 ? .42 : -.62) - pad.x) >= .12)
+                        continue;
+                    for (std::size_t i = 0; i + 2 < ids.size(); i += 3) {
+                        const auto& va = batch.vertices[ids[i]];
+                        const auto& vb = batch.vertices[ids[i + 1]];
+                        const auto& vc = batch.vertices[ids[i + 2]];
+                        const Vec a = displayPoint(batch.matrix, va.position), b = displayPoint(batch.matrix, vb.position), d = displayPoint(batch.matrix, vc.position);
+                        const Vec face = cross(b - a, d - a);
+                        require(dot(face, face) >= 1e-18, "handle grip triangle is degenerate");
+                        const Vec na = inverseTransposeNormal(batch.matrix, va.normal);
+                        const Vec nb = inverseTransposeNormal(batch.matrix, vb.normal);
+                        const Vec nc = inverseTransposeNormal(batch.matrix, vc.normal);
+                        const double agreement = dot(unit(face), unit(na + nb + nc));
+                        minDot = std::min(minDot, agreement);
+                        if (agreement < -1e-8)
+                            ++reversedFaces;
+                        ++faces;
+                        const Vec p[3]{a, b, d};
+                        for (int e = 0; e < 3; ++e) {
+                            auto ka = weldKey(p[e]), kb = weldKey(p[(e + 1) % 3]);
+                            const int sign = ka < kb ? 1 : -1;
+                            if (kb < ka)
+                                std::swap(ka, kb);
+                            if (ka == kb)
+                                continue;
+                            auto& count = edges[{ka, kb}];
+                            ++count.first;
+                            count.second += sign;
+                        }
+                    }
+                }
+                int open = 0, sameDir = 0;
+                for (const auto& [edge, count] : edges) {
+                    if (count.first != 2)
+                        ++open;
+                    if (count.second != 0)
+                        ++sameDir;
+                }
+                std::cout << "handle-grip-winding y=" << pad.sign << " x=" << pad.x << " faces=" << faces << " reversed=" << reversedFaces
+                          << " open=" << open << " sameDir=" << sameDir << " minDot=" << minDot << '\n';
+                require(faces >= 16, "handle grip mesh is missing");
+                require(open == 0 && sameDir == 0, "handle grip is not a closed oriented solid");
+                require(reversedFaces == 0, "handle grip triangle faces its normals");
+            }
             const auto uniquePts = [&](const std::vector<RoundTri>& tris) {
                 std::vector<Vec> pts;
                 for (const auto& tri : tris)
