@@ -97,6 +97,14 @@ test('same material does not merge a lit lens with a grille or a legacy lamp bat
   assert.ok('material' in lens && 'material' in grille && lens.material !== grille.material);
 });
 
+test('setLampsLit restores the current selection, applies the new lamp look, then highlights once', () => {
+  const viewSource = readFileSync(new URL('../src/studio-view.ts', import.meta.url), 'utf8');
+  const mainSource = readFileSync(new URL('../src/studio-main.ts', import.meta.url), 'utf8');
+  assert.match(viewSource, /setLampsLit\(enabled: boolean\): void \{\s*const selected = this\.selected;[\s\S]*if \(selected\) this\.restore\(selected\);[\s\S]*this\.selected = null;[\s\S]*this\.applyLamps\(\);[\s\S]*if \(selected\) this\.highlight\(selected\);/);
+  assert.match(mainSource, /view\.setLampsLit\(lampsInput\.checked\);\s*bodySelection = view\.snapshot\(\)\.selected;\s*renderSelection\(\);/);
+  assert.match(mainSource, /view\.clearSelection\(\);\s*bodySelection = null;/);
+});
+
 test('a lamp switch clears the saved selection look before the new state is stored', () => {
   const lens = new THREE.MeshPhongMaterial({color: 0xb0c0c8});
   const part = 'original-sculpted-fastback-visual-v1/head-lamp-lens';
@@ -139,6 +147,17 @@ test('selection restores the latest lamp look, including a switch made while sel
 
   captureSelectionLook(lens);
   applySelectionHighlight(lens);
+  restoreSelectionLook(lens);
+  applyLampDisplay(lens, part, true);
+  captureSelectionLook(lens);
+  applySelectionHighlight(lens);
+  restoreSelectionLook(lens);
+  assert.equal(lens.emissiveIntensity, 0.45);
+
+  applyLampDisplay(lens, part, false);
+  captureSelectionLook(lens);
+  applySelectionHighlight(lens);
+  assert.equal(lens.emissiveIntensity, 0.55);
   restoreSelectionLook(lens);
   applyLampDisplay(lens, part, true);
   captureSelectionLook(lens);

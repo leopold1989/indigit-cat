@@ -3093,13 +3093,236 @@ void auditLampAndTail(const std::filesystem::path& root) {
         ++tips;
     }
     require(tipLeft && tipRight, "ICE package is missing a left or right exhaust tip");
-    require(sideNearest[0] < 0.002 && sideNearest[1] < 0.002, "exhaust tip is still separated from its seat");
-    report << sideNearest[0] << ',' << sideNearest[1];
+    const auto closestOnTri = [](Vec p, Vec a, Vec b, Vec c) {
+        const Vec ab = b - a, ac = c - a, ap = p - a;
+        const double d1 = dot(ab, ap), d2 = dot(ac, ap);
+        if (d1 <= 0 && d2 <= 0)
+            return distance(p, a);
+        const Vec bp = p - b;
+        const double d3 = dot(ab, bp), d4 = dot(ac, bp);
+        if (d3 >= 0 && d4 <= d3)
+            return distance(p, b);
+        const double vc = d1 * d4 - d3 * d2;
+        if (vc <= 0 && d1 >= 0 && d3 <= 0)
+            return distance(p, a + ab * (d1 / (d1 - d3)));
+        const Vec cp = p - c;
+        const double d5 = dot(ab, cp), d6 = dot(ac, cp);
+        if (d6 >= 0 && d5 <= d6)
+            return distance(p, c);
+        const double vb = d5 * d2 - d1 * d6;
+        if (vb <= 0 && d2 >= 0 && d6 <= 0)
+            return distance(p, a + ac * (d2 / (d2 - d6)));
+        const double va = d3 * d6 - d5 * d4;
+        if (va <= 0 && (d4 - d3) >= 0 && (d5 - d6) >= 0)
+            return distance(p, b + (c - b) * ((d4 - d3) / ((d4 - d3) + (d5 - d6))));
+        const double denom = 1. / (va + vb + vc);
+        return distance(p, a + ab * (vb * denom) + ac * (vc * denom));
+    };
+    const auto groupGap = [&](const DisplayPacket& packet, double side) {
+        std::vector<std::array<Vec, 3>> mountTris;
+        collectTriangles(packet, [](const DisplayBatch& batch) {
+            return batch.materialPart.find("exhaust-seat") != std::string::npos || batch.materialPart.find("rear-diffuser") != std::string::npos;
+        }, mountTris);
+        std::vector<std::vector<std::array<Vec, 3>>> parts;
+        std::vector<double> radial;
+        Vec axis{};
+        int axisCount = 0;
+        for (const auto& batch : packet) {
+            if (batch.materialPart.find("/exhaust-tip") == std::string::npos)
+                continue;
+            double yMean = 0;
+            for (const auto& vertex : batch.vertices)
+                yMean += displayPoint(batch.matrix, vertex.position).y;
+            if (!batch.vertices.empty())
+                yMean /= batch.vertices.size();
+            if (yMean * side <= 0)
+                continue;
+            for (const auto& vertex : batch.vertices) {
+                axis = axis + displayPoint(batch.matrix, vertex.position);
+                ++axisCount;
+            }
+        }
+        if (axisCount)
+            axis = axis * (1. / axisCount);
+        for (const auto& batch : packet) {
+            if (batch.materialPart.find("/exhaust-tip") == std::string::npos)
+                continue;
+            double yMean = 0;
+            for (const auto& vertex : batch.vertices)
+                yMean += displayPoint(batch.matrix, vertex.position).y;
+            if (!batch.vertices.empty())
+                yMean /= batch.vertices.size();
+            if (yMean * side <= 0)
+                continue;
+            std::vector<std::array<Vec, 3>> tris;
+            const auto ids = studioDisplayIndices(batch);
+            double meanR = 0;
+            int samples = 0;
+            for (std::size_t i = 0; i + 2 < ids.size(); i += 3) {
+                const Vec a = displayPoint(batch.matrix, batch.vertices[ids[i]].position);
+                const Vec b = displayPoint(batch.matrix, batch.vertices[ids[i + 1]].position);
+                const Vec c = displayPoint(batch.matrix, batch.vertices[ids[i + 2]].position);
+                tris.push_back({a, b, c});
+                for (Vec p : {a, b, c}) {
+                    meanR += std::hypot(p.y - axis.y, p.z - axis.z);
+                    ++samples;
+                }
+            }
+            parts.push_back(std::move(tris));
+            radial.push_back(samples ? meanR / samples : 0);
+        }
+        std::vector<int> parent(parts.size());
+        for (int i = 0; i < static_cast<int>(parent.size()); ++i)
+            parent[i] = i;
+        const auto find = [&](int i) {
+            while (parent[i] != i)
+                i = parent[i] = parent[parent[i]];
+            return i;
+        };
+        const auto nearParts = [&](const std::vector<std::array<Vec, 3>>& a, const std::vector<std::array<Vec, 3>>& b) {
+            for (const auto& ta : a)
+                for (const auto& tb : b) {
+                    for (Vec p : ta)
+                        if (closestOnTri(p, tb[0], tb[1], tb[2]) < 0.002)
+                            return true;
+                    for (Vec p : tb)
+                        if (closestOnTri(p, ta[0], ta[1], ta[2]) < 0.002)
+                            return true;
+                }
+            return false;
+        };
+        for (int i = 0; i < static_cast<int>(parts.size()); ++i)
+            for (int j = i + 1; j < static_cast<int>(parts.size()); ++j)
+                if (nearParts(parts[i], parts[j]))
+                    parent[find(i)] = find(j);
+        std::map<int, double> gap;
+        for (int i = 0; i < static_cast<int>(parts.size()); ++i) {
+            double nearest = 1e9;
+            for (const auto& tri : parts[i])
+                for (Vec p : tri)
+                    for (const auto& mount : mountTris)
+                        nearest = std::min(nearest, closestOnTri(p, mount[0], mount[1], mount[2]));
+            const int rootId = find(i);
+            gap[rootId] = gap.count(rootId) ? std::min(gap[rootId], nearest) : nearest;
+        }
+        double worst = 0;
+        for (const auto& item : gap)
+            worst = std::max(worst, item.second);
+        int outer = -1;
+        double bestR = -1;
+        for (int i = 0; i < static_cast<int>(radial.size()); ++i)
+            if (radial[i] > bestR) {
+                bestR = radial[i];
+                outer = i;
+            }
+        return std::tuple<int, double, int>{static_cast<int>(gap.size()), worst, outer};
+    };
+    const auto leftGap = groupGap(icePacket, 1);
+    const auto rightGap = groupGap(icePacket, -1);
+    require(std::get<0>(leftGap) > 0 && std::get<0>(rightGap) > 0 && std::get<1>(leftGap) < 0.002 && std::get<1>(rightGap) < 0.002, "an exhaust part group is still separated from its seat");
+    report << std::get<1>(leftGap) << ',' << std::get<1>(rightGap);
+    {
+        auto loosened = icePacket;
+        const int outer = std::get<2>(groupGap(loosened, -1));
+        require(outer >= 0, "negative exhaust case has no outer tip");
+        int seen = -1;
+        for (auto& batch : loosened) {
+            if (batch.materialPart.find("/exhaust-tip") == std::string::npos)
+                continue;
+            double yMean = 0;
+            for (const auto& vertex : batch.vertices)
+                yMean += displayPoint(batch.matrix, vertex.position).y;
+            if (!batch.vertices.empty())
+                yMean /= batch.vertices.size();
+            if (yMean >= 0)
+                continue;
+            ++seen;
+            if (seen != outer)
+                continue;
+            for (auto& vertex : batch.vertices)
+                vertex.position.x -= 0.100;
+        }
+        const auto loosenedGap = groupGap(loosened, -1);
+        require(std::get<1>(loosenedGap) >= 0.002, "moving only the outer exhaust tube was not rejected");
+    }
+    {
+        auto shifted = icePacket;
+        for (auto& batch : shifted) {
+            if (batch.materialPart.find("/exhaust-tip") == std::string::npos)
+                continue;
+            double yMean = 0;
+            for (const auto& vertex : batch.vertices)
+                yMean += displayPoint(batch.matrix, vertex.position).y;
+            if (!batch.vertices.empty())
+                yMean /= batch.vertices.size();
+            if (yMean >= 0)
+                continue;
+            for (auto& vertex : batch.vertices)
+                vertex.position.x -= 0.100;
+        }
+        const auto shiftedGap = groupGap(shifted, -1);
+        require(std::get<1>(shiftedGap) >= 0.002, "moving one whole exhaust side was not rejected");
+    }
     int evTips = 0;
     for (const auto& batch : evPacket)
         if (batch.materialPart.find("exhaust-tip") != std::string::npos || batch.materialPart.find("exhaust-seat") != std::string::npos)
             ++evTips;
     require(evTips == 0, "EV package still carries exhaust tips");
+    {
+        const auto wraps = roundTriangles(icePacket, [](const DisplayBatch& batch) {
+            return batch.materialPart.find("lamp-wrap") != std::string::npos;
+        });
+        const auto shell = roundTriangles(icePacket, [](const DisplayBatch& batch) { return batch.component == "body-shell"; });
+        require(!wraps.empty() && !shell.empty(), "lamp wrap or shell is missing");
+        const int wrapCross = strictPairsBetween(wraps, shell, 0.8);
+        if (wrapCross != 0)
+            std::cerr << "lamp-wrap-shell-cross " << wrapCross << "\n";
+        require(wrapCross == 0, "lamp wrap still crosses the shell");
+        const auto guides = roundTriangles(icePacket, [](const DisplayBatch& batch) {
+            return batch.materialPart.find("lamp-guide") != std::string::npos;
+        });
+        const auto lenses = roundTriangles(icePacket, [](const DisplayBatch& batch) {
+            return batch.materialPart.find("lamp-lens") != std::string::npos;
+        });
+        require(!guides.empty() && !lenses.empty(), "lamp guide or lens is missing");
+        int wrapVisible = 0, wrapChecked = 0;
+        for (const auto& tri : wraps) {
+            if (wrapChecked >= 64)
+                break;
+            const Vec p = (tri.a + tri.b + tri.c) * (1. / 3.);
+            const Vec eye{p.x > 0 ? 3.45 : -3.45, p.y > 0 ? 1.52 : -1.52, 1.06};
+            bool hidden = false;
+            for (const auto& other : shell)
+                if (segmentHits(eye, p, other.a, other.b, other.c)) {
+                    hidden = true;
+                    break;
+                }
+            if (!hidden)
+                ++wrapVisible;
+            ++wrapChecked;
+        }
+        require(wrapVisible > 0, "lamp wrap stays hidden behind the shell");
+        std::vector<std::array<Vec, 3>> evDiffuser, iceDiffuser;
+        collectTriangles(evPacket, [](const DisplayBatch& batch) { return batch.materialPart.find("rear-diffuser") != std::string::npos; }, evDiffuser);
+        collectTriangles(icePacket, [](const DisplayBatch& batch) { return batch.materialPart.find("rear-diffuser") != std::string::npos; }, iceDiffuser);
+        require(!evDiffuser.empty() && !iceDiffuser.empty(), "rear diffuser is missing");
+        require(evDiffuser.size() != iceDiffuser.size(), "EV diffuser still shares the ICE exhaust openings");
+        for (const double sign : {-1., 1.}) {
+            const Vec seat = designEnd(DesignCurve::A, -2.35, .18, sign * .70);
+            double evNear = 1e9, iceNear = 1e9;
+            for (const auto& tri : evDiffuser)
+                evNear = std::min(evNear, closestOnTri(seat, tri[0], tri[1], tri[2]));
+            for (const auto& tri : iceDiffuser)
+                iceNear = std::min(iceNear, closestOnTri(seat, tri[0], tri[1], tri[2]));
+            require(evNear < 0.012, "EV diffuser still leaves an exhaust opening");
+            require(iceNear > 0.040, "ICE diffuser closed the exhaust seat");
+        }
+        const auto returns = roundTriangles(icePacket, [](const DisplayBatch& batch) {
+            return batch.materialPart.find("rear-return") != std::string::npos;
+        });
+        require(!returns.empty(), "rear return is missing");
+        require(strictPairsBetween(returns, shell, 0.8) == 0, "rear return still saws through the shell");
+    }
     int reversed = 0, checked = 0;
     for (const auto& batch : icePacket) {
         const auto& part = batch.materialPart;

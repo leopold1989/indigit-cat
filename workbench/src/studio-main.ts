@@ -202,6 +202,8 @@ lampsInput.addEventListener('change', () => {
   }
   notice = '';
   view.setLampsLit(lampsInput.checked);
+  bodySelection = view.snapshot().selected;
+  renderSelection();
 });
 const surfaceGroup = document.createElement('div');
 surfaceGroup.className = 'studio-surface';
