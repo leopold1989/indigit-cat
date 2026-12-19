@@ -219,6 +219,9 @@ function spatial(value:unknown):NativeSpatial {
   if(new Set(forces.map(f=>f.name)).size!==forces.length)throw new NativeError('InvalidType','Repeated native force reference');
   return {positionM:nativePoint(v.positionM),quaternionWxyz,forces};
 }
+export function parseSample(value: unknown): NativeSample {
+  return sample(value);
+}
 function sample(value: unknown): NativeSample {
   const v = object(value);
   if (v.units !== 'SI' || v.durable !== false || v.scientificStatus !== 'unvalidated') throw new NativeError('InvalidType', 'Native sample authority differs');

@@ -64,6 +64,7 @@ export class VehicleScene {
   private controls: OrbitControls | null = null;
   private resizeObserver: ResizeObserver | null = null;
   private frame = 0;
+  private sampling = false;
   private disposed = false;
   private failed = false;
   private hasFocus = false;
@@ -451,21 +452,36 @@ export class VehicleScene {
     const gl = this.renderer?.getContext();
     return {width: canvas?.clientWidth ?? 0, height: canvas?.clientHeight ?? 0, drawingBufferWidth: gl?.drawingBufferWidth ?? 0, drawingBufferHeight: gl?.drawingBufferHeight ?? 0, pixelRatio: this.renderer?.getPixelRatio() ?? 0};
   }
-  sampleFrame(): {calls: number; triangles: number; geometries: number; textures: number} {
+  sampleFrame(): {calls: number; triangles: number; geometries: number; textures: number; programs: number} {
     const info = this.renderer?.info;
-    return {calls: info?.render.calls ?? 0, triangles: info?.render.triangles ?? 0, geometries: info?.memory.geometries ?? 0, textures: info?.memory.textures ?? 0};
+    return {calls: info?.render.calls ?? 0, triangles: info?.render.triangles ?? 0, geometries: info?.memory.geometries ?? 0, textures: info?.memory.textures ?? 0, programs: info?.programs?.length ?? 0};
+  }
+  beginSampling(): void {
+    if (this.disposed) return;
+    this.sampling = true;
+    cancelAnimationFrame(this.frame);
+    this.frame = 0;
+  }
+  endSampling(): void {
+    this.sampling = false;
+    if (!this.disposed && !this.failed && this.renderer && this.frame === 0) this.frame = requestAnimationFrame(this.draw);
+  }
+  samplingActive(): boolean { return this.sampling && !this.disposed; }
+  animationLoopActive(): boolean { return !this.disposed && !this.failed && !this.sampling && this.frame !== 0; }
+  renderSampleFrame(): {calls: number; triangles: number; geometries: number; textures: number; programs: number; drawingBufferWidth: number; drawingBufferHeight: number; camera: CameraState} {
+    if (!this.renderer) return {calls: 0, triangles: 0, geometries: 0, textures: 0, programs: 0, drawingBufferWidth: 0, drawingBufferHeight: 0, camera: this.cameraState()};
+    this.controls?.update();
+    this.cars.A.tools?.refresh(); this.cars.B.tools?.refresh();
+    this.renderer.render(this.scene, this.camera);
+    const canvas = this.sampleCanvas();
+    return {...this.sampleFrame(), drawingBufferWidth: canvas.drawingBufferWidth, drawingBufferHeight: canvas.drawingBufferHeight, camera: this.cameraState()};
   }
   sampleCarPose(id: 'A' | 'B'): {positionM: [number, number, number]; quaternionWxyz: [number, number, number, number]} {
     const root = this.cars[id].root;
     return {positionM: [root.position.x, root.position.y, root.position.z], quaternionWxyz: [root.quaternion.w, root.quaternion.x, root.quaternion.y, root.quaternion.z]};
   }
-  sampleRender(): {calls: number; triangles: number; geometries: number; textures: number; drawingBufferWidth: number; drawingBufferHeight: number} {
-    if (!this.renderer) return {calls: 0, triangles: 0, geometries: 0, textures: 0, drawingBufferWidth: 0, drawingBufferHeight: 0};
-    this.controls?.update();
-    this.cars.A.tools?.refresh(); this.cars.B.tools?.refresh();
-    this.renderer.render(this.scene, this.camera);
-    const canvas = this.sampleCanvas();
-    return {...this.sampleFrame(), drawingBufferWidth: canvas.drawingBufferWidth, drawingBufferHeight: canvas.drawingBufferHeight};
+  sampleRender(): {calls: number; triangles: number; geometries: number; textures: number; programs: number; drawingBufferWidth: number; drawingBufferHeight: number; camera: CameraState} {
+    return this.renderSampleFrame();
   }
   sampleGpu(): string {
     const gl = this.renderer?.getContext();
@@ -663,7 +679,7 @@ export class VehicleScene {
       this.controls?.update();
       this.cars.A.tools?.refresh();this.cars.B.tools?.refresh();
       this.renderer.render(this.scene, this.camera);
-      this.frame = requestAnimationFrame(this.draw);
+      this.frame = this.sampling ? 0 : requestAnimationFrame(this.draw);
     } catch (error) {
       this.fail(`三维渲染已停止：${error instanceof Error ? error.message : String(error)}`);
     }
@@ -681,7 +697,7 @@ export class VehicleScene {
     this.warning = null;
     this.fitButton.disabled = false;
     this.resize();
-    this.frame = requestAnimationFrame(this.draw);
+    this.frame = this.sampling ? 0 : requestAnimationFrame(this.draw);
   };
 
   private fail(message: string): void {
@@ -699,7 +715,7 @@ export class VehicleScene {
 
   dispose(): void {
     if (this.disposed) return;
-    this.disposed = true;this.loadEpoch++;this.loading?.abort();
+    this.disposed = true;this.sampling = false;this.loadEpoch++;this.loading?.abort();
     for(const car of Object.values(this.cars)){car.tools?.dispose();car.paint.dispose();}
     this.assetStatus.remove();this.illustrationLabel.remove();
     if(!this.nativePointMarker.parent){this.nativePointMarker.geometry.dispose();this.nativePointMarker.material.dispose();}

@@ -799,6 +799,7 @@ export class StudioView implements DesignViewport {
   private fitBounds: StudioFitBounds | null = null;
   private fitPoints: Float64Array | null = null;
   private frame = 0;
+  private sampling = false;
   private detailDirty = true;
   private detailScanCalls = 0;
   private detailScanSkips = 0;
@@ -1160,16 +1161,47 @@ export class StudioView implements DesignViewport {
     };
   }
 
-  sampleFrame(): {calls: number; triangles: number; geometries: number; textures: number} {
-    return {calls: this.renderer.info.render.calls, triangles: this.renderer.info.render.triangles, geometries: this.renderer.info.memory.geometries, textures: this.renderer.info.memory.textures};
+  sampleFrame(): {calls: number; triangles: number; geometries: number; textures: number; programs: number} {
+    return {
+      calls: this.renderer.info.render.calls, triangles: this.renderer.info.render.triangles,
+      geometries: this.renderer.info.memory.geometries, textures: this.renderer.info.memory.textures,
+      programs: this.renderer.info.programs?.length ?? 0,
+    };
   }
 
-  /** Render the current picture, then read draw counts and the live GL drawing buffer. */
-  sampleRender(): {calls: number; triangles: number; geometries: number; textures: number; drawingBufferWidth: number; drawingBufferHeight: number; hoodDeg: number; revealBay: boolean; visibleSupports: number; supportDeg: number | null} {
-    this.controls.update();
-    this.renderer.render(this.scene, this.active);
+  /** Pause only this view's product loop so the sampler can submit one frameOnce per pose. */
+  beginSampling(): void {
+    if (this.disposed) return;
+    this.sampling = true;
+    this.renderer.setAnimationLoop(null);
+  }
+
+  endSampling(): void {
+    this.sampling = false;
+    if (!this.disposed) this.renderer.setAnimationLoop(() => this.frameOnce());
+  }
+
+  samplingActive(): boolean {
+    return this.sampling && !this.disposed;
+  }
+
+  animationLoopActive(): boolean {
+    return !this.disposed && !this.sampling;
+  }
+
+  /** One product frame, including LOD, then read ordinary-frame counts. */
+  renderSampleFrame(): {calls: number; triangles: number; geometries: number; textures: number; programs: number; drawingBufferWidth: number; drawingBufferHeight: number; hoodDeg: number; revealBay: boolean; visibleSupports: number; supportDeg: number | null; camera: StudioCameraSnapshot; detailNear: boolean} {
+    this.frameOnce();
     const canvas = this.sampleCanvas();
-    return {...this.sampleFrame(), drawingBufferWidth: canvas.drawingBufferWidth, drawingBufferHeight: canvas.drawingBufferHeight, ...this.sampleHood()};
+    return {
+      ...this.sampleFrame(), drawingBufferWidth: canvas.drawingBufferWidth, drawingBufferHeight: canvas.drawingBufferHeight,
+      ...this.sampleHood(), camera: this.cameraSnapshot(), detailNear: this.detailNear,
+    };
+  }
+
+  /** Render the current picture with the product frame path, then read counts. */
+  sampleRender(): {calls: number; triangles: number; geometries: number; textures: number; programs: number; drawingBufferWidth: number; drawingBufferHeight: number; hoodDeg: number; revealBay: boolean; visibleSupports: number; supportDeg: number | null; camera: StudioCameraSnapshot; detailNear: boolean} {
+    return this.renderSampleFrame();
   }
 
   sampleHood(): {hoodDeg: number; revealBay: boolean; visibleSupports: number; supportDeg: number | null} {
@@ -1211,6 +1243,7 @@ export class StudioView implements DesignViewport {
   dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
+    this.sampling = false;
     this.renderer.setAnimationLoop(null);
     this.releaseInspection();
     this.clearSelection();
@@ -1460,7 +1493,7 @@ export class StudioView implements DesignViewport {
       this.controls.enabled = controlsEnabled;
       this.controls.update();
       this.resize();
-      if (!this.disposed) this.renderer.setAnimationLoop(() => this.frameOnce());
+      if (!this.disposed && !this.sampling) this.renderer.setAnimationLoop(() => this.frameOnce());
     }
   }
 

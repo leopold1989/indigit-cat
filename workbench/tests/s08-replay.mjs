@@ -2,6 +2,9 @@
 import {createHash} from 'node:crypto';
 import {readFile} from 'node:fs/promises';
 import {resolve} from 'node:path';
+import {parseJob, parseSample} from '../src/native-client.ts';
+
+const COORDINATES = 'RH_X_FORWARD_Y_LEFT_Z_UP';
 
 export function sha256Bytes(bytes) {
   return createHash('sha256').update(bytes).digest('hex');
@@ -41,33 +44,67 @@ function wheelMotionFromSample(runId, sample, sideId) {
   return {kind: 'available', model: sample.model, frontAngleRad: front, rearAngleRad: rear, steerAngleRad: steer, sourceIdentity};
 }
 
+function unitQuaternion(values, label) {
+  if (!Array.isArray(values) || values.length !== 4) throw new Error(label + ' quaternion length');
+  const quaternionWxyz = values.map((value, index) => finite(value, label + ' quaternion ' + index));
+  if (Math.abs(Math.hypot(...quaternionWxyz) - 1) > 1e-12) throw new Error(label + ' pose quaternion is not unit');
+  return quaternionWxyz;
+}
+
 function sidePose(sample, sideId) {
-  const side = sample.sides.find(item => item.id === sideId);
-  if (!side) throw new Error(sideId + ' side is missing at step ' + sample.acceptedStep);
+  const matches = sample.sides.filter(item => item.id === sideId);
+  if (matches.length !== 1) throw new Error(sideId + ' side is missing or duplicated at step ' + sample.acceptedStep);
+  const side = matches[0];
   const spatial = side.spatial;
   if (!spatial || !Array.isArray(spatial.positionM) || !Array.isArray(spatial.quaternionWxyz))
     throw new Error(sideId + ' spatial pose is missing at step ' + sample.acceptedStep);
   const positionM = spatial.positionM.map((value, index) => finite(value, sideId + ' position ' + index));
-  const quaternionWxyz = spatial.quaternionWxyz.map((value, index) => finite(value, sideId + ' quaternion ' + index));
-  if (positionM.length !== 3 || quaternionWxyz.length !== 4) throw new Error(sideId + ' pose length');
+  if (positionM.length !== 3) throw new Error(sideId + ' pose length');
+  const quaternionWxyz = unitQuaternion(spatial.quaternionWxyz, sideId);
   const timeS = finite(side.motion?.timeS, sideId + ' timeS');
   return {positionM, quaternionWxyz, timeS, available: true};
 }
 
-export function admitNativeReplay(runValue, batchValue, digests) {
+function admitJob(runValue) {
   const runData = record(runValue, 'TASK16_WHEEL_RUN');
+  let job;
+  try {
+    job = parseJob(runData.job);
+  } catch (error) {
+    throw new Error('native job is invalid: ' + (error instanceof Error ? error.message : String(error)));
+  }
+  if (!job.status) throw new Error('native job status is missing');
+  const rawStatus = record(runData.job.status, 'run.job.status');
+  if (rawStatus.units !== 'SI') throw new Error('native job units are not SI');
+  if (rawStatus.coordinates !== COORDINATES) throw new Error('native job coordinates differ');
+  return {job, status: job.status, rawStatus};
+}
+
+export function admitNativeReplay(runValue, batchValue, digests) {
   if (!Array.isArray(batchValue) || batchValue.length < 2) throw new Error('TASK16_WHEEL_BATCH must contain at least two committed frames');
-  const job = record(runData.job, 'run.job');
-  const runId = String(job.runId || '');
-  if (!runId) throw new Error('run.job.runId is missing');
+  const {job, status} = admitJob(runValue);
+  const runId = job.runId;
+  if (batchValue.length !== status.committedStep + 1)
+    throw new Error('batch length does not match the committed native prefix');
   const frames = [];
   let previousTime = -Infinity;
   for (let index = 0; index < batchValue.length; index++) {
-    const sample = record(batchValue[index], 'batch[' + index + ']');
+    let sample;
+    try {
+      sample = parseSample(batchValue[index]);
+    } catch (error) {
+      throw new Error('batch[' + index + '] is not a native sample: ' + (error instanceof Error ? error.message : String(error)));
+    }
+    if (sample.generation !== status.generation) throw new Error('batch generation does not match the current job generation');
     if (sample.acceptedStep !== index) throw new Error('batch acceptedStep is not contiguous at ' + index);
-    const sides = Array.isArray(sample.sides) ? sample.sides : [];
-    if (!sides.some(side => side.id === 'A') || !sides.some(side => side.id === 'B'))
-      throw new Error('frame ' + index + ' is missing side A or B');
+    if (sample.acceptedStep > status.committedStep) throw new Error('batch step ' + sample.acceptedStep + ' is not committed');
+    if (sample.model !== status.identity.model || sample.modelVersion !== status.identity.modelVersion || sample.integrator !== status.identity.integrator)
+      throw new Error('batch model or integrator does not match the job identity');
+    if (sample.units !== 'SI') throw new Error('batch units are not SI');
+    if (sample.coordinates !== COORDINATES) throw new Error('batch coordinates differ from the job convention');
+    const ids = sample.sides.map(side => side.id);
+    if (ids.length !== 2 || ids[0] !== 'A' || ids[1] !== 'B' || new Set(ids).size !== 2)
+      throw new Error('frame ' + index + ' is missing unique sides A and B');
     const A = sidePose(sample, 'A');
     const B = sidePose(sample, 'B');
     if (A.timeS !== B.timeS) throw new Error('frame ' + index + ' A/B timeS differ');
@@ -83,6 +120,8 @@ export function admitNativeReplay(runValue, batchValue, digests) {
       B: {...B, wheel: wheelB, laneOffsetM: -2.2},
     });
   }
+  const last = frames[frames.length - 1];
+  if (last.step !== status.committedStep) throw new Error('replay does not end at the committed step');
   const moved = frames.some(frame =>
     frame.A.positionM.some((value, i) => value !== frames[0].A.positionM[i]) ||
     frame.B.positionM.some((value, i) => value !== frames[0].B.positionM[i]) ||
@@ -92,7 +131,9 @@ export function admitNativeReplay(runValue, batchValue, digests) {
   return {
     kind: 's08-native-ab-replay',
     runId,
-    generation: frames[0].generation,
+    state: job.state,
+    generation: status.generation,
+    committedStep: status.committedStep,
     frameCount: frames.length,
     runSha256: digests.runSha256,
     batchSha256: digests.batchSha256,

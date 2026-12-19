@@ -6,6 +6,7 @@ export const SAMPLE_WINDOW_MS = 30000;
 export const SAMPLE_SCENES = Object.freeze(['single-car-orbit', 'ab-dual-replay', 'studio-hood']);
 export const SAMPLE_RUNS = 3;
 export const INTERVAL_MATCH_EPS_MS = 1e-6;
+export const MIN_USABLE_INTERVALS = 2;
 
 export function percentileNearestRank(sorted, p) {
   if (!sorted.length) return null;
@@ -46,42 +47,114 @@ function finiteNumber(value) {
   return typeof value === 'number' && Number.isFinite(value);
 }
 
+function finiteList(value, length) {
+  return Array.isArray(value) && value.length === length && value.every(finiteNumber);
+}
+
 function durationMs(timestamps) {
   if (!Array.isArray(timestamps) || timestamps.length < 2) return 0;
   return timestamps[timestamps.length - 1] - timestamps[0];
 }
 
-function poseMoved(left, right) {
-  return JSON.stringify(left) !== JSON.stringify(right);
+function cameraSix(pose) {
+  if (!pose || typeof pose !== 'object') return null;
+  const camera = pose.camera && typeof pose.camera === 'object' ? pose.camera : pose;
+  if (finiteList(camera, 6)) return camera;
+  const six = [camera.x, camera.y, camera.z, camera.targetX, camera.targetY, camera.targetZ];
+  if (six.every(finiteNumber)) return six;
+  const position = camera.positionM ?? camera.position;
+  const target = camera.targetM ?? camera.target;
+  if (finiteList(position, 3) && finiteList(target, 3)) return [...position, ...target];
+  return null;
 }
 
-function trajectoryMoved(trajectory) {
+function cameraMoved(trajectory) {
   if (!Array.isArray(trajectory) || trajectory.length < 2) return false;
-  return trajectory.some(item => poseMoved(item, trajectory[0]));
+  const first = cameraSix(trajectory[0]);
+  if (!first) return false;
+  return trajectory.every(item => cameraSix(item)) && trajectory.some(item => {
+    const next = cameraSix(item);
+    return next.some((value, index) => value !== first[index]);
+  });
+}
+
+function wheelAngles(side) {
+  const wheel = side?.wheel && typeof side.wheel === 'object' ? side.wheel : side;
+  if (!wheel || typeof wheel !== 'object') return null;
+  const front = wheel.frontAngleRad ?? wheel.wheelAngleRad;
+  const rear = wheel.rearAngleRad ?? front;
+  const steer = wheel.steerAngleRad ?? 0;
+  if (![front, rear, steer].every(finiteNumber)) return null;
+  return [front, rear, steer];
+}
+
+function carPicture(side) {
+  if (!side || typeof side !== 'object') return null;
+  if (!finiteList(side.positionM, 3) || !finiteList(side.quaternionWxyz, 4)) return null;
+  if (Math.abs(Math.hypot(...side.quaternionWxyz) - 1) > 1e-6) return null;
+  const wheels = wheelAngles(side);
+  if (!wheels) return null;
+  return {positionM: side.positionM, quaternionWxyz: side.quaternionWxyz, wheels};
+}
+
+function pictureMoved(left, right) {
+  return left.positionM.some((value, index) => value !== right.positionM[index])
+    || left.quaternionWxyz.some((value, index) => value !== right.quaternionWxyz[index])
+    || left.wheels.some((value, index) => value !== right.wheels[index]);
 }
 
 function dualCarMoved(trajectory) {
   if (!Array.isArray(trajectory) || trajectory.length < 2) return false;
-  const first = trajectory[0];
-  if (!first || typeof first !== 'object') return false;
-  if (!first.A || !first.B || !Array.isArray(first.A.positionM) || !Array.isArray(first.B.positionM)) return false;
-  const separated = Math.hypot(
-    (first.A.positionM[0] ?? 0) - (first.B.positionM[0] ?? 0),
-    (first.A.positionM[1] ?? 0) - (first.B.positionM[1] ?? 0),
-    (first.A.positionM[2] ?? 0) - (first.B.positionM[2] ?? 0),
-  ) > 0.5;
-  if (!separated) return false;
-  return trajectory.some(item => item && item.A && item.B && (poseMoved(item.A, first.A) || poseMoved(item.B, first.B)));
+  const pictures = [];
+  for (const item of trajectory) {
+    if (!item || typeof item !== 'object') return false;
+    const A = carPicture(item.A);
+    const B = carPicture(item.B);
+    if (!A || !B) return false;
+    const separated = Math.hypot(
+      A.positionM[0] - B.positionM[0],
+      A.positionM[1] - B.positionM[1],
+      A.positionM[2] - B.positionM[2],
+    ) > 0.5;
+    if (!separated) return false;
+    pictures.push({A, B});
+  }
+  const first = pictures[0];
+  return pictures.some(item => pictureMoved(item.A, first.A) || pictureMoved(item.B, first.B));
+}
+
+function displayedHood(item) {
+  if (!item || typeof item !== 'object') return null;
+  const hood = finiteNumber(item.hoodDeg) ? item.hoodDeg : item.hood;
+  return finiteNumber(hood) ? hood : null;
 }
 
 function hoodMoved(trajectory) {
-  if (!Array.isArray(trajectory) || trajectory.length < 2) return false;
-  const angles = trajectory.map(item => item && typeof item === 'object' ? item.hood : null).filter(finiteNumber);
-  if (angles.length < 2) return false;
-  const opened = angles.some(value => value > 1);
-  const closed = angles.some(value => value <= 0.1);
-  const supportsWhenOpen = trajectory.some(item => item && item.hood > 1 && item.visibleSupports > 0);
-  return opened && closed && supportsWhenOpen && trajectoryMoved(trajectory);
+  if (!Array.isArray(trajectory) || trajectory.length < 3) return false;
+  const angles = trajectory.map(displayedHood);
+  if (angles.some(value => value === null)) return false;
+  let peak = 0;
+  let opened = false;
+  let returned = false;
+  for (let i = 0; i < angles.length; i++) {
+    const hood = angles[i];
+    const item = trajectory[i];
+    if (hood > 1) {
+      opened = true;
+      if (!(item.visibleSupports > 0)) return false;
+      if (peak && hood + 1e-9 < peak && i > 0 && angles[i - 1] > 1) {
+        // descending after an open peak is recorded below
+      }
+      peak = Math.max(peak, hood);
+    }
+    if (opened && hood <= 0.1) returned = true;
+  }
+  if (!opened || !returned || !(peak > 1)) return false;
+  const peakIndex = angles.findIndex(value => value === peak);
+  if (peakIndex <= 0 || peakIndex >= angles.length - 1) return false;
+  const rose = angles.slice(0, peakIndex + 1).some((value, index, list) => index > 0 && value > list[index - 1]);
+  const fell = angles.slice(peakIndex).some((value, index, list) => index > 0 && value < list[index - 1]);
+  return rose && fell;
 }
 
 function frameRecordsOk(frames, timestamps) {
@@ -90,10 +163,22 @@ function frameRecordsOk(frames, timestamps) {
     const frame = frames[i];
     if (!frame || typeof frame !== 'object') return 'per-frame record is missing';
     if (!(frame.calls > 0) || !(frame.triangles > 0)) return 'a frame recorded zero draws after the current render';
+    if (!(frame.geometries > 0) || !(frame.textures > 0) || !(frame.programs > 0))
+      return 'a frame is missing ordinary geometry, texture or program counts';
     if (frame.drawingBufferWidth !== SAMPLE_CANVAS.width || frame.drawingBufferHeight !== SAMPLE_CANVAS.height)
       return 'a frame drawingBuffer is not 1920x1080';
     if (frame.rendered !== true) return 'a frame was recorded before the current render completed';
+    if (!cameraSix(frame) && !cameraSix({camera: frame.camera})) return 'a frame is missing the live camera';
   }
+  return '';
+}
+
+function usableIntervals(timestamps, intervals, label) {
+  if (!Array.isArray(timestamps) || timestamps.length < MIN_USABLE_INTERVALS + 1)
+    return label + ' needs multiple statistically usable intervals';
+  if (!Array.isArray(intervals) || intervals.length !== timestamps.length - 1)
+    return label + ' frame intervals do not match timestamps';
+  if (intervals.length < MIN_USABLE_INTERVALS) return label + ' needs multiple statistically usable intervals';
   return '';
 }
 
@@ -135,8 +220,10 @@ export function rejectReason(sample) {
     return 'sample window does not start after warmup';
   if (durationMs(sample.warmupTimestamps) + 1e-6 < SAMPLE_WARMUP_MS) return 'warmup after the first real frame is shorter than 5 s';
   if (durationMs(sample.timestamps) + 1e-6 < SAMPLE_WINDOW_MS) return 'continuous sample is shorter than 30 s';
-  if (!Array.isArray(sample.intervals) || sample.intervals.length !== sample.timestamps.length - 1)
-    return 'frame intervals do not match timestamps';
+  const warmupUsable = usableIntervals(sample.warmupTimestamps, intervalsFromTimestamps(sample.warmupTimestamps), 'warmup');
+  if (warmupUsable) return warmupUsable;
+  const sampleUsable = usableIntervals(sample.timestamps, sample.intervals, 'sample');
+  if (sampleUsable) return sampleUsable;
   const recomputed = intervalsFromTimestamps(sample.timestamps);
   for (let i = 0; i < recomputed.length; i++) {
     const posted = sample.intervals[i];
@@ -157,8 +244,8 @@ export function rejectReason(sample) {
     if (!dualCarMoved(sample.trajectory)) return 'dual-car transforms did not record both cars moving on separate lanes';
   } else if (sample.scene === 'studio-hood') {
     if (!hoodMoved(sample.trajectory)) return 'hood trajectory did not open and close with visible matching supports';
-  } else if (!trajectoryMoved(sample.trajectory)) {
-    return 'scene motion did not change';
+  } else if (!cameraMoved(sample.trajectory)) {
+    return 'scene motion did not change the live camera';
   }
   if (!(sample.drawCalls > 0) || !(sample.triangles > 0)) return 'the production renderer submitted no draws';
   if (!sample.browser || typeof sample.browser !== 'string') return 'browser version is missing';
