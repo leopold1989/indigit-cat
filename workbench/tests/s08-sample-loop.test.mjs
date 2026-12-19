@@ -80,12 +80,15 @@ test('each pose input submits one product frame, includes LOD, and leaves no sam
   const sampled = recordLoop(32, elapsed => {
     scene.applyPose(elapsed);
     const frame = scene.renderSampleFrame();
-    return {pose: {camera: frame.camera}, ...frame};
+    return {pose: {camera: frame.camera, elapsed}, ...frame};
   }, abortState, clock);
   await clock.flush();
   await clock.flush();
   await clock.flush();
   const result = await sampled;
+  assert.equal(result.trajectory[0].elapsed, 0);
+  assert.ok(result.trajectory.every(item => item.elapsed >= 0));
+  assert.equal(scene.poses[0], 0);
   assert.equal(scene.poses.length, scene.renders);
   assert.equal(scene.lodUpdates, scene.renders);
   assert.equal(result.frames.length, scene.renders);

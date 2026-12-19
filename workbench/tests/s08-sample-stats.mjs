@@ -303,3 +303,12 @@ export function completeSceneRuns(runs, dualAvailable) {
   if (seen.size !== expected.size) return {ok: false, reason: 'scene and run combinations are incomplete'};
   return {ok: true, reason: ''};
 }
+
+export function collectedRunsReady(runs, dualAvailable) {
+  if (!Array.isArray(runs) || !runs.length) return {ok: false, reason: '还没有本次采样结果'};
+  for (const run of runs) {
+    const reason = rejectReason(run);
+    if (reason) return {ok: false, reason: String(run?.scene) + '/' + String(run?.runIndex) + ': ' + reason};
+  }
+  return completeSceneRuns(runs, dualAvailable);
+}

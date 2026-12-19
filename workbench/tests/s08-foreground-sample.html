@@ -15,7 +15,7 @@
 <body>
 <div id="bar">
   <button id="start" type="button">开始采样</button>
-  <button id="export" type="button">导出本次结果</button>
+  <button id="export" type="button" disabled>导出本次结果</button>
   <span id="status">等待会话。</span>
 </div>
 <div id="host"></div>
@@ -25,6 +25,8 @@ import {VehicleScene} from '/dist/renderer.js';
 import {loadNativeDisplay} from '/dist/display-loader.js';
 import {loadCanonicalBody} from '/dist/geometry-loader.js';
 import {bindAbort, createAbortState, recordLoop, withSampledScene} from '/tests/s08-sample-loop.mjs';
+import {collectedRunsReady, rejectReason} from '/tests/s08-sample-stats.mjs';
+import {hoodSamplePose} from '/tests/s08-hood-motion.mjs';
 
 const params = new URLSearchParams(location.search);
 const session = params.get('session') || '';
@@ -229,24 +231,29 @@ async function runHood(runIndex) {
       const supports = await loadNativeDisplay({baseUrl: new URL(supportPack.baseUrl, location.origin).href, trust: supportPack.trust});
       view.replaceComponents(supports, ['hood-supports'], 0);
     }, async () => {
-      const applyHood = elapsed => {
-        const cycle = (elapsed / 1000) % 4;
-        const hood = cycle < 2 ? cycle * 32.5 : (4 - cycle) * 32.5;
-        view.setHood(hood, hood > 0.1);
+      const makeApplyHood = () => {
+        let previousElapsed = null;
+        return elapsed => {
+          const hood = hoodSamplePose(elapsed, previousElapsed);
+          previousElapsed = elapsed;
+          view.setHood(hood, hood > 0.1);
+        };
       };
+      const warmupHood = makeApplyHood();
+      const sampleHood = makeApplyHood();
       const canvas = view.sampleCanvas();
       const gpu = view.sampleGpu();
       const gate = liveGate(canvas, gpu);
       if (gate) throw new Error(gate);
       const warmup = await recordLoop(WARMUP_MS, elapsed => {
-        applyHood(elapsed);
+        warmupHood(elapsed);
         const frame = view.renderSampleFrame();
         return {pose: {hoodDeg: frame.hoodDeg, visibleSupports: frame.visibleSupports, supportDeg: frame.supportDeg, camera: frame.camera}, ...frame};
       }, abortState);
       const sampled = await recordLoop(SAMPLE_MS, elapsed => {
         const live = liveGate(view.sampleCanvas(), view.sampleGpu());
         if (live) throw new Error(live);
-        applyHood(elapsed);
+        sampleHood(elapsed);
         const frame = view.renderSampleFrame();
         return {pose: {hoodDeg: frame.hoodDeg, visibleSupports: frame.visibleSupports, supportDeg: frame.supportDeg, camera: frame.camera}, ...frame};
       }, abortState);
@@ -283,6 +290,8 @@ async function runAll() {
   collected = [];
   notRun = [];
   startButton.disabled = true;
+  exportButton.disabled = true;
+  window.__s08.error = '';
   try {
     const scenes = sessionInfo.dualCar?.available ? ['single-car-orbit', 'ab-dual-replay', 'studio-hood'] : ['single-car-orbit', 'studio-hood'];
     if (!sessionInfo.dualCar?.available) {
@@ -293,14 +302,20 @@ async function runAll() {
         setStatus('正在采样 ' + scene + ' 第 ' + run + ' 次。预热 5 秒后连续 30 秒。');
         const runner = scene === 'single-car-orbit' ? runOrbit : scene === 'ab-dual-replay' ? runDual : runHood;
         const result = await runner(run);
+        const reason = rejectReason(result);
+        if (reason) throw new Error(scene + ' 第 ' + run + ' 次未通过统计校验：' + reason);
         collected.push(result);
         window.__s08.runs = collected;
       }
     }
+    const ready = collectedRunsReady(collected, Boolean(sessionInfo.dualCar?.available));
+    if (!ready.ok) throw new Error(ready.reason);
     window.__s08.notRun = notRun;
+    exportButton.disabled = false;
     setStatus('可执行场景采样完成。点击导出本次结果。');
   } catch (error) {
     window.__s08.error = error instanceof Error ? error.message : String(error);
+    exportButton.disabled = true;
     setStatus('采样拒收：' + window.__s08.error);
   } finally {
     startButton.disabled = false;
@@ -308,7 +323,8 @@ async function runAll() {
 }
 
 async function exportRuns() {
-  if (!collected.length) throw new Error('还没有本次采样结果。');
+  const ready = collectedRunsReady(collected, Boolean(sessionInfo.dualCar?.available));
+  if (!ready.ok) throw new Error(ready.reason);
   for (const item of notRun) await post(item);
   for (const run of collected) await post(run);
   await post({kind: 'complete', gitSha: sessionInfo.gitSha, requestId: sessionInfo.requestId + '/complete', runs: collected.length});

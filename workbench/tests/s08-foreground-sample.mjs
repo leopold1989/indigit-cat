@@ -292,6 +292,8 @@ async function servePage() {
       if (url.pathname === '/tests/s08-foreground-sample.html') file = path.join(workbench, 'tests/s08-foreground-sample.html');
       else if (url.pathname === '/tests/s08-lifecycle.html') file = path.join(workbench, 'tests/s08-lifecycle.html');
       else if (url.pathname === '/tests/s08-sample-loop.mjs') file = path.join(workbench, 'tests/s08-sample-loop.mjs');
+      else if (url.pathname === '/tests/s08-sample-stats.mjs') file = path.join(workbench, 'tests/s08-sample-stats.mjs');
+      else if (url.pathname === '/tests/s08-hood-motion.mjs') file = path.join(workbench, 'tests/s08-hood-motion.mjs');
       else if (url.pathname.startsWith('/dist/')) file = fileInside(path.join(workbench, 'dist'), decodeURIComponent(url.pathname.slice('/dist/'.length)));
       else if (url.pathname.startsWith('/node_modules/three/')) file = fileInside(path.join(workbench, 'node_modules/three'), decodeURIComponent(url.pathname.slice('/node_modules/three/'.length)));
       else {

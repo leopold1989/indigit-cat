@@ -54,18 +54,20 @@ function ordinaryFrame(frame) {
 export function recordLoop(durationMs, onFrame, abortState, clock = globalThis) {
   const schedule = clock.requestAnimationFrame?.bind(clock) ?? requestAnimationFrame;
   const cancel = clock.cancelAnimationFrame?.bind(clock) ?? cancelAnimationFrame;
-  const nowMs = () => (clock.performance ?? performance).now();
   return new Promise((resolve, reject) => {
     abortState.reject = reject;
     const timestamps = [];
     const trajectory = [];
     const frames = [];
-    const started = nowMs();
+    let origin = null;
     const tick = now => {
       abortState.raf = 0;
       try {
         if (abortState.reason) throw new Error(abortState.reason);
-        const frame = onFrame(now - started);
+        if (origin === null) origin = now;
+        const elapsed = now - origin;
+        if (!(elapsed >= 0)) throw new Error('motion time is negative before the first real frame');
+        const frame = onFrame(elapsed);
         timestamps.push(now);
         trajectory.push(frame.pose);
         frames.push(ordinaryFrame(frame));
