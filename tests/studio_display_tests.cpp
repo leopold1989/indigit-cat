@@ -3320,7 +3320,13 @@ void auditLampAndTail(const std::filesystem::path& root) {
                 }
                 require(present, std::string("lamp corner ") + corner + " is missing wrap, guide or lens");
                 require(boundaryEdges(lenses) == 0, std::string("lamp lens ") + corner + " is not closed");
+                if (boundaryEdges(wraps) != 0 || edgesSharedByMoreThanTwo(wraps) != 0 || strictPairs(wraps, 0.8) != 0)
+                    std::cerr << "wrap-topo " << corner << " open=" << boundaryEdges(wraps) << " multi=" << edgesSharedByMoreThanTwo(wraps)
+                              << " self=" << strictPairs(wraps, 0.8) << " tris=" << wraps.size() << "\n";
+                require(boundaryEdges(wraps) == 0, std::string("lamp wrap ") + corner + " is not closed");
                 require(edgesSharedByMoreThanTwo(guides) == 0, std::string("lamp guide ") + corner + " has a multi-face edge");
+                require(edgesSharedByMoreThanTwo(wraps) == 0, std::string("lamp wrap ") + corner + " has a multi-face edge");
+                require(strictPairs(wraps, 0.8) == 0, std::string("lamp wrap ") + corner + " still self-intersects");
                 require(strictPairsBetween(wraps, packetShell, 0.8) == 0, std::string("lamp wrap ") + corner + " still crosses the shell");
                 int seenGuide = 0, checked = 0, protrude = 0;
                 const Vec eye{corner[0] == 'F' ? 3.45 : -3.45, corner[1] == 'L' ? 1.52 : -1.52, 1.06};
@@ -3388,15 +3394,35 @@ void auditLampAndTail(const std::filesystem::path& root) {
                 iceNear = std::min(iceNear, closestOnTri(seat, tri[0], tri[1], tri[2]));
             require(evNear < 0.012, "EV diffuser still leaves an exhaust opening");
             require(iceNear > 0.040, "ICE diffuser closed the exhaust seat");
-            const Vec eye{-3.44, sign * -1.34, .34};
-            const Vec mouth = seat + Vec{-.040, 0, 0};
-            bool shellFirst = false;
-            for (const auto& tri : shell) {
-                double tHit = 0;
-                if (segmentHits(eye, mouth, tri.a, tri.b, tri.c, tHit) && tHit < 0.98)
-                    shellFirst = true;
+            const Vec eye{-3.44, seat.y + sign * 0.18, seat.z + 0.02};
+            std::vector<std::array<Vec, 3>> liner;
+            collectTriangles(icePacket, [](const DisplayBatch& batch) {
+                return batch.materialPart.find("exhaust-liner") != std::string::npos || batch.materialPart.find("exhaust-tip") != std::string::npos ||
+                       batch.materialPart.find("exhaust-seat") != std::string::npos;
+            }, liner);
+            int paintFirst = 0, checkedMouth = 0;
+            for (int i = 0; i < 16; ++i) {
+                const double a = 2 * 3.141592653589793 * i / 16;
+                const Vec sample = seat + Vec{-.040, 0.028 * std::cos(a), 0.028 * std::sin(a)};
+                const Vec dest{-2.10, sample.y, sample.z};
+                double shellT = 1e9, linerT = 1e9;
+                for (const auto& tri : shell) {
+                    double tHit = 0;
+                    if (segmentHits(eye, dest, tri.a, tri.b, tri.c, tHit))
+                        shellT = std::min(shellT, tHit);
+                }
+                for (const auto& tri : liner) {
+                    double tHit = 0;
+                    if (segmentHits(eye, dest, tri[0], tri[1], tri[2], tHit))
+                        linerT = std::min(linerT, tHit);
+                }
+                if (shellT < linerT)
+                    ++paintFirst;
+                ++checkedMouth;
             }
-            require(!shellFirst, "ICE exhaust mouth still shows body paint");
+            if (paintFirst)
+                std::cerr << "exhaust-paint sign=" << sign << " paintFirst=" << paintFirst << "/" << checkedMouth << " seat=" << seat.x << ',' << seat.y << ',' << seat.z << "\n";
+            require(checkedMouth > 0 && paintFirst == 0, "ICE exhaust mouth still shows body paint");
         }
         const auto returns = roundTriangles(icePacket, [](const DisplayBatch& batch) {
             return batch.materialPart.find("rear-return") != std::string::npos;
