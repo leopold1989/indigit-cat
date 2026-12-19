@@ -1421,6 +1421,7 @@ class StudioDraw final : public Recorder {
         Vec surface, normal, inward;
         Vec paneOuter, fritInner, paneOuterDeep, fritInnerDeep;
         Vec edgeIn{};
+        Vec opening{};
         double miter = 1;
         int ci = 0, cj = 0;
         char role = 'S';
@@ -1535,6 +1536,7 @@ class StudioDraw final : public Recorder {
                 v.x = xs[v.i];
                 v.t = ts[v.j];
                 v.surface = designTop(designCurve, v.x, v.t);
+                v.opening = v.surface;
                 v.normal = designTopNormal(v.x, v.t);
                 // Average every glass cell that owns this vertex. A walk cell on the
                 // far side of a shared edge points the rail out of the opening.
@@ -1832,7 +1834,8 @@ class StudioDraw final : public Recorder {
         v.x = a.x * (1. - s) + b.x * s;
         v.t = a.t * (1. - s) + b.t * s;
         v.surface = frame.origin;
-                v.normal = frame.normal;
+        v.opening = lerp(a.opening, b.opening);
+        v.normal = frame.normal;
         v.inward = frame.inward;
         v.edgeIn = frame.inward;
         v.miter = frame.pull;
@@ -1893,6 +1896,8 @@ class StudioDraw final : public Recorder {
                 const double blendS = outS * .5;
                 OpeningVertex blend = stationOnEdge(cur, next, blendS, frameOnEdge(cur, next, blendS));
                 blend.role = cur.role;
+                // Average the miter into the outgoing rail only when that does
+                // not reverse the section. Curve B's A-pillar turn reverses.
                 blend.inward = unit(joint.inward + blend.inward);
                 blend.normal = unit(joint.normal + blend.normal);
                 blend.paneOuter = miter.paneOuter * .5 + blend.paneOuter * .5;
@@ -1955,6 +1960,64 @@ class StudioDraw final : public Recorder {
         const Vec root = v.surface + hover - v.inward * .0012;
         return {root, root + v.normal * .0032, root + v.normal * .0032 - v.inward * .0024, root - v.inward * .0024};
     }
+    Vec pillarInnerHover(const OpeningVertex& v) const {
+        return pillarSection(v)[3];
+    }
+    std::array<Vec, 4> seatedSealSection(const OpeningVertex& v) const {
+        auto seal = sealSection(v);
+        if (designCurve != DesignCurve::B)
+            return seal;
+        double push = 0;
+        Vec pushN = v.normal;
+        for (const auto& p : seal) {
+            Vec n{};
+            const Vec q = closestOnShell(p, &n);
+            if (dot(n, v.normal) < 0)
+                n = n * -1;
+            const Vec d = p - q;
+            const double side = dot(d, n);
+            if (side > -.00025 && dot(d, d) < .004 * .004) {
+                const double need = side + .0004;
+                if (need > push) {
+                    push = need;
+                    pushN = n;
+                }
+            }
+        }
+        if (push > 0) {
+            seal[0] = seal[0] - pushN * push;
+            seal[3] = seal[3] - pushN * push;
+        }
+        return seal;
+    }
+    void emitSealBackReturn(const std::vector<OpeningVertex>& loop, const std::vector<std::array<Vec, 4>>& sealRing) {
+        const int n = static_cast<int>(loop.size());
+        for (int i = 0; i < n; ++i) {
+            const auto& a = loop[i];
+            const auto& b = loop[(i + 1) % n];
+            // Follow the same mitered stations as the bead. The cabin lip
+            // returns to the tessellated opening without a second drop that
+            // folds at the corners or cuts the shell.
+            // Curve A returns from the cabin lip. Curve B's clamped cabin lip
+            // folds the long A-pillar return through the bead, so that curve
+            // returns from the outer lip instead.
+            const int deep = designCurve == DesignCurve::B ? 0 : 3;
+            const Vec aDeep = sealRing[i][deep], bDeep = sealRing[(i + 1) % n][deep];
+            const Vec aLand = a.opening, bLand = b.opening;
+            quadFacing(aDeep, bDeep, bLand, aLand, a.inward);
+        }
+    }
+    void emitPillarSkirt(const std::vector<OpeningVertex>& loop, const std::vector<std::size_t>& index) {
+        if (index.size() < 2)
+            return;
+        for (std::size_t i = 0; i + 1 < index.size(); ++i) {
+            const auto& a = loop[index[i]];
+            const auto& b = loop[index[i + 1]];
+            const Vec aHover = pillarInnerHover(a), bHover = pillarInnerHover(b);
+            const Vec aLand = a.opening, bLand = b.opening;
+            quadFacing(aHover, bHover, bLand, aLand, a.normal);
+        }
+    }
     void windowCloseout() {
         const auto loops = glassOpenings();
         for (const auto& sharp : loops) {
@@ -1963,18 +2026,19 @@ class StudioDraw final : public Recorder {
             // Each station keeps one local frame: outward normal, inward, edge
             // tangent. Corners insert a bisector miter so the four section
             // corners do not swap sides.
-            const auto loop = miterOpening(sharp);
+            auto loop = miterOpening(sharp);
             std::vector<std::array<Vec, 4>> sealRing, fritRing;
             sealRing.reserve(loop.size());
             fritRing.reserve(loop.size());
             for (const auto& v : loop) {
-                sealRing.push_back(sealSection(v));
+                sealRing.push_back(seatedSealSection(v));
                 fritRing.push_back(fritSection(v));
             }
             markVisual("glass-seal");
             material(rubber, 8);
             glBegin(DisplayPrimitive::Triangles);
             emitClosedRingSweep(sealRing);
+            emitSealBackReturn(loop, sealRing);
             orientTriangleBatch();
             glEnd();
             clearVisual();
@@ -2020,6 +2084,7 @@ class StudioDraw final : public Recorder {
                 material(graphite, 14);
                 glBegin(DisplayPrimitive::Triangles);
                 emitOpenRingSweep(pillarRing);
+                emitPillarSkirt(loop, index);
                 orientTriangleBatch();
                 glEnd();
                 clearVisual();
