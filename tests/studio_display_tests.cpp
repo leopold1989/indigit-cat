@@ -3524,6 +3524,142 @@ void auditLampAndTail(const std::filesystem::path& root) {
     write(root / "lamp-tail.json", report.str());
     std::cout << "lamp-tail cavities=" << cavityCount << " iceTips=" << tips << " reversed=" << reversed << " checked=" << checked << "\n";
 }
+double skirtCross2(double ax, double az, double bx, double bz) {
+    return ax * bz - az * bx;
+}
+bool skirtInsideHalf(double px, double pz, double ax, double az, double bx, double bz, double orient) {
+    return orient * skirtCross2(bx - ax, bz - az, px - ax, pz - az) >= -1e-12;
+}
+void skirtClipEdge(std::vector<std::pair<double, double>>& poly, double ax, double az, double bx, double bz, double orient) {
+    if (poly.empty())
+        return;
+    std::vector<std::pair<double, double>> out;
+    auto prev = poly.back();
+    bool prevIn = skirtInsideHalf(prev.first, prev.second, ax, az, bx, bz, orient);
+    for (const auto& cur : poly) {
+        const bool curIn = skirtInsideHalf(cur.first, cur.second, ax, az, bx, bz, orient);
+        if (curIn != prevIn) {
+            const double dx = cur.first - prev.first, dz = cur.second - prev.second;
+            const double ex = bx - ax, ez = bz - az;
+            const double den = skirtCross2(dx, dz, ex, ez);
+            if (std::abs(den) > 1e-18) {
+                const double t = skirtCross2(ax - prev.first, az - prev.second, ex, ez) / den;
+                out.push_back({prev.first + t * dx, prev.second + t * dz});
+            }
+        }
+        if (curIn)
+            out.push_back(cur);
+        prev = cur;
+        prevIn = curIn;
+    }
+    poly.swap(out);
+}
+std::vector<std::pair<double, double>> skirtXzOverlap(const std::array<Vec, 3>& p, const std::array<Vec, 3>& q) {
+    std::vector<std::pair<double, double>> poly{{p[0].x, p[0].z}, {p[1].x, p[1].z}, {p[2].x, p[2].z}};
+    const double orient = skirtCross2(q[1].x - q[0].x, q[1].z - q[0].z, q[2].x - q[0].x, q[2].z - q[0].z) >= 0 ? 1.0 : -1.0;
+    skirtClipEdge(poly, q[0].x, q[0].z, q[1].x, q[1].z, orient);
+    skirtClipEdge(poly, q[1].x, q[1].z, q[2].x, q[2].z, orient);
+    skirtClipEdge(poly, q[2].x, q[2].z, q[0].x, q[0].z, orient);
+    return poly;
+}
+bool skirtBaryY(const std::array<Vec, 3>& t, double x, double z, double& y) {
+    const double v0x = t[1].x - t[0].x, v0z = t[1].z - t[0].z;
+    const double v1x = t[2].x - t[0].x, v1z = t[2].z - t[0].z;
+    const double v2x = x - t[0].x, v2z = z - t[0].z;
+    const double den = skirtCross2(v0x, v0z, v1x, v1z);
+    if (std::abs(den) < 1e-16)
+        return false;
+    const double b = skirtCross2(v2x, v2z, v1x, v1z) / den;
+    const double c = skirtCross2(v0x, v0z, v2x, v2z) / den;
+    y = (1.0 - b - c) * t[0].y + b * t[1].y + c * t[2].y;
+    return true;
+}
+bool skirtAabbOverlap(const std::array<Vec, 3>& p, const std::array<Vec, 3>& q) {
+    const double pminx = std::min({p[0].x, p[1].x, p[2].x}), pmaxx = std::max({p[0].x, p[1].x, p[2].x});
+    const double pminz = std::min({p[0].z, p[1].z, p[2].z}), pmaxz = std::max({p[0].z, p[1].z, p[2].z});
+    const double qminx = std::min({q[0].x, q[1].x, q[2].x}), qmaxx = std::max({q[0].x, q[1].x, q[2].x});
+    const double qminz = std::min({q[0].z, q[1].z, q[2].z}), qmaxz = std::max({q[0].z, q[1].z, q[2].z});
+    return pminx <= qmaxx && qminx <= pmaxx && pminz <= qmaxz && qminz <= pmaxz;
+}
+void auditSideSkirtContinuity(const std::filesystem::path& root) {
+    std::ostringstream report;
+    report << std::setprecision(8) << "{\"cases\":[";
+    bool first = true;
+    for (const bool electric : {false, true}) {
+        StudioDisplayRequest request;
+        request.surface = DisplaySurface::ModelStudio;
+        request.presentation = DisplayPresentation::Design;
+        request.effects = false;
+        request.crankRadians = 0;
+        request.electric = electric;
+        const auto packet = makeStudioDisplay(request);
+        std::vector<std::array<Vec, 3>> skirts, shells, wheels;
+        collectTriangles(packet, [](const DisplayBatch& batch) { return batch.materialPart.find("side-skirt") != std::string::npos; }, skirts);
+        collectTriangles(packet, [](const DisplayBatch& batch) { return batch.component == "body-shell"; }, shells);
+        collectTriangles(packet, [](const DisplayBatch& batch) { return batch.component == "wheel"; }, wheels);
+        require(!skirts.empty() && !shells.empty() && !wheels.empty(), "side-skirt audit is missing skirt, shell or wheel triangles");
+        for (const double sign : {-1., 1.}) {
+            int outer = 0, inverted = 0;
+            double minGap = std::numeric_limits<double>::infinity();
+            double minWheel = std::numeric_limits<double>::infinity();
+            Vec witness{};
+            for (const auto& skirt : skirts) {
+                const Vec c = (skirt[0] + skirt[1] + skirt[2]) * (1.0 / 3.0);
+                if (c.y * sign <= 0)
+                    continue;
+                const Vec n = unit(cross(skirt[1] - skirt[0], skirt[2] - skirt[0]));
+                if (n.y * sign < 0.25)
+                    continue;
+                ++outer;
+                for (const auto& point : skirt)
+                    for (const auto& wheel : wheels) {
+                        const Vec wc = (wheel[0] + wheel[1] + wheel[2]) * (1.0 / 3.0);
+                        minWheel = std::min(minWheel, distance(point, wc));
+                    }
+                double triMin = std::numeric_limits<double>::infinity();
+                for (const auto& shell : shells) {
+                    const Vec sc = (shell[0] + shell[1] + shell[2]) * (1.0 / 3.0);
+                    if (sc.y * sign <= 0.15 || !skirtAabbOverlap(skirt, shell))
+                        continue;
+                    const auto poly = skirtXzOverlap(skirt, shell);
+                    if (poly.size() < 3)
+                        continue;
+                    for (const auto& p : poly) {
+                        double ys = 0, yh = 0;
+                        if (!skirtBaryY(skirt, p.first, p.second, ys) || !skirtBaryY(shell, p.first, p.second, yh))
+                            continue;
+                        const double gap = sign * (ys - yh);
+                        triMin = std::min(triMin, gap);
+                        if (gap < minGap) {
+                            minGap = gap;
+                            witness = {p.first, ys, p.second};
+                        }
+                    }
+                }
+                if (triMin < 0)
+                    ++inverted;
+            }
+            require(outer >= 20, "side-skirt outer coverage disappeared");
+            require(inverted == 0 && minGap > 0.0005, "visible side-skirt still sits inside the shell");
+            require(minWheel > 0.04, "side-skirt approached a wheel");
+            if (!first)
+                report << ',';
+            first = false;
+            report << "{\"electric\":" << (electric ? "true" : "false") << ",\"sign\":" << sign
+                   << ",\"outer\":" << outer << ",\"inverted\":" << inverted << ",\"minGapM\":" << minGap
+                   << ",\"minWheelM\":" << minWheel << ",\"witness\":[" << witness.x << ',' << witness.y << ',' << witness.z << "]}";
+            std::cout << "side-skirt electric=" << electric << " sign=" << sign << " outer=" << outer
+                      << " inverted=" << inverted << " minGapM=" << minGap << " minWheelM=" << minWheel << "\n";
+        }
+        auto mirrored = request;
+        mirrored.alternatePaint = true;
+        const auto paintB = studioDisplayPayload(makeStudioDisplay(mirrored), mirrored);
+        const auto paintA = studioDisplayPayload(packet, request);
+        require(paintA.binary == paintB.binary, "appearance B changed side-skirt geometry bytes");
+    }
+    report << "]}";
+    write(root / "side-skirt.json", report.str());
+}
 } // namespace
 int main(int argc, char** argv) {
     try {
@@ -3955,6 +4091,7 @@ int main(int argc, char** argv) {
         auditNativeArch(root);
         auditRearWellFloor(root);
         auditLampAndTail(root);
+        auditSideSkirtContinuity(root);
         write(root / "receipt.json", "{\"passed\":true,\"deterministic\":true,\"paintOnly\":true,\"paintBatches\":13,\"groups\":8,\"wheelInstances\":4,\"engineKeyframes\":20,\"hoodKeyframes\":3,\"rejectedCases\":26,\"productionCurve\":\"A\",\"scientificStatus\":\"UNKNOWN\"}");
         std::cout << "PASS studio.display; artifacts=" << root.string() << " batches=" << a.size() << " paint=" << paint << " fixed=" << fixed << " scientificStatus=UNKNOWN\n";
         return 0;

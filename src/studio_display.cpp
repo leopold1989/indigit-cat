@@ -3330,37 +3330,60 @@ class StudioDraw final : public Recorder {
 
         markVisual("side-skirt");
         material(skirt, 14);
+        // Follow the design-shell stations. A 24-sample chord with a 2 mm vertex
+        // offset left the visible outer face inside the denser shell.
+        std::vector<double> shellX, shellT;
+        designSamples(shellX, shellT);
+        const auto addStation = [](std::vector<double>& stations, double x) {
+            for (double existing : stations)
+                if (std::abs(existing - x) < 1e-9)
+                    return;
+            stations.push_back(x);
+        };
+        const std::vector<double> skirtU{0.04, 0.08, 0.15, 0.16};
         for (const double sign : {-1., 1.}) {
-            std::vector<Vec> lower, upper;
+            std::vector<double> stations;
+            addStation(stations, -1.85);
+            addStation(stations, 1.85);
+            for (double x : shellX)
+                if (x > -1.85 + 1e-9 && x < 1.85 - 1e-9)
+                    addStation(stations, x);
+            for (double cut : {.88, -.25, -1.10})
+                for (double x : {cut - gapHalfX, cut + gapHalfX})
+                    if (x > -1.85 && x < 1.85)
+                        addStation(stations, x);
+            std::sort(stations.begin(), stations.end());
+            std::vector<double> run;
+            const auto sample = [&](double x, double u) {
+                const Vec n = designSideNormal(x, u, sign);
+                return designSide(designCurve, x, u, sign) + n * .002;
+            };
             const auto flush = [&] {
-                if (lower.size() < 2) {
-                    lower.clear();
-                    upper.clear();
+                if (run.size() < 2) {
+                    run.clear();
                     return;
                 }
                 glBegin(DisplayPrimitive::Triangles);
-                for (std::size_t i = 0; i + 1 < lower.size(); ++i) {
-                    const Vec n = designSideNormal(0.5 * (lower[i].x + lower[i + 1].x), .08, sign);
-                    quadFacing(lower[i], lower[i + 1], upper[i + 1], upper[i], n);
-                    const Vec in0 = lower[i] - n * .004, in1 = lower[i + 1] - n * .004;
-                    quadFacing(lower[i], in0, in1, lower[i + 1], Vec{0, 0, -1});
+                for (std::size_t i = 0; i + 1 < run.size(); ++i) {
+                    for (std::size_t k = 0; k + 1 < skirtU.size(); ++k) {
+                        const Vec n = designSideNormal(0.5 * (run[i] + run[i + 1]), 0.5 * (skirtU[k] + skirtU[k + 1]), sign);
+                        quadFacing(sample(run[i], skirtU[k]), sample(run[i + 1], skirtU[k]), sample(run[i + 1], skirtU[k + 1]), sample(run[i], skirtU[k + 1]), n);
+                    }
+                    const Vec n0 = designSideNormal(run[i], .04, sign);
+                    const Vec n1 = designSideNormal(run[i + 1], .04, sign);
+                    const Vec lo0 = sample(run[i], .04), lo1 = sample(run[i + 1], .04);
+                    quadFacing(lo0, lo0 - n0 * .004, lo1 - n1 * .004, lo1, Vec{0, 0, -1});
                 }
                 orientTriangleBatch();
                 glEnd();
-                lower.clear();
-                upper.clear();
+                run.clear();
             };
-            for (int i = 0; i <= 24; ++i) {
-                const double x = -1.85 + 3.70 * i / 24;
+            for (double x : stations) {
                 if (std::abs(std::abs(x) - wheelX) < .48) {
                     flush();
                     continue;
                 }
-                auto lo = designSide(designCurve, x, .04, sign);
-                auto hi = designSide(designCurve, x, .16, sign);
-                const Vec n = designSideNormal(x, .08, sign);
-                lower.push_back(lo + n * .002);
-                upper.push_back(hi + n * .002);
+                run.push_back(x);
             }
             flush();
         }
