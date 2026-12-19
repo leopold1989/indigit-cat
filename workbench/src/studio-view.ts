@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
-import {applyLampDisplay, applySelectionHighlight, assembleStudio, captureSelectionLook, createInspectionHold, disposeAssembly, PaintReview, restoreSelectionLook} from './studio-assemble.ts';
+import {applyLampDisplay, applySelectionHighlight, assembleStudio, captureSelectionLook, createInspectionHold, disposeAssembly, lampDisplayPart, PaintReview, restoreSelectionLook} from './studio-assemble.ts';
 import type {InspectionHold, InspectionKind, ReviewSurfaceMode, StripePosition, StudioAssembly} from './studio-assemble.ts';
 import {STRIPE_POSITIONS} from './studio-assemble.ts';
 import type {DisplayGroupId, NativeDisplayPacket} from './display-loader.ts';
@@ -819,6 +819,15 @@ export class StudioView implements DesignViewport {
 
   lampsAreLit(): boolean {
     return this.lampsLit;
+  }
+
+  /** Design lens and guide batches that can take the display lamp state. */
+  lampDisplayAvailable(): boolean {
+    if (!this.assembly) return false;
+    for (const owner of this.assembly.root.children) for (const child of owner.children) {
+      if (lampDisplayPart(String(child.userData.materialPart ?? ''))) return true;
+    }
+    return false;
   }
 
   pick(clientX: number, clientY: number): StudioSelection | null {

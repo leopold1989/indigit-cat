@@ -61,8 +61,10 @@ function makeMaterial(batch: DisplayBatch): THREE.Material {
 
 /** Display-only lamp state. It does not change the exported pose or any powertrain quantity. */
 export function lampDisplayPart(materialPart: string): 'head' | 'tail' | null {
-  if (materialPart.endsWith('/head-lamp-lens') || materialPart.endsWith('/head-lamp-guide') || materialPart.endsWith('/head-lamp')) return 'head';
-  if (materialPart.endsWith('/tail-lamp-lens') || materialPart.endsWith('/tail-lamp-guide') || materialPart.endsWith('/tail-lamp')) return 'tail';
+  // Only the design lens and guide are lit. Legacy /head-lamp and /tail-lamp
+  // batches share materials with the grille and stay on their authored colour.
+  if (materialPart.endsWith('/head-lamp-lens') || materialPart.endsWith('/head-lamp-guide')) return 'head';
+  if (materialPart.endsWith('/tail-lamp-lens') || materialPart.endsWith('/tail-lamp-guide')) return 'tail';
   return null;
 }
 
@@ -293,7 +295,9 @@ export function assembleStudio(packet: NativeDisplayPacket): StudioAssembly {
     // Hidden batches stay in the scene so hood and phase changes can reveal them without a full export.
     const role = batch.nativeMaterial?.assemblyRole ?? '';
     const wheelRole = role === 'wheel-tyre' || role === 'wheel-rotor' || role === 'wheel-caliper' || role === 'wheel-tread' ? role : '';
-    const key = [batch.owner, batch.component, batch.instance, batch.visible, batch.primitive, matrixKey(batch.matrix), materialKey(batch), wheelRole].join('\n');
+    const materialPart = batch.nativeMaterial?.materialPart ?? '';
+    const lampGroup = /\/(head|tail)-lamp/.test(materialPart) ? materialPart : '';
+    const key = [batch.owner, batch.component, batch.instance, batch.visible, batch.primitive, matrixKey(batch.matrix), materialKey(batch), wheelRole, lampGroup].join('\n');
     let group = groups.get(key);
     if (!group) { group = {batch, positions: [], normals: [], indices: []}; groups.set(key, group); }
     const offset = group.positions.length / 3;

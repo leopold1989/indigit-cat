@@ -192,7 +192,17 @@ const lampsInput = document.createElement('input');
 lampsInput.type = 'checkbox';
 lampsInput.id = 'studio-lamps';
 lamps.append(lampsInput, document.createTextNode(' 开灯（展示状态，不计入电耗）'));
-lampsInput.addEventListener('change', () => view.setLampsLit(lampsInput.checked));
+lampsInput.addEventListener('change', () => {
+  if (lampsInput.checked && !view.lampDisplayAvailable()) {
+    lampsInput.checked = false;
+    view.setLampsLit(false);
+    notice = '原生忠实没有可单独点亮的灯件。请回到造型展示再开灯。';
+    paint();
+    return;
+  }
+  notice = '';
+  view.setLampsLit(lampsInput.checked);
+});
 const surfaceGroup = document.createElement('div');
 surfaceGroup.className = 'studio-surface';
 surfaceGroup.setAttribute('role', 'radiogroup');
@@ -396,8 +406,9 @@ function paint(): void {
   presentationNative.setAttribute('aria-checked', presentation === 'native' ? 'true' : 'false');
   electricInput.checked = session.electricPreferred;
   electricInput.disabled = pose.object !== 'body';
+  if (!view.lampDisplayAvailable() && view.lampsAreLit()) view.setLampsLit(false);
   lampsInput.checked = view.lampsAreLit();
-  lampsInput.disabled = pose.object !== 'body';
+  lampsInput.disabled = pose.object !== 'body' || !view.lampDisplayAvailable();
   const play = document.querySelector('#studio-play');
   if (play instanceof HTMLButtonElement) play.disabled = session.playing;
   const pause = document.querySelector('#studio-pause');

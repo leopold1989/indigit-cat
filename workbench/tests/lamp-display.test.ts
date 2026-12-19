@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import * as THREE from 'three';
-import {applyLampDisplay, applySelectionHighlight, captureSelectionLook, lampDisplayPart, restoreSelectionLook} from '../src/studio-assemble.ts';
+import {applyLampDisplay, applySelectionHighlight, assembleStudio, captureSelectionLook, lampDisplayPart, restoreSelectionLook} from '../src/studio-assemble.ts';
+import type {DisplayBatch, NativeDisplayPacket} from '../src/display-loader.ts';
 
 type Cavity = {part: string; end: string; side: string; axial: number; oblique: number; checked: number};
 type LampEvidence = {
@@ -52,6 +53,8 @@ test('lamp display state changes lens colour and leaves unrelated paint alone', 
   assert.equal(lampDisplayPart('original-sculpted-fastback-visual-v1/head-lamp-lens'), 'head');
   assert.equal(lampDisplayPart('original-sculpted-fastback-visual-v1/tail-lamp-guide'), 'tail');
   assert.equal(lampDisplayPart('original-sculpted-fastback-visual-v1/head-lamp-cavity'), null);
+  assert.equal(lampDisplayPart('original-sculpted-fastback-visual-v1/head-lamp'), null);
+  assert.equal(lampDisplayPart('original-sculpted-fastback-visual-v1/tail-lamp'), null);
   const lens = new THREE.MeshPhongMaterial({color: 0xb0c0c8});
   const paint = new THREE.MeshPhongMaterial({color: 0x94a3b0});
   applyLampDisplay(lens, 'original-sculpted-fastback-visual-v1/head-lamp-lens', true);
@@ -61,6 +64,33 @@ test('lamp display state changes lens colour and leaves unrelated paint alone', 
   assert.equal(paint.color.getHex(), 0x94a3b0);
   applyLampDisplay(lens, 'original-sculpted-fastback-visual-v1/head-lamp-lens', false);
   assert.equal(lens.color.getHex(), 0xb0c0c8);
+});
+
+test('same material does not merge a lit lens with a grille or a legacy lamp batch', () => {
+  const identity = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
+  const make = (part: string): DisplayBatch => ({
+    nativeMaterial: {assemblyRole: 'visual-surface', materialPart: part, materialSolid: 1, constructionInstance: '', constructionCell: ''},
+    component: 'trim', canonicalPart: 'aeroTrim', owner: 'aeroTrim', instance: '', source: 'src/model_studio.cpp#trim',
+    primitive: 'triangles', glPrimitive: 4, visible: true, vertexStart: 0, vertexCount: 3, indexStart: 0, indexCount: 3,
+    matrix: identity, rgba: [0.7, 0.76, 0.8, 1], specular: [0.2, 0.2, 0.2, 1], materialClass: 'native-fixed',
+    shininess: 40, lighting: true, blend: false, lineWidth: 1, pointSize: 1,
+    positions: [0, 0, 0, 1, 0, 0, 0, 1, 0], normals: [0, 0, 1, 0, 0, 1, 0, 0, 1], indices: [0, 1, 2],
+  });
+  const packet = {appearance: 'A', batches: [
+    make(''),
+    make('original-sculpted-fastback-visual-v1/head-lamp'),
+    make('original-sculpted-fastback-visual-v1/head-lamp-lens'),
+    make('original-sculpted-fastback-visual-v1/head-lamp-guide'),
+  ]} as unknown as NativeDisplayPacket;
+  const assembly = assembleStudio(packet);
+  const parts = assembly.root.children.flatMap(owner => owner.children).map(child => String(child.userData.materialPart ?? ''));
+  assert.equal(parts.filter(part => part.endsWith('/head-lamp-lens')).length, 1);
+  assert.equal(parts.filter(part => part === '').length, 1);
+  assert.equal(parts.filter(part => part.endsWith('/head-lamp')).length, 1);
+  const lens = assembly.root.children.flatMap(owner => owner.children).find(child => String(child.userData.materialPart).endsWith('/head-lamp-lens'));
+  const grille = assembly.root.children.flatMap(owner => owner.children).find(child => String(child.userData.materialPart) === '');
+  assert.ok(lens && grille && lens !== grille);
+  assert.ok('material' in lens && 'material' in grille && lens.material !== grille.material);
 });
 
 test('selection restores the latest lamp look, including a switch made while selected', () => {
