@@ -50,7 +50,7 @@ function batch(over: Partial<DisplayBatch> & Pick<DisplayBatch, 'materialClass' 
 }
 
 function packet(batches: DisplayBatch[], appearance: 'A' | 'B' = 'A'): NativeDisplayPacket {
-  return {batches, appearance} as unknown as NativeDisplayPacket;
+  return {batches, appearance, presentation: 'design'} as unknown as NativeDisplayPacket;
 }
 
 test('product camera and lights stay off the review list', () => {
@@ -544,7 +544,8 @@ test('real studio service loads the native package and the base body without rea
       const shell = assembly.parts.find(part => part.component === 'body-shell' && part.visible && part.vertexCount > 0);
       assert.ok(shell, 'native package has no visible body shell');
       const paintMaterial = assembly.materials.find(material => material.userData.materialClass === 'body-paint');
-      assert.ok(paintMaterial instanceof THREE.MeshPhysicalMaterial);
+      assert.ok(paintMaterial instanceof THREE.MeshPhongMaterial);
+      assert.equal(paintMaterial.shininess, loaded.batches.find(item => item.materialClass === 'body-paint')?.shininess);
       assert.notEqual(paintMaterial.color.getHex(), CLAY_COLOR);
       const authored = loaded.batches.find(item => item.materialClass === 'body-paint')?.rgba[0];
       assert.equal(typeof authored, 'number');

@@ -1,9 +1,9 @@
 import * as THREE from 'three';
 import type {DisplayBatch} from './display-loader.ts';
 
-/** Producer bytes are sRGB. Convert once into the working linear space. */
+/** Display packets store producer float channels already in the working colour space. */
 export function producerColor(r: number, g: number, b: number): THREE.Color {
-  return new THREE.Color().setRGB(r, g, b, THREE.SRGBColorSpace);
+  return new THREE.Color().setRGB(r, g, b);
 }
 
 export const STUDIO_PAINT = Object.freeze({
@@ -16,17 +16,26 @@ export const STUDIO_PAINT = Object.freeze({
 
 export type FinishKind = 'paint' | 'glass' | 'rubber' | 'rim' | 'disc' | 'caliper' | 'lamp' | 'fixed';
 
-export function finishKind(batch: DisplayBatch): FinishKind {
+function partName(batch: DisplayBatch): string {
   const part = batch.nativeMaterial?.materialPart ?? '';
+  const slash = part.lastIndexOf('/');
+  return slash >= 0 ? part.slice(slash + 1) : part;
+}
+
+export function finishKind(batch: DisplayBatch): FinishKind {
+  const name = partName(batch);
   const role = batch.nativeMaterial?.assemblyRole ?? '';
   if (batch.materialClass === 'body-paint') return 'paint';
-  if (batch.component === 'glass' || part.includes('window-glass') || part.includes('/glass')) return 'glass';
-  if (part.includes('lamp-lens') || part.includes('lamp-guide')) return 'lamp';
-  if (role === 'wheel-tyre' || role === 'wheel-tread' || part.includes('tyre') || part.includes('tread')) return 'rubber';
-  if (part.includes('brake-disc') || part.includes('rotor') || (role === 'wheel-rotor' && part.includes('brake'))) return 'disc';
-  if (role === 'wheel-caliper' || part.includes('caliper')) return 'caliper';
-  if (role === 'wheel-rotor' || part.includes('/rim') || part.includes('spoke') || part.includes('hub') || part.includes('bolt')) return 'rim';
-  if (part.includes('lamp')) return 'lamp';
+  if (batch.component === 'glass') return 'glass';
+  if (name === 'head-lamp-lens' || name === 'head-lamp-guide' || name === 'tail-lamp-lens' || name === 'tail-lamp-guide'
+    || name === 'head-lamp-wrap' || name === 'tail-lamp-wrap' || name === 'head-lamp-cavity' || name === 'tail-lamp-cavity'
+    || name === 'head-lamp-optic' || name === 'tail-lamp-optic' || name === 'head-lamp-gasket' || name === 'tail-lamp-gasket')
+    return 'lamp';
+  if (role === 'wheel-tyre' || role === 'wheel-tread') return 'rubber';
+  if (role === 'wheel-caliper') return 'caliper';
+  if (role === 'wheel-rotor' && (name === 'brake-disc' || name.startsWith('brake-'))) return 'disc';
+  if (role === 'wheel-rotor' && (name === 'rim' || name === 'wheel-spoke' || name === 'hub-support' || name === 'center-cap' || name === 'bolt-seat' || name === 'bolt-head'))
+    return 'rim';
   return 'fixed';
 }
 
@@ -89,7 +98,7 @@ export function makeStudioMaterial(batch: DisplayBatch): THREE.Material {
     material.userData.materialClass = 'body-paint';
     material.userData.finish = 'paint';
     material.userData.reviewPaint = {
-      color: material.color.getHex(), metalness: material.metalness, roughness: material.roughness,
+      color: material.color.clone(), metalness: material.metalness, roughness: material.roughness,
       clearcoat: material.clearcoat, clearcoatRoughness: material.clearcoatRoughness,
       opacity: material.opacity, transparent: material.transparent, depthWrite: material.depthWrite,
     };

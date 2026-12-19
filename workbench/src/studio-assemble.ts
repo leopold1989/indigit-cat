@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type {DisplayBatch, DisplayGroupId, NativeDisplayPacket} from './display-loader.ts';
-import {makeFaithfulMaterial, makeStudioMaterial} from './display-finish.ts';
+import {finishKind, makeFaithfulMaterial, makeStudioMaterial} from './display-finish.ts';
 
 export type StudioPart = Readonly<{
   owner: DisplayGroupId;
@@ -29,8 +29,8 @@ function matrixKey(matrix: readonly number[]): string {
   return matrix.map(value => Object.is(value, -0) ? '0' : String(value)).join(',');
 }
 
-function materialKey(batch: DisplayBatch): string {
-  return [batch.primitive, batch.rgba.join(','), batch.specular.join(','), batch.shininess, batch.lighting, batch.blend, batch.materialClass].join('|');
+function materialKey(batch: DisplayBatch, design: boolean): string {
+  return [batch.primitive, batch.rgba.join(','), batch.specular.join(','), batch.shininess, batch.lighting, batch.blend, batch.materialClass, design ? finishKind(batch) : 'faithful'].join('|');
 }
 
 function makeMaterial(batch: DisplayBatch, faithful: boolean): THREE.Material {
@@ -134,7 +134,7 @@ export const CLAY_COLOR = 0xb7b8b4;
 export type ReviewSurfaceMode = 'paint' | 'clay';
 
 type SavedPaint = {
-  color: number; metalness: number; roughness: number; clearcoat: number; clearcoatRoughness: number;
+  color: THREE.Color; metalness: number; roughness: number; clearcoat: number; clearcoatRoughness: number;
   opacity: number; transparent: boolean; depthWrite: boolean;
 };
 
@@ -151,7 +151,7 @@ export function applyReviewFinish(material: THREE.Material, mode: ReviewSurfaceM
     material.clearcoatRoughness = 1;
     return;
   }
-  material.color.setHex(saved.color);
+  material.color.copy(saved.color);
   material.metalness = saved.metalness;
   material.roughness = saved.roughness;
   material.clearcoat = saved.clearcoat;
@@ -288,7 +288,7 @@ export function assembleStudio(packet: NativeDisplayPacket): StudioAssembly {
     const wheelRole = role === 'wheel-tyre' || role === 'wheel-rotor' || role === 'wheel-caliper' || role === 'wheel-tread' ? role : '';
     const materialPart = batch.nativeMaterial?.materialPart ?? '';
     const lampGroup = /\/(head|tail)-lamp/.test(materialPart) ? materialPart : '';
-    const key = [batch.owner, batch.component, batch.instance, batch.visible, batch.primitive, matrixKey(batch.matrix), materialKey(batch), wheelRole, lampGroup].join('\n');
+    const key = [batch.owner, batch.component, batch.instance, batch.visible, batch.primitive, matrixKey(batch.matrix), materialKey(batch, packet.presentation === 'design'), wheelRole, lampGroup].join('\n');
     let group = groups.get(key);
     if (!group) { group = {batch, positions: [], normals: [], indices: []}; groups.set(key, group); }
     const offset = group.positions.length / 3;
@@ -311,7 +311,7 @@ export function assembleStudio(packet: NativeDisplayPacket): StudioAssembly {
     geometry.setAttribute('normal', new THREE.Float32BufferAttribute(group.normals, 3));
     geometry.setIndex(group.indices);
     geometry.computeBoundingSphere();
-    const material = makeMaterial(group.batch, packet.presentation === 'native');
+    const material = makeMaterial(group.batch, packet.presentation !== 'design');
     if (packet.appearance === 'A' || packet.appearance === 'B') material.userData.appearance = packet.appearance;
     materials.push(material);
     let object: THREE.Object3D;

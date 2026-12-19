@@ -1,8 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import path from 'node:path';
+import {createHash} from 'node:crypto';
 import * as THREE from 'three';
-import {assembleStudio, applyLampDisplay, disposeAssembly} from '../src/studio-assemble.ts';
+import {assembleStudio, applyLampDisplay, applyReviewFinish, disposeAssembly, PaintReview} from '../src/studio-assemble.ts';
 import {NativeDisplay} from '../src/native-display.ts';
+import {readNativeDisplay} from '../src/display-loader.ts';
 import {CALIBRATED_LIGHTS, PRODUCT_LIGHTS, createWheelContacts} from '../src/studio-view.ts';
 import {STUDIO_PAINT, finishKind} from '../src/display-finish.ts';
 import type {DisplayBatch, NativeDisplayPacket} from '../src/display-loader.ts';
@@ -26,14 +30,14 @@ function batch(over: Partial<DisplayBatch> & Pick<DisplayBatch, 'materialClass' 
   };
 }
 
-function packet(batches: DisplayBatch[], presentation?: 'native' | 'design'): NativeDisplayPacket {
-  return {batches, appearance: 'A', presentation} as unknown as NativeDisplayPacket;
+function packet(batches: DisplayBatch[], presentation?: 'design'): NativeDisplayPacket {
+  return presentation ? {batches, appearance: 'A', presentation} as unknown as NativeDisplayPacket : {batches, appearance: 'A'} as unknown as NativeDisplayPacket;
 }
 
-test('studio paint separates clearcoat from base roughness and native paint stays faithful', () => {
+test('omitted presentation stays faithful and explicit design uses studio paint', () => {
   const paint = batch({component: 'body-shell', canonicalPart: 'body', owner: 'body', materialClass: 'body-paint', rgba: [0.58, 0.64, 0.69, 1], shininess: 100});
   const studio = assembleStudio(packet([paint], 'design'));
-  const native = assembleStudio(packet([paint], 'native'));
+  const native = assembleStudio(packet([paint]));
   const studioPaint = studio.materials[0];
   const nativePaint = native.materials[0];
   assert.ok(studioPaint instanceof THREE.MeshPhysicalMaterial);
@@ -43,6 +47,7 @@ test('studio paint separates clearcoat from base roughness and native paint stay
   assert.ok(studioPaint.clearcoatRoughness !== studioPaint.roughness);
   assert.ok(nativePaint instanceof THREE.MeshPhongMaterial);
   assert.equal(nativePaint.shininess, 100);
+  assert.ok(Math.abs(nativePaint.color.r - 0.58) < 1e-12);
   disposeAssembly(studio);
   disposeAssembly(native);
 });
@@ -62,20 +67,29 @@ test('native display restores producer shininess instead of a shared PBR paint',
   display.dispose();
 });
 
-test('rim, disc, rubber and glass keep distinct studio finishes', () => {
+test('clamps and engine bolts stay fixed while wheel finishes stay distinct', () => {
   const rim = batch({component: 'wheel', instance: 'FL', materialClass: 'native-fixed', rgba: [0.52, 0.57, 0.60, 1], nativeMaterial: {assemblyRole: 'wheel-rotor', materialPart: 'original-sculpted-fastback-visual-v1/rim', materialSolid: 1, constructionInstance: '', constructionCell: ''}});
   const disc = batch({component: 'wheel', instance: 'FL', materialClass: 'native-fixed', rgba: [0.42, 0.43, 0.44, 1], nativeMaterial: {assemblyRole: 'wheel-rotor', materialPart: 'original-sculpted-fastback-visual-v1/brake-disc', materialSolid: 1, constructionInstance: '', constructionCell: ''}});
   const tyre = batch({component: 'wheel', instance: 'FL', materialClass: 'native-fixed', rgba: [0.03, 0.03, 0.03, 1], nativeMaterial: {assemblyRole: 'wheel-tyre', materialPart: 'engineering-tyre', materialSolid: 1, constructionInstance: '', constructionCell: ''}});
   const glass = batch({component: 'glass', canonicalPart: 'cabin', owner: 'body', materialClass: 'native-fixed', rgba: [0.09, 0.16, 0.21, 0.9], blend: true});
+  const clamp = batch({component: 'interior', materialClass: 'native-fixed', rgba: [0.52, 0.57, 0.60, 1], nativeMaterial: {assemblyRole: 'visual-surface', materialPart: 'original-sculpted-fastback-visual-v1/clamp-0', materialSolid: 1, constructionInstance: '', constructionCell: ''}});
+  const bolt = batch({component: 'engine-static', materialClass: 'native-fixed', rgba: [0.52, 0.57, 0.60, 1], nativeMaterial: {assemblyRole: 'visual-surface', materialPart: 'block-bolt', materialSolid: 1, constructionInstance: '', constructionCell: ''}});
   assert.equal(finishKind(rim), 'rim');
   assert.equal(finishKind(disc), 'disc');
   assert.equal(finishKind(tyre), 'rubber');
   assert.equal(finishKind(glass), 'glass');
-  const assembly = assembleStudio(packet([rim, disc, tyre, glass], 'design'));
-  const [rimMat, discMat, tyreMat, glassMat] = assembly.materials;
+  assert.equal(finishKind(clamp), 'fixed');
+  assert.equal(finishKind(bolt), 'fixed');
+  const assembly = assembleStudio(packet([rim, disc, tyre, glass, clamp, bolt], 'design'));
+  const rimMat = assembly.materials[0], discMat = assembly.materials[1], tyreMat = assembly.materials[2], glassMat = assembly.materials[3];
+  const clampMat = assembly.materials[4], boltMat = assembly.materials[5];
   assert.ok(rimMat instanceof THREE.MeshPhongMaterial && discMat instanceof THREE.MeshPhongMaterial && tyreMat instanceof THREE.MeshPhongMaterial && glassMat instanceof THREE.MeshPhongMaterial);
+  assert.ok(clampMat instanceof THREE.MeshPhongMaterial && boltMat instanceof THREE.MeshPhongMaterial);
   assert.ok(rimMat.shininess > discMat.shininess);
   assert.ok(tyreMat.shininess < discMat.shininess);
+  assert.equal(clampMat.userData.finish, 'fixed');
+  assert.equal(boltMat.userData.finish, 'fixed');
+  assert.notEqual(clampMat, rimMat);
   assert.equal(glassMat.transparent, true);
   disposeAssembly(assembly);
 });
@@ -104,24 +118,53 @@ test('calibrated lights differ from the previous rig and contact shadows fade at
   map.dispose();
 });
 
-test('twenty paint and clay switches restore the studio paint', () => {
+test('twenty PaintReview cycles restore float paint channels', () => {
   const paint = batch({component: 'body-shell', canonicalPart: 'body', owner: 'body', materialClass: 'body-paint', rgba: [0.58, 0.64, 0.69, 1]});
   const assembly = assembleStudio(packet([paint], 'design'));
   const material = assembly.materials[0];
   assert.ok(material instanceof THREE.MeshPhysicalMaterial);
-  const hex = material.color.getHex();
+  const before = material.color.clone();
   const roughness = material.roughness;
+  const review = new PaintReview();
   for (let i = 0; i < 20; i++) {
-    material.color.setHex(0xb7b8b4);
-    material.metalness = 0;
-    material.roughness = 0.86;
-    material.clearcoat = 0;
-    material.color.setHex(hex);
-    material.metalness = STUDIO_PAINT.metalness;
-    material.roughness = roughness;
-    material.clearcoat = STUDIO_PAINT.clearcoat;
+    review.setSurface('clay');
+    review.apply(assembly.materials);
+    applyReviewFinish(material, 'clay');
+    review.setSurface('paint');
+    review.apply(assembly.materials);
   }
-  assert.equal(material.color.getHex(), hex);
+  assert.ok(Math.abs(material.color.r - before.r) < 1e-12);
+  assert.ok(Math.abs(material.color.g - before.g) < 1e-12);
+  assert.ok(Math.abs(material.color.b - before.b) < 1e-12);
   assert.equal(material.roughness, roughness);
+  assert.equal(material.metalness, STUDIO_PAINT.metalness);
   disposeAssembly(assembly);
+});
+
+test('real native and design packets assemble through readNativeDisplay', async () => {
+  const root = process.env.GT405_S07_PACKAGES;
+  if (!root) throw new Error('GT405_S07_PACKAGES must name the exported package root.');
+  const sha = (bytes: Uint8Array | string) => createHash('sha256').update(bytes).digest('hex');
+  for (const name of ['native-model', 'design-A-ice'] as const) {
+    const directory = path.join(root, name);
+    const manifest = await readFile(path.join(directory, 'display.json'));
+    const binary = await readFile(path.join(directory, 'display.bin'));
+    const original = JSON.parse(manifest.toString()) as {displayAssetHash: string; sourceInputSha256: string; presentation?: string; appearance: string};
+    const packet = await readNativeDisplay(async file => new Uint8Array(file === 'display.json' ? manifest : binary), {
+      manifestSha256: sha(manifest), displayAssetHash: original.displayAssetHash, sourceInputSha256: original.sourceInputSha256,
+    });
+    const assembly = assembleStudio(packet);
+    const paint = assembly.materials.find(material => material.userData.materialClass === 'body-paint');
+    assert.ok(paint);
+    if (name === 'design-A-ice') {
+      assert.equal(packet.presentation, 'design');
+      assert.ok(paint instanceof THREE.MeshPhysicalMaterial);
+    } else {
+      assert.equal(packet.presentation, undefined);
+      assert.ok(paint instanceof THREE.MeshPhongMaterial);
+      const authored = packet.batches.find(batch => batch.materialClass === 'body-paint');
+      assert.equal(paint.shininess, authored?.shininess);
+    }
+    disposeAssembly(assembly);
+  }
 });

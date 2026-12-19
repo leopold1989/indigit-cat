@@ -104,7 +104,7 @@ test('paint isolation, clay review and repeated assemble do not leak', () => {
     rgba: [0.08, 0.4, 0.56, 1], source: 'src/model_studio.cpp#wheel',
     nativeMaterial: {assemblyRole: 'wheel-caliper', materialPart: 'original-sculpted-fastback-visual-v1/caliper', materialSolid: 1, constructionInstance: '', constructionCell: ''},
   });
-  const packet = {batches: [paint, glass, caliper]} as unknown as NativeDisplayPacket;
+  const packet = {batches: [paint, glass, caliper], presentation: 'design'} as unknown as NativeDisplayPacket;
   const loads = [];
   for (let i = 0; i < 3; i++) {
     const assembly = assembleStudio(packet);

@@ -569,6 +569,7 @@ export class StudioView implements DesignViewport {
   private readonly axes: THREE.AxesHelper;
   private furnitureHidden = false;
   private environment: THREE.Texture | null = null;
+  private environmentTarget: THREE.WebGLRenderTarget | null = null;
   private readonly pmrem: THREE.PMREMGenerator;
   private readonly contact: THREE.Mesh[] = [];
   private contactsEnabled = false;
@@ -617,7 +618,8 @@ export class StudioView implements DesignViewport {
     this.renderer.toneMappingExposure = 1;
     this.pmrem = new THREE.PMREMGenerator(this.renderer);
     const room = new RoomEnvironment();
-    this.environment = this.pmrem.fromScene(room, 0.04).texture;
+    this.environmentTarget = this.pmrem.fromScene(room, 0.04);
+    this.environment = this.environmentTarget.texture;
     room.dispose();
     this.scene.environment = this.environment;
     this.dom = this.renderer.domElement;
@@ -914,7 +916,8 @@ export class StudioView implements DesignViewport {
     contactMap?.dispose();
     this.contact.length = 0;
     this.scene.environment = null;
-    this.environment?.dispose();
+    this.environmentTarget?.dispose();
+    this.environmentTarget = null;
     this.environment = null;
     this.pmrem.dispose();
     this.controls.dispose();

@@ -59,6 +59,7 @@ export class VehicleScene {
   private readonly keyLight = new THREE.DirectionalLight(0xfff1dd, 1.95);
   private readonly keyTarget = new THREE.Object3D();
   private environmentTexture: THREE.Texture | null = null;
+  private environmentTarget: THREE.WebGLRenderTarget | null = null;
   private renderer: THREE.WebGLRenderer | null = null;
   private controls: OrbitControls | null = null;
   private resizeObserver: ResizeObserver | null = null;
@@ -211,7 +212,8 @@ export class VehicleScene {
       // Studio image-based lighting: reflections and metal response without any external asset.
       const pmrem = new THREE.PMREMGenerator(this.renderer);
       const room = new RoomEnvironment();
-      this.environmentTexture = pmrem.fromScene(room, .04).texture;
+      this.environmentTarget = pmrem.fromScene(room, .04);
+      this.environmentTexture = this.environmentTarget.texture;
       room.dispose();
       this.scene.environment = this.environmentTexture;
       pmrem.dispose();
@@ -692,7 +694,9 @@ export class VehicleScene {
     geometries.forEach(geometry => geometry.dispose());
     materials.forEach(material => material.dispose());
     this.textures.forEach(texture => texture.dispose());
-    this.environmentTexture?.dispose();
+    this.scene.environment = null;
+    this.environmentTarget?.dispose();
+    this.environmentTarget = null;
     this.environmentTexture = null;
     if (this.renderer) {
       const canvas = this.renderer.domElement;
