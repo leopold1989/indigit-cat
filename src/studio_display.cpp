@@ -2113,9 +2113,10 @@ class StudioDraw final : public Recorder {
         glEnd();
         clearVisual();
     }
-    Vec closestOnShell(Vec p) const {
+    Vec closestOnShell(Vec p, Vec* normalOut = nullptr) const {
         double best = 1e300;
         Vec hit = p;
+        Vec hitN{0, p.y >= 0 ? 1. : -1., 0};
         const auto consider = [&](Vec a, Vec b, Vec c) {
             const Vec ab = b - a, ac = c - a, ap = p - a;
             const double d00 = dot(ab, ab), d01 = dot(ab, ac), d11 = dot(ac, ac), d20 = dot(ap, ab), d21 = dot(ap, ac);
@@ -2146,13 +2147,19 @@ class StudioDraw final : public Recorder {
             if (d < best) {
                 best = d;
                 hit = q;
+                hitN = unit(cross(b - a, c - a));
+                if (hitN.y * (p.y >= 0 ? 1. : -1.) < 0)
+                    hitN = hitN * -1;
             }
         };
         if (designShellCacheCurve == designCurve) {
             for (const auto& tri : designShellCache)
                 consider(tri[0], tri[1], tri[2]);
-            if (best < 1e299)
+            if (best < 1e299) {
+                if (normalOut)
+                    *normalOut = hitN;
                 return hit;
+            }
         }
         for (const auto& batch : packet) {
             if (batch.component != "body-shell" || batch.vertices.empty())
@@ -2191,13 +2198,17 @@ class StudioDraw final : public Recorder {
                 if (d < best) {
                     best = d;
                     hit = q;
+                    hitN = unit(cross(b - a, c - a));
+                    if (hitN.y * (p.y >= 0 ? 1. : -1.) < 0)
+                        hitN = hitN * -1;
                 }
             }
         }
+        if (normalOut)
+            *normalOut = hitN;
         return hit;
     }
     void doorHandle(double x, double u, double s) {
-        const Vec origin = designSide(designCurve, x, u, s);
         Vec n = designSideNormal(x, u, s, 0, 0);
         if (n.y * s < 0)
             n = n * -1;
@@ -2208,36 +2219,78 @@ class StudioDraw final : public Recorder {
         glBegin(DisplayPrimitive::Triangles);
         const Vec uStep = designSide(designCurve, x, std::min(.96, u + .02), s) - designSide(designCurve, x, std::max(.04, u - .02), s);
         const double uPerM = .04 / std::max(1e-6, std::sqrt(dot(uStep, uStep)));
-        const auto skinAt = [&](double a, double c) {
-            return closestOnShell(designSide(designCurve, std::clamp(x + a, -2.2, 2.2), std::clamp(u + c * uPerM, .05, .95), s));
+        const auto skinAt = [&](double a, double c, Vec& nHit) {
+            Vec p = closestOnShell(designSide(designCurve, std::clamp(x + a, -2.2, 2.2), std::clamp(u + c * uPerM, .05, .95), s), &nHit);
+            if (nHit.y * s < 0)
+                nHit = nHit * -1;
+            return p;
         };
-        // Root sits on the shell triangles. The exposed rim is a 0.6 mm chamfer,
-        // a display edge, not a production tolerance.
+        // Seat the pad on the real shell triangles. The outer top edge is a
+        // 0.6 mm chamfer on that seated section, not a production tolerance.
         constexpr double chamfer = .0006;
+        constexpr double seat = .00004;
         const double ha = .038, hc = .009, rise = .0022;
-        const Vec root[4]{skinAt(-ha, -hc), skinAt(ha, -hc), skinAt(ha, hc), skinAt(-ha, hc)};
-        Vec rootN[4];
-        for (int k = 0; k < 4; ++k)
-            rootN[k] = n;
-        const Vec lip[4]{root[0] + n * (rise - chamfer) - axial * chamfer - across * chamfer,
-                         root[1] + n * (rise - chamfer) + axial * chamfer - across * chamfer,
-                         root[2] + n * (rise - chamfer) + axial * chamfer + across * chamfer,
-                         root[3] + n * (rise - chamfer) - axial * chamfer + across * chamfer};
-        const Vec top[4]{root[0] + n * rise - axial * chamfer - across * chamfer, root[1] + n * rise + axial * chamfer - across * chamfer,
-                         root[2] + n * rise + axial * chamfer + across * chamfer, root[3] + n * rise - axial * chamfer + across * chamfer};
-        const Vec baseCenter = (root[0] + root[1] + root[2] + root[3]) * .25;
-        quadFacing(root[0], root[3], root[2], root[1], n * -1);
-        quadFacing(top[0], top[1], top[2], top[3], n);
-        for (int k = 0; k < 4; ++k) {
-            const int k2 = (k + 1) % 4;
+        constexpr int na = 24, nc = 8;
+        const auto gid = [nc](int i, int j) { return i * (nc + 1) + j; };
+        std::vector<Vec> grid(static_cast<std::size_t>((na + 1) * (nc + 1)));
+        std::vector<Vec> gridN(grid.size());
+        for (int i = 0; i <= na; ++i)
+            for (int j = 0; j <= nc; ++j) {
+                const double a = -ha + 2. * ha * i / na, c = -hc + 2. * hc * j / nc;
+                grid[gid(i, j)] = skinAt(a, c, gridN[gid(i, j)]);
+                grid[gid(i, j)] = grid[gid(i, j)] + gridN[gid(i, j)] * seat;
+            }
+        Vec baseCenter{};
+        for (const auto& p : grid)
+            baseCenter = baseCenter + p;
+        baseCenter = baseCenter * (1. / grid.size());
+        for (int i = 0; i < na; ++i)
+            for (int j = 0; j < nc; ++j) {
+                const Vec a = grid[gid(i, j)], b = grid[gid(i + 1, j)], c = grid[gid(i + 1, j + 1)], d = grid[gid(i, j + 1)];
+                quadFacing(a, d, c, b, n * -1);
+            }
+        std::vector<Vec> root, rootN;
+        const auto pushRoot = [&](int i, int j) {
+            root.push_back(grid[gid(i, j)]);
+            rootN.push_back(gridN[gid(i, j)]);
+        };
+        for (int i = 0; i <= na; ++i)
+            pushRoot(i, 0);
+        for (int j = 1; j <= nc; ++j)
+            pushRoot(na, j);
+        for (int i = na - 1; i >= 0; --i)
+            pushRoot(i, nc);
+        for (int j = nc - 1; j >= 1; --j)
+            pushRoot(0, j);
+        std::vector<Vec> lip(root.size()), top(root.size());
+        for (std::size_t k = 0; k < root.size(); ++k) {
+            Vec inward = baseCenter - root[k];
+            inward = inward - rootN[k] * dot(inward, rootN[k]);
+            if (dot(inward, inward) < 1e-16)
+                inward = axial;
+            inward = unit(inward);
+            lip[k] = root[k] + rootN[k] * (rise - chamfer);
+            top[k] = root[k] + rootN[k] * rise + inward * chamfer;
+        }
+        Vec topCenter{};
+        for (const auto& p : top)
+            topCenter = topCenter + p;
+        topCenter = topCenter * (1. / top.size());
+        for (std::size_t k = 0; k < root.size(); ++k) {
+            const std::size_t k2 = (k + 1) % root.size();
             const Vec outward = unit((root[k] + root[k2]) * .5 - baseCenter);
             quadFacing(root[k], root[k2], lip[k2], lip[k], outward);
-            quadFacing(lip[k], lip[k2], top[k2], top[k], unit(outward + n));
+            quadFacing(lip[k], lip[k2], top[k2], top[k], unit(outward + rootN[k]));
+            triFacing(topCenter, top[k], top[k2], rootN[k]);
         }
         orientTriangleBatch();
         glEnd();
         clearVisual();
-        const auto at = [&](double a, double c, double h) { return origin + axial * a + across * c + n * h; };
+        Vec originN{};
+        const Vec origin = closestOnShell(designSide(designCurve, x, u, s), &originN);
+        if (originN.y * s < 0)
+            originN = originN * -1;
+        const auto at = [&](double a, double c, double h) { return origin + axial * a + across * c + originN * (h + seat); };
         markVisual("door-handle");
         cylinder(at(-.026, 0, rise), at(-.026, 0, .008), .0032, graphite, 10);
         cylinder(at(.026, 0, rise), at(.026, 0, .008), .0032, graphite, 10);

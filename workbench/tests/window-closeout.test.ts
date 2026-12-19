@@ -54,6 +54,8 @@ function load(): Closeout {
   const manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as {displayGeometryHash?: string; displayAssetHash?: string; presentation?: string; designCurve?: string};
   if (manifest.displayGeometryHash !== data.package.displayGeometryHash)
     throw new Error('window close-out evidence does not match the package this run exported');
+  if (manifest.displayAssetHash !== data.package.displayAssetHash)
+    throw new Error('window close-out asset hash does not match the package this run exported');
   if (manifest.presentation !== 'design' || manifest.designCurve !== 'A')
     throw new Error('window close-out package is not design curve A');
   return data;

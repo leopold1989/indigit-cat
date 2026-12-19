@@ -9,6 +9,7 @@
 #include <filesystem>
 #include <fstream>
 #include <iostream>
+#include <iterator>
 #include <limits>
 #include <map>
 #include <numeric>
@@ -606,16 +607,41 @@ double strictOverlapLength(const RoundTri& A, const RoundTri& B) {
     };
     if (!both(da) || !both(db))
         return 0;
+    const auto samePoint = [](Vec u, Vec v) { return dot(u - v, u - v) <= 1e-18; };
     const auto cut = [&](Vec p, Vec q, Vec r, const double* d) {
         std::vector<Vec> pts;
+        const auto add = [&](Vec v) {
+            for (const auto& existing : pts)
+                if (samePoint(existing, v))
+                    return;
+            pts.push_back(v);
+        };
+        const auto onPlane = [](double value) { return std::abs(value) <= eps; };
         const auto edge = [&](Vec u, Vec v, double du, double dv) {
+            if (onPlane(du))
+                add(u);
+            if (onPlane(dv))
+                add(v);
             if ((du > eps && dv < -eps) || (du < -eps && dv > eps))
-                pts.push_back(u + (v - u) * (du / (du - dv)));
+                add(u + (v - u) * (du / (du - dv)));
         };
         edge(p, q, d[0], d[1]);
         edge(q, r, d[1], d[2]);
         edge(r, p, d[2], d[0]);
-        return pts;
+        if (pts.size() <= 2)
+            return pts;
+        std::size_t i0 = 0, i1 = 1;
+        double best = -1;
+        for (std::size_t i = 0; i < pts.size(); ++i)
+            for (std::size_t j = i + 1; j < pts.size(); ++j) {
+                const double span = dot(pts[j] - pts[i], pts[j] - pts[i]);
+                if (span > best) {
+                    best = span;
+                    i0 = i;
+                    i1 = j;
+                }
+            }
+        return std::vector<Vec>{pts[i0], pts[i1]};
     };
     const auto segA = cut(A.a, A.b, A.c, da);
     const auto segB = cut(B.a, B.b, B.c, db);
@@ -738,17 +764,29 @@ int sameDirectionSharedEdges(const std::vector<RoundTri>& tris) {
             ++bad;
     return bad;
 }
+struct TriBox {
+    Vec lo, hi;
+};
+TriBox triBox(const RoundTri& tri) {
+    return {{std::min({tri.a.x, tri.b.x, tri.c.x}), std::min({tri.a.y, tri.b.y, tri.c.y}), std::min({tri.a.z, tri.b.z, tri.c.z})},
+            {std::max({tri.a.x, tri.b.x, tri.c.x}), std::max({tri.a.y, tri.b.y, tri.c.y}), std::max({tri.a.z, tri.b.z, tri.c.z})}};
+}
+bool boxesOverlap(const TriBox& a, const TriBox& b) {
+    return a.lo.x <= b.hi.x && b.lo.x <= a.hi.x && a.lo.y <= b.hi.y && b.lo.y <= a.hi.y && a.lo.z <= b.hi.z && b.lo.z <= a.hi.z;
+}
 int strictPairs(const std::vector<RoundTri>& tris, double reach) {
+    (void)reach;
     int count = 0;
+    std::vector<TriBox> boxes(tris.size());
+    for (std::size_t i = 0; i < tris.size(); ++i)
+        boxes[i] = triBox(tris[i]);
     for (std::size_t i = 0; i < tris.size(); ++i) {
         if (tris[i].degen)
             continue;
-        const Vec ca = (tris[i].a + tris[i].b + tris[i].c) * (1. / 3.);
         for (std::size_t j = i + 1; j < tris.size(); ++j) {
             if (tris[j].degen)
                 continue;
-            const Vec cb = (tris[j].a + tris[j].b + tris[j].c) * (1. / 3.);
-            if (dot(cb - ca, cb - ca) > reach * reach)
+            if (!boxesOverlap(boxes[i], boxes[j]))
                 continue;
             if (strictOverlapLength(tris[i], tris[j]) > 1e-8)
                 ++count;
@@ -757,22 +795,79 @@ int strictPairs(const std::vector<RoundTri>& tris, double reach) {
     return count;
 }
 int strictPairsBetween(const std::vector<RoundTri>& a, const std::vector<RoundTri>& b, double reach) {
+    (void)reach;
     int count = 0;
+    std::vector<TriBox> boxes(b.size());
+    for (std::size_t i = 0; i < b.size(); ++i)
+        boxes[i] = triBox(b[i]);
     for (const auto& tri : a) {
         if (tri.degen)
             continue;
-        const Vec ca = (tri.a + tri.b + tri.c) * (1. / 3.);
-        for (const auto& other : b) {
-            if (other.degen)
+        const TriBox box = triBox(tri);
+        for (std::size_t j = 0; j < b.size(); ++j) {
+            if (b[j].degen)
                 continue;
-            const Vec cb = (other.a + other.b + other.c) * (1. / 3.);
-            if (dot(cb - ca, cb - ca) > reach * reach)
+            if (!boxesOverlap(box, boxes[j]))
                 continue;
-            if (strictOverlapLength(tri, other) > 1e-8)
+            if (strictOverlapLength(tri, b[j]) > 1e-8)
                 ++count;
         }
     }
     return count;
+}
+void reportCrossings(const char* label, const std::vector<RoundTri>& a, const std::vector<RoundTri>& b, bool self) {
+    int shown = 0, total = 0;
+    std::vector<TriBox> boxesB(b.size());
+    for (std::size_t i = 0; i < b.size(); ++i)
+        boxesB[i] = triBox(b[i]);
+    for (std::size_t i = 0; i < a.size(); ++i) {
+        if (a[i].degen)
+            continue;
+        const TriBox box = triBox(a[i]);
+        const std::size_t begin = self ? i + 1 : 0;
+        for (std::size_t j = begin; j < b.size(); ++j) {
+            if (b[j].degen || (self && i == j))
+                continue;
+            if (!boxesOverlap(box, boxesB[j]))
+                continue;
+            const double length = strictOverlapLength(a[i], b[j]);
+            if (length <= 1e-8)
+                continue;
+            ++total;
+            if (shown >= 8)
+                continue;
+            ++shown;
+            const Vec mid = (a[i].a + a[i].b + a[i].c + b[j].a + b[j].b + b[j].c) * (1. / 6.);
+            std::cout << "cross " << label << " i=" << i << " j=" << j << " mm=" << length * 1000. << " mid=[" << mid.x << ',' << mid.y << ',' << mid.z << "]\n";
+        }
+    }
+    std::cout << "cross-total " << label << ' ' << total << '\n';
+}
+void requireDetectorCases() {
+    const auto tri = [](Vec a, Vec b, Vec c) {
+        RoundTri t;
+        t.a = a;
+        t.b = b;
+        t.c = c;
+        return t;
+    };
+    const RoundTri sharedA = tri({0, 0, 0}, {0.04, 0, 0}, {0, 0.03, 0});
+    const RoundTri sharedVertex = tri({0, 0, 0}, {0, 0.02, 0.03}, {-0.03, 0, 0.02});
+    const RoundTri sharedEdge = tri({0, 0, 0}, {0.04, 0, 0}, {0.01, 0, 0.03});
+    const RoundTri crossA = tri({-0.02, 0, 0}, {0.02, 0, 0}, {0, 0.03, 0});
+    const RoundTri crossB = tri({0, -0.02, -0.02}, {0, 0.02, -0.02}, {0, 0, 0.02});
+    // Shared vertex, one end on the other plane, remaining ends opposite: still a crossing.
+    const RoundTri onPlaneA = tri({0, 0, 0}, {0.05, 0, 0.00009304}, {0.01, 0.04, -0.00023806});
+    const RoundTri onPlaneB = tri({0, 0, 0}, {0.03, -0.02, 0.00003435}, {0.02, 0.03, -0.00005991});
+    const RoundTri thinA = tri({0, 0, 0}, {0.30, 0, 0}, {0.30, 0.002, 0});
+    const RoundTri thinB = tri({0.02, -0.01, -0.01}, {0.02, 0.01, -0.01}, {0.22, 0, 0.01});
+    require(strictOverlapLength(sharedA, sharedVertex) <= 1e-8, "shared vertex was counted as a crossing");
+    require(strictOverlapLength(sharedA, sharedEdge) <= 1e-8, "shared edge was counted as a crossing");
+    require(strictOverlapLength(crossA, crossB) > 1e-8, "real crossing was missed");
+    require(strictOverlapLength(onPlaneA, onPlaneB) > 1e-8, "on-plane vertex crossing was missed");
+    require(strictPairsBetween({thinA}, {thinB}, .08) == 1, "long thin AABB overlap was skipped");
+    const Vec ca = (thinA.a + thinA.b + thinA.c) * (1. / 3.), cb = (thinB.a + thinB.b + thinB.c) * (1. / 3.);
+    require(dot(cb - ca, cb - ca) > .08 * .08, "thin-triangle fixture no longer exceeds the old centroid reach");
 }
 int exactDuplicateTriangles(const std::vector<RoundTri>& tris) {
     std::map<std::tuple<WeldKey, WeldKey, WeldKey>, int> seen;
@@ -1909,7 +2004,7 @@ bool segmentHits(Vec p, Vec q, Vec a, Vec b, Vec c, double& tHit) {
     tHit = dot(e2, qv) * inv;
     return tHit > eps && tHit < 1 - eps;
 }
-void auditWindowCloseout(const std::filesystem::path& root, const DisplayPacket& packet) {
+void auditWindowCloseout(const std::filesystem::path& root, const DisplayPacket& packet, const StudioDisplayRequest& request) {
     const auto glass = roundTriangles(packet, [](const DisplayBatch& b) { return b.component == "glass"; });
     const auto shell = roundTriangles(packet, [](const DisplayBatch& b) { return b.component == "body-shell"; });
     const auto seal = roundTriangles(packet, [&](const DisplayBatch& b) { return b.materialPart.find("/glass-seal") != std::string::npos; });
@@ -2096,6 +2191,217 @@ void auditWindowCloseout(const std::filesystem::path& root, const DisplayPacket&
     const int sealGlass = strictPairsBetween(seal, glass, .08);
     const int fritGlass = strictPairsBetween(frit, glass, .08);
     const int sealFrit = strictPairsBetween(seal, frit, .08);
+    reportCrossings("seal-self", seal, seal, true);
+    reportCrossings("frit-self", frit, frit, true);
+    reportCrossings("pillar-self", pillar, pillar, true);
+    reportCrossings("seal-glass", seal, glass, false);
+    reportCrossings("frit-glass", frit, glass, false);
+    reportCrossings("seal-frit", seal, frit, false);
+    reportCrossings("seal-shell", seal, shell, false);
+    reportCrossings("handle-shell", handle, shell, false);
+    int handleShell = 0, handlePads = 0;
+    double handleEdgeLo = 1e9, handleEdgeHi = -1e9, handleChamfer = 1e9;
+    {
+        struct Pad {
+            double sign = 0, x = 0;
+            std::vector<RoundTri> tris;
+        };
+        std::vector<Pad> pads;
+        for (const auto& tri : handle) {
+            if (tri.degen)
+                continue;
+            const Vec c = (tri.a + tri.b + tri.c) * (1. / 3.);
+            Pad* found = nullptr;
+            for (auto& pad : pads)
+                if (pad.sign == (c.y >= 0 ? 1. : -1.) && std::abs(pad.x - (c.x > 0 ? .42 : -.62)) < .12)
+                    found = &pad;
+            if (!found) {
+                pads.push_back({c.y >= 0 ? 1. : -1., c.x > 0 ? .42 : -.62, {}});
+                found = &pads.back();
+            }
+            found->tris.push_back(tri);
+        }
+        const auto closest = [&](Vec p, Vec& nOut) {
+            double best = 1e300;
+            Vec hit = p;
+            nOut = {0, p.y >= 0 ? 1. : -1., 0};
+            for (const auto& tri : shell) {
+                if (tri.degen)
+                    continue;
+                const Vec ab = tri.b - tri.a, ac = tri.c - tri.a, ap = p - tri.a;
+                const double d00 = dot(ab, ab), d01 = dot(ab, ac), d11 = dot(ac, ac), d20 = dot(ap, ab), d21 = dot(ap, ac);
+                const double denom = d00 * d11 - d01 * d01;
+                Vec q = tri.a;
+                if (std::abs(denom) >= 1e-18) {
+                    double v = (d11 * d20 - d01 * d21) / denom;
+                    double w = (d00 * d21 - d01 * d20) / denom;
+                    double u = 1. - v - w;
+                    if (u >= 0 && v >= 0 && w >= 0)
+                        q = tri.a * u + tri.b * v + tri.c * w;
+                    else {
+                        const auto onEdge = [&](Vec e0, Vec e1) {
+                            const Vec edge = e1 - e0;
+                            const double len = dot(edge, edge);
+                            const double t = len < 1e-18 ? 0. : std::clamp(dot(p - e0, edge) / len, 0., 1.);
+                            return e0 + edge * t;
+                        };
+                        const Vec q0 = onEdge(tri.a, tri.b), q1 = onEdge(tri.b, tri.c), q2 = onEdge(tri.c, tri.a);
+                        q = q0;
+                        if (dot(q1 - p, q1 - p) < dot(q - p, q - p))
+                            q = q1;
+                        if (dot(q2 - p, q2 - p) < dot(q - p, q - p))
+                            q = q2;
+                    }
+                }
+                const double d = dot(q - p, q - p);
+                if (d < best) {
+                    best = d;
+                    hit = q;
+                    nOut = unit(cross(tri.b - tri.a, tri.c - tri.a));
+                    if (nOut.y * (p.y >= 0 ? 1. : -1.) < 0)
+                        nOut = nOut * -1;
+                }
+            }
+            return hit;
+        };
+        handlePads = static_cast<int>(pads.size());
+        for (const auto& pad : pads) {
+            const int crossN = strictPairsBetween(pad.tris, shell, .08);
+            handleShell += crossN;
+            std::vector<Vec> pts;
+            for (const auto& tri : pad.tris)
+                for (Vec p : {tri.a, tri.b, tri.c}) {
+                    bool seen = false;
+                    for (Vec q : pts)
+                        if (distance(p, q) < 1e-7)
+                            seen = true;
+                    if (!seen)
+                        pts.push_back(p);
+                }
+            std::vector<Vec> root, lip, top;
+            for (Vec p : pts) {
+                Vec nrm{};
+                const Vec hit = closest(p, nrm);
+                const double along = dot(p - hit, nrm);
+                if (std::abs(along) < .00035 && distance(p, hit) < .0008)
+                    root.push_back(p);
+                else if (along > .0013 && along < .0019)
+                    lip.push_back(p);
+                else if (along > .0019 && along < .0026)
+                    top.push_back(p);
+            }
+            std::cout << "handle-pad y=" << pad.sign << " x=" << pad.x << " tris=" << pad.tris.size() << " shellCross=" << crossN
+                      << " root=" << root.size() << " lip=" << lip.size() << " top=" << top.size() << '\n';
+            require(root.size() >= 8 && lip.size() >= 8 && top.size() >= 8, "handle pad is not seated on the shell triangles");
+            Vec c{};
+            for (Vec p : root)
+                c = c + p;
+            c = c * (1. / root.size());
+            std::sort(root.begin(), root.end(), [&](Vec a, Vec b) { return std::atan2(a.z - c.z, a.x - c.x) < std::atan2(b.z - c.z, b.x - c.x); });
+            int corner[4]{0, 0, 0, 0};
+            for (int i = 1; i < static_cast<int>(root.size()); ++i) {
+                if (root[i].x < root[corner[0]].x)
+                    corner[0] = i;
+                if (root[i].x > root[corner[1]].x)
+                    corner[1] = i;
+                if (root[i].z < root[corner[2]].z)
+                    corner[2] = i;
+                if (root[i].z > root[corner[3]].z)
+                    corner[3] = i;
+            }
+            std::sort(corner, corner + 4);
+            double lo = 1e9, hi = -1e9;
+            for (int e = 0; e < 4; ++e) {
+                const int begin = corner[e], end = e == 3 ? corner[0] + static_cast<int>(root.size()) : corner[e + 1];
+                std::vector<Vec> side;
+                for (int i = begin; i <= end; ++i)
+                    side.push_back(root[i % root.size()]);
+                require(side.size() >= 2, "handle pad edge is missing");
+                for (int s = 0; s < 33; ++s) {
+                    const double t = s / 32. * (side.size() - 1);
+                    const int i0 = std::min(static_cast<int>(side.size()) - 2, static_cast<int>(t));
+                    const double u = t - i0;
+                    const Vec p = side[i0] * (1. - u) + side[i0 + 1] * u;
+                    Vec nrm{};
+                    const Vec hit = closest(p, nrm);
+                    const double signedMm = dot(p - hit, nrm) * 1000.;
+                    lo = std::min(lo, signedMm);
+                    hi = std::max(hi, signedMm);
+                }
+            }
+            handleEdgeLo = std::min(handleEdgeLo, lo);
+            handleEdgeHi = std::max(handleEdgeHi, hi);
+            std::cout << "handle-edge y=" << pad.sign << " x=" << pad.x << " signedMm=[" << lo << ',' << hi << "]\n";
+            double chamfer = 1e9;
+            for (Vec t : top) {
+                double best = 1e9;
+                for (Vec l : lip)
+                    best = std::min(best, distance(t, l));
+                chamfer = std::min(chamfer, best);
+            }
+            handleChamfer = std::min(handleChamfer, chamfer);
+            std::cout << "handle-chamfer y=" << pad.sign << " x=" << pad.x << " m=" << chamfer << '\n';
+        }
+    }
+    int sealOuter = 0, sealBuried = 0, sealOther = 0;
+    {
+        std::vector<TriBox> shellBoxes(shell.size());
+        for (std::size_t i = 0; i < shell.size(); ++i)
+            shellBoxes[i] = triBox(shell[i]);
+        for (std::size_t i = 0; i < seal.size(); ++i) {
+            if (seal[i].degen)
+                continue;
+            const TriBox box = triBox(seal[i]);
+            bool hit = false;
+            for (std::size_t j = 0; j < shell.size(); ++j) {
+                if (shell[j].degen || !boxesOverlap(box, shellBoxes[j]))
+                    continue;
+                if (strictOverlapLength(seal[i], shell[j]) > 1e-8) {
+                    hit = true;
+                    break;
+                }
+            }
+            if (!hit)
+                continue;
+            const int wall = static_cast<int>(i % 8);
+            if (wall == 0 || wall == 1)
+                ++sealOuter;
+            else if (wall == 6 || wall == 7)
+                ++sealBuried;
+            else
+                ++sealOther;
+        }
+        std::cout << "seal-join outer=" << sealOuter << " buried=" << sealBuried << " other=" << sealOther
+                  << " named=seal-lip-buried-wall lip=+0.15mm to -1.5mm\n";
+    }
+    {
+        const auto stationNear = [&](double xWant) {
+            int best = -1;
+            double bestD = 1e9;
+            for (std::size_t i = 0; i + 7 < seal.size(); i += 8) {
+                Vec c{};
+                for (int k = 0; k < 8; ++k)
+                    c = c + (seal[i + k].a + seal[i + k].b + seal[i + k].c) * (1. / 3.);
+                c = c * (1. / 8.);
+                const double d = std::abs(c.x - xWant);
+                if (d < bestD) {
+                    bestD = d;
+                    best = static_cast<int>(i);
+                }
+            }
+            if (best < 0)
+                return;
+            Vec c{};
+            for (int k = 0; k < 8; ++k)
+                c = c + (seal[best + k].a + seal[best + k].b + seal[best + k].c) * (1. / 3.);
+            c = c * (1. / 8.);
+            std::cout << "seal-station xWant=" << xWant << " i=" << best << " c=[" << c.x << ',' << c.y << ',' << c.z << "] dx=" << bestD << '\n';
+        };
+        stationNear(.46);
+        stationNear(-.23);
+        stationNear(-.29);
+        stationNear(-1.2);
+    }
     int sealFritCoplanar = 0;
     const double sealFritArea = coplanarAreaBetween(seal, frit, .08, sealFritCoplanar);
     int glassFlat = 0;
@@ -2113,14 +2419,15 @@ void auditWindowCloseout(const std::filesystem::path& root, const DisplayPacket&
     }
     const int glassDir = sameDirectionSharedEdges(glass);
     const int gapDir = sameDirectionSharedEdges(gap);
-    StudioDisplayRequest identityRequest;
-    identityRequest.surface = DisplaySurface::ModelStudio;
-    identityRequest.presentation = DisplayPresentation::Design;
-    identityRequest.designCurve = DesignCurve::A;
-    identityRequest.effects = false;
-    const auto identity = studioDisplayPayload(packet, identityRequest);
+    const auto identity = studioDisplayPayload(packet, request);
     const std::string geometryHash = field(identity.manifest, "displayGeometryHash");
     const std::string assetHash = field(identity.manifest, "displayAssetHash");
+    std::ifstream manifestIn(root / "design-A" / "display.json");
+    require(manifestIn.good(), "design-A manifest from this run is missing");
+    const std::string savedManifest((std::istreambuf_iterator<char>(manifestIn)), std::istreambuf_iterator<char>());
+    require(field(savedManifest, "displayGeometryHash") == geometryHash, "window close-out geometry hash does not match this run's design-A manifest");
+    require(field(savedManifest, "displayAssetHash") == assetHash, "window close-out asset hash does not match this run's design-A manifest");
+    require(std::abs(request.crankRadians) < 1e-12 && request.presentation == DisplayPresentation::Design && request.designCurve == DesignCurve::A, "window identity request is not the saved design-A pose");
     std::cout << "window-join sealPieces=" << sealPieces << " fritPieces=" << fritPieces << " pillarPieces=" << pillarPieces
               << " sealGlass=" << sealGlass << " fritGlass=" << fritGlass << " sealFrit=" << sealFrit
               << " sealFritCoplanar=" << sealFritCoplanar << " sealFritMm2=" << sealFritArea * 1e6
@@ -2165,7 +2472,9 @@ void auditWindowCloseout(const std::filesystem::path& root, const DisplayPacket&
         << ",\"package\":{\"presentation\":\"design\",\"curve\":\"A\",\"surface\":\"model-studio\",\"displayGeometryHash\":\"" << geometryHash << "\",\"displayAssetHash\":\"" << assetHash << "\",\"manifest\":\"design-A/display.json\"}"
         << ",\"connectedPieces\":{\"seal\":" << sealPieces << ",\"frit\":" << fritPieces << ",\"pillar\":" << pillarPieces << "}"
         << ",\"crossings\":{\"sealGlass\":" << sealGlass << ",\"fritGlass\":" << fritGlass << ",\"sealFrit\":" << sealFrit << ",\"sealFritCoplanar\":" << sealFritCoplanar << ",\"sealFritMm2\":" << sealFritArea * 1e6 << "}"
-        << ",\"orientation\":{\"glassSameDirection\":" << glassDir << ",\"glassFlatNormals\":" << glassFlat << ",\"gapSameDirection\":" << gapDir << "}}";
+        << ",\"orientation\":{\"glassSameDirection\":" << glassDir << ",\"glassFlatNormals\":" << glassFlat << ",\"gapSameDirection\":" << gapDir << "}"
+        << ",\"sealJoin\":{\"designed\":\"seal-lip-buried-wall\",\"lipOuterM\":0.00015,\"lipInnerM\":-0.0015,\"outerWall\":" << sealOuter << ",\"buriedWall\":" << sealBuried << ",\"other\":" << sealOther << "}"
+        << ",\"handles\":{\"pads\":" << handlePads << ",\"shellCrossings\":" << handleShell << ",\"edgeSignedMm\":[" << handleEdgeLo << ',' << handleEdgeHi << "],\"chamferM\":" << handleChamfer << "}}";
     write(root / "window-closeout.json", out.str());
     std::cout << "window-closeout glass=" << glassTriangles << " sealSelf=" << sealSelf << " fritSelf=" << fritSelf << " pillarSelf=" << pillarSelf << " gapSelf=" << gapSelf
               << " mirrorSelf=" << mirrorSelf << " sealShell=" << sealShell << " fritShell=" << fritShell << " pillarShell=" << pillarShell << " gapShell=" << gapShell
@@ -2176,6 +2485,9 @@ void auditWindowCloseout(const std::filesystem::path& root, const DisplayPacket&
     require(countPart("/glass-seal") > 0 && countPart("/glass-frit") > 0 && countPart("/pillar") > 0 && countPart("/panel-gap") > 0, "window frame batches missing");
     require(sill && archEnd, "door gap does not end on the sill and the rear arch");
     require(handleGap < .045, "door handle left the local skin");
+    require(handlePads == 4 && handleShell == 0, "handle pad crosses or floats off the shell");
+    require(handleEdgeLo > -.25 && handleEdgeHi < .25, "handle pad edge left the shell");
+    require(handleChamfer >= .0005 && handleChamfer < 1e8, "handle outer top edge is still square");
     require(footGap < .02, "mirror stalk foot left the skin");
     require(left.ySpan > .008 && right.ySpan > .008, "mirror glass is still a constant-Y patch");
     require(dot(left.normal, eye - left.center) > .5 && dot(right.normal, eye - right.center) > .5, "mirror glass does not face the driver");
@@ -2183,6 +2495,8 @@ void auditWindowCloseout(const std::filesystem::path& root, const DisplayPacket&
     require(sealSelf == 0 && fritSelf == 0 && pillarSelf == 0 && gapSelf == 0 && mirrorSelf == 0, "frame or mirror shell self-intersects");
     require(sealCoplanar == 0 && fritCoplanar == 0 && pillarCoplanar == 0 && gapCoplanar == 0 && fritGlassCoplanar == 0, "frame has coplanar overlap");
     require(glassShell == 0 && sealShell == 0 && fritShell == 0 && gapShell == 0 && pillarShell == 0 && mirrorBody == 0, "close-off crosses the shell");
+    require(sealOuter == 0 && sealOther == 0, "outer-wall or unnamed seal-shell crossing remains");
+    require(sealGlass == 0 && fritGlass == 0 && sealFrit == 0, "cross-part strict pair is not a named buried join");
     require(left.unobstructed >= 200 && right.unobstructed >= 200, "driver eye still cannot see the mirror glass");
 }
 } // namespace
@@ -2190,6 +2504,7 @@ int main(int argc, char** argv) {
     try {
         const auto root = std::filesystem::path(argc > 1 ? argv[1] : "studio-display-qa");
         std::filesystem::create_directories(root);
+        requireDetectorCases();
         // Given: the actual default sculpted Scene with all available structural groups shown.
         StudioDisplayRequest request;
         request.showStructure = true;
@@ -2555,7 +2870,7 @@ int main(int argc, char** argv) {
                  << "],\"replay\":{\"presentation\":[\"native\",\"design\"],\"curve\":[\"A\",\"B\"],\"hoodDeg\":[0,32,65],\"electric\":[false,true],\"cameras\":[\"ortho-front\",\"ortho-rear\",\"ortho-side\",\"ortho-top\",\"hero\",\"rear\",\"side\"],\"stripes\":[0,1,2],\"frames\":\"NOT_RUN\"}}";
         write(root / "design-surface.json", sections.str());
         save(root / "design-A", designBody, designRequest);
-        auditWindowCloseout(root, designBody);
+        auditWindowCloseout(root, designBody, designRequest);
         save(root / "design-B", comparison, curveB);
         save(root / "native-body", nativeBody, StudioDisplayRequest{});
         requireFacing(nativeBody, "native");
