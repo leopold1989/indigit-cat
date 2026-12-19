@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import {DisplayError, loadNativeDisplay, readNativeDisplay} from './display-loader.ts';
 import type {DisplayBatch, DisplayGroupId, DisplayReader, DisplayRequest, DisplayTrust, NativeDisplayPacket} from './display-loader.ts';
+import {makeFaithfulMaterial} from './display-finish.ts';
 
 type DisplayObject = THREE.Mesh | THREE.LineSegments | THREE.Points;
 /** GPU copies of an admitted native packet. Attach root below the existing body pose, never below a wheel offset. */
@@ -52,22 +53,9 @@ export class NativeDisplay {
     }catch(error){this.dispose();throw error;}
   }
   private material(batch: DisplayBatch): THREE.Material {
-    const [r,g,b,a]=batch.rgba,[sr,sg,sb]=batch.specular;
-    if(r===undefined||g===undefined||b===undefined||a===undefined||sr===undefined||sg===undefined||sb===undefined)throw new DisplayError('Format','native material');
-    const color=new THREE.Color().setRGB(r,g,b),common={color,opacity:a,transparent:batch.blend,side:THREE.DoubleSide};
-    let material:THREE.MeshPhongMaterial | THREE.MeshPhysicalMaterial | THREE.MeshBasicMaterial | THREE.LineBasicMaterial | THREE.PointsMaterial;
-    switch(batch.primitive){
-      case 'points':material=new THREE.PointsMaterial({...common,size:batch.pointSize,sizeAttenuation:false});break;
-      case 'lines':case 'line-strip':material=new THREE.LineBasicMaterial({...common,linewidth:batch.lineWidth});break;
-      case 'triangles':case 'triangle-fan':case 'quads':case 'quad-strip':material=batch.lighting?
-        (batch.materialClass==='body-paint'
-          ? new THREE.MeshPhysicalMaterial({...common,metalness:.52,roughness:.34,clearcoat:.7,clearcoatRoughness:.16,envMapIntensity:.9})
-          : new THREE.MeshPhongMaterial({...common,specular:new THREE.Color().setRGB(sr,sg,sb),shininess:batch.shininess}))
-        :new THREE.MeshBasicMaterial(common);break;
-      default:{const missing:never=batch.primitive;throw new DisplayError('Format',String(missing));}
-    }
-    material.userData={rgba:batch.rgba,specular:batch.specular,shininess:batch.shininess,lighting:batch.lighting,blend:batch.blend,lineWidth:batch.lineWidth,pointSize:batch.pointSize,materialClass:batch.materialClass};
-    if(batch.materialClass==='body-paint')this.painted.push(material.color);
+    const material=makeFaithfulMaterial(batch);
+    material.userData={...material.userData,rgba:batch.rgba,specular:batch.specular,shininess:batch.shininess,lighting:batch.lighting,blend:batch.blend,lineWidth:batch.lineWidth,pointSize:batch.pointSize,materialClass:batch.materialClass};
+    if(batch.materialClass==='body-paint'&&'color' in material&&material.color instanceof THREE.Color)this.painted.push(material.color);
     return material;
   }
   /** Changes only the producer's explicit paint classification. Native alpha/specular and fixed materials remain intact. */

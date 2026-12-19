@@ -210,7 +210,9 @@ export class VehicleScene {
       this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
       // Studio image-based lighting: reflections and metal response without any external asset.
       const pmrem = new THREE.PMREMGenerator(this.renderer);
-      this.environmentTexture = pmrem.fromScene(new RoomEnvironment(), .04).texture;
+      const room = new RoomEnvironment();
+      this.environmentTexture = pmrem.fromScene(room, .04).texture;
+      room.dispose();
       this.scene.environment = this.environmentTexture;
       pmrem.dispose();
       const canvas = this.renderer.domElement;
@@ -326,8 +328,8 @@ export class VehicleScene {
   private makeCar(id: 'A' | 'B'): Car {
     const root = new THREE.Group();
     const paint = new THREE.MeshPhysicalMaterial({
-      color: id === 'A' ? 0x23a8bd : 0xd5762a, metalness: .48, roughness: .38,
-      clearcoat: .78, clearcoatRoughness: .12, envMapIntensity: .85,
+      color: id === 'A' ? 0x23a8bd : 0xd5762a, metalness: .08, roughness: .46,
+      clearcoat: 1, clearcoatRoughness: .14, envMapIntensity: .62,
     });
     // No substitute body is drawn while the native canonical package is absent.
     root.visible=false;

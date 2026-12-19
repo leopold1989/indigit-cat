@@ -28,13 +28,22 @@ export const PRODUCT_VIEW_DEFAULTS = Object.freeze({
   background: 0x0b1119,
 });
 
-/** Existing studio lights. This stage does not add a second light rig. */
+/** Previous studio lights. Kept for the old-light / new-light comparison. */
 export const PRODUCT_LIGHTS = Object.freeze({
   mode: 'studio-default' as const,
   hemisphere: Object.freeze({sky: 0xd7e7f6, ground: 0x1b242e, intensity: 0.72}),
   roof: Object.freeze({color: 0xf7f4ee, intensity: 1.15, position: Object.freeze([0.4, -0.2, 8] as const)}),
   side: Object.freeze({color: 0xd5e2f0, intensity: 0.72, position: Object.freeze([0.2, 7.5, 2.4] as const)}),
   rim: Object.freeze({color: 0x8eb7e8, intensity: 0.55, position: Object.freeze([-7.2, 1.2, 2.6] as const)}),
+});
+
+/** Calibrated studio lights. Roof reads the crown, side reads the fender and rear shoulder, rim separates the tail. */
+export const CALIBRATED_LIGHTS = Object.freeze({
+  mode: 'studio-calibrated' as const,
+  hemisphere: Object.freeze({sky: 0xd5e4f2, ground: 0x1a222b, intensity: 0.46}),
+  roof: Object.freeze({color: 0xf4f1ea, intensity: 0.78, position: Object.freeze([3.6, -0.4, 6.4] as const)}),
+  side: Object.freeze({color: 0xd7e3f0, intensity: 0.58, position: Object.freeze([0.6, -6.8, 1.7] as const)}),
+  rim: Object.freeze({color: 0x8eb7e8, intensity: 0.26, position: Object.freeze([-6.4, 1.6, 2.2] as const)}),
 });
 
 export const REVIEW_CANVAS = Object.freeze({width: 1280, height: 720, devicePixelRatio: 1, fovDeg: 28});
@@ -476,12 +485,27 @@ async function sha256Hex(bytes: Uint8Array): Promise<string> {
   return [...new Uint8Array(digest)].map(byte => byte.toString(16).padStart(2, '0')).join('');
 }
 
-/** One shared disc, created once. Later visibility changes do not allocate geometry or materials. */
+function contactShadowTexture(): THREE.DataTexture {
+  const size = 64, data = new Uint8Array(size * size * 4), mid = (size - 1) / 2;
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+    const d = Math.hypot(x - mid, y - mid) / mid;
+    const alpha = d >= 1 ? 0 : Math.round(255 * (1 - d) * (1 - d) * 0.62);
+    const i = (y * size + x) * 4;
+    data[i] = 0; data[i + 1] = 0; data[i + 2] = 0; data[i + 3] = alpha;
+  }
+  const texture = new THREE.DataTexture(data, size, size);
+  texture.needsUpdate = true;
+  texture.userData.contactShadow = true;
+  return texture;
+}
+
+/** One shared disc and falloff map, created once. Later visibility changes do not allocate geometry or materials. */
 export function createWheelContacts(existing: readonly THREE.Mesh[]): THREE.Mesh[] {
   if (existing.length) return [...existing];
-  const geometry = new THREE.CircleGeometry(FASTBACK_STUDIO_ANCHORS.wheelRadiusM * 0.72, 24);
+  const geometry = new THREE.CircleGeometry(FASTBACK_STUDIO_ANCHORS.wheelRadiusM * 0.92, 32);
+  const map = contactShadowTexture();
   return wheelInstances.map(instance => {
-    const material = new THREE.MeshBasicMaterial({color: 0x000000, transparent: true, opacity: 0.28, depthWrite: false});
+    const material = new THREE.MeshBasicMaterial({color: 0xffffff, map, transparent: true, opacity: 1, depthWrite: false});
     const mesh = new THREE.Mesh(geometry, material);
     const [x, y] = wheelCenterFor(instance);
     mesh.position.set(x, y, 0.004);
@@ -566,13 +590,13 @@ export class StudioView implements DesignViewport {
     this.camera.up.set(PRODUCT_VIEW_DEFAULTS.up[0], PRODUCT_VIEW_DEFAULTS.up[1], PRODUCT_VIEW_DEFAULTS.up[2]);
     this.ortho.up.set(PRODUCT_VIEW_DEFAULTS.up[0], PRODUCT_VIEW_DEFAULTS.up[1], PRODUCT_VIEW_DEFAULTS.up[2]);
     this.scene.background = new THREE.Color(PRODUCT_VIEW_DEFAULTS.background);
-    this.scene.add(new THREE.HemisphereLight(PRODUCT_LIGHTS.hemisphere.sky, PRODUCT_LIGHTS.hemisphere.ground, PRODUCT_LIGHTS.hemisphere.intensity));
-    const roof = new THREE.DirectionalLight(PRODUCT_LIGHTS.roof.color, PRODUCT_LIGHTS.roof.intensity);
-    roof.position.set(PRODUCT_LIGHTS.roof.position[0], PRODUCT_LIGHTS.roof.position[1], PRODUCT_LIGHTS.roof.position[2]);
-    const side = new THREE.DirectionalLight(PRODUCT_LIGHTS.side.color, PRODUCT_LIGHTS.side.intensity);
-    side.position.set(PRODUCT_LIGHTS.side.position[0], PRODUCT_LIGHTS.side.position[1], PRODUCT_LIGHTS.side.position[2]);
-    const rim = new THREE.DirectionalLight(PRODUCT_LIGHTS.rim.color, PRODUCT_LIGHTS.rim.intensity);
-    rim.position.set(PRODUCT_LIGHTS.rim.position[0], PRODUCT_LIGHTS.rim.position[1], PRODUCT_LIGHTS.rim.position[2]);
+    this.scene.add(new THREE.HemisphereLight(CALIBRATED_LIGHTS.hemisphere.sky, CALIBRATED_LIGHTS.hemisphere.ground, CALIBRATED_LIGHTS.hemisphere.intensity));
+    const roof = new THREE.DirectionalLight(CALIBRATED_LIGHTS.roof.color, CALIBRATED_LIGHTS.roof.intensity);
+    roof.position.set(CALIBRATED_LIGHTS.roof.position[0], CALIBRATED_LIGHTS.roof.position[1], CALIBRATED_LIGHTS.roof.position[2]);
+    const side = new THREE.DirectionalLight(CALIBRATED_LIGHTS.side.color, CALIBRATED_LIGHTS.side.intensity);
+    side.position.set(CALIBRATED_LIGHTS.side.position[0], CALIBRATED_LIGHTS.side.position[1], CALIBRATED_LIGHTS.side.position[2]);
+    const rim = new THREE.DirectionalLight(CALIBRATED_LIGHTS.rim.color, CALIBRATED_LIGHTS.rim.intensity);
+    rim.position.set(CALIBRATED_LIGHTS.rim.position[0], CALIBRATED_LIGHTS.rim.position[1], CALIBRATED_LIGHTS.rim.position[2]);
     this.scene.add(roof, side, rim);
     this.grid = new THREE.GridHelper(12, 24, 0x3d5366, 0x243240);
     this.grid.name = 'studio-grid';
@@ -589,8 +613,12 @@ export class StudioView implements DesignViewport {
     }
     this.renderer.setPixelRatio(pixelRatioFor(window.devicePixelRatio || 1));
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure = 1;
     this.pmrem = new THREE.PMREMGenerator(this.renderer);
-    this.environment = this.pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    const room = new RoomEnvironment();
+    this.environment = this.pmrem.fromScene(room, 0.04).texture;
+    room.dispose();
     this.scene.environment = this.environment;
     this.dom = this.renderer.domElement;
     this.dom.tabIndex = 0;
@@ -881,7 +909,9 @@ export class StudioView implements DesignViewport {
     disposeAssembly(this.assembly);
     this.assembly = null;
     this.contact[0]?.geometry.dispose();
+    const contactMap = this.contact[0] && (this.contact[0].material as THREE.MeshBasicMaterial).map;
     for (const shadow of this.contact) { (shadow.material as THREE.Material).dispose(); shadow.removeFromParent(); }
+    contactMap?.dispose();
     this.contact.length = 0;
     this.scene.environment = null;
     this.environment?.dispose();

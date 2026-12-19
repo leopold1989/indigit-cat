@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type {DisplayBatch, DisplayGroupId, NativeDisplayPacket} from './display-loader.ts';
+import {makeFaithfulMaterial, makeStudioMaterial} from './display-finish.ts';
 
 export type StudioPart = Readonly<{
   owner: DisplayGroupId;
@@ -32,31 +33,8 @@ function materialKey(batch: DisplayBatch): string {
   return [batch.primitive, batch.rgba.join(','), batch.specular.join(','), batch.shininess, batch.lighting, batch.blend, batch.materialClass].join('|');
 }
 
-function makeMaterial(batch: DisplayBatch): THREE.Material {
-  const [r, g, b, a] = batch.rgba;
-  const [sr, sg, sb] = batch.specular;
-  if (r === undefined || g === undefined || b === undefined || a === undefined || sr === undefined || sg === undefined || sb === undefined)
-    throw new Error('显示材质不完整。');
-  const color = new THREE.Color().setRGB(r, g, b);
-  const transparent = batch.blend || a < 1;
-  if (batch.primitive === 'points') return new THREE.PointsMaterial({color, opacity: a, transparent, size: batch.pointSize, sizeAttenuation: false});
-  if (batch.primitive === 'lines' || batch.primitive === 'line-strip') return new THREE.LineBasicMaterial({color, opacity: a, transparent});
-  const common = {color, opacity: a, transparent, side: THREE.DoubleSide, depthWrite: !transparent};
-  if (batch.lighting && batch.materialClass === 'body-paint') {
-    const material = new THREE.MeshPhysicalMaterial({
-      ...common, metalness: 0.52, roughness: 0.34, clearcoat: 0.7, clearcoatRoughness: 0.16, envMapIntensity: 0.85,
-    });
-    material.userData.materialClass = 'body-paint';
-    material.userData.reviewPaint = {
-      color: material.color.getHex(), metalness: material.metalness, roughness: material.roughness,
-      clearcoat: material.clearcoat, clearcoatRoughness: material.clearcoatRoughness,
-      opacity: material.opacity, transparent: material.transparent, depthWrite: material.depthWrite,
-    };
-    return material;
-  }
-  return batch.lighting
-    ? new THREE.MeshPhongMaterial({...common, specular: new THREE.Color().setRGB(sr, sg, sb), shininess: batch.shininess})
-    : new THREE.MeshBasicMaterial(common);
+function makeMaterial(batch: DisplayBatch, faithful: boolean): THREE.Material {
+  return faithful ? makeFaithfulMaterial(batch) : makeStudioMaterial(batch);
 }
 
 /** Display-only lamp state. It does not change the exported pose or any powertrain quantity. */
@@ -101,18 +79,31 @@ export function applyLampDisplay(material: THREE.Material, materialPart: string,
     writeLampLook(material, base);
     return;
   }
-  // Kept below a bloom threshold. The unlit silhouette stays in the mesh.
+  // Lens and guide stay separable. The unlit silhouette stays in the mesh.
+  const guide = materialPart.endsWith('-guide');
   if (kind === 'head') {
-    material.color.setRGB(0.92, 0.94, 0.88);
+    if (guide) material.color.setRGB(0.78, 0.82, 0.70);
+    else material.color.setRGB(0.58, 0.62, 0.56);
     if (material instanceof THREE.MeshPhongMaterial || material instanceof THREE.MeshPhysicalMaterial) {
-      material.emissive.setRGB(0.55, 0.58, 0.42);
-      material.emissiveIntensity = 0.45;
+      if (guide) {
+        material.emissive.setRGB(0.62, 0.66, 0.38);
+        material.emissiveIntensity = 0.62;
+      } else {
+        material.emissive.setRGB(0.28, 0.30, 0.20);
+        material.emissiveIntensity = 0.28;
+      }
+    }
+  } else if (guide) {
+    material.color.setRGB(0.62, 0.10, 0.08);
+    if (material instanceof THREE.MeshPhongMaterial || material instanceof THREE.MeshPhysicalMaterial) {
+      material.emissive.setRGB(0.55, 0.06, 0.04);
+      material.emissiveIntensity = 0.58;
     }
   } else {
-    material.color.setRGB(0.72, 0.08, 0.06);
+    material.color.setRGB(0.42, 0.06, 0.05);
     if (material instanceof THREE.MeshPhongMaterial || material instanceof THREE.MeshPhysicalMaterial) {
-      material.emissive.setRGB(0.42, 0.04, 0.03);
-      material.emissiveIntensity = 0.40;
+      material.emissive.setRGB(0.28, 0.03, 0.02);
+      material.emissiveIntensity = 0.26;
     }
   }
 }
@@ -320,7 +311,7 @@ export function assembleStudio(packet: NativeDisplayPacket): StudioAssembly {
     geometry.setAttribute('normal', new THREE.Float32BufferAttribute(group.normals, 3));
     geometry.setIndex(group.indices);
     geometry.computeBoundingSphere();
-    const material = makeMaterial(group.batch);
+    const material = makeMaterial(group.batch, packet.presentation === 'native');
     if (packet.appearance === 'A' || packet.appearance === 'B') material.userData.appearance = packet.appearance;
     materials.push(material);
     let object: THREE.Object3D;

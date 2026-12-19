@@ -152,7 +152,7 @@ test('selection restores the latest lamp look, including a switch made while sel
   captureSelectionLook(lens);
   applySelectionHighlight(lens);
   restoreSelectionLook(lens);
-  assert.equal(lens.emissiveIntensity, 0.45);
+  assert.equal(lens.emissiveIntensity, 0.28);
 
   applyLampDisplay(lens, part, false);
   captureSelectionLook(lens);
@@ -163,14 +163,14 @@ test('selection restores the latest lamp look, including a switch made while sel
   captureSelectionLook(lens);
   applySelectionHighlight(lens);
   restoreSelectionLook(lens);
-  assert.equal(lens.emissiveIntensity, 0.45);
+  assert.equal(lens.emissiveIntensity, 0.28);
 
   const reloaded = new THREE.MeshPhongMaterial({color: 0xb0c0c8});
   applyLampDisplay(reloaded, part, true);
   captureSelectionLook(reloaded);
   applySelectionHighlight(reloaded);
   restoreSelectionLook(reloaded);
-  assert.equal(reloaded.emissiveIntensity, 0.45);
+  assert.equal(reloaded.emissiveIntensity, 0.28);
 });
 
 test('lamp evidence rejects over-count, negative gap, repeated role, and a foreign identity', () => {
