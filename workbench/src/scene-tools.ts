@@ -159,7 +159,7 @@ export class SceneTools {
   }
   setVisibility(id: InspectionId, visible: boolean): void {if(typeof visible!=='boolean')throw new GeometryError('Format','visibility');if(this.nativeSlot)this.nativeGroup(id).visible=visible;else this.group(componentId(id)).visible=visible;this.refresh();}
   setStructure(enabled: boolean): void {this.structure=enabled;for(const m of this.materials)m.wireframe=enabled;
-    for(const object of this.nativeSlot?.display?.objects??[]){const m=object.material;if(m instanceof THREE.MeshPhongMaterial||m instanceof THREE.MeshPhysicalMaterial||m instanceof THREE.MeshBasicMaterial)m.wireframe=enabled;}}
+    for(const object of [...(this.nativeSlot?.display?.objects??[]),...(this.nativeSlot?.display?.draws??[])]){const m=object.material;if(m instanceof THREE.MeshPhongMaterial||m instanceof THREE.MeshPhysicalMaterial||m instanceof THREE.MeshBasicMaterial)m.wireframe=enabled;}}
   setColor(color: number): void {
     if(!Number.isInteger(color)||color<0||color>0xffffff)throw new GeometryError('Format','sRGB color');
     for(const m of this.materials)if(m.userData.patch!==1&&m.userData.patch!==7)m.color.setHex(color);
@@ -318,7 +318,7 @@ export class SceneTools {
     const normal=this.section ? new THREE.Vector3(...[0,1,2].map(i=>i===this.section?.axis?(this.section.retainPositive?1:-1):0)) : null;
     const planes=normal&&this.section?[new THREE.Plane(normal,-this.section.offsetM*(this.section.retainPositive?1:-1)).applyMatrix4(this.root.matrixWorld)]:[];
     for(const m of this.materials){if((m.clippingPlanes?.length??0)!==planes.length)m.needsUpdate=true;m.clippingPlanes=planes;}
-    for(const object of this.nativeSlot?.display?.objects??[])for(const m of Array.isArray(object.material)?object.material:[object.material]){if((m.clippingPlanes?.length??0)!==planes.length)m.needsUpdate=true;m.clippingPlanes=planes;}
+    for(const object of [...(this.nativeSlot?.display?.objects??[]),...(this.nativeSlot?.display?.draws??[])])for(const m of Array.isArray(object.material)?object.material:[object.material]){if((m.clippingPlanes?.length??0)!==planes.length)m.needsUpdate=true;m.clippingPlanes=planes;}
     for(const h of this.nativeSlot?this.hotspots():[]){const marker=this.nativeMarkers.get(h.id);if(marker){marker.position.fromArray(h.displayM);marker.visible=h.visible;}}
     if(this.annotationsDirty&&this.anchors.length===2){this.ruler.geometry.dispose();this.ruler.geometry=new THREE.BufferGeometry().setFromPoints(this.anchors.map(a=>this.anchor(a)));this.ruler.visible=true;}
     this.annotationsDirty=false;

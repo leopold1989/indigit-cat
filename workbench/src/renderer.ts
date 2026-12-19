@@ -698,6 +698,9 @@ export class VehicleScene {
     this.environmentTarget?.dispose();
     this.environmentTarget = null;
     this.environmentTexture = null;
+    this.keyLight.shadow.map?.dispose();
+    this.keyLight.shadow.map = null;
+    this.keyLight.dispose();
     if (this.renderer) {
       const canvas = this.renderer.domElement;
       canvas.removeEventListener('webglcontextlost', this.contextLost);

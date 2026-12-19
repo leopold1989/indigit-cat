@@ -308,6 +308,15 @@ export function liveDetailNear(previous: boolean, distanceM: number): boolean {
   return previous;
 }
 
+/** Thresholds are defined at 720 px and 28°. Larger buffers or narrower FOV count as a closer view. */
+export const DETAIL_PROJECTION_REF = Object.freeze({height: 720, fovDeg: 28});
+
+export function projectedDetailDistance(distanceM: number, bufferHeight: number, fovDeg: number): number {
+  const height = bufferHeight > 0 ? bufferHeight : DETAIL_PROJECTION_REF.height;
+  const fov = Number.isFinite(fovDeg) && fovDeg > 0 ? fovDeg : DETAIL_PROJECTION_REF.fovDeg;
+  return distanceM * (DETAIL_PROJECTION_REF.height / height) * Math.tan(fov * Math.PI / 360) / Math.tan(DETAIL_PROJECTION_REF.fovDeg * Math.PI / 360);
+}
+
 /** Skip the per-child detail walk when hysteresis, visibility and assembly identity are unchanged. */
 export function detailScanNeeded(dirty: boolean, previousNear: boolean, nextNear: boolean): boolean {
   return dirty || previousNear !== nextNear;
@@ -592,6 +601,10 @@ export class StudioView implements DesignViewport {
   private wheelChildWrites = 0;
   private wheelChildSkips = 0;
   private reducedMotion: MediaQueryList | null = null;
+  private readonly onContextLost = (event: Event): void => {
+    event.preventDefault();
+    this.dom.dataset.webgl = 'lost';
+  };
   private readonly designRoot = new THREE.Group();
   private readonly onReducedMotion = (): void => {
     if (this.disposed) return;
@@ -649,7 +662,7 @@ export class StudioView implements DesignViewport {
     this.camera.position.set(PRODUCT_VIEW_DEFAULTS.position[0], PRODUCT_VIEW_DEFAULTS.position[1], PRODUCT_VIEW_DEFAULTS.position[2]);
     this.controls.update();
     this.renderer.setAnimationLoop(() => this.frameOnce());
-    this.renderer.domElement.addEventListener('webglcontextlost', event => { event.preventDefault(); this.dom.dataset.webgl = 'lost'; }, {passive: false});
+    this.renderer.domElement.addEventListener('webglcontextlost', this.onContextLost, {passive: false});
     this.resize();
   }
 
@@ -661,6 +674,7 @@ export class StudioView implements DesignViewport {
     this.camera.updateProjectionMatrix();
     this.renderer.setPixelRatio(pixelRatioFor(window.devicePixelRatio || 1));
     this.renderer.setSize(width, height, false);
+    this.detailDirty = true;
   }
 
   addDesignObject(object: THREE.Object3D): void {
@@ -950,12 +964,17 @@ export class StudioView implements DesignViewport {
     for (const shadow of this.contact) { (shadow.material as THREE.Material).dispose(); shadow.removeFromParent(); }
     contactMap?.dispose();
     this.contact.length = 0;
+    this.scene.remove(this.grid);
+    this.scene.remove(this.axes);
+    this.grid.dispose();
+    this.axes.dispose();
     this.scene.environment = null;
     this.environmentTarget?.dispose();
     this.environmentTarget = null;
     this.environment = null;
     this.pmrem.dispose();
     this.controls.dispose();
+    this.dom.removeEventListener('webglcontextlost', this.onContextLost);
     this.renderer.dispose();
     this.dom.remove();
   }
@@ -1336,7 +1355,8 @@ export class StudioView implements DesignViewport {
   private updateDetail(): void {
     if (!this.assembly) return;
     this.detailScanCalls += 1;
-    const nextNear = liveDetailNear(this.detailNear, this.camera.position.distanceTo(this.controls.target));
+    const distanceM = this.camera.position.distanceTo(this.controls.target);
+    const nextNear = liveDetailNear(this.detailNear, projectedDetailDistance(distanceM, this.renderer.domElement.height, this.camera.fov));
     if (!detailScanNeeded(this.detailDirty, this.detailNear, nextNear)) {
       this.detailScanSkips += 1;
       return;

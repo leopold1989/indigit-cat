@@ -6,7 +6,7 @@ import type {CanonicalBody, ComponentId, PointM} from '../src/geometry-loader.ts
 import {NativeDisplay, NativeDisplaySlot} from '../src/native-display.ts';
 import {SceneTools} from '../src/scene-tools.ts';
 import {assembleStudio, displayBatchMergeKey, disposeAssembly} from '../src/studio-assemble.ts';
-import {detailPartVisible, detailScanNeeded, liveDetailNear} from '../src/studio-view.ts';
+import {detailPartVisible, detailScanNeeded, liveDetailNear, projectedDetailDistance} from '../src/studio-view.ts';
 
 const identity = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
 const hash = 'a'.repeat(64);
@@ -90,13 +90,18 @@ test('native display merges shared batches and keeps batch slots for picking', (
   try {
     assert.equal(display.objects.length, batches.length);
     assert.equal(display.draws.length, batches.length - 1);
-    assert.equal(display.objects[0], display.objects[1]);
+    assert.notEqual(display.objects[0], display.objects[1]);
+    assert.equal(display.objects[0]?.geometry.getAttribute('position').count, 3);
+    assert.equal(display.objects[1]?.geometry.getAttribute('position').count, 3);
+    assert.deepEqual(display.objects[0]?.userData, {component: 'trim', canonicalPart: 'aeroTrim', owner: 'body', instance: '', source: 'src/model_studio.cpp#trim', primitive: 'triangles', glPrimitive: 4, materialClass: 'native-fixed', assemblyRole: '', motion: ''});
     assert.notEqual(display.objects[2], display.objects[3]);
     assert.notEqual(display.objects[3], display.objects[4]);
     assert.equal(display.objects[4]?.userData.motion, 'knuckle');
+    const merged = display.draws.find(object => object.userData.component === 'trim');
+    assert.ok(merged);
     const slot = display.batchSlot(1);
     assert.equal(slot.vertexStart, 3);
-    assert.equal(display.batchIndexAt(display.objects[1]!, 3), 1);
+    assert.equal(display.batchIndexAt(merged, 3), 1);
     assert.equal(display.packet.identity.displayGeometryHash, hash);
   } finally {
     display.dispose();
@@ -120,6 +125,7 @@ test('omitted wheel roles do not weld caliper, rotor and tyre', () => {
     const studioRoles = studio.root.getObjectByName('wheels')?.children.map(child => String(child.userData.assemblyRole || 'omitted')) ?? [];
     assert.equal(studioRoles.length, 5);
     assert.equal(native.draws.length, 5);
+    assert.equal(native.objects.length, 5);
     assert.equal(new Set(native.objects).size, 5);
   } finally {
     disposeAssembly(studio);
@@ -221,6 +227,11 @@ test('detail scan skips unchanged distance and restores near tread after hide, h
   assert.equal(detailPartVisible(tread, false, [], []), false);
   assert.equal(detailPartVisible(tread, true, [], ['FL']), false);
   assert.equal(detailPartVisible(tread, true, ['wheels'], []), false);
+  assert.ok(Math.abs(projectedDetailDistance(7.4, 1080, 28) - 7.4 * 720 / 1080) < 1e-12);
+  assert.ok(Math.abs(projectedDetailDistance(7.4, 720, 15) - 3.91) < 0.01);
+  assert.equal(liveDetailNear(false, projectedDetailDistance(7.4, 720, 28)), false);
+  assert.equal(liveDetailNear(false, projectedDetailDistance(7.4, 1080, 28)), true);
+  assert.equal(liveDetailNear(false, projectedDetailDistance(7.4, 720, 15)), true);
 });
 
 test('twenty load and dispose rounds release native and studio resources', () => {
@@ -240,16 +251,17 @@ test('twenty load and dispose rounds release native and studio resources', () =>
     const assembly = assembleStudio(input);
     const draws = display.draws.length;
     assert.ok(draws < display.objects.length);
-    for (const object of display.draws) object.geometry.addEventListener('dispose', () => { disposedGeometry += 1; });
+    const owned = new Set([...display.objects, ...display.draws].map(object => object.geometry));
+    for (const geometry of owned) geometry.addEventListener('dispose', () => { disposedGeometry += 1; });
     display.dispose();
     disposeAssembly(assembly);
     assert.equal(display.root.children.length, 0);
     assert.equal(assembly.root.children.length, 0);
   }
   const probe = new NativeDisplay(input);
-  const drawCount = probe.draws.length;
+  const geometryCount = new Set([...probe.objects, ...probe.draws].map(object => object.geometry)).size;
   probe.dispose();
-  assert.equal(disposedGeometry, 20 * drawCount);
+  assert.equal(disposedGeometry, 20 * geometryCount);
 });
 
 test('failed native replacement keeps the previous valid display', async () => {
