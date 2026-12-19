@@ -409,6 +409,9 @@ function paint(): void {
   if (!view.lampDisplayAvailable() && view.lampsAreLit()) view.setLampsLit(false);
   lampsInput.checked = view.lampsAreLit();
   lampsInput.disabled = pose.object !== 'body' || !view.lampDisplayAvailable();
+  lamps.title = lampsInput.disabled && pose.object === 'body' ? '原生忠实没有可单独点亮的灯件。请回到造型展示再开灯。' : '';
+  if (lampsInput.disabled && pose.object === 'body' && packet?.presentation !== 'design')
+    notice = notice || '原生忠实没有可单独点亮的灯件。请回到造型展示再开灯。';
   const play = document.querySelector('#studio-play');
   if (play instanceof HTMLButtonElement) play.disabled = session.playing;
   const pause = document.querySelector('#studio-pause');

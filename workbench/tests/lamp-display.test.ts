@@ -22,7 +22,7 @@ type LampEvidence = {
 
 const HEX = /^[0-9a-f]{64}$/;
 
-export function validateLampEvidence(report: LampEvidence): void {
+export function validateLampEvidence(report: LampEvidence, expected?: {displayGeometryHash: string; displayAssetHash: string}): void {
   assert.equal(report.frames, 'NOT_RUN');
   assert.equal(report.replay.frames, 'NOT_RUN');
   assert.deepEqual(report.replay.lamps, ['off', 'on']);
@@ -30,7 +30,11 @@ export function validateLampEvidence(report: LampEvidence): void {
   assert.equal(report.curve, 'A');
   assert.match(report.displayGeometryHash, HEX);
   assert.match(report.displayAssetHash, HEX);
-  assert.ok(report.checkedFaces > 0);
+  if (expected) {
+    assert.equal(report.displayGeometryHash, expected.displayGeometryHash);
+    assert.equal(report.displayAssetHash, expected.displayAssetHash);
+  }
+  assert.ok(Number.isInteger(report.checkedFaces) && report.checkedFaces > 0);
   assert.equal(report.reversed, 0);
   assert.equal(report.evExhaustBatches, 0);
   const roles = new Set<string>();
@@ -45,7 +49,7 @@ export function validateLampEvidence(report: LampEvidence): void {
   assert.deepEqual([...roles].sort(), ['front:left', 'front:right', 'rear:left', 'rear:right']);
   assert.ok(report.exhaust.length >= 2);
   for (const gap of report.exhaust) {
-    assert.ok(Number.isFinite(gap) && gap >= 0 && gap < 0.004, `exhaust gap ${gap}`);
+    assert.ok(Number.isFinite(gap) && gap >= 0 && gap < 0.002, `exhaust gap ${gap}`);
   }
 }
 
@@ -91,6 +95,24 @@ test('same material does not merge a lit lens with a grille or a legacy lamp bat
   const grille = assembly.root.children.flatMap(owner => owner.children).find(child => String(child.userData.materialPart) === '');
   assert.ok(lens && grille && lens !== grille);
   assert.ok('material' in lens && 'material' in grille && lens.material !== grille.material);
+});
+
+test('a lamp switch clears the saved selection look before the new state is stored', () => {
+  const lens = new THREE.MeshPhongMaterial({color: 0xb0c0c8});
+  const part = 'original-sculpted-fastback-visual-v1/head-lamp-lens';
+  applyLampDisplay(lens, part, true);
+  captureSelectionLook(lens);
+  applySelectionHighlight(lens);
+  restoreSelectionLook(lens);
+  applyLampDisplay(lens, part, false);
+  assert.equal(lens.emissiveIntensity, 1);
+  assert.equal(lens.color.getHex(), 0xb0c0c8);
+  applyLampDisplay(lens, part, true);
+  captureSelectionLook(lens);
+  applySelectionHighlight(lens);
+  restoreSelectionLook(lens);
+  applyLampDisplay(lens, part, false);
+  assert.equal(lens.emissiveIntensity, 1);
 });
 
 test('selection restores the latest lamp look, including a switch made while selected', () => {
@@ -150,11 +172,24 @@ test('lamp evidence rejects over-count, negative gap, repeated role, and a forei
   assert.throws(() => validateLampEvidence({...good, exhaust: [-1, 0.0006]}));
   assert.throws(() => validateLampEvidence({...good, cavities: Array.from({length: 8}, () => good.cavities[0]!)}));
   assert.throws(() => validateLampEvidence({...good, presentation: 'native', curve: 'B', checkedFaces: 0, displayAssetHash: 'nope'}));
+  assert.throws(() => validateLampEvidence({...good, checkedFaces: 0.25}));
+  assert.throws(() => validateLampEvidence({...good, exhaust: [0.0035, 0.0006]}));
+  const expected = {displayGeometryHash: good.displayGeometryHash, displayAssetHash: good.displayAssetHash};
+  validateLampEvidence(good, expected);
+  assert.throws(() => validateLampEvidence({...good, displayGeometryHash: 'c'.repeat(64)}, expected));
+  assert.throws(() => validateLampEvidence({...good, displayAssetHash: 'd'.repeat(64)}, expected));
 });
 
 test('this lamp-tail evidence records visible cavities, seated exhausts and no EV tips', () => {
   const evidencePath = process.env.GT405_S06_EVIDENCE;
   if (!evidencePath)
     throw new Error('GT405_S06_EVIDENCE must name the lamp-tail.json written by this studio.display run.');
-  validateLampEvidence(JSON.parse(readFileSync(evidencePath, 'utf8')) as LampEvidence);
+  const report = JSON.parse(readFileSync(evidencePath, 'utf8')) as LampEvidence;
+  const packageRoot = process.env.GT405_S06_PACKAGE;
+  if (!packageRoot)
+    throw new Error('GT405_S06_PACKAGE must name the design A package from this same run.');
+  const manifest = JSON.parse(readFileSync(`${packageRoot}/display.json`, 'utf8')) as {displayGeometryHash: string; displayAssetHash: string; presentation: string; designCurve: string};
+  if (manifest.presentation !== 'design' || manifest.designCurve !== 'A')
+    throw new Error('GT405_S06_PACKAGE is not the design A package.');
+  validateLampEvidence(report, manifest);
 });

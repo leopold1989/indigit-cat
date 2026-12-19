@@ -2822,7 +2822,7 @@ class StudioDraw final : public Recorder {
         for (int i = 0; i < 2; ++i) {
             const double t = 0.5 * (w.t0 + w.t1) + sign * (i == 0 ? -0.08 : 0.08);
             const double u = 0.5 * (w.u0 + w.u1);
-            const Vec back = skin(u, t, inward * 0.034);
+            const Vec back = skin(u, t, inward * 0.036);
             const Vec c = skin(u, t, inward * 0.028);
             // The post lands on the cavity floor. The cup stays behind the curved inner lens.
             cylinder(back, c, 0.0045, graphite, 10);
@@ -2838,20 +2838,12 @@ class StudioDraw final : public Recorder {
             const double tGuide = sign > 0 ? w.t0 + 0.055 : w.t1 - 0.055;
             std::vector<Vec> a, b, c, d;
             const auto guidePoint = [&](double u, double t, double zOff) {
-                // Outer end turns onto the side so the bar reads as a wrap, not a flat strip.
-                if ((front && u > w.u1 - 0.02) || (!front && u > w.u1 - 0.02)) {
-                    const double sideX = front ? 2.35 - (u - (w.u1 - 0.04)) * 2.2 : -2.35 + (u - (w.u1 - 0.04)) * 2.2;
-                    auto p = designSide(designCurve, std::clamp(sideX, -2.34, 2.34), std::clamp(u, 0.25, 0.9), sign);
-                    p = p + designSideNormal(std::clamp(sideX, -2.34, 2.34), std::clamp(u, 0.25, 0.9), sign) * 0.002;
-                    p.z += zOff;
-                    return p;
-                }
                 auto p = skin(u, t, inward * 0.012);
                 p.z += zOff;
                 return p;
             };
             for (int i = 0; i <= 12; ++i) {
-                const double u = w.u0 + 0.04 + (w.u1 - w.u0 - 0.02) * i / 12;
+                const double u = w.u0 + 0.04 + (w.u1 - w.u0 - 0.08) * i / 12;
                 a.push_back(guidePoint(u, tGuide, 0.0022));
                 b.push_back(guidePoint(u, tGuide + sign * 0.018, 0.0022));
                 c.push_back(guidePoint(u, tGuide + sign * 0.018, -0.0022));
@@ -2864,10 +2856,11 @@ class StudioDraw final : public Recorder {
                 quadFacing(d[i], d[i + 1], a[i + 1], a[i], Vec{0, -sign, 0});
             }
             quadFacing(a.front(), b.front(), c.front(), d.front(), Vec{-inward, 0, 0});
-            quadFacing(a.back(), d.back(), c.back(), b.back(), designSideNormal(front ? 2.22 : -2.22, 0.75, sign));
+            quadFacing(a.back(), d.back(), c.back(), b.back(), outward);
             guideFeet.clear();
             for (int i : {2, 9}) {
-                const Vec foot = skin(w.u0 + 0.04 + (w.u1 - w.u0 - 0.02) * i / 12, tGuide, inward * 0.034);
+                const double u = w.u0 + 0.04 + (w.u1 - w.u0 - 0.08) * i / 12;
+                const Vec foot = skin(u, tGuide, inward * 0.036);
                 guideFeet.push_back({foot, (a[i] + d[i]) * 0.5});
             }
         }
@@ -2883,24 +2876,30 @@ class StudioDraw final : public Recorder {
         glBegin(DisplayPrimitive::Triangles);
         {
             constexpr int nu = 8, nt = 12;
-            const auto frontRing = loop(0.016, 0.026, 0.0010, nu, nt);
-            const auto backRing = loop(0.016, 0.026, inward * 0.0032, nu, nt);
-            const auto centre = [&](const std::vector<Vec>& ringPts, double along) {
-                Vec c{};
-                for (const auto& p : ringPts)
-                    c = c + p;
-                c = c * (1. / ringPts.size());
-                c.x = skin(0.5 * (w.u0 + w.u1), 0.5 * (w.t0 + w.t1), along).x;
-                return c;
+            const double u0 = w.u0 + 0.016, u1 = w.u1 - 0.016, t0 = w.t0 + 0.026, t1 = w.t1 - 0.026;
+            const auto grid = [&](double along) {
+                std::vector<std::vector<Vec>> pts(nu + 1, std::vector<Vec>(nt + 1));
+                for (int i = 0; i <= nu; ++i)
+                    for (int j = 0; j <= nt; ++j)
+                        pts[i][j] = skin(u0 + (u1 - u0) * i / nu, t0 + (t1 - t0) * j / nt, along);
+                return pts;
             };
-            const Vec frontC = centre(frontRing, 0.0010);
-            const Vec backC = centre(backRing, inward * 0.0032);
-            for (std::size_t i = 0; i < frontRing.size(); ++i) {
-                const std::size_t j = (i + 1) % frontRing.size();
-                triFacing(frontC, frontRing[i], frontRing[j], outward);
-                triFacing(backC, backRing[j], backRing[i], outward * -1);
-                quadFacing(frontRing[i], frontRing[j], backRing[j], backRing[i], outward);
-            }
+            const auto frontG = grid(0.0010);
+            const auto backG = grid(inward * 0.0032);
+            for (int i = 0; i < nu; ++i)
+                for (int j = 0; j < nt; ++j) {
+                    quadFacing(frontG[i][j], frontG[i + 1][j], frontG[i + 1][j + 1], frontG[i][j + 1], outward);
+                    quadFacing(backG[i][j], backG[i][j + 1], backG[i + 1][j + 1], backG[i + 1][j], outward * -1);
+                }
+            const auto wall = [&](Vec a, Vec b, Vec c, Vec d) { quadFacing(a, b, c, d, outward); };
+            for (int j = 0; j < nt; ++j)
+                wall(frontG[0][j], backG[0][j], backG[0][j + 1], frontG[0][j + 1]);
+            for (int i = 0; i < nu; ++i)
+                wall(frontG[i][nt], frontG[i + 1][nt], backG[i + 1][nt], backG[i][nt]);
+            for (int j = nt; j > 0; --j)
+                wall(frontG[nu][j], frontG[nu][j - 1], backG[nu][j - 1], backG[nu][j]);
+            for (int i = nu; i > 0; --i)
+                wall(frontG[i][0], frontG[i - 1][0], backG[i - 1][0], backG[i][0]);
         }
         orientTriangleBatch();
         glEnd();
@@ -2929,7 +2928,7 @@ class StudioDraw final : public Recorder {
         glEnd();
         material(Color{.04f, .045f, .05f}, 8);
         patch([&](double u, double v) {
-            auto p = designEnd(designCurve, 2.35, .16 + .12 * u, -.48 + 0.96 * v);
+            auto p = designEnd(designCurve, 2.35, .145 + .15 * u, -.52 + 1.04 * v);
             p.x -= .022;
             return p;
         }, 6, 20);
@@ -3005,11 +3004,25 @@ class StudioDraw final : public Recorder {
 
         markVisual("rear-diffuser");
         material(graphite, 14);
-        patch([&](double u, double v) {
-            auto p = designEnd(designCurve, -2.35, .04 + .22 * u, -.78 + 1.56 * v);
-            p.x -= .004;
-            return p;
-        }, 6, 28);
+        glBegin(DisplayPrimitive::Quads);
+        {
+            const auto at = [&](double u, double v) {
+                auto p = designEnd(designCurve, -2.35, .04 + .22 * u, -.78 + 1.56 * v);
+                p.x -= .004;
+                return p;
+            };
+            const Vec left = designEnd(designCurve, -2.35, .18, .70);
+            const Vec right = designEnd(designCurve, -2.35, .18, -.70);
+            for (int i = 0; i < 12; ++i)
+                for (int j = 0; j < 36; ++j) {
+                    const double u0 = i / 12., u1 = (i + 1) / 12., v0 = j / 36., v1 = (j + 1) / 36.;
+                    const Vec c = at(0.5 * (u0 + u1), 0.5 * (v0 + v1));
+                    if (std::hypot(c.y - left.y, c.z - left.z) < .072 || std::hypot(c.y - right.y, c.z - right.z) < .072)
+                        continue;
+                    quad(at(u0, v0), at(u1, v0), at(u1, v1), at(u0, v1));
+                }
+        }
+        glEnd();
         clearVisual();
 
         markVisual("rear-fin");
@@ -3045,7 +3058,7 @@ class StudioDraw final : public Recorder {
             for (const double sign : {-1., 1.}) {
                 auto seat = designEnd(designCurve, -2.35, .18, sign * .70);
                 seat.x -= .002;
-                const Vec mouth = seat + Vec{-.018, 0, 0};
+                const Vec mouth = seat + Vec{-.040, 0, 0};
                 markVisual("exhaust-seat");
                 cylinder(seat + Vec{.012, 0, 0}, seat, .050, graphite, 18);
                 markVisual("exhaust-tip");
@@ -3062,8 +3075,8 @@ class StudioDraw final : public Recorder {
                     const Vec r0 = radial(i), r1 = radial(i + 1);
                     const Vec o0 = mouth + r0 * .044, o1 = mouth + r1 * .044;
                     const Vec i0 = mouth + r0 * .038, i1 = mouth + r1 * .038;
-                    const Vec b0 = seat + Vec{.004, 0, 0} + r0 * .044, b1 = seat + Vec{.004, 0, 0} + r1 * .044;
-                    const Vec d0 = seat + Vec{.004, 0, 0} + r0 * .038, d1 = seat + Vec{.004, 0, 0} + r1 * .038;
+                    const Vec b0 = seat + r0 * .044, b1 = seat + r1 * .044;
+                    const Vec d0 = seat + r0 * .038, d1 = seat + r1 * .038;
                     quadFacing(b0, b1, o1, o0, r0 + r1);
                     quadFacing(i0, i1, d1, d0, (r0 + r1) * -1);
                     quadFacing(o0, o1, i1, i0, axis);
@@ -3071,7 +3084,7 @@ class StudioDraw final : public Recorder {
                 orientTriangleBatch();
                 glEnd();
                 material(Color{.03f, .03f, .032f}, 8);
-                cylinder(seat + Vec{.002, 0, 0}, mouth + Vec{.006, 0, 0}, .036, Color{.03f, .03f, .032f}, 16);
+                cylinder(seat, mouth + Vec{.006, 0, 0}, .036, Color{.03f, .03f, .032f}, 16);
             }
             clearVisual();
         }

@@ -810,11 +810,10 @@ export class StudioView implements DesignViewport {
 
   /** Lit lamps are a display state. Geometry, pose hashes and powertrain stay unchanged. */
   setLampsLit(enabled: boolean): void {
-    const selected = this.selected;
-    if (selected) this.restore(selected);
+    // Drop the highlight first so the later restore cannot put the old lamp look back.
+    this.clearSelection();
     this.lampsLit = enabled;
     this.applyLamps();
-    if (selected) this.highlight(selected);
   }
 
   lampsAreLit(): boolean {

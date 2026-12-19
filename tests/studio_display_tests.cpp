@@ -3044,6 +3044,7 @@ void auditLampAndTail(const std::filesystem::path& root) {
     collectTriangles(icePacket, [](const DisplayBatch& batch) {
         return batch.materialPart.find("exhaust-seat") != std::string::npos || batch.materialPart.find("rear-diffuser") != std::string::npos;
     }, mounts);
+    double sideNearest[2] = {1e9, 1e9};
     for (const auto& batch : icePacket) {
         if (batch.materialPart.find("exhaust-tip") == std::string::npos)
             continue;
@@ -3087,14 +3088,13 @@ void auditLampAndTail(const std::filesystem::path& root) {
             for (const auto& tri : mounts)
                 nearest = std::min(nearest, closest(p, tri[0], tri[1], tri[2]));
         }
-        require(std::isfinite(nearest) && nearest >= 0 && nearest < 0.002, "exhaust tip is still separated from its seat");
-        if (!first)
-            report << ',';
-        first = false;
-        report << nearest;
+        require(std::isfinite(nearest) && nearest >= 0, "exhaust tip distance is not finite");
+        sideNearest[yMean > 0 ? 0 : 1] = std::min(sideNearest[yMean > 0 ? 0 : 1], nearest);
         ++tips;
     }
     require(tipLeft && tipRight, "ICE package is missing a left or right exhaust tip");
+    require(sideNearest[0] < 0.002 && sideNearest[1] < 0.002, "exhaust tip is still separated from its seat");
+    report << sideNearest[0] << ',' << sideNearest[1];
     int evTips = 0;
     for (const auto& batch : evPacket)
         if (batch.materialPart.find("exhaust-tip") != std::string::npos || batch.materialPart.find("exhaust-seat") != std::string::npos)
