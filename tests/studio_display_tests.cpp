@@ -2279,7 +2279,7 @@ void auditWindowCloseout(const std::filesystem::path& root, const DisplayPacket&
     reportCrossings("seal-shell", seal, shell, false);
     reportCrossings("handle-shell", handle, shell, false);
     int handleShell = 0, handlePads = 0, handleRimPoints = 0;
-    double handleEdgeLo = 1e9, handleEdgeHi = -1e9, handleChamfer = 1e9;
+    double handleEdgeLo = 1e9, handleEdgeHi = -1e9, handleChamfer = 1e9, handleEndChamfer = 1e9;
     double handleUprightGap = 0, frontUprightGap = 0;
     {
         struct Pad {
@@ -2567,6 +2567,149 @@ void auditWindowCloseout(const std::filesystem::path& root, const DisplayPacket&
                 std::cout << "handle-upright y=" << pad.sign << " x=" << pad.x << " i=" << ui << " gapMm=" << gap * 1000. << '\n';
                 require(gap < 1e-7, "handle upright does not touch its pad");
             }
+            require(!item->bar.empty(), "handle grip is missing");
+            const auto uniquePts = [&](const std::vector<RoundTri>& tris) {
+                std::vector<Vec> pts;
+                for (const auto& tri : tris)
+                    for (Vec p : {tri.a, tri.b, tri.c}) {
+                        bool seen = false;
+                        for (Vec q : pts)
+                            if (distance(p, q) < 1e-7)
+                                seen = true;
+                        if (!seen)
+                            pts.push_back(p);
+                    }
+                return pts;
+            };
+            const auto principalAxis = [&](const std::vector<Vec>& pts, Vec seed) {
+                Vec mean{};
+                for (Vec p : pts)
+                    mean = mean + p;
+                mean = mean * (1. / std::max<std::size_t>(1, pts.size()));
+                Vec axis = unit(seed);
+                if (dot(axis, axis) < 1e-18)
+                    axis = {1, 0, 0};
+                for (int k = 0; k < 16; ++k) {
+                    Vec next{};
+                    for (Vec p : pts) {
+                        const Vec d = p - mean;
+                        next = next + d * dot(d, axis);
+                    }
+                    if (dot(next, next) < 1e-18)
+                        break;
+                    axis = unit(next);
+                }
+                return std::pair<Vec, Vec>{mean, axis};
+            };
+            const auto endChamfer = [&](const std::vector<Vec>& pts, Vec mean, Vec axis, bool bothEnds) {
+                double lo = 1e9, hi = -1e9, wallR = 0;
+                for (Vec p : pts) {
+                    const double t = dot(p - mean, axis);
+                    lo = std::min(lo, t);
+                    hi = std::max(hi, t);
+                    const Vec radial = (p - mean) - axis * t;
+                    wallR = std::max(wallR, std::sqrt(dot(radial, radial)));
+                }
+                double chamfer = 1e9;
+                const int ends = bothEnds ? 2 : 1;
+                for (int e = 0; e < ends; ++e) {
+                    const bool hiEnd = !bothEnds || e;
+                    const double endT = hiEnd ? hi : lo;
+                    double capR = 0, wallEnd = hiEnd ? -1e9 : 1e9;
+                    int capN = 0, wallN = 0;
+                    for (Vec p : pts) {
+                        const double t = dot(p - mean, axis);
+                        const Vec radial = (p - mean) - axis * t;
+                        const double r = std::sqrt(dot(radial, radial));
+                        if (std::abs(t - endT) < 1.5e-4) {
+                            capR = std::max(capR, r);
+                            ++capN;
+                        }
+                        if (r > wallR - 1.5e-4) {
+                            wallEnd = hiEnd ? std::max(wallEnd, t) : std::min(wallEnd, t);
+                            ++wallN;
+                        }
+                    }
+                    require(capN >= 3 && wallN >= 3, "handle end profile is missing");
+                    const double axial = hiEnd ? endT - wallEnd : wallEnd - endT;
+                    const double radial = wallR - capR;
+                    chamfer = std::min(chamfer, std::min(axial, radial));
+                }
+                return chamfer;
+            };
+            const auto barPts = uniquePts(item->bar);
+            require(barPts.size() >= 16, "handle grip mesh is missing");
+            Vec barSeed{1, 0, 0};
+            {
+                Vec loP = barPts.front(), hiP = barPts.front();
+                for (Vec p : barPts) {
+                    loP = {std::min(loP.x, p.x), std::min(loP.y, p.y), std::min(loP.z, p.z)};
+                    hiP = {std::max(hiP.x, p.x), std::max(hiP.y, p.y), std::max(hiP.z, p.z)};
+                }
+                const Vec ext = hiP - loP;
+                barSeed = ext.x >= ext.y && ext.x >= ext.z ? Vec{1, 0, 0} : ext.y >= ext.z ? Vec{0, 1, 0} : Vec{0, 0, 1};
+            }
+            const auto barFrame = principalAxis(barPts, barSeed);
+            const double gripChamfer = endChamfer(barPts, barFrame.first, barFrame.second, true);
+            handleEndChamfer = std::min(handleEndChamfer, gripChamfer);
+            std::cout << "handle-end y=" << pad.sign << " x=" << pad.x << " gripChamferM=" << gripChamfer << '\n';
+            require(gripChamfer >= .0005, "handle grip end is still square");
+            double barLo = 1e9, barHi = -1e9;
+            for (Vec p : barPts) {
+                const double t = dot(p - barFrame.first, barFrame.second);
+                barLo = std::min(barLo, t);
+                barHi = std::max(barHi, t);
+            }
+            for (int ui = 0; ui < 2; ++ui) {
+                const auto postPts = uniquePts(posts[ui]);
+                require(postPts.size() >= 8, "handle upright mesh is missing");
+                auto postFrame = principalAxis(postPts, Vec{0, pad.sign, 0});
+                Vec padC{};
+                int padN = 0;
+                double near = 1e9;
+                for (Vec p : postPts)
+                    near = std::min(near, closestOnTris(p, item->pad));
+                for (Vec p : postPts)
+                    if (closestOnTris(p, item->pad) < near + 5e-5) {
+                        padC = padC + p;
+                        ++padN;
+                    }
+                require(padN >= 1, "handle upright ends are missing");
+                padC = padC * (1. / padN);
+                if (dot(postFrame.first - padC, postFrame.second) < 0)
+                    postFrame.second = postFrame.second * -1;
+                const double postChamfer = endChamfer(postPts, postFrame.first, postFrame.second, false);
+                handleEndChamfer = std::min(handleEndChamfer, postChamfer);
+                std::cout << "handle-post-end y=" << pad.sign << " x=" << pad.x << " i=" << ui << " chamferM=" << postChamfer << '\n';
+                require(postChamfer >= .0005, "handle upright top is still square");
+                bool joined = false;
+                for (Vec p : postPts) {
+                    const double t = dot(p - barFrame.first, barFrame.second);
+                    const Vec radial = (p - barFrame.first) - barFrame.second * t;
+                    if (t > barLo + .0006 && t < barHi - .0006 && std::sqrt(dot(radial, radial)) < .0042)
+                        joined = true;
+                }
+                require(joined, "handle upright does not join the grip");
+            }
+            double wrap = 1e9;
+            for (const auto& post : posts) {
+                Vec c{};
+                int n = 0;
+                for (const auto& tri : post) {
+                    c = c + (tri.a + tri.b + tri.c) * (1. / 3.);
+                    ++n;
+                }
+                c = c * (1. / std::max(1, n));
+                const double t = dot(c - barFrame.first, barFrame.second);
+                double lo = 1e9, hi = -1e9;
+                for (Vec p : barPts) {
+                    const double u = dot(p - barFrame.first, barFrame.second);
+                    lo = std::min(lo, u);
+                    hi = std::max(hi, u);
+                }
+                wrap = std::min(wrap, std::min(t - lo, hi - t));
+            }
+            require(wrap >= .0032, "handle grip does not wrap the uprights");
         }
     }
     int sealOuter = 0, sealBuried = 0, sealOther = 0;
@@ -2700,7 +2843,7 @@ void auditWindowCloseout(const std::filesystem::path& root, const DisplayPacket&
         << ",\"crossings\":{\"sealGlass\":" << sealGlass << ",\"fritGlass\":" << fritGlass << ",\"sealFrit\":" << sealFrit << ",\"sealFritCoplanar\":" << sealFritCoplanar << ",\"sealFritMm2\":" << sealFritArea * 1e6 << "}"
         << ",\"orientation\":{\"glassSameDirection\":" << glassDir << ",\"glassFlatNormals\":" << glassFlat << ",\"gapSameDirection\":" << gapDir << "}"
         << ",\"sealJoin\":{\"designed\":\"seal-lip-buried-wall\",\"lipOuterM\":0.00015,\"lipInnerM\":-0.0015,\"outerWall\":" << sealOuter << ",\"buriedWall\":" << sealBuried << ",\"other\":" << sealOther << "}"
-        << ",\"handles\":{\"pads\":" << handlePads << ",\"shellCrossings\":" << handleShell << ",\"rimPoints\":" << handleRimPoints << ",\"edgeSignedMm\":[" << handleEdgeLo << ',' << handleEdgeHi << "],\"chamferM\":" << handleChamfer << ",\"uprightGapM\":" << handleUprightGap << ",\"frontUprightGapM\":" << frontUprightGap << "}}";
+        << ",\"handles\":{\"pads\":" << handlePads << ",\"shellCrossings\":" << handleShell << ",\"rimPoints\":" << handleRimPoints << ",\"edgeSignedMm\":[" << handleEdgeLo << ',' << handleEdgeHi << "],\"chamferM\":" << handleChamfer << ",\"endChamferM\":" << handleEndChamfer << ",\"uprightGapM\":" << handleUprightGap << ",\"frontUprightGapM\":" << frontUprightGap << "}}";
     write(root / "window-closeout.json", out.str());
     std::cout << "window-closeout glass=" << glassTriangles << " sealSelf=" << sealSelf << " fritSelf=" << fritSelf << " pillarSelf=" << pillarSelf << " gapSelf=" << gapSelf
               << " mirrorSelf=" << mirrorSelf << " sealShell=" << sealShell << " fritShell=" << fritShell << " pillarShell=" << pillarShell << " gapShell=" << gapShell
@@ -2715,6 +2858,7 @@ void auditWindowCloseout(const std::filesystem::path& root, const DisplayPacket&
     require(handleRimPoints == 64, "handle pad edge was not sampled on the outer rim");
     require(handleEdgeLo > -.25 && handleEdgeHi < .25, "handle pad edge left the shell");
     require(handleChamfer >= .0005 && handleChamfer < 1e8, "handle outer top edge is still square");
+    require(handleEndChamfer >= .0005 && handleEndChamfer < 1e8, "handle exposed end is still square");
     require(frontUprightGap < 1e-7 && handleUprightGap < 1e-7, "front-door handle upright does not touch its pad");
     require(footGap < .02, "mirror stalk foot left the skin");
     require(mirrorRootRingToSkinM < .02, "mirror stalk root ring left the skin");

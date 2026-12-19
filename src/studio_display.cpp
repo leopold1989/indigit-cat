@@ -2399,9 +2399,64 @@ class StudioDraw final : public Recorder {
         const Vec start0 = onPadTop(at(-.026, 0, rise));
         const Vec start1 = onPadTop(at(.026, 0, rise));
         markVisual("door-handle");
-        cylinder(start0, at(-.026, 0, .008), .0032, graphite, 10);
-        cylinder(start1, at(.026, 0, .008), .0032, graphite, 10);
-        cylinder(at(-.026, 0, .008), at(.026, 0, .008), .0042, paint, 12);
+        // Local to the display handle. The shared cylinder stays a square tube.
+        // Grip ends wrap the posts; exposed ends keep a 0.6 mm chamfer and a cap.
+        constexpr double endChamfer = .0006;
+        const auto chamferedCylinder = [&](Vec a, Vec b, double radius, Color c, int n, bool chamferA, bool chamferB) {
+            materialSolid = ++materialSolidCount;
+            const Vec w = unit(b - a), u = unit(cross(w, std::abs(w.z) < .9 ? Vec{0, 0, 1} : Vec{0, 1, 0})), v = cross(w, u);
+            const auto radial = [&](int i) {
+                const double t = 2 * pi * (i % n) / n;
+                return u * std::cos(t) + v * std::sin(t);
+            };
+            const double cutA = chamferA ? endChamfer : 0., cutB = chamferB ? endChamfer : 0.;
+            const Vec aWall = a + w * cutA, bWall = b - w * cutB;
+            const double capA = chamferA ? radius - endChamfer : radius, capB = chamferB ? radius - endChamfer : radius;
+            material(c);
+            glBegin(DisplayPrimitive::QuadStrip);
+            for (int i = 0; i <= n; ++i) {
+                const Vec r = radial(i);
+                normal(r);
+                vertex(bWall + r * radius);
+                vertex(aWall + r * radius);
+            }
+            glEnd();
+            if (chamferA) {
+                glBegin(DisplayPrimitive::QuadStrip);
+                for (int i = 0; i <= n; ++i) {
+                    const Vec r = radial(n - i);
+                    normal(unit(r - w));
+                    vertex(aWall + r * radius);
+                    vertex(a + r * capA);
+                }
+                glEnd();
+            }
+            if (chamferB) {
+                glBegin(DisplayPrimitive::QuadStrip);
+                for (int i = 0; i <= n; ++i) {
+                    const Vec r = radial(i);
+                    normal(unit(r + w));
+                    vertex(b + r * capB);
+                    vertex(bWall + r * radius);
+                }
+                glEnd();
+            }
+            normal(w * -1);
+            glBegin(DisplayPrimitive::TriangleFan);
+            vertex(a);
+            for (int i = 0; i <= n; ++i)
+                vertex(a + radial((n - i) % n) * capA);
+            glEnd();
+            normal(w);
+            glBegin(DisplayPrimitive::TriangleFan);
+            vertex(b);
+            for (int i = 0; i <= n; ++i)
+                vertex(b + radial(i) * capB);
+            glEnd();
+        };
+        chamferedCylinder(start0, at(-.026, 0, .008), .0032, graphite, 10, false, true);
+        chamferedCylinder(start1, at(.026, 0, .008), .0032, graphite, 10, false, true);
+        chamferedCylinder(at(-.032, 0, .008), at(.032, 0, .008), .0042, paint, 12, true, true);
     }
     void mirrorAssembly(double s) {
         const double xMount = .40, uMount = .93;
