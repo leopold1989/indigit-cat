@@ -144,12 +144,6 @@ function bindAbort(canvas, abortState, release) {
   };
 }
 
-function quantizeHood(degrees) {
-  const value = Math.min(65, Math.max(0, degrees));
-  if (value >= 62.5) return 65;
-  return Math.round(value / 5) * 5;
-}
-
 async function runOrbit(runIndex) {
   host.replaceChildren();
   const view = new StudioView(host);
@@ -261,19 +255,13 @@ async function runHood(runIndex) {
   const view = new StudioView(host);
   const packet = await loadStudioPacket('design-A');
   view.show(packet, {requestId: sessionInfo.requestId + '/hood/' + runIndex});
-  const supports = {};
-  for (const [degrees, pack] of Object.entries(sessionInfo.hoodSupports || {})) {
-    supports[degrees] = await loadNativeDisplay({baseUrl: new URL(pack.baseUrl, location.origin).href, trust: pack.trust});
-  }
-  let loadedSupport = 0;
+  const supportPack = sessionInfo.hoodSupports?.['0'];
+  if (!supportPack) throw new Error('缺少 0° hood-supports 包。');
+  const supports = await loadNativeDisplay({baseUrl: new URL(supportPack.baseUrl, location.origin).href, trust: supportPack.trust});
+  view.replaceComponents(supports, ['hood-supports'], 0);
   const applyHood = elapsed => {
     const cycle = (elapsed / 1000) % 4;
     const hood = cycle < 2 ? cycle * 32.5 : (4 - cycle) * 32.5;
-    const quantized = quantizeHood(hood);
-    if (hood > 0 && loadedSupport !== quantized && supports[String(quantized)]) {
-      view.replaceComponents(supports[String(quantized)], ['hood-supports'], quantized);
-      loadedSupport = quantized;
-    }
     view.setHood(hood, hood > 0.1);
     return hood;
   };

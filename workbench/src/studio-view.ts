@@ -5,9 +5,8 @@ import {applyLampDisplay, applySelectionHighlight, assembleStudio, captureSelect
 import type {InspectionHold, InspectionKind, ReviewSurfaceMode, StripePosition, StudioAssembly} from './studio-assemble.ts';
 import {STRIPE_POSITIONS} from './studio-assemble.ts';
 import type {DisplayGroupId, NativeDisplayPacket} from './display-loader.ts';
-import {FASTBACK_STUDIO_ANCHORS, hoodMatrix, wheelAboutCenter, wheelCenterFor} from './studio-motion.ts';
+import {FASTBACK_STUDIO_ANCHORS, hoodMatrix, hoodSupportAnchor, hoodSupportLiveTop, retargetHoodStrutPoint, wheelAboutCenter, wheelCenterFor} from './studio-motion.ts';
 import type {WheelPose} from './studio-motion.ts';
-import {quantizeHood} from './studio-session.ts';
 import {navigationDamping, pixelRatioFor} from './studio-design/editor-contract.ts';
 import type {DesignViewport, StudioCameraSnapshot} from './studio-design/editor-contract.ts';
 
@@ -450,6 +449,83 @@ export function studioBoundsNdc(bounds: StudioFitBounds, pose: StudioFitPose, as
   return {minX, maxX, minY, maxY};
 }
 
+type HoodSupportRest = {restDeg: number; positions: Float32Array; normals: Float32Array; tops: {left: [number, number, number]; right: [number, number, number]}};
+
+function sideOf(y: number): -1 | 1 {
+  return y < 0 ? -1 : 1;
+}
+
+function restTopForSide(positions: ArrayLike<number>, side: -1 | 1): [number, number, number] {
+  const bottom = hoodSupportAnchor(side);
+  let maxDistance = 0;
+  const sidePoints: Array<[number, number, number]> = [];
+  for (let i = 0; i + 2 < positions.length; i += 3) {
+    const point: [number, number, number] = [positions[i] ?? 0, positions[i + 1] ?? 0, positions[i + 2] ?? 0];
+    if (sideOf(point[1]) !== side) continue;
+    sidePoints.push(point);
+    maxDistance = Math.max(maxDistance, Math.hypot(point[0] - bottom[0], point[1] - bottom[1], point[2] - bottom[2]));
+  }
+  const cap = sidePoints.filter(point => Math.hypot(point[0] - bottom[0], point[1] - bottom[1], point[2] - bottom[2]) > maxDistance * 0.85);
+  if (!cap.length) return [bottom[0], bottom[1], bottom[2]];
+  const top: [number, number, number] = [0, 0, 0];
+  for (const point of cap) { top[0] += point[0]; top[1] += point[1]; top[2] += point[2]; }
+  return [top[0] / cap.length, top[1] / cap.length, top[2] / cap.length];
+}
+
+/** Capture producer strut vertices so a later hood angle can keep the lower joint fixed. */
+export function captureHoodSupportRest(root: THREE.Object3D, restDeg: number): void {
+  root.traverse(object => {
+    if (!(object instanceof THREE.Mesh) || String(object.userData.component ?? '') !== 'hood-supports') return;
+    if (String(object.userData.assemblyRole ?? '') !== 'support-strut') return;
+    const position = object.geometry.getAttribute('position');
+    const normal = object.geometry.getAttribute('normal');
+    if (!position || !normal) return;
+    const positions = Float32Array.from(position.array as ArrayLike<number>);
+    object.userData.hoodSupportRest = {
+      restDeg,
+      positions,
+      normals: Float32Array.from(normal.array as ArrayLike<number>),
+      tops: {left: restTopForSide(positions, -1), right: restTopForSide(positions, 1)},
+    } satisfies HoodSupportRest;
+  });
+}
+
+/** Retarget both merged strut meshes to the live hood angle. Rails stay at the producer rest pose. */
+export function retargetHoodSupports(root: THREE.Object3D, liveDeg: number): void {
+  root.traverse(object => {
+    if (!(object instanceof THREE.Mesh) || String(object.userData.assemblyRole ?? '') !== 'support-strut') return;
+    const rest = object.userData.hoodSupportRest as HoodSupportRest | undefined;
+    if (!rest) return;
+    const position = object.geometry.getAttribute('position');
+    const normal = object.geometry.getAttribute('normal');
+    if (!position || !normal) return;
+    const liveTops = {
+      left: hoodSupportLiveTop(rest.tops.left, rest.restDeg, liveDeg),
+      right: hoodSupportLiveTop(rest.tops.right, rest.restDeg, liveDeg),
+    };
+    for (let i = 0; i < position.count; i++) {
+      const point: [number, number, number] = [rest.positions[i * 3] ?? 0, rest.positions[i * 3 + 1] ?? 0, rest.positions[i * 3 + 2] ?? 0];
+      const side = sideOf(point[1]);
+      const next = retargetHoodStrutPoint(point, side, side < 0 ? rest.tops.left : rest.tops.right, side < 0 ? liveTops.left : liveTops.right);
+      position.setXYZ(i, next[0], next[1], next[2]);
+      const n: [number, number, number] = [rest.normals[i * 3] ?? 0, rest.normals[i * 3 + 1] ?? 0, rest.normals[i * 3 + 2] ?? 0];
+      const turned = retargetHoodStrutPoint(
+        [hoodSupportAnchor(side)[0] + n[0], hoodSupportAnchor(side)[1] + n[1], hoodSupportAnchor(side)[2] + n[2]],
+        side,
+        side < 0 ? rest.tops.left : rest.tops.right,
+        side < 0 ? liveTops.left : liveTops.right,
+      );
+      const anchor = hoodSupportAnchor(side);
+      const nx = turned[0] - anchor[0], ny = turned[1] - anchor[1], nz = turned[2] - anchor[2];
+      const length = Math.hypot(nx, ny, nz) || 1;
+      normal.setXYZ(i, nx / length, ny / length, nz / length);
+    }
+    position.needsUpdate = true;
+    normal.needsUpdate = true;
+    object.geometry.computeBoundingSphere();
+  });
+}
+
 /** Review shots use one threshold, so a camera inside the live band does not inherit the previous view. */
 export function reviewDetailNear(distanceM: number): boolean {
   return Number.isFinite(distanceM) && distanceM <= 8.5;
@@ -878,6 +954,7 @@ export class StudioView implements DesignViewport {
     this.clearSelection();
     disposeAssembly(this.assembly);
     this.assembly = assembleStudio(packet);
+    captureHoodSupportRest(this.assembly.root, packet.hoodDegrees);
     this.manageBay = packet.object === 'body';
     this.scene.add(this.assembly.root);
     const requestId = binding?.requestId || packet.identity.displayAssetHash;
@@ -988,6 +1065,7 @@ export class StudioView implements DesignViewport {
         if (supportDeg !== null) child.userData.supportDeg = supportDeg;
         target.add(child);
       }
+      captureHoodSupportRest(target, supportDeg ?? packet.hoodDegrees);
     }
     incoming.root.clear();
     this.assembly = {
@@ -1211,8 +1289,9 @@ export class StudioView implements DesignViewport {
         child.matrixWorldNeedsUpdate = true;
       }
       if (this.manageBay && bay.has(component)) child.visible = this.revealBay;
-      if (component === 'hood-supports') child.visible = this.revealBay && child.userData.supportDeg === quantizeHood(Math.min(65, Math.max(0, this.hoodDeg)));
+      if (component === 'hood-supports') child.visible = this.revealBay && this.hoodDeg > 0.1;
     }
+    retargetHoodSupports(this.assembly.root, Math.min(65, Math.max(0, this.hoodDeg)));
   }
 
   private applyWheels(): void {

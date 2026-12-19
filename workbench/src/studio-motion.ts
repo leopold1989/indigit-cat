@@ -80,6 +80,99 @@ export function wheelAboutCenter(center: readonly [number, number, number], stee
   return multiply(placed, base);
 }
 
+/** Fixed lower strut joint. Matches vehicle::studio::hoodSupportAnchor. */
+export function hoodSupportAnchor(side: number): [number, number, number] {
+  if (side !== -1 && side !== 1) throw new Error('支撑侧只接受 -1 或 1。');
+  return [1.48, side * 0.50, 0.815];
+}
+
+function applyHoodMatrix(matrix: readonly number[], point: readonly [number, number, number]): [number, number, number] {
+  const [x, y, z] = point;
+  return [
+    (matrix[0] ?? 0) * x + (matrix[4] ?? 0) * y + (matrix[8] ?? 0) * z + (matrix[12] ?? 0),
+    (matrix[1] ?? 0) * x + (matrix[5] ?? 0) * y + (matrix[9] ?? 0) * z + (matrix[13] ?? 0),
+    (matrix[2] ?? 0) * x + (matrix[6] ?? 0) * y + (matrix[10] ?? 0) * z + (matrix[14] ?? 0),
+  ];
+}
+
+function invertHoodMatrix(matrix: readonly number[]): number[] {
+  const r00 = matrix[0] ?? 0, r01 = matrix[4] ?? 0, r02 = matrix[8] ?? 0;
+  const r10 = matrix[1] ?? 0, r11 = matrix[5] ?? 0, r12 = matrix[9] ?? 0;
+  const r20 = matrix[2] ?? 0, r21 = matrix[6] ?? 0, r22 = matrix[10] ?? 0;
+  const tx = matrix[12] ?? 0, ty = matrix[13] ?? 0, tz = matrix[14] ?? 0;
+  return [
+    r00, r01, r02, 0,
+    r10, r11, r12, 0,
+    r20, r21, r22, 0,
+    -(r00 * tx + r10 * ty + r20 * tz),
+    -(r01 * tx + r11 * ty + r21 * tz),
+    -(r02 * tx + r12 * ty + r22 * tz),
+    1,
+  ];
+}
+
+function normalize(vector: readonly [number, number, number]): [number, number, number] {
+  const length = Math.hypot(vector[0], vector[1], vector[2]);
+  if (!(length > 1e-12)) throw new Error('支撑轴线长度无效。');
+  return [vector[0] / length, vector[1] / length, vector[2] / length];
+}
+
+function rotateFromTo(from: readonly [number, number, number], to: readonly [number, number, number], vector: readonly [number, number, number]): [number, number, number] {
+  const axis: [number, number, number] = [
+    from[1] * to[2] - from[2] * to[1],
+    from[2] * to[0] - from[0] * to[2],
+    from[0] * to[1] - from[1] * to[0],
+  ];
+  const axisLength = Math.hypot(axis[0], axis[1], axis[2]);
+  const cosine = from[0] * to[0] + from[1] * to[1] + from[2] * to[2];
+  if (axisLength < 1e-12) {
+    if (cosine > 0) return [vector[0], vector[1], vector[2]];
+    const helper: [number, number, number] = Math.abs(from[0]) < 0.9 ? [1, 0, 0] : [0, 1, 0];
+    return rotateFromTo(from, normalize([
+      from[1] * helper[2] - from[2] * helper[1],
+      from[2] * helper[0] - from[0] * helper[2],
+      from[0] * helper[1] - from[1] * helper[0],
+    ]), vector);
+  }
+  const ux = axis[0] / axisLength, uy = axis[1] / axisLength, uz = axis[2] / axisLength;
+  const sine = axisLength;
+  const vx = vector[0], vy = vector[1], vz = vector[2];
+  const cx = uy * vz - uz * vy, cy = uz * vx - ux * vz, cz = ux * vy - uy * vx;
+  const dot = ux * vx + uy * vy + uz * vz;
+  return [
+    vx * cosine + cx * sine + ux * dot * (1 - cosine),
+    vy * cosine + cy * sine + uy * dot * (1 - cosine),
+    vz * cosine + cz * sine + uz * dot * (1 - cosine),
+  ];
+}
+
+/** Keep the lower joint fixed and move the upper joint with the live hood matrix. Rails stay put. */
+export function retargetHoodStrutPoint(
+  point: readonly [number, number, number],
+  side: number,
+  restTop: readonly [number, number, number],
+  liveTop: readonly [number, number, number],
+): [number, number, number] {
+  const bottom = hoodSupportAnchor(side);
+  const restAxis: [number, number, number] = [restTop[0] - bottom[0], restTop[1] - bottom[1], restTop[2] - bottom[2]];
+  const liveAxis: [number, number, number] = [liveTop[0] - bottom[0], liveTop[1] - bottom[1], liveTop[2] - bottom[2]];
+  const restLength = Math.hypot(restAxis[0], restAxis[1], restAxis[2]);
+  const liveLength = Math.hypot(liveAxis[0], liveAxis[1], liveAxis[2]);
+  const u0 = normalize(restAxis);
+  const u1 = normalize(liveAxis);
+  const delta: [number, number, number] = [point[0] - bottom[0], point[1] - bottom[1], point[2] - bottom[2]];
+  const axial = delta[0] * u0[0] + delta[1] * u0[1] + delta[2] * u0[2];
+  const radial: [number, number, number] = [delta[0] - u0[0] * axial, delta[1] - u0[1] * axial, delta[2] - u0[2] * axial];
+  const turned = rotateFromTo(u0, u1, radial);
+  const scaled = axial * (liveLength / restLength);
+  return [bottom[0] + u1[0] * scaled + turned[0], bottom[1] + u1[1] * scaled + turned[1], bottom[2] + u1[2] * scaled + turned[2]];
+}
+
+export function hoodSupportLiveTop(restTop: readonly [number, number, number], restDeg: number, liveDeg: number): [number, number, number] {
+  const closed = applyHoodMatrix(invertHoodMatrix(hoodMatrix(restDeg)), restTop);
+  return applyHoodMatrix(hoodMatrix(liveDeg), closed);
+}
+
 export function wheelCenterFor(instance: string): [number, number, number] {
   if (instance !== 'FL' && instance !== 'FR' && instance !== 'RL' && instance !== 'RR') throw new Error('未知轮实例。');
   const {wheelX, wheelY, wheelCenterZ} = FASTBACK_STUDIO_ANCHORS;

@@ -617,14 +617,14 @@ async function pump(): Promise<void> {
         loadedSupport = pose.hoodDeg === 0 ? 0 : Number.NaN;
       }
       applyLiveHood();
-      if (pose.object === 'body' && pose.hoodDeg > 0 && loadedSupport !== pose.hoodDeg) {
-        const supportPose = pose;
-        loadedSupport = pose.hoodDeg;
+      if (pose.object === 'body' && pose.hoodDeg > 0 && !Number.isFinite(loadedSupport)) {
+        const supportPose = {...pose, hoodDeg: 0};
+        loadedSupport = 0;
         const supports = await fetchPacket('/api/studio/part', {pose: {...supportPose, presentation}, component: 'hood-supports'}, signal);
         if (signal.aborted || disposed) return;
-        if (loadedSupport === supportPose.hoodDeg && view.vehicleBinding()) {
+        if (loadedSupport === 0 && view.vehicleBinding()) {
           view.notePart({requestId: supports.requestId, assetHash: supports.packet.identity.displayAssetHash, component: 'hood-supports'});
-          view.replaceComponents(supports.packet, ['hood-supports'], supportPose.hoodDeg);
+          view.replaceComponents(supports.packet, ['hood-supports'], 0);
         }
       }
       if (loadedPhase !== pose.phaseDeg) {

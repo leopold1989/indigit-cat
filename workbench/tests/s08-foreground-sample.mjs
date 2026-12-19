@@ -107,22 +107,20 @@ function hoodSupportDir(degrees) {
 async function ensureHoodSupports(sourceInputSha256) {
   if (!exporter || !existsSync(exporter)) throw new Error('必须显式传入与 design-A 同源的 --exporter');
   const packs = {};
-  for (const degrees of [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65]) {
-    const directory = hoodSupportDir(degrees);
-    if (!existsSync(path.join(directory, 'display.json'))) {
-      await mkdir(path.dirname(directory), {recursive: true});
-      const result = spawnSync(exporter, [
-        '--output', directory, '--surface', 'model-studio', '--object', 'body', '--mode', '0', '--phase-deg', '0',
-        '--hood-deg', String(degrees), '--electric', 'false', '--awd', 'false', '--neutral-track', 'true',
-        '--structure', 'false', '--effects', 'false', '--appearance', 'A', '--presentation', 'design', '--curve', 'A',
-        '--component', 'hood-supports',
-      ], {encoding: 'utf8'});
-      if (result.status !== 0) throw new Error((result.stderr || result.stdout || 'hood-supports export failed').trim());
-    }
-    const pack = await packageTrust(directory);
-    if (pack.sourceInputSha256 !== sourceInputSha256) throw new Error('hood-supports sourceInputSha256 与 design-A 不一致：' + degrees);
-    packs[String(degrees)] = {...pack, baseUrl: '/packages/hood-supports-' + degrees + '/'};
+  const directory = hoodSupportDir(0);
+  if (!existsSync(path.join(directory, 'display.json'))) {
+    await mkdir(path.dirname(directory), {recursive: true});
+    const result = spawnSync(exporter, [
+      '--output', directory, '--surface', 'model-studio', '--object', 'body', '--mode', '0', '--phase-deg', '0',
+      '--hood-deg', '0', '--electric', 'false', '--awd', 'false', '--neutral-track', 'true',
+      '--structure', 'false', '--effects', 'false', '--appearance', 'A',
+      '--component', 'hood-supports',
+    ], {encoding: 'utf8'});
+    if (result.status !== 0) throw new Error((result.stderr || result.stdout || 'hood-supports export failed').trim());
   }
+  const pack = await packageTrust(directory);
+  if (pack.sourceInputSha256 !== sourceInputSha256) throw new Error('hood-supports sourceInputSha256 与 design-A 不一致');
+  packs['0'] = {...pack, baseUrl: '/packages/hood-supports-0/'};
   return packs;
 }
 
