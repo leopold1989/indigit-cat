@@ -213,11 +213,12 @@ export class SceneTools {
         const data=child.userData as {bindMatrix?: THREE.Matrix4; motion?: string; appliedWheelKey?: string};
         if(!data.bindMatrix)data.bindMatrix=child.matrix.clone();
         if(poseUnchanged&&data.appliedWheelKey===poseKey){this.wheelChildSkips+=1;continue;}
-        if(data.motion==='knuckle')child.matrix.fromArray(knuckleCounterMatrix(pivotM, angle)).multiply(data.bindMatrix);
-        else child.matrix.copy(data.bindMatrix);
-        child.matrixWorldNeedsUpdate=true;
+        if(data.motion==='knuckle'){
+          child.matrix.fromArray(knuckleCounterMatrix(pivotM, angle)).multiply(data.bindMatrix);
+          child.matrixWorldNeedsUpdate=true;
+          this.wheelChildWrites+=1;
+        }else this.wheelChildSkips+=1;
         data.appliedWheelKey=poseKey;
-        this.wheelChildWrites+=1;
       }
     }
     this.wheelPoseKey=poseKey;

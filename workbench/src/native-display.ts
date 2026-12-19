@@ -9,16 +9,15 @@ type BatchSlot = Readonly<{batchIndex: number; vertexStart: number; vertexCount:
 type MergeGroup = {
   batch: DisplayBatch;
   visible: boolean;
-  positions: number[];
-  normals: number[];
+  positions: Float32Array;
+  normals: Float32Array;
   indices: number[];
+  vertexCount: number;
   slots: {batchIndex: number; vertexStart: number; vertexCount: number; indexStart: number; indexCount: number}[];
 };
 
-function append(target: number[], source: readonly number[]): void {
-  const start = target.length;
-  target.length = start + source.length;
-  for (let i = 0; i < source.length; i++) target[start + i] = source[i] ?? 0;
+function copyFloat32(target: Float32Array, offset: number, source: readonly number[]): void {
+  for (let i = 0; i < source.length; i++) target[offset + i] = source[i] ?? 0;
 }
 
 function makeObject(batch: DisplayBatch, geometry: THREE.BufferGeometry, material: THREE.Material): DisplayObject {
@@ -56,12 +55,42 @@ export class NativeDisplay {
         if (batches.length && batches.every(b => b.component === component && !b.visible)) hiddenStructureOwners.add(owner);
       }
     try {
+      const grouped = new Map<string, {batch: DisplayBatch; visible: boolean; batches: {batch: DisplayBatch; batchIndex: number}[]}>();
       packet.batches.forEach((batch, batchIndex) => {
+        const visible = batch.visible || hiddenStructureOwners.has(batch.owner);
+        const key = displayBatchMergeKey(batch, batchIndex, false, visible);
+        let group = grouped.get(key);
+        if (!group) { group = {batch, visible, batches: []}; grouped.set(key, group); }
+        group.batches.push({batch, batchIndex});
+      });
+      const groups: MergeGroup[] = [];
+      const slotByBatch: ({group: MergeGroup; slot: BatchSlot} | undefined)[] = new Array(packet.batches.length);
+      for (const entry of grouped.values()) {
+        let vertexCount = 0, indexCount = 0;
+        for (const item of entry.batches) { vertexCount += item.batch.vertexCount; indexCount += item.batch.indexCount; }
+        const group: MergeGroup = {batch: entry.batch, visible: entry.visible, positions: new Float32Array(vertexCount * 3), normals: new Float32Array(vertexCount * 3), indices: [], vertexCount, slots: []};
+        let vertexStart = 0, indexStart = 0;
+        for (const item of entry.batches) {
+          copyFloat32(group.positions, vertexStart * 3, item.batch.positions);
+          copyFloat32(group.normals, vertexStart * 3, item.batch.normals);
+          for (const index of item.batch.indices) group.indices.push(index + vertexStart);
+          const slot = {batchIndex: item.batchIndex, vertexStart, vertexCount: item.batch.vertexCount, indexStart, indexCount: item.batch.indexCount};
+          group.slots.push(slot);
+          slotByBatch[item.batchIndex] = {group, slot};
+          vertexStart += item.batch.vertexCount;
+          indexStart += item.batch.indexCount;
+        }
+        groups.push(group);
+      }
+      packet.batches.forEach((batch, batchIndex) => {
+        const located = slotByBatch[batchIndex];
+        if (!located) throw new DisplayError('Component', 'native batch slot');
         const parent = this.parentFor(batch, hiddenStructureOwners);
         const geometry = new THREE.BufferGeometry();
         this.geometries.push(geometry);
-        geometry.setAttribute('position', new THREE.Float32BufferAttribute(batch.positions, 3));
-        geometry.setAttribute('normal', new THREE.Float32BufferAttribute(batch.normals, 3));
+        const start = located.slot.vertexStart * 3, end = start + batch.vertexCount * 3;
+        geometry.setAttribute('position', new THREE.BufferAttribute(located.group.positions.subarray(start, end), 3));
+        geometry.setAttribute('normal', new THREE.BufferAttribute(located.group.normals.subarray(start, end), 3));
         geometry.setIndex(new THREE.Uint32BufferAttribute(batch.indices, 1));
         const material = this.material(batch);
         material.visible = false;
@@ -75,26 +104,15 @@ export class NativeDisplay {
         object.userData = {component: batch.component, canonicalPart: batch.canonicalPart, owner: batch.owner, instance: batch.instance, source: batch.source, primitive: batch.primitive, glPrimitive: batch.glPrimitive, materialClass: batch.materialClass, assemblyRole, motion: assemblyRole === 'wheel-caliper' ? 'knuckle' : ''};
         parent.add(object);
         objects.push(object);
+        slots[batchIndex] = located.slot;
       });
-      const groups = new Map<string, MergeGroup>();
-      packet.batches.forEach((batch, batchIndex) => {
-        const visible = batch.visible || hiddenStructureOwners.has(batch.owner);
-        const key = displayBatchMergeKey(batch, batchIndex, false, visible);
-        let group = groups.get(key);
-        if (!group) { group = {batch, visible, positions: [], normals: [], indices: [], slots: []}; groups.set(key, group); }
-        const vertexStart = group.positions.length / 3, indexStart = group.indices.length;
-        append(group.positions, batch.positions);
-        append(group.normals, batch.normals);
-        for (const index of batch.indices) group.indices.push(index + vertexStart);
-        group.slots.push({batchIndex, vertexStart, vertexCount: batch.vertexCount, indexStart, indexCount: batch.indexCount});
-      });
-      for (const group of groups.values()) {
+      for (const group of groups) {
         const batch = group.batch;
         const parent = this.parentFor(batch, hiddenStructureOwners);
         const geometry = new THREE.BufferGeometry();
         this.geometries.push(geometry);
-        geometry.setAttribute('position', new THREE.Float32BufferAttribute(group.positions, 3));
-        geometry.setAttribute('normal', new THREE.Float32BufferAttribute(group.normals, 3));
+        geometry.setAttribute('position', new THREE.BufferAttribute(group.positions, 3));
+        geometry.setAttribute('normal', new THREE.BufferAttribute(group.normals, 3));
         geometry.setIndex(group.indices);
         const material = this.material(batch);
         this.materials.push(material);
@@ -107,7 +125,6 @@ export class NativeDisplay {
         object.userData = {component: batch.component, canonicalPart: batch.canonicalPart, owner: batch.owner, instance: batch.instance, source: batch.source, primitive: batch.primitive, glPrimitive: batch.glPrimitive, materialClass: batch.materialClass, assemblyRole, motion: assemblyRole === 'wheel-caliper' ? 'knuckle' : '', detail: assemblyRole === 'wheel-tread' ? 'near' : '', batchSlots: group.slots};
         parent.add(object);
         draws.push(object);
-        for (const slot of group.slots) slots[slot.batchIndex] = slot;
       }
       this.objects = Object.freeze(objects);
       this.draws = Object.freeze(draws);
@@ -166,6 +183,22 @@ export class NativeDisplay {
     const group = this.packet.groups.find(g => g.id === id), owner = group ? this.owners.get(group.owner) : undefined;
     if (!group || !owner || group.status === 'unavailable') throw new DisplayError('Component', 'unavailable group ' + id);
     owner.visible = visible;
+  }
+  /** CPU typed-array ownership. Identity views share merged position/normal buffers; producer indices stay per batch. */
+  allocationReport(): Readonly<{identityGeometries: number; drawGeometries: number; uniquePositionNormalBuffers: number; typedArrayBytes: number; identityIndexBytes: number; drawIndexBytes: number}> {
+    const buffers = new Set<ArrayBufferLike>();
+    let typedArrayBytes = 0, identityIndexBytes = 0, drawIndexBytes = 0;
+    for (const object of this.objects) {
+      const position = object.geometry.getAttribute('position');
+      const normal = object.geometry.getAttribute('normal');
+      if (position && !buffers.has(position.array.buffer)) { buffers.add(position.array.buffer); typedArrayBytes += position.array.buffer.byteLength; }
+      if (normal && !buffers.has(normal.array.buffer)) { buffers.add(normal.array.buffer); typedArrayBytes += normal.array.buffer.byteLength; }
+      if (object.geometry.index) { identityIndexBytes += object.geometry.index.array.byteLength; typedArrayBytes += object.geometry.index.array.byteLength; }
+    }
+    for (const object of this.draws) {
+      if (object.geometry.index) { drawIndexBytes += object.geometry.index.array.byteLength; typedArrayBytes += object.geometry.index.array.byteLength; }
+    }
+    return {identityGeometries: this.objects.length, drawGeometries: this.draws.length, uniquePositionNormalBuffers: buffers.size, typedArrayBytes, identityIndexBytes, drawIndexBytes};
   }
   state() {
     return {identity: this.packet.identity, surface: this.packet.surface, object: this.packet.object, mode: this.packet.mode,

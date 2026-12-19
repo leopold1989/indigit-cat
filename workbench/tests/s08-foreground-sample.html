@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GT405-S08 前台采样</title>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+<style>
+  html, body { margin: 0; background: #0b1119; color: #d6e3ed; font: 14px/1.5 sans-serif; }
+  #host { width: 1920px; height: 1080px; }
+  #bar { padding: 8px 12px; }
+  button { margin-right: 8px; }
+</style>
+</head>
+<body>
+<div id="bar">
+  <button id="start" type="button">开始采样</button>
+  <button id="export" type="button">导出本次结果</button>
+  <span id="status">等待会话。</span>
+</div>
+<div id="host"></div>
+<script type="module">
+import {StudioView} from '/dist/studio-view.js';
+import {VehicleScene} from '/dist/renderer.js';
+import {loadNativeDisplay} from '/dist/display-loader.js';
+import {loadCanonicalBody} from '/dist/geometry-loader.js';
+
+const params = new URLSearchParams(location.search);
+const session = params.get('session') || '';
+const status = document.querySelector('#status');
+const host = document.querySelector('#host');
+const startButton = document.querySelector('#start');
+const exportButton = document.querySelector('#export');
+const WARMUP_MS = 5000;
+const SAMPLE_MS = 30000;
+const SCENES = ['single-car-orbit', 'ab-dual-replay', 'studio-hood'];
+window.__s08 = {ready: false, error: '', runs: [], sessionInfo: null};
+
+function setStatus(text) { status.textContent = text; }
+
+async function loadJson(url) {
+  const response = await fetch(url, {cache: 'no-store'});
+  if (!response.ok) throw new Error(url + ' HTTP ' + response.status);
+  return response.json();
+}
+
+function gpuName(gl) {
+  const ext = gl.getExtension('WEBGL_debug_renderer_info');
+  const value = ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER);
+  return typeof value === 'string' && value.trim() ? value : 'unavailable';
+}
+
+function software(name) {
+  return /swiftshader|llvmpipe|softpipe|software|microsoft basic render/i.test(String(name || ''));
+}
+
+function liveGate(canvasInfo, gpu) {
+  if (document.visibilityState !== 'visible') return 'document.visibilityState is not visible';
+  if (!document.hasFocus()) return 'the Vessel page does not have focus';
+  if (canvasInfo.drawingBufferWidth !== 1920 || canvasInfo.drawingBufferHeight !== 1080) return 'drawingBuffer is not 1920x1080';
+  if (window.devicePixelRatio !== 1) return 'devicePixelRatio is not 1';
+  if (software(gpu)) return 'software WebGL renderer: ' + gpu;
+  if (!gpu || gpu === 'unavailable') return 'GPU name is missing';
+  return '';
+}
+
+function recordLoop(durationMs, onFrame) {
+  return new Promise((resolve, reject) => {
+    const timestamps = [];
+    const trajectory = [];
+    const draws = [];
+    const started = performance.now();
+    const tick = now => {
+      try {
+        const frame = onFrame(now - started);
+        timestamps.push(now);
+        trajectory.push(frame.pose);
+        draws.push({calls: frame.calls, triangles: frame.triangles});
+        if (now - started < durationMs) requestAnimationFrame(tick);
+        else resolve({timestamps, trajectory, draws});
+      } catch (error) { reject(error); }
+    };
+    requestAnimationFrame(tick);
+  });
+}
+
+function intervalsOf(timestamps) {
+  const intervals = [];
+  for (let i = 1; i < timestamps.length; i++) intervals.push(timestamps[i] - timestamps[i - 1]);
+  return intervals;
+}
+
+function motionChanged(trajectory) {
+  if (trajectory.length < 2) return false;
+  const first = JSON.stringify(trajectory[0]);
+  return trajectory.some(item => JSON.stringify(item) !== first);
+}
+
+async function post(body) {
+  const response = await fetch('/__sample', {
+    method: 'POST',
+    headers: {'content-type': 'application/json', 'x-sample-session': session},
+    body: JSON.stringify({...body, session}),
+  });
+  if (!response.ok) throw new Error(await response.text());
+}
+
+let sessionInfo = null;
+let collected = [];
+
+async function prepare() {
+  if (!/^[0-9a-f]{32}$/.test(session)) throw new Error('没有本次采样会话。');
+  sessionInfo = await loadJson('/session.json?session=' + session);
+  if (sessionInfo.session !== session) throw new Error('会话身份不匹配。');
+  window.__s08.sessionInfo = sessionInfo;
+  window.__s08.ready = true;
+  setStatus('会话 ' + sessionInfo.gitSha.slice(0, 12) + ' 已就绪。把窗口放到前台 1920×1080 后点击开始采样。');
+}
+
+async function loadStudioPacket(name) {
+  const pack = sessionInfo.packages[name];
+  if (!pack) throw new Error('缺少包 ' + name);
+  return loadNativeDisplay({baseUrl: new URL(pack.baseUrl, location.origin).href, trust: pack.trust});
+}
+
+async function runOrbit(runIndex) {
+  host.replaceChildren();
+  const view = new StudioView(host);
+  const packet = await loadStudioPacket('design-A');
+  view.show(packet, {requestId: sessionInfo.requestId + '/orbit/' + runIndex});
+  const canvas = view.sampleCanvas();
+  const gpu = view.sampleGpu();
+  const gate = liveGate(canvas, gpu);
+  if (gate) { view.dispose(); throw new Error(gate); }
+  await recordLoop(WARMUP_MS, elapsed => {
+    view.setSampleOrbit(elapsed / 1000);
+    const frame = view.sampleFrame();
+    return {pose: {angle: elapsed / 1000}, calls: frame.calls, triangles: frame.triangles};
+  });
+  const sampled = await recordLoop(SAMPLE_MS, elapsed => {
+    const live = liveGate(view.sampleCanvas(), view.sampleGpu());
+    if (live) throw new Error(live);
+    view.setSampleOrbit(elapsed / 1000);
+    const frame = view.sampleFrame();
+    return {pose: {angle: elapsed / 1000, camera: view.cameraSnapshot()}, calls: frame.calls, triangles: frame.triangles};
+  });
+  const last = view.sampleFrame();
+  view.dispose();
+  return finishRun('single-car-orbit', runIndex, sampled, last, gpu, canvas, true);
+}
+
+async function runDual(runIndex) {
+  if (!sessionInfo.replay?.frames?.length) throw new Error('A/B replay poses are missing');
+  host.replaceChildren();
+  const scene = new VehicleScene(host);
+  await scene.loadCanonicalBody({baseUrl: new URL(sessionInfo.canonical.baseUrl, location.origin).href, trust: sessionInfo.canonical.trust});
+  await scene.loadNativeDisplay({
+    A: {baseUrl: new URL(sessionInfo.packages['sculpted-A'].baseUrl, location.origin).href, trust: sessionInfo.packages['sculpted-A'].trust},
+    B: {baseUrl: new URL(sessionInfo.packages['sculpted-B'].baseUrl, location.origin).href, trust: sessionInfo.packages['sculpted-B'].trust},
+  });
+  const canvas = scene.sampleCanvas();
+  const gpu = scene.sampleGpu();
+  const gate = liveGate(canvas, gpu);
+  if (gate) { scene.dispose(); throw new Error(gate); }
+  const apply = elapsed => {
+    const frames = sessionInfo.replay.frames;
+    const frame = frames[Math.floor(elapsed / 16) % frames.length];
+    scene.inspection('A').setWheelMotion(frame.A);
+    scene.inspection('B').setWheelMotion(frame.B);
+    return {step: frame.step, A: frame.A.frontAngleRad, B: frame.B.frontAngleRad};
+  };
+  await recordLoop(WARMUP_MS, elapsed => {
+    const pose = apply(elapsed);
+    const stats = scene.sampleFrame();
+    return {pose, calls: stats.calls, triangles: stats.triangles};
+  });
+  const sampled = await recordLoop(SAMPLE_MS, elapsed => {
+    const live = liveGate(scene.sampleCanvas(), scene.sampleGpu());
+    if (live) throw new Error(live);
+    const pose = apply(elapsed);
+    const stats = scene.sampleFrame();
+    return {pose, calls: stats.calls, triangles: stats.triangles};
+  });
+  const last = scene.sampleFrame();
+  scene.dispose();
+  return finishRun('ab-dual-replay', runIndex, sampled, last, gpu, canvas, true);
+}
+
+async function runHood(runIndex) {
+  host.replaceChildren();
+  const view = new StudioView(host);
+  const packet = await loadStudioPacket('design-A');
+  view.show(packet, {requestId: sessionInfo.requestId + '/hood/' + runIndex});
+  const canvas = view.sampleCanvas();
+  const gpu = view.sampleGpu();
+  const gate = liveGate(canvas, gpu);
+  if (gate) { view.dispose(); throw new Error(gate); }
+  const hoodAt = elapsed => {
+    const cycle = (elapsed / 1000) % 4;
+    return cycle < 2 ? cycle * 32.5 : (4 - cycle) * 32.5;
+  };
+  await recordLoop(WARMUP_MS, elapsed => {
+    const hood = hoodAt(elapsed);
+    view.setHood(hood, hood > 0.1);
+    const frame = view.sampleFrame();
+    return {pose: {hood}, calls: frame.calls, triangles: frame.triangles};
+  });
+  const sampled = await recordLoop(SAMPLE_MS, elapsed => {
+    const live = liveGate(view.sampleCanvas(), view.sampleGpu());
+    if (live) throw new Error(live);
+    const hood = hoodAt(elapsed);
+    view.setHood(hood, hood > 0.1);
+    const frame = view.sampleFrame();
+    return {pose: {hood}, calls: frame.calls, triangles: frame.triangles};
+  });
+  const last = view.sampleFrame();
+  view.dispose();
+  return finishRun('studio-hood', runIndex, sampled, last, gpu, canvas, true);
+}
+
+function finishRun(scene, runIndex, sampled, last, gpu, canvas, replayLoaded) {
+  const intervals = intervalsOf(sampled.timestamps);
+  const draws = sampled.draws.at(-1) || last;
+  return {
+    kind: 'run', scene, runIndex, gitSha: sessionInfo.gitSha, requestId: sessionInfo.requestId + '/' + scene + '/' + runIndex,
+    visibilityState: document.visibilityState, focused: document.hasFocus(),
+    drawingBufferWidth: canvas.drawingBufferWidth, drawingBufferHeight: canvas.drawingBufferHeight, devicePixelRatio: window.devicePixelRatio,
+    gpu, timestamps: sampled.timestamps, intervals, trajectory: sampled.trajectory, draws: sampled.draws,
+    drawCalls: draws.calls, triangles: draws.triangles, replayLoaded, motionChanged: motionChanged(sampled.trajectory),
+    warmupMs: WARMUP_MS, sampleMs: SAMPLE_MS,
+  };
+}
+
+async function runAll() {
+  collected = [];
+  startButton.disabled = true;
+  try {
+    for (const scene of SCENES) {
+      for (let run = 1; run <= 3; run++) {
+        setStatus('正在采样 ' + scene + ' 第 ' + run + ' 次。预热 5 秒后连续 30 秒。');
+        const runner = scene === 'single-car-orbit' ? runOrbit : scene === 'ab-dual-replay' ? runDual : runHood;
+        const result = await runner(run);
+        collected.push(result);
+        window.__s08.runs = collected;
+      }
+    }
+    setStatus('三次场景采样完成。点击导出本次结果。');
+  } catch (error) {
+    window.__s08.error = error instanceof Error ? error.message : String(error);
+    setStatus('采样拒收：' + window.__s08.error);
+  } finally {
+    startButton.disabled = false;
+  }
+}
+
+async function exportRuns() {
+  if (!collected.length) throw new Error('还没有本次采样结果。');
+  for (const run of collected) await post(run);
+  await post({kind: 'complete', gitSha: sessionInfo.gitSha, requestId: sessionInfo.requestId, runs: collected.length});
+  setStatus('已导出 ' + collected.length + ' 轮原始样本。');
+}
+
+startButton.addEventListener('click', () => { void runAll(); });
+exportButton.addEventListener('click', () => { void exportRuns().catch(error => setStatus(String(error))); });
+prepare().catch(error => { window.__s08.error = String(error); setStatus(String(error)); });
+</script>
+</body>
+</html>

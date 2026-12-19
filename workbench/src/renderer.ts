@@ -446,6 +446,21 @@ export class VehicleScene {
     const rect=this.renderer.domElement.getBoundingClientRect();
     return this.inspection(id).pick([(client[0]-rect.left)/rect.width*2-1,1-(client[1]-rect.top)/rect.height*2],this.camera);
   }
+  sampleCanvas(): {width: number; height: number; drawingBufferWidth: number; drawingBufferHeight: number; pixelRatio: number} {
+    const canvas = this.renderer?.domElement;
+    return {width: canvas?.clientWidth ?? 0, height: canvas?.clientHeight ?? 0, drawingBufferWidth: canvas?.width ?? 0, drawingBufferHeight: canvas?.height ?? 0, pixelRatio: this.renderer?.getPixelRatio() ?? 0};
+  }
+  sampleFrame(): {calls: number; triangles: number; geometries: number; textures: number} {
+    const info = this.renderer?.info;
+    return {calls: info?.render.calls ?? 0, triangles: info?.render.triangles ?? 0, geometries: info?.memory.geometries ?? 0, textures: info?.memory.textures ?? 0};
+  }
+  sampleGpu(): string {
+    const gl = this.renderer?.getContext();
+    if (!gl) return 'unavailable';
+    const ext = gl.getExtension('WEBGL_debug_renderer_info');
+    const value = ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER);
+    return typeof value === 'string' && value.trim() ? value : 'unavailable';
+  }
   inspectionState() {
     this.scene.updateMatrixWorld(true);
     return {pointHighlight:this.nativePoint?{...this.nativePoint,displayOffsetM:[0,this.nativePoint.side==='A'?LANE:-LANE,0],displayPointM:this.nativePointMarker.position.toArray(),frame:'world'}:null,geometryHash:this.body?.identity.scientificGeometryHash??null,identity:this.body?.identity??null,camera:this.cameraState(),mode:this.mode,

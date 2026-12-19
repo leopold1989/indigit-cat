@@ -311,10 +311,11 @@ export function liveDetailNear(previous: boolean, distanceM: number): boolean {
 /** Thresholds are defined at 720 px and 28°. Larger buffers or narrower FOV count as a closer view. */
 export const DETAIL_PROJECTION_REF = Object.freeze({height: 720, fovDeg: 28});
 
-export function projectedDetailDistance(distanceM: number, bufferHeight: number, fovDeg: number): number {
+export function projectedDetailDistance(distanceM: number, bufferHeight: number, fovDeg: number, zoom = 1): number {
   const height = bufferHeight > 0 ? bufferHeight : DETAIL_PROJECTION_REF.height;
   const fov = Number.isFinite(fovDeg) && fovDeg > 0 ? fovDeg : DETAIL_PROJECTION_REF.fovDeg;
-  return distanceM * (DETAIL_PROJECTION_REF.height / height) * Math.tan(fov * Math.PI / 360) / Math.tan(DETAIL_PROJECTION_REF.fovDeg * Math.PI / 360);
+  const scale = Number.isFinite(zoom) && zoom > 0 ? zoom : 1;
+  return distanceM * (DETAIL_PROJECTION_REF.height / height) * Math.tan(fov * Math.PI / 360) / Math.tan(DETAIL_PROJECTION_REF.fovDeg * Math.PI / 360) / scale;
 }
 
 /** Skip the per-child detail walk when hysteresis, visibility and assembly identity are unchanged. */
@@ -938,6 +939,31 @@ export class StudioView implements DesignViewport {
     return sorted[Math.floor((sorted.length - 1) / 2)] ?? null;
   }
 
+  /** Sampler reads the live canvas and last production draw. It does not change the picture. */
+  sampleCanvas(): {width: number; height: number; drawingBufferWidth: number; drawingBufferHeight: number; pixelRatio: number} {
+    return {
+      width: this.dom.clientWidth, height: this.dom.clientHeight,
+      drawingBufferWidth: this.renderer.domElement.width, drawingBufferHeight: this.renderer.domElement.height,
+      pixelRatio: this.renderer.getPixelRatio(),
+    };
+  }
+
+  sampleFrame(): {calls: number; triangles: number; geometries: number; textures: number} {
+    return {calls: this.renderer.info.render.calls, triangles: this.renderer.info.render.triangles, geometries: this.renderer.info.memory.geometries, textures: this.renderer.info.memory.textures};
+  }
+
+  sampleGpu(): string {
+    const gl = this.renderer.getContext();
+    return gpuName(gl);
+  }
+
+  setSampleOrbit(angleRad: number, radiusM = 6.4): void {
+    if (!Number.isFinite(angleRad) || !(radiusM > 0)) throw new Error('采样环绕角无效。');
+    const target = this.controls.target;
+    this.camera.position.set(target.x + Math.cos(angleRad) * radiusM, target.y + Math.sin(angleRad) * radiusM, target.z + 1.6);
+    this.controls.update();
+  }
+
   snapshot(): {parts: number; owners: {name: string; visible: boolean}[]; selected: StudioSelection | null; wireframe: boolean; frameP50Ms: number | null; disposed: boolean; hoodDeg: number; revealBay: boolean; designAttached: number; review: ReviewSurfaceMode; inspection: 'off' | InspectionKind; requestId: string | null} {
     const owners = this.assembly ? this.assembly.root.children.map(child => ({name: child.name, visible: child.visible})) : [];
     const data = this.selected?.userData as {owner?: string; component?: string; instance?: string} | undefined;
@@ -1356,7 +1382,7 @@ export class StudioView implements DesignViewport {
     if (!this.assembly) return;
     this.detailScanCalls += 1;
     const distanceM = this.camera.position.distanceTo(this.controls.target);
-    const nextNear = liveDetailNear(this.detailNear, projectedDetailDistance(distanceM, this.renderer.domElement.height, this.camera.fov));
+    const nextNear = liveDetailNear(this.detailNear, projectedDetailDistance(distanceM, this.renderer.domElement.height, this.camera.fov, this.camera.zoom));
     if (!detailScanNeeded(this.detailDirty, this.detailNear, nextNear)) {
       this.detailScanSkips += 1;
       return;

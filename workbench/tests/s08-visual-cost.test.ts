@@ -191,9 +191,14 @@ test('repeated wheel pose skips static child matrix writes and still updates ste
     const skipped = tools.wheelTransformCounts();
     assert.equal(skipped.childWrites, afterZero.childWrites);
     assert.ok(skipped.childSkips > afterZero.childSkips);
+    const restRotorLocal = rotor.matrix.clone();
+    const drawRotor = slot.display?.draws.find(object => object.userData.assemblyRole === 'wheel-rotor');
+    assert.ok(drawRotor);
     tools.setWheelMotion({kind: 'available', model: 'legacy', frontAngleRad: 1.2, rearAngleRad: -0.4, steerAngleRad: 0.25, sourceIdentity: 's08'});
     tools.root.updateWorldMatrix(true, true);
+    assert.ok(rotor.matrix.elements.every((value, index) => Math.abs(value - restRotorLocal.elements[index]!) < 1e-12));
     assert.ok(rotor.matrixWorld.elements.some((value, index) => Math.abs(value - restRotor.elements[index]!) > 1e-9));
+    assert.ok(drawRotor.matrixWorld.elements.every((value, index) => Math.abs(value - rotor.matrixWorld.elements[index]!) < 1e-9));
     tools.root.updateWorldMatrix(true, true);
     const spunCaliper = caliper.matrixWorld.clone();
     tools.setWheelMotion({kind: 'available', model: 'legacy', frontAngleRad: 2.0, rearAngleRad: -0.4, steerAngleRad: 0.25, sourceIdentity: 's08'});
@@ -232,6 +237,128 @@ test('detail scan skips unchanged distance and restores near tread after hide, h
   assert.equal(liveDetailNear(false, projectedDetailDistance(7.4, 720, 28)), false);
   assert.equal(liveDetailNear(false, projectedDetailDistance(7.4, 1080, 28)), true);
   assert.equal(liveDetailNear(false, projectedDetailDistance(7.4, 720, 15)), true);
+  assert.ok(Math.abs(projectedDetailDistance(7.4, 720, 28, 1.8) - 7.4 / 1.8) < 1e-12);
+  assert.equal(liveDetailNear(false, projectedDetailDistance(7.4, 720, 28, 1.8)), true);
+  assert.equal(liveDetailNear(true, 7.4), true);
+});
+
+test('point size and line width stay in the merge key of submitted draws', () => {
+  const point = (pointSize: number, x: number): DisplayBatch => batch({
+    component: 'trim', canonicalPart: 'aeroTrim', owner: 'body', primitive: 'points', glPrimitive: 0,
+    pointSize, positions: [x, 0, 0, x + 0.2, 0, 0, x, 0.2, 0],
+  });
+  const line = (lineWidth: number, x: number): DisplayBatch => batch({
+    component: 'trim', canonicalPart: 'aeroTrim', owner: 'body', primitive: 'lines', glPrimitive: 1,
+    lineWidth, vertexCount: 2, indexCount: 2, positions: [x, 0, 0, x + 1, 0, 0], normals: [0, 0, 1, 0, 0, 1], indices: [0, 1],
+  });
+  const pointsDiff = new NativeDisplay(packet([point(1, 0), point(6, 2)]));
+  const pointsSame = new NativeDisplay(packet([point(6, 0), point(6, 2)]));
+  const linesDiff = new NativeDisplay(packet([line(1, 0), line(6, 3)]));
+  const linesSame = new NativeDisplay(packet([line(6, 0), line(6, 3)]));
+  try {
+    const pointSizes = pointsDiff.draws.map(object => object.material instanceof THREE.PointsMaterial ? object.material.size : NaN);
+    assert.deepEqual(pointSizes, [1, 6]);
+    assert.equal(pointsSame.draws.length, 1);
+    assert.equal(pointsSame.draws[0]?.material instanceof THREE.PointsMaterial && pointsSame.draws[0].material.size, 6);
+    assert.equal(pointsSame.batchIndexAt(pointsSame.draws[0]!, 3), 1);
+    const lineWidths = linesDiff.draws.map(object => object.material instanceof THREE.LineBasicMaterial ? object.material.linewidth : NaN);
+    assert.deepEqual(lineWidths, [1, 6]);
+    assert.equal(linesSame.draws.length, 1);
+    assert.equal(linesSame.draws[0]?.material instanceof THREE.LineBasicMaterial && linesSame.draws[0].material.linewidth, 6);
+    assert.equal(linesSame.batchIndexAt(linesSame.draws[0]!, undefined, 2), 1);
+  } finally {
+    pointsDiff.dispose(); pointsSame.dispose(); linesDiff.dispose(); linesSame.dispose();
+  }
+});
+
+test('identity views share merged position and normal buffers and keep producer indices', () => {
+  const batches = [
+    batch({component: 'trim', canonicalPart: 'aeroTrim', owner: 'body', positions: [0, 0, 0, 1, 0, 0, 0, 1, 0]}),
+    batch({component: 'trim', canonicalPart: 'aeroTrim', owner: 'body', positions: [2, 0, 0, 3, 0, 0, 2, 1, 0]}),
+  ];
+  const display = new NativeDisplay(packet(batches));
+  try {
+    assert.equal(display.objects.length, 2);
+    assert.equal(display.draws.length, 1);
+    const draw = display.draws[0]!;
+    assert.equal(display.objects[0]?.geometry.getAttribute('position').array.buffer, draw.geometry.getAttribute('position').array.buffer);
+    assert.equal(display.objects[1]?.geometry.getAttribute('normal').array.buffer, draw.geometry.getAttribute('normal').array.buffer);
+    assert.deepEqual([...display.objects[0]!.geometry.index!.array], [0, 1, 2]);
+    assert.deepEqual([...display.objects[1]!.geometry.index!.array], [0, 1, 2]);
+    assert.equal(display.objects[1]?.geometry.getAttribute('position').array[0], Math.fround(2));
+    const report = display.allocationReport();
+    assert.equal(report.drawGeometries, 1);
+    assert.equal(report.identityGeometries, 2);
+    assert.ok(report.identityIndexBytes > 0);
+    assert.ok(report.drawIndexBytes > 0);
+  } finally {
+    display.dispose();
+  }
+});
+
+test('draw objects and anchors stay aligned through steer, reverse, explode, hide and package swap', () => {
+  const body = syntheticBody();
+  const batches = [
+    batch({component: 'body-shell', canonicalPart: 'body', owner: 'body', nativeMaterial: {assemblyRole: '', materialPart: '', materialSolid: 0, constructionInstance: '', constructionCell: ''}, positions: [0, 0, 0, 0.4, 0, 0, 0, 0, 0.4]}),
+    batch({component: 'wheel', canonicalPart: 'wheels', owner: 'wheels', instance: 'FL', nativeMaterial: {assemblyRole: 'wheel-rotor', materialPart: 'rim', materialSolid: 1, constructionInstance: '', constructionCell: ''}}),
+    batch({component: 'wheel', canonicalPart: 'wheels', owner: 'wheels', instance: 'FL', nativeMaterial: {assemblyRole: 'wheel-caliper', materialPart: 'caliper', materialSolid: 1, constructionInstance: '', constructionCell: ''}, rgba: [0.1, 0.3, 0.5, 1]}),
+    batch({component: 'wheel', canonicalPart: 'wheels', owner: 'wheels', instance: 'FR', nativeMaterial: {assemblyRole: 'wheel-tyre', materialPart: '', materialSolid: 0, constructionInstance: '', constructionCell: ''}}),
+    batch({component: 'wheel', canonicalPart: 'wheels', owner: 'wheels', instance: 'RL', nativeMaterial: {assemblyRole: 'wheel-tyre', materialPart: '', materialSolid: 0, constructionInstance: '', constructionCell: ''}}),
+    batch({component: 'wheel', canonicalPart: 'wheels', owner: 'wheels', instance: 'RR', nativeMaterial: {assemblyRole: 'wheel-tyre', materialPart: '', materialSolid: 0, constructionInstance: '', constructionCell: ''}}),
+  ];
+  const paint = new THREE.MeshPhysicalMaterial();
+  const tools = new SceneTools(body, paint);
+  const slot = slotFor(packet(batches));
+  const check = () => {
+    const display = slot.display!;
+    tools.root.updateWorldMatrix(true, true);
+    for (let i = 0; i < display.objects.length; i++) {
+      const identity = display.objects[i]!;
+      const draw = display.draws.find(object => (object.userData.batchSlots as {batchIndex: number}[]).some(item => item.batchIndex === i));
+      assert.ok(draw);
+      assert.equal(identity.visible, display.packet.batches[i]?.visible);
+    }
+    const rotor = display.objects[1]!;
+    const drawRotor = display.draws.find(object => object.userData.assemblyRole === 'wheel-rotor')!;
+    assert.ok(rotor.matrixWorld.elements.every((value, index) => Math.abs(value - drawRotor.matrixWorld.elements[index]!) < 1e-9));
+    const anchor = tools.hotspots().find(item => item.id === 'body' || item.anchor.nativeBatch === 0);
+    assert.ok(anchor);
+    assert.equal(anchor.anchor.nativeBatch, 0);
+  };
+  try {
+    tools.attachNativeDisplay(slot);
+    tools.setHotspots(true);
+    check();
+    tools.setWheelMotion({kind: 'available', model: 'legacy', frontAngleRad: 0.8, rearAngleRad: -0.3, steerAngleRad: 0.2, sourceIdentity: 's08'});
+    check();
+    tools.setWheelMotion({kind: 'available', model: 'legacy', frontAngleRad: -0.8, rearAngleRad: 0.3, steerAngleRad: -0.2, sourceIdentity: 's08'});
+    check();
+    tools.setWheelMotion({kind: 'unavailable', reason: '尚无已提交原生样本'});
+    check();
+    tools.setExplode(0.4);
+    check();
+    tools.setVisibility('wheels', false);
+    tools.setVisibility('wheels', true);
+    check();
+    tools.setSection({axis: 2, offsetM: 0.1, retainPositive: true});
+    const drawPaint = slot.display!.draws.find(object => object.userData.component === 'body-shell');
+    assert.ok(drawPaint);
+    const material = drawPaint.material;
+    assert.ok(!Array.isArray(material) && (material.clippingPlanes?.length ?? 0) > 0);
+    tools.setStructure(true);
+    assert.ok(!Array.isArray(material) && 'wireframe' in material && material.wireframe === true);
+    tools.setStructure(false);
+    tools.setSection(null);
+    tools.setExplode(0);
+    const replacement = slotFor(packet(batches));
+    tools.attachNativeDisplay(replacement);
+    replacement.display!.root.updateWorldMatrix(true, true);
+    assert.equal(replacement.display!.objects.length, batches.length);
+    replacement.dispose();
+  } finally {
+    tools.dispose();
+    paint.dispose();
+  }
 });
 
 test('twenty load and dispose rounds release native and studio resources', () => {

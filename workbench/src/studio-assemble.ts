@@ -30,7 +30,8 @@ function matrixKey(matrix: readonly number[]): string {
 }
 
 function materialKey(batch: DisplayBatch, design: boolean): string {
-  return [batch.primitive, batch.rgba.join(','), batch.specular.join(','), batch.shininess, batch.lighting, batch.blend, batch.materialClass, design ? finishKind(batch) : 'faithful'].join('|');
+  const size = batch.primitive === 'points' ? batch.pointSize : batch.primitive === 'lines' || batch.primitive === 'line-strip' ? batch.lineWidth : '';
+  return [batch.primitive, batch.rgba.join(','), batch.specular.join(','), batch.shininess, batch.lighting, batch.blend, batch.materialClass, design ? finishKind(batch) : 'faithful', size].join('|');
 }
 
 /** Wheel roles stay separate. An omitted role on a wheel instance does not collapse to the empty key. */
