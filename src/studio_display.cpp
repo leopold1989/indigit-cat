@@ -2356,9 +2356,51 @@ class StudioDraw final : public Recorder {
         if (originN.y * s < 0)
             originN = originN * -1;
         const auto at = [&](double a, double c, double h) { return origin + axial * a + across * c + originN * (h + seat); };
+        const auto closestOnTri = [](Vec p, Vec a, Vec b, Vec c) {
+            const Vec ab = b - a, ac = c - a, ap = p - a;
+            const double d00 = dot(ab, ab), d01 = dot(ab, ac), d11 = dot(ac, ac), d20 = dot(ap, ab), d21 = dot(ap, ac);
+            const double denom = d00 * d11 - d01 * d01;
+            if (std::abs(denom) >= 1e-18) {
+                const double v = (d11 * d20 - d01 * d21) / denom;
+                const double w = (d00 * d21 - d01 * d20) / denom;
+                const double u = 1. - v - w;
+                if (u >= 0 && v >= 0 && w >= 0)
+                    return a * u + b * v + c * w;
+            }
+            const auto onEdge = [&](Vec e0, Vec e1) {
+                const Vec edge = e1 - e0;
+                const double len = dot(edge, edge);
+                const double t = len < 1e-18 ? 0. : std::clamp(dot(p - e0, edge) / len, 0., 1.);
+                return e0 + edge * t;
+            };
+            Vec q = onEdge(a, b);
+            const Vec q1 = onEdge(b, c), q2 = onEdge(c, a);
+            if (dot(q1 - p, q1 - p) < dot(q - p, q - p))
+                q = q1;
+            if (dot(q2 - p, q2 - p) < dot(q - p, q - p))
+                q = q2;
+            return q;
+        };
+        // The pad top is the mounting face. Land each upright on that face
+        // instead of the center tangent plane.
+        const auto onPadTop = [&](Vec p) {
+            Vec hit = topCenter;
+            double best = 1e300;
+            for (std::size_t k = 0; k < top.size(); ++k) {
+                const Vec q = closestOnTri(p, topCenter, top[k], top[(k + 1) % top.size()]);
+                const double d = dot(q - p, q - p);
+                if (d < best) {
+                    best = d;
+                    hit = q;
+                }
+            }
+            return hit;
+        };
+        const Vec start0 = onPadTop(at(-.026, 0, rise));
+        const Vec start1 = onPadTop(at(.026, 0, rise));
         markVisual("door-handle");
-        cylinder(at(-.026, 0, rise), at(-.026, 0, .008), .0032, graphite, 10);
-        cylinder(at(.026, 0, rise), at(.026, 0, .008), .0032, graphite, 10);
+        cylinder(start0, at(-.026, 0, .008), .0032, graphite, 10);
+        cylinder(start1, at(.026, 0, .008), .0032, graphite, 10);
         cylinder(at(-.026, 0, .008), at(.026, 0, .008), .0042, paint, 12);
     }
     void mirrorAssembly(double s) {

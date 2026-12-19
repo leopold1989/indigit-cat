@@ -2187,6 +2187,85 @@ void auditWindowCloseout(const std::filesystem::path& root, const DisplayPacket&
         for (Vec p : {tri.a, tri.b, tri.c})
             if (p.y > 0)
                 footGap = std::min(footGap, distance(p, footTarget));
+    double mirrorRootRingToSkinM = 0;
+    {
+        const auto closestShell = [&](Vec p) {
+            double best = 1e300;
+            Vec hit = p;
+            for (const auto& tri : shell) {
+                if (tri.degen)
+                    continue;
+                const Vec ab = tri.b - tri.a, ac = tri.c - tri.a, ap = p - tri.a;
+                const double d00 = dot(ab, ab), d01 = dot(ab, ac), d11 = dot(ac, ac), d20 = dot(ap, ab), d21 = dot(ap, ac);
+                const double denom = d00 * d11 - d01 * d01;
+                Vec q = tri.a;
+                if (std::abs(denom) >= 1e-18) {
+                    double v = (d11 * d20 - d01 * d21) / denom;
+                    double w = (d00 * d21 - d01 * d20) / denom;
+                    double u = 1. - v - w;
+                    if (u >= 0 && v >= 0 && w >= 0)
+                        q = tri.a * u + tri.b * v + tri.c * w;
+                    else {
+                        const auto onEdge = [&](Vec e0, Vec e1) {
+                            const Vec edge = e1 - e0;
+                            const double len = dot(edge, edge);
+                            const double t = len < 1e-18 ? 0. : std::clamp(dot(p - e0, edge) / len, 0., 1.);
+                            return e0 + edge * t;
+                        };
+                        const Vec q0 = onEdge(tri.a, tri.b), q1 = onEdge(tri.b, tri.c), q2 = onEdge(tri.c, tri.a);
+                        q = q0;
+                        if (distance(q1, p) < distance(q, p))
+                            q = q1;
+                        if (distance(q2, p) < distance(q, p))
+                            q = q2;
+                    }
+                }
+                const double d = distance(p, q);
+                if (d < best) {
+                    best = d;
+                    hit = q;
+                }
+            }
+            return best;
+        };
+        for (double sign : {1., -1.}) {
+            std::vector<Vec> pts;
+            for (const auto& tri : mirrorStalk)
+                for (Vec p : {tri.a, tri.b, tri.c}) {
+                    if (p.y * sign <= 0)
+                        continue;
+                    bool seen = false;
+                    for (Vec q : pts)
+                        if (distance(p, q) < 1e-7)
+                            seen = true;
+                    if (!seen)
+                        pts.push_back(p);
+                }
+            std::vector<std::pair<double, Vec>> ranked;
+            for (Vec p : pts)
+                ranked.push_back({closestShell(p), p});
+            std::sort(ranked.begin(), ranked.end(), [](const auto& a, const auto& b) { return a.first < b.first; });
+            require(ranked.size() >= 16, "mirror stalk root ring is missing");
+            std::vector<Vec> ring;
+            for (int i = 0; i < 16; ++i)
+                ring.push_back(ranked[i].second);
+            Vec c{};
+            for (Vec p : ring)
+                c = c + p;
+            c = c * (1. / 16.);
+            std::sort(ring.begin(), ring.end(), [&](Vec a, Vec b) { return std::atan2(a.z - c.z, a.x - c.x) < std::atan2(b.z - c.z, b.x - c.x); });
+            double sideGap = 0;
+            for (int i = 0; i < 16; ++i) {
+                const Vec a = ring[i], b = ring[(i + 1) % 16];
+                for (int s = 0; s <= 16; ++s) {
+                    const double t = s / 16.;
+                    sideGap = std::max(sideGap, closestShell(a * (1. - t) + b * t));
+                }
+            }
+            mirrorRootRingToSkinM = std::max(mirrorRootRingToSkinM, sideGap);
+            std::cout << "mirror-root-ring y=" << sign << " gapMm=" << sideGap * 1000. << " footToDesignCenterM=" << footGap << '\n';
+        }
+    }
     const int sealPieces = meshComponents(seal), fritPieces = meshComponents(frit), pillarPieces = meshComponents(pillar);
     const int sealGlass = strictPairsBetween(seal, glass, .08);
     const int fritGlass = strictPairsBetween(frit, glass, .08);
@@ -2199,8 +2278,9 @@ void auditWindowCloseout(const std::filesystem::path& root, const DisplayPacket&
     reportCrossings("seal-frit", seal, frit, false);
     reportCrossings("seal-shell", seal, shell, false);
     reportCrossings("handle-shell", handle, shell, false);
-    int handleShell = 0, handlePads = 0;
+    int handleShell = 0, handlePads = 0, handleRimPoints = 0;
     double handleEdgeLo = 1e9, handleEdgeHi = -1e9, handleChamfer = 1e9;
+    double handleUprightGap = 0, frontUprightGap = 0;
     {
         struct Pad {
             double sign = 0, x = 0;
@@ -2265,57 +2345,186 @@ void auditWindowCloseout(const std::filesystem::path& root, const DisplayPacket&
             return hit;
         };
         handlePads = static_cast<int>(pads.size());
+        const auto batchTris = [&](const DisplayBatch& batch) {
+            std::vector<RoundTri> out;
+            if (batch.primitive == DisplayPrimitive::Lines || batch.primitive == DisplayPrimitive::LineStrip || batch.primitive == DisplayPrimitive::Points)
+                return out;
+            const auto ids = studioDisplayIndices(batch);
+            for (std::size_t i = 0; i + 2 < ids.size(); i += 3) {
+                RoundTri tri;
+                tri.a = displayPoint(batch.matrix, batch.vertices[ids[i]].position);
+                tri.b = displayPoint(batch.matrix, batch.vertices[ids[i + 1]].position);
+                tri.c = displayPoint(batch.matrix, batch.vertices[ids[i + 2]].position);
+                out.push_back(tri);
+            }
+            return out;
+        };
+        const auto closestOnTris = [&](Vec p, const std::vector<RoundTri>& tris) {
+            double best = 1e300;
+            for (const auto& tri : tris) {
+                if (tri.degen)
+                    continue;
+                const Vec ab = tri.b - tri.a, ac = tri.c - tri.a, ap = p - tri.a;
+                const double d00 = dot(ab, ab), d01 = dot(ab, ac), d11 = dot(ac, ac), d20 = dot(ap, ab), d21 = dot(ap, ac);
+                const double denom = d00 * d11 - d01 * d01;
+                Vec q = tri.a;
+                if (std::abs(denom) >= 1e-18) {
+                    double v = (d11 * d20 - d01 * d21) / denom;
+                    double w = (d00 * d21 - d01 * d20) / denom;
+                    double u = 1. - v - w;
+                    if (u >= 0 && v >= 0 && w >= 0)
+                        q = tri.a * u + tri.b * v + tri.c * w;
+                    else {
+                        const auto onEdge = [&](Vec e0, Vec e1) {
+                            const Vec edge = e1 - e0;
+                            const double len = dot(edge, edge);
+                            const double t = len < 1e-18 ? 0. : std::clamp(dot(p - e0, edge) / len, 0., 1.);
+                            return e0 + edge * t;
+                        };
+                        const Vec q0 = onEdge(tri.a, tri.b), q1 = onEdge(tri.b, tri.c), q2 = onEdge(tri.c, tri.a);
+                        q = q0;
+                        if (dot(q1 - p, q1 - p) < dot(q - p, q - p))
+                            q = q1;
+                        if (dot(q2 - p, q2 - p) < dot(q - p, q - p))
+                            q = q2;
+                    }
+                }
+                best = std::min(best, distance(p, q));
+            }
+            return best;
+        };
+        struct HandleAsm {
+            double sign = 0, x = 0;
+            std::vector<RoundTri> pad, upright, bar;
+        };
+        std::vector<HandleAsm> assemblies;
+        const auto assemblyFor = [&](Vec c) -> HandleAsm& {
+            for (auto& item : assemblies)
+                if (item.sign == (c.y >= 0 ? 1. : -1.) && std::abs(item.x - (c.x > 0 ? .42 : -.62)) < .12)
+                    return item;
+            assemblies.push_back({c.y >= 0 ? 1. : -1., c.x > 0 ? .42 : -.62, {}, {}, {}});
+            return assemblies.back();
+        };
+        for (const auto& batch : packet) {
+            if (batch.materialPart.find("/door-handle") == std::string::npos)
+                continue;
+            const auto tris = batchTris(batch);
+            if (tris.empty())
+                continue;
+            Vec c{};
+            int n = 0;
+            for (const auto& tri : tris) {
+                c = c + (tri.a + tri.b + tri.c) * (1. / 3.);
+                ++n;
+            }
+            c = c * (1. / std::max(1, n));
+            auto& item = assemblyFor(c);
+            const bool graphite = batch.style.rgba.r < .1f && batch.style.rgba.g < .1f && batch.style.rgba.b < .12f;
+            if (batch.primitive == DisplayPrimitive::Triangles)
+                item.pad.insert(item.pad.end(), tris.begin(), tris.end());
+            else if (graphite)
+                item.upright.insert(item.upright.end(), tris.begin(), tris.end());
+            else
+                item.bar.insert(item.bar.end(), tris.begin(), tris.end());
+        }
+        require(static_cast<int>(assemblies.size()) == 4, "handle assemblies are missing");
         for (const auto& pad : pads) {
             const int crossN = strictPairsBetween(pad.tris, shell, .08);
             handleShell += crossN;
-            std::vector<Vec> pts;
-            for (const auto& tri : pad.tris)
+            HandleAsm* item = nullptr;
+            for (auto& candidate : assemblies)
+                if (candidate.sign == pad.sign && candidate.x == pad.x)
+                    item = &candidate;
+            require(item && item->pad.size() >= 8, "handle pad mesh is missing");
+            std::vector<RoundTri> bottom;
+            std::vector<Vec> lip, top;
+            std::vector<Vec> padPts;
+            for (const auto& tri : item->pad) {
+                bool seat = true;
                 for (Vec p : {tri.a, tri.b, tri.c}) {
+                    Vec nrm{};
+                    const Vec hit = closest(p, nrm);
+                    const double along = dot(p - hit, nrm);
+                    if (!(std::abs(along) < .00035 && distance(p, hit) < .0008))
+                        seat = false;
                     bool seen = false;
-                    for (Vec q : pts)
+                    for (Vec q : padPts)
                         if (distance(p, q) < 1e-7)
                             seen = true;
                     if (!seen)
-                        pts.push_back(p);
+                        padPts.push_back(p);
                 }
-            std::vector<Vec> root, lip, top;
-            for (Vec p : pts) {
+                if (seat)
+                    bottom.push_back(tri);
+            }
+            for (Vec p : padPts) {
                 Vec nrm{};
                 const Vec hit = closest(p, nrm);
                 const double along = dot(p - hit, nrm);
-                if (std::abs(along) < .00035 && distance(p, hit) < .0008)
-                    root.push_back(p);
-                else if (along > .0013 && along < .0019)
+                if (along > .0013 && along < .0019)
                     lip.push_back(p);
                 else if (along > .0019 && along < .0026)
                     top.push_back(p);
             }
-            std::cout << "handle-pad y=" << pad.sign << " x=" << pad.x << " tris=" << pad.tris.size() << " shellCross=" << crossN
-                      << " root=" << root.size() << " lip=" << lip.size() << " top=" << top.size() << '\n';
-            require(root.size() >= 8 && lip.size() >= 8 && top.size() >= 8, "handle pad is not seated on the shell triangles");
-            Vec c{};
-            for (Vec p : root)
-                c = c + p;
-            c = c * (1. / root.size());
-            std::sort(root.begin(), root.end(), [&](Vec a, Vec b) { return std::atan2(a.z - c.z, a.x - c.x) < std::atan2(b.z - c.z, b.x - c.x); });
-            int corner[4]{0, 0, 0, 0};
-            for (int i = 1; i < static_cast<int>(root.size()); ++i) {
-                if (root[i].x < root[corner[0]].x)
-                    corner[0] = i;
-                if (root[i].x > root[corner[1]].x)
-                    corner[1] = i;
-                if (root[i].z < root[corner[2]].z)
-                    corner[2] = i;
-                if (root[i].z > root[corner[3]].z)
-                    corner[3] = i;
+            std::map<std::pair<WeldKey, WeldKey>, int> edgeCount;
+            std::map<WeldKey, Vec> keyPoint;
+            for (const auto& tri : bottom) {
+                const Vec verts[3]{tri.a, tri.b, tri.c};
+                for (int e = 0; e < 3; ++e) {
+                    WeldKey a = weldKey(verts[e]), b = weldKey(verts[(e + 1) % 3]);
+                    keyPoint[a] = verts[e];
+                    keyPoint[b] = verts[(e + 1) % 3];
+                    if (b < a)
+                        std::swap(a, b);
+                    edgeCount[{a, b}] += 1;
+                }
             }
+            std::map<WeldKey, std::vector<WeldKey>> adj;
+            int boundary = 0;
+            for (const auto& itemEdge : edgeCount) {
+                if (itemEdge.second != 1)
+                    continue;
+                ++boundary;
+                adj[itemEdge.first.first].push_back(itemEdge.first.second);
+                adj[itemEdge.first.second].push_back(itemEdge.first.first);
+            }
+            require(boundary == 64 && !adj.empty(), "handle pad outer rim is not the 64-point bottom boundary");
+            std::vector<Vec> rim;
+            const WeldKey start = adj.begin()->first;
+            WeldKey prev{}, cur = start;
+            bool havePrev = false;
+            for (int guard = 0; guard < 80; ++guard) {
+                rim.push_back(keyPoint[cur]);
+                const auto& nbrs = adj[cur];
+                require(nbrs.size() == 2, "handle pad rim is not a single loop");
+                const WeldKey next = (!havePrev || !(nbrs[0] == prev)) ? nbrs[0] : nbrs[1];
+                if (next == start)
+                    break;
+                prev = cur;
+                havePrev = true;
+                cur = next;
+            }
+            require(static_cast<int>(rim.size()) == 64, "handle pad outer rim is not ordered");
+            handleRimPoints = static_cast<int>(rim.size());
+            std::vector<std::pair<double, int>> turns;
+            for (int i = 0; i < 64; ++i) {
+                const Vec v1 = unit(rim[i] - rim[(i + 63) % 64]);
+                const Vec v2 = unit(rim[(i + 1) % 64] - rim[i]);
+                turns.push_back({dot(v1, v2), i});
+            }
+            std::sort(turns.begin(), turns.end());
+            int corner[4]{turns[0].second, turns[1].second, turns[2].second, turns[3].second};
             std::sort(corner, corner + 4);
+            std::cout << "handle-pad y=" << pad.sign << " x=" << pad.x << " tris=" << pad.tris.size() << " shellCross=" << crossN
+                      << " padTris=" << item->pad.size() << " bottom=" << bottom.size() << " rim=" << rim.size()
+                      << " lip=" << lip.size() << " top=" << top.size() << '\n';
+            require(lip.size() >= 8 && top.size() >= 8, "handle pad is not seated on the shell triangles");
             double lo = 1e9, hi = -1e9;
             for (int e = 0; e < 4; ++e) {
-                const int begin = corner[e], end = e == 3 ? corner[0] + static_cast<int>(root.size()) : corner[e + 1];
+                const int begin = corner[e], end = e == 3 ? corner[0] + 64 : corner[e + 1];
                 std::vector<Vec> side;
                 for (int i = begin; i <= end; ++i)
-                    side.push_back(root[i % root.size()]);
+                    side.push_back(rim[i % 64]);
                 require(side.size() >= 2, "handle pad edge is missing");
                 for (int s = 0; s < 33; ++s) {
                     const double t = s / 32. * (side.size() - 1);
@@ -2331,7 +2540,7 @@ void auditWindowCloseout(const std::filesystem::path& root, const DisplayPacket&
             }
             handleEdgeLo = std::min(handleEdgeLo, lo);
             handleEdgeHi = std::max(handleEdgeHi, hi);
-            std::cout << "handle-edge y=" << pad.sign << " x=" << pad.x << " signedMm=[" << lo << ',' << hi << "]\n";
+            std::cout << "handle-edge y=" << pad.sign << " x=" << pad.x << " rim=64 signedMm=[" << lo << ',' << hi << "]\n";
             double chamfer = 1e9;
             for (Vec t : top) {
                 double best = 1e9;
@@ -2341,6 +2550,23 @@ void auditWindowCloseout(const std::filesystem::path& root, const DisplayPacket&
             }
             handleChamfer = std::min(handleChamfer, chamfer);
             std::cout << "handle-chamfer y=" << pad.sign << " x=" << pad.x << " m=" << chamfer << '\n';
+            std::vector<std::vector<RoundTri>> posts(2);
+            for (const auto& tri : item->upright) {
+                const Vec c = (tri.a + tri.b + tri.c) * (1. / 3.);
+                posts[c.x < pad.x ? 0 : 1].push_back(tri);
+            }
+            require(!posts[0].empty() && !posts[1].empty(), "handle upright is missing");
+            for (int ui = 0; ui < 2; ++ui) {
+                double gap = 1e9;
+                for (const auto& tri : posts[ui])
+                    for (Vec p : {tri.a, tri.b, tri.c})
+                        gap = std::min(gap, closestOnTris(p, item->pad));
+                handleUprightGap = std::max(handleUprightGap, gap);
+                if (pad.x > 0)
+                    frontUprightGap = std::max(frontUprightGap, gap);
+                std::cout << "handle-upright y=" << pad.sign << " x=" << pad.x << " i=" << ui << " gapMm=" << gap * 1000. << '\n';
+                require(gap < 1e-7, "handle upright does not touch its pad");
+            }
         }
     }
     int sealOuter = 0, sealBuried = 0, sealOther = 0;
@@ -2465,7 +2691,7 @@ void auditWindowCloseout(const std::filesystem::path& root, const DisplayPacket&
               << " sill=" << sill << " arch=" << archEnd << '\n';
     std::cout << "window-block L " << left.example << "\nwindow-block R " << right.example << '\n';
     out << "],\"mirrors\":{\"eye\":[0,0.38,1.16],\"windshield\":\"transparent\",\"regulatoryFieldOfView\":false,\"left\":{\"center\":[" << left.center.x << ',' << left.center.y << ',' << left.center.z << "],\"normal\":[" << left.normal.x << ',' << left.normal.y << ',' << left.normal.z << "],\"ySpanM\":" << left.ySpan << ",\"samples\":" << left.samples << ",\"unobstructed\":" << left.unobstructed << ",\"example\":\"" << left.example << "\"},\"right\":{\"center\":[" << right.center.x << ',' << right.center.y << ',' << right.center.z << "],\"normal\":[" << right.normal.x << ',' << right.normal.y << ',' << right.normal.z << "],\"ySpanM\":" << right.ySpan << ",\"samples\":" << right.samples << ",\"unobstructed\":" << right.unobstructed << ",\"example\":\"" << right.example << "\"}}"
-        << ",\"sections\":{\"doorGap\":{\"sill\":" << (sill ? "true" : "false") << ",\"rearArch\":" << (archEnd ? "true" : "false") << ",\"handleToSkinM\":" << handleGap << "},\"mirrorFootToSkinM\":" << footGap << '}'
+        << ",\"sections\":{\"doorGap\":{\"sill\":" << (sill ? "true" : "false") << ",\"rearArch\":" << (archEnd ? "true" : "false") << ",\"handleToSkinM\":" << handleGap << "},\"mirrorFootToDesignCenterM\":" << footGap << ",\"mirrorRootRingToSkinM\":" << mirrorRootRingToSkinM << ",\"mirrorFootToSkinM\":" << mirrorRootRingToSkinM << '}'
         << ",\"replay\":{\"presentation\":\"design\",\"curve\":\"A\",\"appearance\":\"A\",\"modes\":[\"solid\",\"clay\"],\"backgrounds\":[\"#121418\",\"#e6e2da\"],\"frames\":\"NOT_RUN\""
         << ",\"command\":\"vehicle_studio_display_export --output DIR --surface model-studio --object body --mode 0 --phase-deg 0 --hood-deg 0 --electric false --awd false --neutral-track true --structure false --effects false --appearance A --presentation design --curve A\""
         << ",\"cameras\":[{\"name\":\"side-glass-close\",\"eye\":[-0.2,1.55,1.15],\"target\":[-0.05,0.85,1.05]},{\"name\":\"rear-shoulder\",\"eye\":[-2.4,1.35,1.15],\"target\":[-1.35,0.55,1.05]},{\"name\":\"a-pillar\",\"eye\":[0.85,1.25,1.25],\"target\":[0.55,0.55,1.15]},{\"name\":\"mirror-left\",\"eye\":[0.15,1.35,1.2],\"target\":[0.7,0.95,1.05]},{\"name\":\"mirror-right\",\"eye\":[0.15,-1.35,1.2],\"target\":[0.7,-0.95,1.05]},{\"name\":\"driver-eye\",\"eye\":[0,0.38,1.16],\"target\":[0.75,0.95,1.04]},{\"name\":\"driver-eye-right-mirror\",\"eye\":[0,0.38,1.16],\"target\":[0.49,-1.04,1.04]},{\"name\":\"grazing-1\",\"eye\":[2.8,0.15,0.85],\"target\":[0.4,0.2,1.05]},{\"name\":\"grazing-2\",\"eye\":[-0.4,2.6,0.72],\"target\":[0.1,0.4,0.9]},{\"name\":\"grazing-3\",\"eye\":[-3.1,-0.2,1.35],\"target\":[-1.2,0,1.05]}]}"
@@ -2474,7 +2700,7 @@ void auditWindowCloseout(const std::filesystem::path& root, const DisplayPacket&
         << ",\"crossings\":{\"sealGlass\":" << sealGlass << ",\"fritGlass\":" << fritGlass << ",\"sealFrit\":" << sealFrit << ",\"sealFritCoplanar\":" << sealFritCoplanar << ",\"sealFritMm2\":" << sealFritArea * 1e6 << "}"
         << ",\"orientation\":{\"glassSameDirection\":" << glassDir << ",\"glassFlatNormals\":" << glassFlat << ",\"gapSameDirection\":" << gapDir << "}"
         << ",\"sealJoin\":{\"designed\":\"seal-lip-buried-wall\",\"lipOuterM\":0.00015,\"lipInnerM\":-0.0015,\"outerWall\":" << sealOuter << ",\"buriedWall\":" << sealBuried << ",\"other\":" << sealOther << "}"
-        << ",\"handles\":{\"pads\":" << handlePads << ",\"shellCrossings\":" << handleShell << ",\"edgeSignedMm\":[" << handleEdgeLo << ',' << handleEdgeHi << "],\"chamferM\":" << handleChamfer << "}}";
+        << ",\"handles\":{\"pads\":" << handlePads << ",\"shellCrossings\":" << handleShell << ",\"rimPoints\":" << handleRimPoints << ",\"edgeSignedMm\":[" << handleEdgeLo << ',' << handleEdgeHi << "],\"chamferM\":" << handleChamfer << ",\"uprightGapM\":" << handleUprightGap << ",\"frontUprightGapM\":" << frontUprightGap << "}}";
     write(root / "window-closeout.json", out.str());
     std::cout << "window-closeout glass=" << glassTriangles << " sealSelf=" << sealSelf << " fritSelf=" << fritSelf << " pillarSelf=" << pillarSelf << " gapSelf=" << gapSelf
               << " mirrorSelf=" << mirrorSelf << " sealShell=" << sealShell << " fritShell=" << fritShell << " pillarShell=" << pillarShell << " gapShell=" << gapShell
@@ -2486,9 +2712,12 @@ void auditWindowCloseout(const std::filesystem::path& root, const DisplayPacket&
     require(sill && archEnd, "door gap does not end on the sill and the rear arch");
     require(handleGap < .045, "door handle left the local skin");
     require(handlePads == 4 && handleShell == 0, "handle pad crosses or floats off the shell");
+    require(handleRimPoints == 64, "handle pad edge was not sampled on the outer rim");
     require(handleEdgeLo > -.25 && handleEdgeHi < .25, "handle pad edge left the shell");
     require(handleChamfer >= .0005 && handleChamfer < 1e8, "handle outer top edge is still square");
+    require(frontUprightGap < 1e-7 && handleUprightGap < 1e-7, "front-door handle upright does not touch its pad");
     require(footGap < .02, "mirror stalk foot left the skin");
+    require(mirrorRootRingToSkinM < .02, "mirror stalk root ring left the skin");
     require(left.ySpan > .008 && right.ySpan > .008, "mirror glass is still a constant-Y patch");
     require(dot(left.normal, eye - left.center) > .5 && dot(right.normal, eye - right.center) > .5, "mirror glass does not face the driver");
     require(left.center.y > .4 && right.center.y < -.4 && std::abs(left.center.x - right.center.x) < .03, "mirrors lost left/right handedness");
