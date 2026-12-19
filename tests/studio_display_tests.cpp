@@ -2092,6 +2092,40 @@ void auditWindowCloseout(const std::filesystem::path& root, const DisplayPacket&
         for (Vec p : {tri.a, tri.b, tri.c})
             if (p.y > 0)
                 footGap = std::min(footGap, distance(p, footTarget));
+    const int sealPieces = meshComponents(seal), fritPieces = meshComponents(frit), pillarPieces = meshComponents(pillar);
+    const int sealGlass = strictPairsBetween(seal, glass, .08);
+    const int fritGlass = strictPairsBetween(frit, glass, .08);
+    const int sealFrit = strictPairsBetween(seal, frit, .08);
+    int sealFritCoplanar = 0;
+    const double sealFritArea = coplanarAreaBetween(seal, frit, .08, sealFritCoplanar);
+    int glassFlat = 0;
+    for (const auto& batch : packet) {
+        if (batch.component != "glass")
+            continue;
+        const auto ids = studioDisplayIndices(batch);
+        for (std::size_t i = 0; i + 2 < ids.size(); i += 3) {
+            const Vec& na = batch.vertices[ids[i]].normal;
+            const Vec& nb = batch.vertices[ids[i + 1]].normal;
+            const Vec& nc = batch.vertices[ids[i + 2]].normal;
+            if (na.x == nb.x && na.y == nb.y && na.z == nb.z && na.x == nc.x && na.y == nc.y && na.z == nc.z)
+                ++glassFlat;
+        }
+    }
+    const int glassDir = sameDirectionSharedEdges(glass);
+    const int gapDir = sameDirectionSharedEdges(gap);
+    StudioDisplayRequest identityRequest;
+    identityRequest.surface = DisplaySurface::ModelStudio;
+    identityRequest.presentation = DisplayPresentation::Design;
+    identityRequest.designCurve = DesignCurve::A;
+    identityRequest.effects = false;
+    const auto identity = studioDisplayPayload(packet, identityRequest);
+    const std::string geometryHash = field(identity.manifest, "displayGeometryHash");
+    const std::string assetHash = field(identity.manifest, "displayAssetHash");
+    std::cout << "window-join sealPieces=" << sealPieces << " fritPieces=" << fritPieces << " pillarPieces=" << pillarPieces
+              << " sealGlass=" << sealGlass << " fritGlass=" << fritGlass << " sealFrit=" << sealFrit
+              << " sealFritCoplanar=" << sealFritCoplanar << " sealFritMm2=" << sealFritArea * 1e6
+              << " glassFlat=" << glassFlat << " glassDir=" << glassDir << " gapDir=" << gapDir
+              << " hash=" << geometryHash << '\n';
     std::ostringstream out;
     out << std::setprecision(8);
     out << "{\"issue\":411,\"frames\":\"NOT_RUN\",\"glassInsetM\":0.007,\"glassThicknessM\":0.004,\"sealClearanceM\":0.0035,\"fritWidthM\":0.006,\"gapVisualTrialM\":0.0036,\"gapDepthM\":0.0035"
@@ -2127,7 +2161,11 @@ void auditWindowCloseout(const std::filesystem::path& root, const DisplayPacket&
         << ",\"sections\":{\"doorGap\":{\"sill\":" << (sill ? "true" : "false") << ",\"rearArch\":" << (archEnd ? "true" : "false") << ",\"handleToSkinM\":" << handleGap << "},\"mirrorFootToSkinM\":" << footGap << '}'
         << ",\"replay\":{\"presentation\":\"design\",\"curve\":\"A\",\"appearance\":\"A\",\"modes\":[\"solid\",\"clay\"],\"backgrounds\":[\"#121418\",\"#e6e2da\"],\"frames\":\"NOT_RUN\""
         << ",\"command\":\"vehicle_studio_display_export --output DIR --surface model-studio --object body --mode 0 --phase-deg 0 --hood-deg 0 --electric false --awd false --neutral-track true --structure false --effects false --appearance A --presentation design --curve A\""
-        << ",\"cameras\":[{\"name\":\"side-glass-close\",\"eye\":[-0.2,1.55,1.15],\"target\":[-0.05,0.85,1.05]},{\"name\":\"rear-shoulder\",\"eye\":[-2.4,1.35,1.15],\"target\":[-1.35,0.55,1.05]},{\"name\":\"a-pillar\",\"eye\":[0.85,1.25,1.25],\"target\":[0.55,0.55,1.15]},{\"name\":\"mirror-left\",\"eye\":[0.15,1.35,1.2],\"target\":[0.7,0.95,1.05]},{\"name\":\"mirror-right\",\"eye\":[0.15,-1.35,1.2],\"target\":[0.7,-0.95,1.05]},{\"name\":\"driver-eye\",\"eye\":[0,0.38,1.16],\"target\":[0.75,0.95,1.04]},{\"name\":\"grazing-1\",\"eye\":[2.8,0.15,0.85],\"target\":[0.4,0.2,1.05]},{\"name\":\"grazing-2\",\"eye\":[-0.4,2.6,0.72],\"target\":[0.1,0.4,0.9]},{\"name\":\"grazing-3\",\"eye\":[-3.1,-0.2,1.35],\"target\":[-1.2,0,1.05]}]}}";
+        << ",\"cameras\":[{\"name\":\"side-glass-close\",\"eye\":[-0.2,1.55,1.15],\"target\":[-0.05,0.85,1.05]},{\"name\":\"rear-shoulder\",\"eye\":[-2.4,1.35,1.15],\"target\":[-1.35,0.55,1.05]},{\"name\":\"a-pillar\",\"eye\":[0.85,1.25,1.25],\"target\":[0.55,0.55,1.15]},{\"name\":\"mirror-left\",\"eye\":[0.15,1.35,1.2],\"target\":[0.7,0.95,1.05]},{\"name\":\"mirror-right\",\"eye\":[0.15,-1.35,1.2],\"target\":[0.7,-0.95,1.05]},{\"name\":\"driver-eye\",\"eye\":[0,0.38,1.16],\"target\":[0.75,0.95,1.04]},{\"name\":\"driver-eye-right-mirror\",\"eye\":[0,0.38,1.16],\"target\":[0.49,-1.04,1.04]},{\"name\":\"grazing-1\",\"eye\":[2.8,0.15,0.85],\"target\":[0.4,0.2,1.05]},{\"name\":\"grazing-2\",\"eye\":[-0.4,2.6,0.72],\"target\":[0.1,0.4,0.9]},{\"name\":\"grazing-3\",\"eye\":[-3.1,-0.2,1.35],\"target\":[-1.2,0,1.05]}]}"
+        << ",\"package\":{\"presentation\":\"design\",\"curve\":\"A\",\"surface\":\"model-studio\",\"displayGeometryHash\":\"" << geometryHash << "\",\"displayAssetHash\":\"" << assetHash << "\",\"manifest\":\"design-A/display.json\"}"
+        << ",\"connectedPieces\":{\"seal\":" << sealPieces << ",\"frit\":" << fritPieces << ",\"pillar\":" << pillarPieces << "}"
+        << ",\"crossings\":{\"sealGlass\":" << sealGlass << ",\"fritGlass\":" << fritGlass << ",\"sealFrit\":" << sealFrit << ",\"sealFritCoplanar\":" << sealFritCoplanar << ",\"sealFritMm2\":" << sealFritArea * 1e6 << "}"
+        << ",\"orientation\":{\"glassSameDirection\":" << glassDir << ",\"glassFlatNormals\":" << glassFlat << ",\"gapSameDirection\":" << gapDir << "}}";
     write(root / "window-closeout.json", out.str());
     std::cout << "window-closeout glass=" << glassTriangles << " sealSelf=" << sealSelf << " fritSelf=" << fritSelf << " pillarSelf=" << pillarSelf << " gapSelf=" << gapSelf
               << " mirrorSelf=" << mirrorSelf << " sealShell=" << sealShell << " fritShell=" << fritShell << " pillarShell=" << pillarShell << " gapShell=" << gapShell
