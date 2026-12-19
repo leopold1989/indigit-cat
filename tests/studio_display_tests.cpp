@@ -3265,43 +3265,115 @@ void auditLampAndTail(const std::filesystem::path& root) {
     }
     int evTips = 0;
     for (const auto& batch : evPacket)
-        if (batch.materialPart.find("exhaust-tip") != std::string::npos || batch.materialPart.find("exhaust-seat") != std::string::npos)
+        if (batch.materialPart.find("exhaust-tip") != std::string::npos || batch.materialPart.find("exhaust-seat") != std::string::npos ||
+            batch.materialPart.find("exhaust-liner") != std::string::npos)
             ++evTips;
     require(evTips == 0, "EV package still carries exhaust tips");
     {
-        const auto wraps = roundTriangles(icePacket, [](const DisplayBatch& batch) {
-            return batch.materialPart.find("lamp-wrap") != std::string::npos;
-        });
         const auto shell = roundTriangles(icePacket, [](const DisplayBatch& batch) { return batch.component == "body-shell"; });
-        require(!wraps.empty() && !shell.empty(), "lamp wrap or shell is missing");
-        const int wrapCross = strictPairsBetween(wraps, shell, 0.8);
-        if (wrapCross != 0)
-            std::cerr << "lamp-wrap-shell-cross " << wrapCross << "\n";
-        require(wrapCross == 0, "lamp wrap still crosses the shell");
-        const auto guides = roundTriangles(icePacket, [](const DisplayBatch& batch) {
-            return batch.materialPart.find("lamp-guide") != std::string::npos;
-        });
-        const auto lenses = roundTriangles(icePacket, [](const DisplayBatch& batch) {
-            return batch.materialPart.find("lamp-lens") != std::string::npos;
-        });
-        require(!guides.empty() && !lenses.empty(), "lamp guide or lens is missing");
-        int wrapVisible = 0, wrapChecked = 0;
-        for (const auto& tri : wraps) {
-            if (wrapChecked >= 64)
-                break;
-            const Vec p = (tri.a + tri.b + tri.c) * (1. / 3.);
-            const Vec eye{p.x > 0 ? 3.45 : -3.45, p.y > 0 ? 1.52 : -1.52, 1.06};
-            bool hidden = false;
-            for (const auto& other : shell)
-                if (segmentHits(eye, p, other.a, other.b, other.c)) {
-                    hidden = true;
-                    break;
+        require(!shell.empty(), "lamp wrap or shell is missing");
+        const auto cornerOf = [](Vec p) {
+            std::string id;
+            id += p.x >= 0 ? 'F' : 'R';
+            id += p.y >= 0 ? 'L' : 'R';
+            return id;
+        };
+        const auto takeCorner = [&](const DisplayPacket& packet, const char* role, const std::string& corner) {
+            return roundTriangles(packet, [&](const DisplayBatch& batch) {
+                if (batch.materialPart.find(role) == std::string::npos)
+                    return false;
+                Vec c{};
+                if (batch.vertices.empty())
+                    return false;
+                for (const auto& vertex : batch.vertices)
+                    c = c + displayPoint(batch.matrix, vertex.position);
+                c = c * (1. / batch.vertices.size());
+                return cornerOf(c) == corner;
+            });
+        };
+        const auto firstHit = [&](Vec eye, Vec p, const std::vector<RoundTri>& tris) {
+            double best = 1e9;
+            bool hit = false;
+            const Vec dir = p - eye;
+            for (const auto& tri : tris) {
+                double tHit = 0;
+                if (!segmentHits(eye, p, tri.a, tri.b, tri.c, tHit))
+                    continue;
+                if (tHit < best) {
+                    best = tHit;
+                    hit = true;
                 }
-            if (!hidden)
-                ++wrapVisible;
-            ++wrapChecked;
+            }
+            return std::pair{hit, best};
+        };
+        const auto auditCorners = [&](const DisplayPacket& packet, bool expectPass) {
+            const auto packetShell = roundTriangles(packet, [](const DisplayBatch& batch) { return batch.component == "body-shell"; });
+            for (const char* corner : {"FL", "FR", "RL", "RR"}) {
+                const auto wraps = takeCorner(packet, "lamp-wrap", corner);
+                const auto guides = takeCorner(packet, "lamp-guide", corner);
+                const auto lenses = takeCorner(packet, "lamp-lens", corner);
+                const bool present = !wraps.empty() && !guides.empty() && !lenses.empty();
+                if (!expectPass) {
+                    if (!present)
+                        return false;
+                    continue;
+                }
+                require(present, std::string("lamp corner ") + corner + " is missing wrap, guide or lens");
+                require(boundaryEdges(lenses) == 0, std::string("lamp lens ") + corner + " is not closed");
+                require(edgesSharedByMoreThanTwo(guides) == 0, std::string("lamp guide ") + corner + " has a multi-face edge");
+                require(strictPairsBetween(wraps, packetShell, 0.8) == 0, std::string("lamp wrap ") + corner + " still crosses the shell");
+                int seenGuide = 0, checked = 0, protrude = 0;
+                const Vec eye{corner[0] == 'F' ? 3.45 : -3.45, corner[1] == 'L' ? 1.52 : -1.52, 1.06};
+                for (const auto& tri : guides) {
+                    if (checked >= 48)
+                        break;
+                    const Vec p = (tri.a + tri.b + tri.c) * (1. / 3.);
+                    const auto lensHit = firstHit(eye, p, lenses);
+                    const auto guideHit = firstHit(eye, p, guides);
+                    const auto wrapHit = firstHit(eye, p, wraps);
+                    const auto shellHit = firstHit(eye, p, packetShell);
+                    if (lensHit.first && guideHit.first && lensHit.second + 1e-4 < guideHit.second &&
+                        (!wrapHit.first || guideHit.second + 1e-4 < wrapHit.second) &&
+                        (!shellHit.first || guideHit.second + 1e-4 < shellHit.second))
+                        ++seenGuide;
+                    ++checked;
+                }
+                for (const auto& tri : guides)
+                    for (Vec p : {tri.a, tri.b, tri.c}) {
+                        double nearest = 1e9;
+                        for (const auto& lens : lenses)
+                            nearest = std::min(nearest, closestOnTri(p, lens.a, lens.b, lens.c));
+                        if (std::abs(p.x) < 2.28 && nearest > 0.002)
+                            ++protrude;
+                    }
+                require(seenGuide > 0, std::string("lamp guide ") + corner + " is not visible through the lens");
+                require(protrude == 0, std::string("lamp guide ") + corner + " protrudes past the lens");
+            }
+            return true;
+        };
+        auditCorners(icePacket, true);
+        {
+            auto missing = icePacket;
+            missing.erase(std::remove_if(missing.begin(), missing.end(), [](const DisplayBatch& batch) {
+                               if (batch.materialPart.find("lamp-wrap") == std::string::npos)
+                                   return false;
+                               Vec c{};
+                               if (batch.vertices.empty())
+                                   return false;
+                               for (const auto& vertex : batch.vertices)
+                                   c = c + displayPoint(batch.matrix, vertex.position);
+                               c = c * (1. / batch.vertices.size());
+                               return c.x < 0 && c.y < 0;
+                           }),
+                           missing.end());
+            bool failed = false;
+            try {
+                auditCorners(missing, true);
+            } catch (const std::exception&) {
+                failed = true;
+            }
+            require(failed, "removing one rear lamp wrap was not rejected");
         }
-        require(wrapVisible > 0, "lamp wrap stays hidden behind the shell");
         std::vector<std::array<Vec, 3>> evDiffuser, iceDiffuser;
         collectTriangles(evPacket, [](const DisplayBatch& batch) { return batch.materialPart.find("rear-diffuser") != std::string::npos; }, evDiffuser);
         collectTriangles(icePacket, [](const DisplayBatch& batch) { return batch.materialPart.find("rear-diffuser") != std::string::npos; }, iceDiffuser);
@@ -3316,6 +3388,15 @@ void auditLampAndTail(const std::filesystem::path& root) {
                 iceNear = std::min(iceNear, closestOnTri(seat, tri[0], tri[1], tri[2]));
             require(evNear < 0.012, "EV diffuser still leaves an exhaust opening");
             require(iceNear > 0.040, "ICE diffuser closed the exhaust seat");
+            const Vec eye{-3.44, sign * -1.34, .34};
+            const Vec mouth = seat + Vec{-.040, 0, 0};
+            bool shellFirst = false;
+            for (const auto& tri : shell) {
+                double tHit = 0;
+                if (segmentHits(eye, mouth, tri.a, tri.b, tri.c, tHit) && tHit < 0.98)
+                    shellFirst = true;
+            }
+            require(!shellFirst, "ICE exhaust mouth still shows body paint");
         }
         const auto returns = roundTriangles(icePacket, [](const DisplayBatch& batch) {
             return batch.materialPart.find("rear-return") != std::string::npos;

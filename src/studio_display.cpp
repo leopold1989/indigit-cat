@@ -103,6 +103,7 @@ class StudioDraw final : public Recorder {
     Color paint{.58f, .64f, .69f};
     DisplayPresentation presentation = DisplayPresentation::Native;
     DesignCurve designCurve = DesignCurve::A;
+    bool designElectric = false;
     std::vector<StudioMaterialContact> contacts;
     void part(const std::string& name) {
         materialPart = name;
@@ -775,7 +776,22 @@ class StudioDraw final : public Recorder {
         if (front ? x < 2.22 : x > -2.22)
             return false;
         const auto w = lampWindow(front, sign);
-        return u > w.u0 && u < w.u1;
+        const double uMid = 0.5 * (w.u0 + w.u1);
+        const double half0 = 0.5 * (w.u1 - w.u0);
+        const double along = front ? (2.35 - x) / 0.13 : (x + 2.35) / 0.13;
+        const double taper = 1. - 0.52 * std::clamp((along - 0.15) / 0.85, 0., 1.);
+        return std::abs(u - uMid) < half0 * taper;
+    }
+    bool insideExhaustWindow(double x, double u, double t) const {
+        if (designElectric || x > 0)
+            return false;
+        for (const double side : {-1., 1.}) {
+            const Vec seat = designEnd(designCurve, -2.35, .18, side * .70);
+            const Vec p = designEnd(designCurve, -2.35, u, t);
+            if (std::hypot(p.y - seat.y, p.z - seat.z) < .052)
+                return true;
+        }
+        return false;
     }
     bool lampWrapSideTouches(double x0, double x1, double u0, double u1, double sign) const {
         const double xc = 0.5 * (x0 + x1), uc = 0.5 * (u0 + u1);
@@ -789,11 +805,11 @@ class StudioDraw final : public Recorder {
     }
     bool lampCellTouches(double x, double u0, double u1, double t0, double t1) const {
         const double uc = 0.5 * (u0 + u1), tc = 0.5 * (t0 + t1);
-        if (insideLampWindow(x, uc, tc) || insideBumperWindow(x, uc, tc))
+        if (insideLampWindow(x, uc, tc) || insideBumperWindow(x, uc, tc) || insideExhaustWindow(x, uc, tc))
             return true;
         for (const double u : {u0, u1, uc})
             for (const double t : {t0, t1, tc})
-                if (insideLampWindow(x, u, t) || insideBumperWindow(x, u, t))
+                if (insideLampWindow(x, u, t) || insideBumperWindow(x, u, t) || insideExhaustWindow(x, u, t))
                     return true;
         return false;
     }
@@ -1013,13 +1029,19 @@ class StudioDraw final : public Recorder {
                                         emitDesignQuad(o0.first, o1.first, i1.first, i0.first, wn, wn, wn, wn);
                                     };
                                     if (recess[a][b]) {
-                                        if (a == 0 || !recess[a - 1][b])
+                                        const double midU = 0.5 * (uA + uB), midX = 0.5 * (xA + xB);
+                                        const double xStep = std::abs(xB - xA), uStep = std::abs(uB - uA);
+                                        const bool leftOpen = a > 0 ? !recess[a - 1][b] : !insideLampWrapSide(xA - 0.51 * xStep, midU, sign);
+                                        const bool rightOpen = a + 1 < split ? !recess[a + 1][b] : !insideLampWrapSide(xB + 0.51 * xStep, midU, sign);
+                                        const bool lowOpen = b > 0 ? !recess[a][b - 1] : !insideLampWrapSide(midX, uA - 0.51 * uStep, sign);
+                                        const bool highOpen = b + 1 < split ? !recess[a][b + 1] : !insideLampWrapSide(midX, uB + 0.51 * uStep, sign);
+                                        if (leftOpen)
                                             wall(xA, uA, xA, uB, 1, 1, 1, -1);
-                                        if (a + 1 == split || !recess[a + 1][b])
+                                        if (rightOpen)
                                             wall(xB, uB, xB, uA, -1, -1, -1, 1);
-                                        if (b == 0 || !recess[a][b - 1])
+                                        if (lowOpen)
                                             wall(xB, uA, xA, uA, -1, 1, 1, 1);
-                                        if (b + 1 == split || !recess[a][b + 1])
+                                        if (highOpen)
                                             wall(xA, uB, xB, uB, 1, -1, -1, -1);
                                     }
                                 }
@@ -1095,7 +1117,7 @@ class StudioDraw final : public Recorder {
                                 const double fb0 = double(b) / split, fb1 = double(b + 1) / split;
                                 const double uc = u0 + (u1 - u0) * 0.5 * (fa0 + fa1);
                                 const double tc = t0 + (t1 - t0) * 0.5 * (fb0 + fb1);
-                                if (insideLampWindow(x, uc, tc) || insideBumperWindow(x, uc, tc))
+                                if (insideLampWindow(x, uc, tc) || insideBumperWindow(x, uc, tc) || insideExhaustWindow(x, uc, tc))
                                     continue;
                                 emitDesignQuad(mix(p00, p10, p11, p01, fa0, fb0), mix(p00, p10, p11, p01, fa1, fb0),
                                                mix(p00, p10, p11, p01, fa1, fb1), mix(p00, p10, p11, p01, fa0, fb1),
@@ -2904,16 +2926,16 @@ class StudioDraw final : public Recorder {
                 quadFacing(outer[nS][j], inner[nS][j], inner[nS][j + 1], outer[nS][j + 1], hint[nS][j]);
             }
             constexpr double chamfer = 0.0006;
-            for (int i = 0; i < nS; ++i) {
-                const Vec n0 = hint[i][0], n1 = hint[i][nU];
-                quadFacing(outer[i][0], outer[i + 1][0], outer[i + 1][0] - n1 * 0. - n0 * chamfer, outer[i][0] - n0 * chamfer, n0);
-                quadFacing(outer[i][nU], outer[i][nU] - n1 * chamfer, outer[i + 1][nU] - n1 * chamfer, outer[i + 1][nU], n1);
+            for (int j : {0, nU}) {
+                const Vec n = hint[0][j];
+                for (int i = 0; i < nS; ++i)
+                    quadFacing(outer[i][j], outer[i + 1][j], outer[i + 1][j] - n * chamfer, outer[i][j] - n * chamfer, n);
             }
         };
         markVisual(front ? "head-lamp-wrap" : "tail-lamp-wrap");
         material(graphite, 18);
         glBegin(DisplayPrimitive::Triangles);
-        emitWrapSheet(0.0024, 0.0008, 14, 10);
+        emitWrapSheet(0.0014, 0.0004, 14, 10);
         orientTriangleBatch();
         glEnd();
         clearVisual();
@@ -2985,27 +3007,36 @@ class StudioDraw final : public Recorder {
             }
             quadFacing(a.front(), b.front(), c.front(), d.front(), Vec{-inward, 0, 0});
             quadFacing(a.back(), d.back(), c.back(), b.back(), outward);
-            // Outer light strip follows the wrap stations so the lit corner reads as one band.
-            constexpr int gS = 12, gU = 4;
+            // Outer light strip shares the wrap stations and stays behind the lens.
+            constexpr int gS = 14, gU = 4;
             std::vector<std::vector<Vec>> gA(gS + 1, std::vector<Vec>(gU + 1)), gB(gS + 1, std::vector<Vec>(gU + 1));
             std::vector<std::vector<Vec>> gC(gS + 1, std::vector<Vec>(gU + 1)), gD(gS + 1, std::vector<Vec>(gU + 1));
             for (int i = 0; i <= gS; ++i)
                 for (int j = 0; j <= gU; ++j) {
                     const double s = double(i) / gS;
-                    const double u = wrapU(s, 1 + j, 6);
-                    gA[i][j] = wrapStation(s, u, 0.0030).first;
-                    gB[i][j] = wrapStation(s, wrapU(s, 2 + j, 6), 0.0030).first;
-                    gC[i][j] = wrapStation(s, wrapU(s, 2 + j, 6), 0.0012).first;
-                    gD[i][j] = wrapStation(s, u, 0.0012).first;
+                    const double uLo = wrapU(s, 7, 10), uHi = wrapU(s, 9, 10);
+                    const double u = uLo + (uHi - uLo) * j / gU;
+                    gA[i][j] = wrapStation(s, u, 0.0022).first;
+                    gB[i][j] = wrapStation(s, u, 0.0022).first;
+                    gC[i][j] = wrapStation(s, u, 0.0016).first;
+                    gD[i][j] = wrapStation(s, u, 0.0016).first;
                 }
             for (int i = 0; i < gS; ++i)
                 for (int j = 0; j < gU; ++j) {
-                    const Vec hint = wrapStation(double(i) / gS, wrapU(double(i) / gS, 1 + j, 6), 0).second;
+                    const Vec hint = wrapStation(double(i) / gS, wrapU(double(i) / gS, 8, 10), 0).second;
                     quadFacing(gA[i][j], gA[i + 1][j], gA[i + 1][j + 1], gA[i][j + 1], hint);
                     quadFacing(gD[i][j], gD[i][j + 1], gD[i + 1][j + 1], gD[i + 1][j], hint * -1.);
-                    quadFacing(gB[i][j], gB[i][j + 1], gC[i][j + 1], gC[i][j], hint);
-                    quadFacing(gA[i][j], gD[i][j], gD[i + 1][j], gA[i + 1][j], hint);
                 }
+            for (int i = 0; i < gS; ++i) {
+                const Vec hint = wrapStation(double(i) / gS, wrapU(double(i) / gS, 8, 10), 0).second;
+                quadFacing(gA[i][0], gD[i][0], gD[i + 1][0], gA[i + 1][0], hint);
+                quadFacing(gA[i][gU], gA[i + 1][gU], gD[i + 1][gU], gD[i][gU], hint);
+            }
+            for (int j = 0; j < gU; ++j) {
+                const Vec hint = wrapStation(0, wrapU(0, 8, 10), 0).second;
+                quadFacing(gA[0][j], gA[0][j + 1], gD[0][j + 1], gD[0][j], hint);
+                quadFacing(gA[gS][j], gD[gS][j], gD[gS][j + 1], gA[gS][j + 1], hint);
+            }
             guideFeet.clear();
             for (int i : {2, 9}) {
                 const double u = w.u0 + 0.04 + (w.u1 - w.u0 - 0.08) * i / 12;
@@ -3051,15 +3082,15 @@ class StudioDraw final : public Recorder {
                 wall(frontG[nu][j], frontG[nu][j - 1], backG[nu][j - 1], backG[nu][j]);
             for (int i = nu; i > 0; --i)
                 wall(frontG[i][0], frontG[i - 1][0], backG[i - 1][0], backG[i][0]);
-            // Carry the outer lens band around the corner so the cover reads to the wrap.
-            constexpr int lS = 10, lU = 8;
+            // Carry the outer lens band around the corner, outside the guide, and close only the rim.
+            constexpr int lS = 14, lU = 10;
             std::vector<std::vector<Vec>> lensOut(lS + 1, std::vector<Vec>(lU + 1)), lensIn(lS + 1, std::vector<Vec>(lU + 1));
             for (int i = 0; i <= lS; ++i)
                 for (int j = 0; j <= lU; ++j) {
                     const double s = double(i) / lS;
                     const double u = wrapU(s, j, lU);
-                    lensOut[i][j] = wrapStation(s, u, 0.0022).first;
-                    lensIn[i][j] = wrapStation(s, u, 0.0006).first;
+                    lensOut[i][j] = wrapStation(s, u, 0.0032).first;
+                    lensIn[i][j] = wrapStation(s, u, 0.0026).first;
                 }
             for (int i = 0; i < lS; ++i)
                 for (int j = 0; j < lU; ++j) {
@@ -3067,6 +3098,16 @@ class StudioDraw final : public Recorder {
                     quadFacing(lensOut[i][j], lensOut[i + 1][j], lensOut[i + 1][j + 1], lensOut[i][j + 1], hint);
                     quadFacing(lensIn[i][j], lensIn[i][j + 1], lensIn[i + 1][j + 1], lensIn[i + 1][j], hint * -1.);
                 }
+            for (int i = 0; i < lS; ++i) {
+                const Vec hint = wrapStation(double(i) / lS, wrapU(double(i) / lS, 5, lU), 0).second;
+                quadFacing(lensOut[i][0], lensIn[i][0], lensIn[i + 1][0], lensOut[i + 1][0], hint);
+                quadFacing(lensOut[i][lU], lensOut[i + 1][lU], lensIn[i + 1][lU], lensIn[i][lU], hint);
+            }
+            for (int j = 0; j < lU; ++j) {
+                const Vec hint = wrapStation(0, wrapU(0, j, lU), 0).second;
+                quadFacing(lensOut[0][j], lensOut[0][j + 1], lensIn[0][j + 1], lensIn[0][j], hint);
+                quadFacing(lensOut[lS][j], lensIn[lS][j], lensIn[lS][j + 1], lensOut[lS][j + 1], hint);
+            }
         }
         orientTriangleBatch();
         glEnd();
@@ -3195,25 +3236,6 @@ class StudioDraw final : public Recorder {
                     quad(p00, p10, p11, p01);
                 }
             glEnd();
-            glBegin(DisplayPrimitive::Triangles);
-            const auto ring = [&](Vec seat) {
-                constexpr int n = 28;
-                for (int i = 0; i < n; ++i) {
-                    const double a0 = 2 * pi * i / n, a1 = 2 * pi * (i + 1) / n;
-                    const auto atR = [&](double a, double r) {
-                        Vec p = seat;
-                        p.y += r * std::cos(a);
-                        p.z += r * std::sin(a);
-                        p.x -= .004;
-                        return p;
-                    };
-                    quadFacing(atR(a0, hole), atR(a1, hole), atR(a1, hole + .010), atR(a0, hole + .010), Vec{-1, 0, 0});
-                }
-            };
-            ring(left);
-            ring(right);
-            orientTriangleBatch();
-            glEnd();
         }
         clearVisual();
 
@@ -3253,6 +3275,21 @@ class StudioDraw final : public Recorder {
                 const Vec mouth = seat + Vec{-.040, 0, 0};
                 markVisual("exhaust-seat");
                 cylinder(seat + Vec{.012, 0, 0}, seat, .050, graphite, 18);
+                markVisual("exhaust-liner");
+                material(Color{.03f, .03f, .032f}, 8);
+                glBegin(DisplayPrimitive::Triangles);
+                {
+                    const int linerN = 18;
+                    const Vec lu{0, 1, 0}, lv{0, 0, 1};
+                    const Vec back = seat + Vec{.018, 0, 0};
+                    for (int i = 0; i < linerN; ++i) {
+                        const double a0 = 2 * pi * i / linerN, a1 = 2 * pi * (i + 1) / linerN;
+                        const Vec r0 = lu * std::cos(a0) + lv * std::sin(a0), r1 = lu * std::cos(a1) + lv * std::sin(a1);
+                        quadFacing(back + r0 * .052, back + r1 * .052, seat + r1 * .052, seat + r0 * .052, (r0 + r1) * -1);
+                    }
+                    orientTriangleBatch();
+                }
+                glEnd();
                 markVisual("exhaust-tip");
                 // Open mouth: outer lip, dark inner wall, no closed steel disc.
                 const int n = 18;
@@ -5032,6 +5069,7 @@ DisplayPacket makeStudioDisplayComponent(DisplayComponent c, const StudioDisplay
     configure(b, c, r);
     b.presentation = r.presentation;
     b.designCurve = r.designCurve;
+    b.designElectric = r.electric;
     if (r.alternatePaint)
         b.paint = {.22f, .38f, .58f};
     const int mode = static_cast<int>(r.mode);
