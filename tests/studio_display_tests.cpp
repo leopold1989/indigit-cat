@@ -2937,6 +2937,180 @@ void auditWindowCloseout(const std::filesystem::path& root, const DisplayPacket&
     require(sealOuter == 0 && sealOther == 0, "outer-wall or unnamed seal-shell crossing remains");
     require(sealGlass == 0 && fritGlass == 0 && sealFrit == 0, "cross-part strict pair is not a named buried join");
     require(left.unobstructed >= 200 && right.unobstructed >= 200, "driver eye still cannot see the mirror glass");
+  }
+bool segmentHits(Vec orig, Vec dest, Vec a, Vec b, Vec c) {
+    const Vec dir = dest - orig;
+    const Vec e1 = b - a, e2 = c - a;
+    const Vec p = cross(dir, e2);
+    const double det = dot(e1, p);
+    if (std::abs(det) < 1e-18)
+        return false;
+    const double inv = 1. / det;
+    const Vec tvec = orig - a;
+    const double u = dot(tvec, p) * inv;
+    if (u < -1e-8 || u > 1. + 1e-8)
+        return false;
+    const Vec q = cross(tvec, e1);
+    const double v = dot(dir, q) * inv;
+    if (v < -1e-8 || u + v > 1. + 1e-8)
+        return false;
+    const double t = dot(e2, q) * inv;
+    return t > 1e-6 && t < 1. - 1e-6;
+}
+void collectTriangles(const DisplayPacket& packet, const std::function<bool(const DisplayBatch&)>& keep, std::vector<std::array<Vec, 3>>& out) {
+    for (const auto& batch : packet) {
+        if (!keep(batch) || batch.primitive == DisplayPrimitive::Lines || batch.primitive == DisplayPrimitive::LineStrip || batch.primitive == DisplayPrimitive::Points)
+            continue;
+        const auto ids = studioDisplayIndices(batch);
+        for (std::size_t i = 0; i + 2 < ids.size(); i += 3) {
+            out.push_back({displayPoint(batch.matrix, batch.vertices[ids[i]].position),
+                           displayPoint(batch.matrix, batch.vertices[ids[i + 1]].position),
+                           displayPoint(batch.matrix, batch.vertices[ids[i + 2]].position)});
+        }
+    }
+}
+void auditLampAndTail(const std::filesystem::path& root) {
+    StudioDisplayRequest ice;
+    ice.surface = DisplaySurface::ModelStudio;
+    ice.presentation = DisplayPresentation::Design;
+    ice.effects = false;
+    ice.crankRadians = 0;
+    auto ev = ice;
+    ev.electric = true;
+    const auto icePacket = makeStudioDisplay(ice);
+    const auto evPacket = makeStudioDisplay(ev);
+    std::vector<std::array<Vec, 3>> occluders;
+    collectTriangles(icePacket, [](const DisplayBatch& batch) { return batch.component == "body-shell" || batch.component == "hood"; }, occluders);
+    require(!occluders.empty(), "lamp audit has no shell or hood");
+    std::ostringstream report;
+    report << std::setprecision(8) << "{\"frames\":\"NOT_RUN\",\"eyes\":{\"frontAxial\":[6,0,1.10],\"rearAxial\":[-6,0,1.10]},\"cavities\":[";
+    int cavityCount = 0;
+    bool first = true;
+    for (const auto& batch : icePacket) {
+        if (batch.materialPart.find("lamp-cavity") == std::string::npos)
+            continue;
+        const auto ids = studioDisplayIndices(batch);
+        require(ids.size() >= 9, "lamp cavity has no triangles");
+        Vec center{};
+        int samples = 0, visibleAxial = 0, visibleOblique = 0;
+        for (std::size_t i = 0; i + 2 < ids.size(); i += 3) {
+            const Vec a = displayPoint(batch.matrix, batch.vertices[ids[i]].position);
+            const Vec b = displayPoint(batch.matrix, batch.vertices[ids[i + 1]].position);
+            const Vec c = displayPoint(batch.matrix, batch.vertices[ids[i + 2]].position);
+            center = center + (a + b + c) * (1. / 3.);
+            ++samples;
+        }
+        center = center * (1. / std::max(samples, 1));
+        const bool front = batch.materialPart.find("head-lamp-cavity") != std::string::npos;
+        const bool left = center.y > 0;
+        const Vec axial{front ? 6. : -6., 0, 1.10};
+        const Vec oblique{front ? 3.45 : -3.45, left ? 1.52 : -1.52, 1.06};
+        int checked = 0;
+        for (std::size_t i = 0; i + 2 < ids.size() && checked < 64; i += 3, ++checked) {
+            const Vec a = displayPoint(batch.matrix, batch.vertices[ids[i]].position);
+            const Vec b = displayPoint(batch.matrix, batch.vertices[ids[i + 1]].position);
+            const Vec c = displayPoint(batch.matrix, batch.vertices[ids[i + 2]].position);
+            const Vec p = (a + b + c) * (1. / 3.);
+            const auto seen = [&](Vec eye) {
+                for (const auto& tri : occluders)
+                    if (segmentHits(eye, p, tri[0], tri[1], tri[2]))
+                        return false;
+                return true;
+            };
+            if (seen(axial))
+                ++visibleAxial;
+            if (seen(oblique))
+                ++visibleOblique;
+        }
+        require(visibleAxial > 0 && visibleOblique > 0, "lamp cavity stays hidden behind the shell");
+        if (!first)
+            report << ',';
+        first = false;
+        report << "{\"part\":\"" << batch.materialPart << "\",\"side\":\"" << (left ? "left" : "right") << "\",\"axial\":" << visibleAxial
+               << ",\"oblique\":" << visibleOblique << ",\"checked\":" << checked << '}';
+        ++cavityCount;
+    }
+    require(cavityCount == 8, "design package does not carry eight lamp cavity batches");
+    report << "],\"exhaust\":[";
+    int tips = 0;
+    first = true;
+    std::vector<std::array<Vec, 3>> mounts;
+    collectTriangles(icePacket, [](const DisplayBatch& batch) {
+        return batch.materialPart.find("exhaust-seat") != std::string::npos || batch.materialPart.find("rear-diffuser") != std::string::npos;
+    }, mounts);
+    for (const auto& batch : icePacket) {
+        if (batch.materialPart.find("exhaust-tip") == std::string::npos)
+            continue;
+        double nearest = 1e9;
+        const auto closest = [](Vec p, Vec a, Vec b, Vec c) {
+            const Vec ab = b - a, ac = c - a, ap = p - a;
+            const double d1 = dot(ab, ap), d2 = dot(ac, ap);
+            if (d1 <= 0 && d2 <= 0)
+                return distance(p, a);
+            const Vec bp = p - b;
+            const double d3 = dot(ab, bp), d4 = dot(ac, bp);
+            if (d3 >= 0 && d4 <= d3)
+                return distance(p, b);
+            const double vc = d1 * d4 - d3 * d2;
+            if (vc <= 0 && d1 >= 0 && d3 <= 0)
+                return distance(p, a + ab * (d1 / (d1 - d3)));
+            const Vec cp = p - c;
+            const double d5 = dot(ab, cp), d6 = dot(ac, cp);
+            if (d6 >= 0 && d5 <= d6)
+                return distance(p, c);
+            const double vb = d5 * d2 - d1 * d6;
+            if (vb <= 0 && d2 >= 0 && d6 <= 0)
+                return distance(p, a + ac * (d2 / (d2 - d6)));
+            const double va = d3 * d6 - d5 * d4;
+            if (va <= 0 && (d4 - d3) >= 0 && (d5 - d6) >= 0)
+                return distance(p, b + (c - b) * ((d4 - d3) / ((d4 - d3) + (d5 - d6))));
+            const double denom = 1. / (va + vb + vc);
+            return distance(p, a + ab * (vb * denom) + ac * (vc * denom));
+        };
+        for (const auto& vertex : batch.vertices) {
+            const Vec p = displayPoint(batch.matrix, vertex.position);
+            for (const auto& tri : mounts)
+                nearest = std::min(nearest, closest(p, tri[0], tri[1], tri[2]));
+        }
+        require(nearest < 0.002, "exhaust tip is still separated from its seat");
+        if (!first)
+            report << ',';
+        first = false;
+        report << nearest;
+        ++tips;
+    }
+    require(tips == 6, "ICE package does not carry two exhaust tips");
+    int evTips = 0;
+    for (const auto& batch : evPacket)
+        if (batch.materialPart.find("exhaust-tip") != std::string::npos || batch.materialPart.find("exhaust-seat") != std::string::npos)
+            ++evTips;
+    require(evTips == 0, "EV package still carries exhaust tips");
+    int reversed = 0, checked = 0;
+    for (const auto& batch : icePacket) {
+        const auto& part = batch.materialPart;
+        if (part.find("lamp-") == std::string::npos && part.find("front-bumper") == std::string::npos && part.find("side-skirt") == std::string::npos &&
+            part.find("rear-diffuser") == std::string::npos && part.find("rear-fin") == std::string::npos && part.find("exhaust-") == std::string::npos)
+            continue;
+        const auto ids = studioDisplayIndices(batch);
+        for (std::size_t i = 0; i + 2 < ids.size(); i += 3) {
+            const auto& va = batch.vertices[ids[i]];
+            const auto& vb = batch.vertices[ids[i + 1]];
+            const auto& vc = batch.vertices[ids[i + 2]];
+            const Vec a = displayPoint(batch.matrix, va.position), b = displayPoint(batch.matrix, vb.position), c = displayPoint(batch.matrix, vc.position);
+            const Vec face = cross(b - a, c - a);
+            if (dot(face, face) < 1e-18)
+                continue;
+            const Vec n = inverseTransposeNormal(batch.matrix, va.normal) + inverseTransposeNormal(batch.matrix, vb.normal) + inverseTransposeNormal(batch.matrix, vc.normal);
+            ++checked;
+            if (dot(unit(face), unit(n)) < -1e-6)
+                ++reversed;
+        }
+    }
+    require(reversed == 0 && checked > 0, "new lamp or tail faces disagree with their normals");
+    report << "],\"evExhaustBatches\":0,\"reversed\":0,\"checkedFaces\":" << checked
+           << ",\"replay\":{\"presentation\":\"design\",\"curve\":\"A\",\"lamps\":[\"off\",\"on\"],\"electric\":[false,true],\"hoodDeg\":[0,32,65],\"cameras\":[\"front\",\"lamp\",\"rear\",\"side\"],\"frames\":\"NOT_RUN\"}}";
+    write(root / "lamp-tail.json", report.str());
+    std::cout << "lamp-tail cavities=" << cavityCount << " iceTips=" << tips << " reversed=" << reversed << " checked=" << checked << "\n";
 }
 } // namespace
 int main(int argc, char** argv) {
@@ -3368,6 +3542,7 @@ int main(int argc, char** argv) {
         auditWheelRound(designBody, root);
         auditNativeArch(root);
         auditRearWellFloor(root);
+        auditLampAndTail(root);
         write(root / "receipt.json", "{\"passed\":true,\"deterministic\":true,\"paintOnly\":true,\"paintBatches\":13,\"groups\":8,\"wheelInstances\":4,\"engineKeyframes\":20,\"hoodKeyframes\":3,\"rejectedCases\":26,\"productionCurve\":\"A\",\"scientificStatus\":\"UNKNOWN\"}");
         std::cout << "PASS studio.display; artifacts=" << root.string() << " batches=" << a.size() << " paint=" << paint << " fixed=" << fixed << " scientificStatus=UNKNOWN\n";
         return 0;

@@ -59,6 +59,44 @@ function makeMaterial(batch: DisplayBatch): THREE.Material {
     : new THREE.MeshBasicMaterial(common);
 }
 
+/** Display-only lamp state. It does not change the exported pose or any powertrain quantity. */
+export function lampDisplayPart(materialPart: string): 'head' | 'tail' | null {
+  if (materialPart.endsWith('/head-lamp-lens') || materialPart.endsWith('/head-lamp-guide') || materialPart.endsWith('/head-lamp')) return 'head';
+  if (materialPart.endsWith('/tail-lamp-lens') || materialPart.endsWith('/tail-lamp-guide') || materialPart.endsWith('/tail-lamp')) return 'tail';
+  return null;
+}
+
+export function applyLampDisplay(material: THREE.Material, materialPart: string, lit: boolean): void {
+  const kind = lampDisplayPart(materialPart);
+  if (!kind) return;
+  if (!(material instanceof THREE.MeshPhongMaterial || material instanceof THREE.MeshPhysicalMaterial || material instanceof THREE.MeshBasicMaterial)) return;
+  if (typeof material.userData.lampColor !== 'number') material.userData.lampColor = material.color.getHex();
+  if ((material instanceof THREE.MeshPhongMaterial || material instanceof THREE.MeshPhysicalMaterial) && typeof material.userData.lampEmissive !== 'number')
+    material.userData.lampEmissive = material.emissive.getHex();
+  if (!lit) {
+    material.color.setHex(material.userData.lampColor);
+    if (material instanceof THREE.MeshPhongMaterial || material instanceof THREE.MeshPhysicalMaterial) {
+      material.emissive.setHex(material.userData.lampEmissive);
+      material.emissiveIntensity = 1;
+    }
+    return;
+  }
+  // Kept below a bloom threshold. The unlit silhouette stays in the mesh.
+  if (kind === 'head') {
+    material.color.setRGB(0.92, 0.94, 0.88);
+    if (material instanceof THREE.MeshPhongMaterial || material instanceof THREE.MeshPhysicalMaterial) {
+      material.emissive.setRGB(0.55, 0.58, 0.42);
+      material.emissiveIntensity = 0.45;
+    }
+  } else {
+    material.color.setRGB(0.72, 0.08, 0.06);
+    if (material instanceof THREE.MeshPhongMaterial || material instanceof THREE.MeshPhysicalMaterial) {
+      material.emissive.setRGB(0.42, 0.04, 0.03);
+      material.emissiveIntensity = 0.40;
+    }
+  }
+}
+
 /** Neutral clay gray. It is a review of body paint, not a new payload color. */
 export const CLAY_COLOR = 0xb7b8b4;
 
@@ -256,6 +294,7 @@ export function assembleStudio(packet: NativeDisplayPacket): StudioAssembly {
       owner: group.batch.owner, component: group.batch.component, instance: group.batch.instance,
       canonicalPart: group.batch.canonicalPart, supportDeg: null, assemblyRole,
       materialClass: group.batch.materialClass,
+      materialPart: group.batch.nativeMaterial?.materialPart ?? '',
       motion: assemblyRole === 'wheel-caliper' ? 'knuckle' : '',
       detail: assemblyRole === 'wheel-tread' ? 'near' : '',
     };

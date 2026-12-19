@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
-import {assembleStudio, createInspectionHold, disposeAssembly, PaintReview} from './studio-assemble.ts';
+import {applyLampDisplay, assembleStudio, createInspectionHold, disposeAssembly, PaintReview} from './studio-assemble.ts';
 import type {InspectionHold, InspectionKind, ReviewSurfaceMode, StripePosition, StudioAssembly} from './studio-assemble.ts';
 import {STRIPE_POSITIONS} from './studio-assemble.ts';
 import type {DisplayGroupId, NativeDisplayPacket} from './display-loader.ts';
@@ -530,6 +530,7 @@ export class StudioView implements DesignViewport {
   private hiddenOwners = new Set<string>();
   private hiddenWheels = new Set<string>();
   private wireframe = false;
+  private lampsLit = false;
   private hoodDeg = 0;
   private wheelPose: WheelPose = {kind: 'unavailable', reason: '尚无轮角样本'};
   private readonly paintReview = new PaintReview();
@@ -696,6 +697,7 @@ export class StudioView implements DesignViewport {
     this.contactsEnabled = packet.object === 'body';
     this.applyVisibility();
     this.applyWireframe();
+    this.applyLamps();
     this.warmupHidden();
     this.applyHood();
     this.applyWheels();
@@ -804,6 +806,16 @@ export class StudioView implements DesignViewport {
   setWireframe(enabled: boolean): void {
     this.wireframe = enabled;
     this.applyWireframe();
+  }
+
+  /** Lit lamps are a display state. Geometry, pose hashes and powertrain stay unchanged. */
+  setLampsLit(enabled: boolean): void {
+    this.lampsLit = enabled;
+    this.applyLamps();
+  }
+
+  lampsAreLit(): boolean {
+    return this.lampsLit;
   }
 
   pick(clientX: number, clientY: number): StudioSelection | null {
@@ -1167,6 +1179,14 @@ export class StudioView implements DesignViewport {
     }
     this.designRoot.visible = !this.hiddenOwners.has('body') && !this.hiddenOwners.has('aeroTrim');
     this.syncContacts();
+  }
+
+  private applyLamps(): void {
+    if (!this.assembly) return;
+    for (const owner of this.assembly.root.children) for (const child of owner.children) {
+      if (!(child instanceof THREE.Mesh) || Array.isArray(child.material)) continue;
+      applyLampDisplay(child.material, String(child.userData.materialPart ?? ''), this.lampsLit);
+    }
   }
 
   private applyWireframe(): void {
