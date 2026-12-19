@@ -748,8 +748,13 @@ export class StudioView implements DesignViewport {
 
   /** Clay gray is a review of the same paint surfaces. It does not recolor glass, lamps or tyres. */
   setReviewSurface(mode: ReviewSurfaceMode): void {
+    const selected = this.selected;
+    // Clear the old highlight, apply the new surface, then highlight that look once.
+    if (selected) this.restore(selected);
+    this.selected = null;
     this.paintReview.setSurface(mode);
     this.applyReview();
+    if (selected) this.highlight(selected);
   }
 
   /** Test-only silhouette, matte clay or reflection stripes. Product paint stays underneath. */

@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import * as THREE from 'three';
-import {assembleStudio, applyLampDisplay, applyReviewFinish, disposeAssembly, PaintReview} from '../src/studio-assemble.ts';
+import {assembleStudio, applyLampDisplay, applyReviewFinish, applySelectionHighlight, captureSelectionLook, disposeAssembly, PaintReview, restoreSelectionLook} from '../src/studio-assemble.ts';
 import {NativeDisplay} from '../src/native-display.ts';
 import {CALIBRATED_LIGHTS, PRODUCT_LIGHTS, createWheelContacts} from '../src/studio-view.ts';
 import {STUDIO_PAINT, finishKind} from '../src/display-finish.ts';
@@ -161,3 +162,38 @@ test('twenty PaintReview cycles restore float paint channels', () => {
   disposeAssembly(assembly);
 });
 
+test('setReviewSurface restores the current selection before applying clay or paint', () => {
+  const viewSource = readFileSync(new URL('../src/studio-view.ts', import.meta.url), 'utf8');
+  assert.match(viewSource, /setReviewSurface\(mode: ReviewSurfaceMode\): void \{\s*const selected = this\.selected;[\s\S]*if \(selected\) this\.restore\(selected\);[\s\S]*this\.selected = null;[\s\S]*this\.paintReview\.setSurface\(mode\);[\s\S]*this\.applyReview\(\);[\s\S]*if \(selected\) this\.highlight\(selected\);/);
+});
+
+test('selection restore after a surface switch matches a direct clay or paint change', () => {
+  const paint = batch({component: 'body-shell', canonicalPart: 'body', owner: 'body', materialClass: 'body-paint', rgba: [0.58, 0.64, 0.69, 1]});
+  for (const presentation of ['design', undefined] as const) {
+    const direct = assembleStudio(packet([paint], presentation));
+    const stacked = assembleStudio(packet([paint], presentation));
+    const directMaterial = direct.materials[0]!;
+    const stackedMaterial = stacked.materials[0]!;
+    applyReviewFinish(directMaterial, 'clay');
+    captureSelectionLook(stackedMaterial);
+    applySelectionHighlight(stackedMaterial);
+    restoreSelectionLook(stackedMaterial);
+    applyReviewFinish(stackedMaterial, 'clay');
+    captureSelectionLook(stackedMaterial);
+    applySelectionHighlight(stackedMaterial);
+    restoreSelectionLook(stackedMaterial);
+    assert.ok('color' in directMaterial && 'color' in stackedMaterial && directMaterial.color instanceof THREE.Color && stackedMaterial.color instanceof THREE.Color);
+    assert.ok(Math.abs(directMaterial.color.r - stackedMaterial.color.r) < 1e-12);
+    applyReviewFinish(directMaterial, 'paint');
+    captureSelectionLook(stackedMaterial);
+    applySelectionHighlight(stackedMaterial);
+    restoreSelectionLook(stackedMaterial);
+    applyReviewFinish(stackedMaterial, 'paint');
+    captureSelectionLook(stackedMaterial);
+    applySelectionHighlight(stackedMaterial);
+    restoreSelectionLook(stackedMaterial);
+    assert.ok(Math.abs(directMaterial.color.r - stackedMaterial.color.r) < 1e-12);
+    disposeAssembly(direct);
+    disposeAssembly(stacked);
+  }
+});
