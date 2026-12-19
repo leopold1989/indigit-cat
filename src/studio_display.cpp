@@ -1420,6 +1420,7 @@ class StudioDraw final : public Recorder {
         double x = 0, t = 0;
         Vec surface, normal, inward;
         Vec paneOuter, fritInner, paneOuterDeep, fritInnerDeep;
+        Vec edgeIn{};
         double miter = 1;
         int ci = 0, cj = 0;
         char role = 'S';
@@ -1596,9 +1597,16 @@ class StudioDraw final : public Recorder {
                 v.fritInnerDeep = v.fritInner - v.normal * glassThickness;
                 v.ci = walk[k].ci;
                 v.cj = walk[k].cj;
+                {
+                    const double cx = (xs[v.ci] + xs[v.ci + 1]) * .5, ct = (ts[v.cj] + ts[v.cj + 1]) * .5;
+                    Vec d = designTop(designCurve, cx, ct) - v.surface;
+                    d = d - v.normal * dot(d, v.normal);
+                    v.edgeIn = dot(d, d) < 1e-12 ? v.inward : unit(d);
+                }
                 v.role = roleFor(v.x, v.t, xs[ahead.first], ts[ahead.second]);
                 loop[k] = v;
             }
+            rebuildOpeningRails(loop);
             loops.push_back(std::move(loop));
         }
         return loops;
@@ -1762,24 +1770,206 @@ class StudioDraw final : public Recorder {
         cap(rings.front(), startOut);
         cap(rings.back(), endOut);
     }
+    struct CloseoutFrame {
+        Vec origin, normal, inward, tangent;
+        double pull = 1;
+    };
+    Vec openingHint(const OpeningVertex& a, const OpeningVertex& b, double s) const {
+        Vec hint = a.edgeIn;
+        if (dot(hint, hint) < 1e-12)
+            hint = a.inward * (1. - s) + b.inward * s;
+        if (dot(hint, hint) < 1e-12)
+            hint = cross(a.normal, b.surface - a.surface);
+        return hint;
+    }
+    CloseoutFrame frameOnEdge(const OpeningVertex& a, const OpeningVertex& b, double s) const {
+        CloseoutFrame f;
+        const double x = a.x * (1. - s) + b.x * s, t = a.t * (1. - s) + b.t * s;
+        f.origin = designTop(designCurve, x, t);
+        f.normal = designTopNormal(x, t);
+        f.tangent = b.surface - a.surface;
+        if (dot(f.tangent, f.tangent) < 1e-16)
+            f.tangent = b.paneOuter - a.paneOuter;
+        f.tangent = unit(f.tangent);
+        f.inward = cross(f.normal, f.tangent);
+        f.inward = f.inward - f.normal * dot(f.inward, f.normal);
+        if (dot(f.inward, f.inward) < 1e-16)
+            f.inward = openingHint(a, b, s);
+        f.inward = unit(f.inward);
+        if (dot(f.inward, openingHint(a, b, s)) < 0)
+            f.inward = f.inward * -1;
+        f.pull = 1;
+        return f;
+    }
+    CloseoutFrame miterFrame(const CloseoutFrame& incoming, const CloseoutFrame& outgoing, const OpeningVertex& corner) const {
+        CloseoutFrame f;
+        f.origin = corner.surface;
+        f.normal = unit(incoming.normal + outgoing.normal);
+        if (dot(f.normal, f.normal) < 1e-12)
+            f.normal = corner.normal;
+        f.tangent = incoming.tangent + outgoing.tangent;
+        if (dot(f.tangent, f.tangent) < 1e-12)
+            f.tangent = outgoing.tangent;
+        f.tangent = unit(f.tangent);
+        f.inward = incoming.inward + outgoing.inward;
+        f.inward = f.inward - f.normal * dot(f.inward, f.normal);
+        if (dot(f.inward, f.inward) < 1e-12)
+            f.inward = cross(f.normal, f.tangent);
+        f.inward = unit(f.inward);
+        if (dot(f.inward, incoming.inward + outgoing.inward) < 0)
+            f.inward = f.inward * -1;
+        const double align = std::max(dot(f.inward, incoming.inward), dot(f.inward, outgoing.inward));
+        // Keep the band width through an ordinary corner. A sharp turn shortens
+        // the miter instead of letting the offset section cross itself.
+        f.pull = align > .58 ? 1. / align : 1.;
+        if (f.pull > 1.65)
+            f.pull = 1.;
+        return f;
+    }
+    OpeningVertex stationOnEdge(const OpeningVertex& a, const OpeningVertex& b, double s, const CloseoutFrame& frame) const {
+        OpeningVertex v = a;
+        const auto lerp = [s](Vec p, Vec q) { return p * (1. - s) + q * s; };
+        v.x = a.x * (1. - s) + b.x * s;
+        v.t = a.t * (1. - s) + b.t * s;
+        v.surface = frame.origin;
+                v.normal = frame.normal;
+        v.inward = frame.inward;
+        v.edgeIn = frame.inward;
+        v.miter = frame.pull;
+        v.paneOuter = lerp(a.paneOuter, b.paneOuter);
+        v.fritInner = lerp(a.fritInner, b.fritInner);
+        v.paneOuterDeep = lerp(a.paneOuterDeep, b.paneOuterDeep);
+        v.fritInnerDeep = lerp(a.fritInnerDeep, b.fritInnerDeep);
+        v.role = a.role;
+        return v;
+    }
+    std::vector<OpeningVertex> miterOpening(const std::vector<OpeningVertex>& loop) const {
+        const int n = static_cast<int>(loop.size());
+        std::vector<OpeningVertex> out;
+        out.reserve(static_cast<std::size_t>(n) * 3);
+        const auto edgeLength = [](const OpeningVertex& a, const OpeningVertex& b) {
+            const Vec d = b.surface - a.surface;
+            return std::sqrt(dot(d, d));
+        };
+        for (int i = 0; i < n; ++i) {
+            const auto& prev = loop[(i + n - 1) % n];
+            const auto& cur = loop[i];
+            const auto& next = loop[(i + 1) % n];
+            const CloseoutFrame incoming = frameOnEdge(prev, cur, 1);
+            const CloseoutFrame outgoing = frameOnEdge(cur, next, 0);
+            const double turn = std::acos(std::clamp(dot(incoming.tangent, outgoing.tangent), -1., 1.));
+            const bool corner = turn > 8. * pi / 180. || prev.role != cur.role;
+            if (!corner) {
+                OpeningVertex v = cur;
+                const CloseoutFrame incomingStraight = frameOnEdge(prev, cur, 1);
+                const CloseoutFrame outgoingStraight = frameOnEdge(cur, next, 0);
+                v.normal = unit(incomingStraight.normal + outgoingStraight.normal);
+                v.inward = unit(incomingStraight.inward + outgoingStraight.inward);
+                if (dot(v.inward, outgoingStraight.inward) < 0)
+                    v.inward = outgoingStraight.inward;
+                v.edgeIn = v.inward;
+                v.surface = cur.surface;
+                v.miter = 1;
+                out.push_back(v);
+                continue;
+            }
+            const double inLen = edgeLength(prev, cur), outLen = edgeLength(cur, next);
+            const double pull = std::min(.010, .32 * std::min(inLen, outLen));
+            const double inS = inLen > 1e-6 ? std::max(0., 1. - pull / inLen) : 1.;
+            const double outS = outLen > 1e-6 ? std::min(1., pull / outLen) : 0.;
+            if (inS > 1e-4 && inS < 1. - 1e-4)
+                out.push_back(stationOnEdge(prev, cur, inS, frameOnEdge(prev, cur, inS)));
+            OpeningVertex miter = cur;
+            const CloseoutFrame joint = miterFrame(incoming, outgoing, cur);
+            miter.normal = joint.normal;
+            miter.inward = joint.inward;
+            miter.edgeIn = joint.inward;
+            miter.miter = joint.pull;
+            miter.role = cur.role != 'S' ? cur.role : prev.role;
+            out.push_back(miter);
+            if (outS > 1e-4 && outS < 1. - 1e-4) {
+                // Blend the miter into the outgoing edge so the thin bead does
+                // not fold between the corner section and the next rail.
+                const double blendS = outS * .5;
+                OpeningVertex blend = stationOnEdge(cur, next, blendS, frameOnEdge(cur, next, blendS));
+                blend.role = cur.role;
+                blend.inward = unit(joint.inward + blend.inward);
+                blend.normal = unit(joint.normal + blend.normal);
+                blend.paneOuter = miter.paneOuter * .5 + blend.paneOuter * .5;
+                blend.fritInner = miter.fritInner * .5 + blend.fritInner * .5;
+                blend.paneOuterDeep = miter.paneOuterDeep * .5 + blend.paneOuterDeep * .5;
+                blend.fritInnerDeep = miter.fritInnerDeep * .5 + blend.fritInnerDeep * .5;
+                out.push_back(blend);
+                OpeningVertex ahead = stationOnEdge(cur, next, outS, frameOnEdge(cur, next, outS));
+                ahead.role = cur.role;
+                out.push_back(ahead);
+            }
+        }
+        return out;
+    }
+    void applyOpeningRail(OpeningVertex& v, Vec inward, double pull) const {
+        v.inward = unit(inward);
+        v.edgeIn = v.inward;
+        v.miter = pull;
+        const Vec pane = v.surface + v.inward * (glassClearance * pull);
+        const Vec frit = v.surface + v.inward * ((glassClearance + glassFrit) * pull);
+        v.paneOuter = pane - v.normal * glassInset;
+        v.fritInner = frit - v.normal * glassInset;
+        v.paneOuterDeep = v.paneOuter - v.normal * glassThickness;
+        v.fritInnerDeep = v.fritInner - v.normal * glassThickness;
+    }
+    void rebuildOpeningRails(std::vector<OpeningVertex>& loop) const {
+        const int n = static_cast<int>(loop.size());
+        const std::vector<OpeningVertex> src = loop;
+        for (int i = 0; i < n; ++i) {
+            const auto& prev = src[(i + n - 1) % n];
+            const auto& cur = src[i];
+            const auto& next = src[(i + 1) % n];
+            const CloseoutFrame incoming = frameOnEdge(prev, cur, 1);
+            const CloseoutFrame outgoing = frameOnEdge(cur, next, 0);
+            const double turn = std::acos(std::clamp(dot(incoming.tangent, outgoing.tangent), -1., 1.));
+            if (turn > 8. * pi / 180.) {
+                const CloseoutFrame joint = miterFrame(incoming, outgoing, cur);
+                applyOpeningRail(loop[i], joint.inward, joint.pull);
+            } else {
+                Vec inward = unit(incoming.inward + outgoing.inward);
+                if (dot(inward, outgoing.inward) < 0)
+                    inward = outgoing.inward;
+                applyOpeningRail(loop[i], inward, 1);
+            }
+        }
+    }
+    std::array<Vec, 4> sealSection(const OpeningVertex& v) const {
+        // Keep the bead inside the opening so the inset face does not cut the shell.
+        const Vec lip = v.surface + v.inward * .00075 + v.normal * .00015;
+        const Vec lipDeep = v.surface + v.inward * .00075 - v.normal * .0015;
+        const Vec meet = v.paneOuter;
+        const Vec heel = meet - v.inward * .00055 - v.normal * .0011;
+        return {lip, meet, heel, lipDeep};
+    }
+    std::array<Vec, 4> fritSection(const OpeningVertex& v) const {
+        return {v.paneOuter, v.fritInner, v.fritInnerDeep, v.paneOuterDeep};
+    }
+    std::array<Vec, 4> pillarSection(const OpeningVertex& v) const {
+        const Vec hover = v.normal * .0022;
+        const Vec root = v.surface + hover - v.inward * .0012;
+        return {root, root + v.normal * .0032, root + v.normal * .0032 - v.inward * .0024, root - v.inward * .0024};
+    }
     void windowCloseout() {
         const auto loops = glassOpenings();
         for (const auto& sharp : loops) {
-            const auto& loop = sharp;
-            if (loop.size() < 3)
+            if (sharp.size() < 3)
                 continue;
-            // One section travels the whole opening. Neighboring edges share the
-            // station, and the corner station is the welded rail that joins them.
+            // Each station keeps one local frame: outward normal, inward, edge
+            // tangent. Corners insert a bisector miter so the four section
+            // corners do not swap sides.
+            const auto loop = miterOpening(sharp);
             std::vector<std::array<Vec, 4>> sealRing, fritRing;
             sealRing.reserve(loop.size());
             fritRing.reserve(loop.size());
             for (const auto& v : loop) {
-                const Vec lip = v.surface + v.normal * .00015;
-                const Vec lipDeep = v.surface - v.normal * .0015;
-                const Vec meet = v.paneOuter;
-                const Vec heel = v.paneOuter - v.inward * .00045 - v.normal * .0011;
-                sealRing.push_back({lip, meet, heel, lipDeep});
-                fritRing.push_back({meet, v.fritInner, v.fritInnerDeep, v.paneOuterDeep});
+                sealRing.push_back(sealSection(v));
+                fritRing.push_back(fritSection(v));
             }
             markVisual("glass-seal");
             material(rubber, 8);
@@ -1796,7 +1986,14 @@ class StudioDraw final : public Recorder {
             glEnd();
             clearVisual();
             std::vector<char> taken(loop.size(), 0);
-            for (std::size_t start = 0; start < loop.size(); ++start) {
+            std::size_t origin = 0;
+            for (std::size_t i = 0; i < loop.size(); ++i)
+                if (loop[i].role == 'S') {
+                    origin = i;
+                    break;
+                }
+            for (std::size_t step = 0; step < loop.size(); ++step) {
+                const std::size_t start = (origin + step) % loop.size();
                 if (taken[start] || loop[start].role == 'S')
                     continue;
                 const char role = loop[start].role;
@@ -1809,19 +2006,16 @@ class StudioDraw final : public Recorder {
                     if (cursor == start)
                         break;
                 }
-                if (cursor != start)
+                if (cursor != start && (index.empty() || index.back() != cursor)) {
                     index.push_back(cursor);
+                    taken[cursor] = 1;
+                }
                 if (index.size() < 2)
                     continue;
                 std::vector<std::array<Vec, 4>> pillarRing;
                 pillarRing.reserve(index.size());
-                for (const auto id : index) {
-                    const auto& v = loop[id];
-                    const Vec hover = v.normal * .0022;
-                    // Pillar sits on the shell side of the opening, clear of the inset pane.
-                    const Vec root = v.surface + hover - v.inward * .0012;
-                    pillarRing.push_back({root, root + v.normal * .0032, root + v.normal * .0032 - v.inward * .0024, root - v.inward * .0024});
-                }
+                for (const auto id : index)
+                    pillarRing.push_back(pillarSection(loop[id]));
                 markVisual("pillar");
                 material(graphite, 14);
                 glBegin(DisplayPrimitive::Triangles);
