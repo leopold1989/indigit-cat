@@ -3359,28 +3359,39 @@ void auditLampAndTail(const std::filesystem::path& root) {
         };
         auditCorners(icePacket, true);
         {
-            int backings = 0;
-            for (const char* corner : {"FL", "FR", "RL", "RR"}) {
-                std::vector<std::vector<RoundTri>> parts;
-                for (const auto& batch : icePacket) {
-                    if (batch.materialPart.find("lamp-gasket") == std::string::npos || batch.vertices.empty())
-                        continue;
-                    Vec c{};
-                    for (const auto& vertex : batch.vertices)
-                        c = c + displayPoint(batch.matrix, vertex.position);
-                    c = c * (1. / batch.vertices.size());
-                    if (cornerOf(c) != corner)
-                        continue;
-                    parts.push_back(roundTriangles(icePacket, [&](const DisplayBatch& item) { return &item == &batch; }));
+            const auto auditBacking = [&](const DisplayPacket& packet, const char* label) {
+                int backings = 0;
+                for (const char* corner : {"FL", "FR", "RL", "RR"}) {
+                    std::vector<std::vector<RoundTri>> parts;
+                    for (const auto& batch : packet) {
+                        if (batch.materialPart.find("lamp-gasket") == std::string::npos || batch.vertices.empty())
+                            continue;
+                        Vec c{};
+                        for (const auto& vertex : batch.vertices)
+                            c = c + displayPoint(batch.matrix, vertex.position);
+                        c = c * (1. / batch.vertices.size());
+                        if (cornerOf(c) != corner)
+                            continue;
+                        parts.push_back(roundTriangles(packet, [&](const DisplayBatch& item) { return &item == &batch; }));
+                    }
+                    require(parts.size() == 2, std::string(label) + " lamp corner " + corner + " is missing the gasket or backing");
+                    const auto& backing = parts[0].size() < parts[1].size() ? parts[0] : parts[1];
+                    const int open = boundaryEdges(backing), multi = edgesSharedByMoreThanTwo(backing), self = strictPairs(backing, 0.8);
+                    if (open != 0 || multi != 0 || self != 0)
+                        std::cerr << "backing-topo " << label << " " << corner << " open=" << open << " multi=" << multi << " self=" << self
+                                  << " tris=" << backing.size() << "\n";
+                    require(open == 0, std::string(label) + " lamp backing " + corner + " is not closed");
+                    require(multi == 0, std::string(label) + " lamp backing " + corner + " still has an internal partition");
+                    require(self == 0, std::string(label) + " lamp backing " + corner + " still self-intersects");
+                    ++backings;
                 }
-                require(parts.size() == 2, std::string("lamp corner ") + corner + " is missing the gasket or backing");
-                const auto& backing = parts[0].size() < parts[1].size() ? parts[0] : parts[1];
-                if (edgesSharedByMoreThanTwo(backing) != 0)
-                    std::cerr << "backing-topo " << corner << " multi=" << edgesSharedByMoreThanTwo(backing) << " tris=" << backing.size() << "\n";
-                require(edgesSharedByMoreThanTwo(backing) == 0, std::string("lamp backing ") + corner + " still has an internal partition");
-                ++backings;
-            }
-            require(backings == 4, "a lamp backing is missing");
+                require(backings == 4, std::string(label) + " is missing a lamp backing");
+            };
+            auditBacking(icePacket, "ICE");
+            auditBacking(evPacket, "EV");
+            auto curveB = ice;
+            curveB.designCurve = DesignCurve::B;
+            auditBacking(makeStudioDisplay(curveB), "ICE-B");
             const auto shellTris = roundTriangles(icePacket, [](const DisplayBatch& batch) { return batch.component == "body-shell"; });
             for (const bool front : {true, false})
                 for (const double sign : {-1., 1.}) {

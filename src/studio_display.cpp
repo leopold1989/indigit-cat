@@ -3098,12 +3098,10 @@ class StudioDraw final : public Recorder {
             }
             const auto cap = [&](int j, Vec hint) {
                 const Vec pts[] = {gasket[j], inner[j], outerLip[j], backO[j], backI[j], backG[j]};
-                Vec center{};
-                for (const Vec p : pts)
-                    center = center + p;
-                center = center * (1. / 6.);
-                for (int k = 0; k < 6; ++k)
-                    triFacing(center, pts[k], pts[(k + 1) % 6], hint);
+                triFacing(pts[0], pts[1], pts[4], hint);
+                triFacing(pts[0], pts[4], pts[5], hint);
+                triFacing(pts[1], pts[2], pts[3], hint);
+                triFacing(pts[1], pts[3], pts[4], hint);
             };
             cap(0, outward * -1);
             cap(nB, outward);
