@@ -3,7 +3,10 @@
  * Foreground Vessel sampling entry for GT405-S08.
  * Does not search for or start Chrome. Bind 127.0.0.1 only.
  *
- *   node tests/s08-foreground-sample.mjs --serve --evidence <dir>
+ *   node tests/s08-foreground-sample.mjs --serve --evidence <dir> \
+ *     --design-a <pkg> --canonical <dir> --sculpted-a <pkg> --sculpted-b <pkg> \
+ *     --exporter <vehicle_studio_display_export> \
+ *     [--wheel-run <TASK16_WHEEL_RUN> --wheel-run-sha256 <hex> --wheel-batch <TASK16_WHEEL_BATCH> --wheel-batch-sha256 <hex>]
  *   Open the printed loopback URL in an already-open Vessel.
  */
 import {createHash, randomBytes, timingSafeEqual} from 'node:crypto';
@@ -14,7 +17,8 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {spawnSync} from 'node:child_process';
 import {displayHash, readNativeDisplay} from '../src/display-loader.ts';
-import {acceptPostedSample, SAMPLE_CANVAS, SAMPLE_RUNS, SAMPLE_SCENES, SAMPLE_WINDOW_MS, SAMPLE_WARMUP_MS, summarizeIntervals} from './s08-sample-stats.mjs';
+import {acceptPostedSample, completeSceneRuns, expectedRequestId, SAMPLE_CANVAS, SAMPLE_RUNS, SAMPLE_SCENES, SAMPLE_WINDOW_MS, SAMPLE_WARMUP_MS, summarizeIntervals} from './s08-sample-stats.mjs';
+import {loadPinnedReplay} from './s08-replay.mjs';
 
 const workbench = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2);
@@ -23,13 +27,20 @@ function flag(name, fallback = '') {
   return index >= 0 ? String(args[index + 1] ?? '') : fallback;
 }
 const serve = args.includes('--serve');
-const evidence = path.resolve(flag('--evidence', flag('--out', process.env.S08_EVIDENCE || '/data1/gt405/S08-evidence')));
-const designA = path.resolve(flag('--design-a', '/data1/gt405/S07-evidence/packages/design-A'));
-const sculptedA = path.resolve(flag('--sculpted-a', path.join(evidence, 'packages/sculpted-A')));
-const sculptedB = path.resolve(flag('--sculpted-b', path.join(evidence, 'packages/sculpted-B')));
-const canonical = path.resolve(flag('--canonical', '/data1/gt405/S06/build-gt405-s01/canonical'));
-const exporter = path.resolve(flag('--exporter', '/data1/gt405/S06/build-gt405-s01/vehicle_studio_display_export'));
-const replayPath = path.resolve(flag('--replay', path.join(evidence, 'ab-replay.json')));
+function resolvedFlag(name, envName, fallbackEnv = '') {
+  const raw = flag(name, process.env[envName] || (fallbackEnv ? process.env[fallbackEnv] : '') || '');
+  return raw ? path.resolve(raw) : '';
+}
+const evidence = resolvedFlag('--evidence', 'S08_EVIDENCE') || (flag('--out') ? path.resolve(flag('--out')) : '');
+const designA = resolvedFlag('--design-a', 'S08_PACKAGE_DESIGN_A');
+const sculptedA = resolvedFlag('--sculpted-a', 'S08_PACKAGE_SCULPTED_A');
+const sculptedB = resolvedFlag('--sculpted-b', 'S08_PACKAGE_SCULPTED_B');
+const canonical = resolvedFlag('--canonical', 'S08_CANONICAL');
+const exporter = resolvedFlag('--exporter', 'S08_STUDIO_EXPORT', 'WORKBENCH_STUDIO_EXPORT');
+const wheelRun = flag('--wheel-run', process.env.TASK16_WHEEL_RUN || '');
+const wheelRunSha = flag('--wheel-run-sha256', process.env.TASK16_WHEEL_RUN_SHA256 || '');
+const wheelBatch = flag('--wheel-batch', process.env.TASK16_WHEEL_BATCH || '');
+const wheelBatchSha = flag('--wheel-batch-sha256', process.env.TASK16_WHEEL_BATCH_SHA256 || '');
 
 function gitSha() {
   const result = spawnSync('git', ['-C', path.resolve(workbench, '..'), 'rev-parse', 'HEAD'], {encoding: 'utf8'});
@@ -63,6 +74,11 @@ async function refuseOverwrite(file) {
   if (existsSync(file)) throw new Error('拒绝覆盖原始证据：' + file);
 }
 
+function requirePath(value, label) {
+  if (!value || value === path.resolve('')) throw new Error('必须显式传入 ' + label);
+  return value;
+}
+
 async function packageTrust(directory) {
   const manifest = new Uint8Array(await readFile(path.join(directory, 'display.json')));
   const binary = new Uint8Array(await readFile(path.join(directory, 'display.bin')));
@@ -76,36 +92,57 @@ async function packageTrust(directory) {
   joined.set(prefix); joined.set(binary, prefix.length);
   const trust = {manifestSha256: await displayHash(manifest), displayAssetHash: await displayHash(joined), sourceInputSha256: parsed.sourceInputSha256};
   await readNativeDisplay(async name => name === 'display.json' ? manifest : binary, trust);
-  return {trust, appearance: parsed.appearance, surface: parsed.surface, displayAssetHash: trust.displayAssetHash};
+  return {trust, appearance: parsed.appearance, surface: parsed.surface, displayAssetHash: trust.displayAssetHash, sourceInputSha256: parsed.sourceInputSha256, presentation: parsed.presentation ?? null};
 }
 
 async function ensureSculptedPair() {
-  if (!existsSync(path.join(sculptedA, 'display.json')) || !existsSync(path.join(sculptedB, 'display.json'))) {
-    if (!existsSync(exporter)) throw new Error('缺少 sculpted A/B 包，且找不到导出器 ' + exporter);
-    await mkdir(path.dirname(sculptedA), {recursive: true});
-    for (const [appearance, directory] of [['A', sculptedA], ['B', sculptedB]]) {
-      if (existsSync(path.join(directory, 'display.json'))) continue;
-      const result = spawnSync(exporter, ['--output', directory, '--surface', 'sculpted-scene', '--appearance', appearance], {encoding: 'utf8'});
-      if (result.status !== 0) throw new Error((result.stderr || result.stdout || 'sculpted export failed').trim());
-    }
-  }
+  if (existsSync(path.join(sculptedA, 'display.json')) && existsSync(path.join(sculptedB, 'display.json'))) return;
+  throw new Error('缺少 sculpted A/B 包。请显式传入 --sculpted-a 与 --sculpted-b，或先用导出器生成后再传入路径。');
 }
 
-async function ensureReplay() {
-  if (existsSync(replayPath)) return JSON.parse(await readFile(replayPath, 'utf8'));
-  const frames = [];
-  for (let step = 0; step < 180; step++) {
-    const t = step / 30;
-    frames.push({
-      step,
-      A: {kind: 'available', model: 'legacy', frontAngleRad: t * 1.7, rearAngleRad: t * 1.7, steerAngleRad: Math.sin(t) * 0.25, sourceIdentity: 's08-replay/A/step' + step},
-      B: {kind: 'available', model: 'legacy', frontAngleRad: t * 1.1, rearAngleRad: t * 1.1, steerAngleRad: Math.cos(t) * 0.18, sourceIdentity: 's08-replay/B/step' + step},
-    });
+function hoodSupportDir(degrees) {
+  return path.join(evidence, 'packages', 'hood-supports-' + degrees);
+}
+
+async function ensureHoodSupports(sourceInputSha256) {
+  if (!exporter || !existsSync(exporter)) throw new Error('必须显式传入与 design-A 同源的 --exporter');
+  const packs = {};
+  for (const degrees of [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65]) {
+    const directory = hoodSupportDir(degrees);
+    if (!existsSync(path.join(directory, 'display.json'))) {
+      await mkdir(path.dirname(directory), {recursive: true});
+      const result = spawnSync(exporter, [
+        '--output', directory, '--surface', 'model-studio', '--object', 'body', '--mode', '0', '--phase-deg', '0',
+        '--hood-deg', String(degrees), '--electric', 'false', '--awd', 'false', '--neutral-track', 'true',
+        '--structure', 'false', '--effects', 'false', '--appearance', 'A', '--presentation', 'design', '--curve', 'A',
+        '--component', 'hood-supports',
+      ], {encoding: 'utf8'});
+      if (result.status !== 0) throw new Error((result.stderr || result.stdout || 'hood-supports export failed').trim());
+    }
+    const pack = await packageTrust(directory);
+    if (pack.sourceInputSha256 !== sourceInputSha256) throw new Error('hood-supports sourceInputSha256 与 design-A 不一致：' + degrees);
+    packs[String(degrees)] = {...pack, baseUrl: '/packages/hood-supports-' + degrees + '/'};
   }
-  const replay = {kind: 's08-ab-replay', note: 'Pinned per-frame display poses for the two real sculpted packages. This host has no multi-frame native recording.', frames};
-  await mkdir(path.dirname(replayPath), {recursive: true});
-  await writeFile(replayPath, JSON.stringify(replay, null, 2));
-  return replay;
+  return packs;
+}
+
+async function attachReplay() {
+  const search = {
+    TASK16_WHEEL_RUN: wheelRun || null,
+    TASK16_WHEEL_BATCH: wheelBatch || null,
+    foundRun: Boolean(wheelRun && existsSync(wheelRun)),
+    foundBatch: Boolean(wheelBatch && existsSync(wheelBatch)),
+  };
+  if (!search.foundRun || !search.foundBatch) {
+    return {
+      available: false,
+      reason: 'No pinned TASK16_WHEEL_RUN / TASK16_WHEEL_BATCH recording was attached. Dual-car sampling stays NOT_RUN. Do not invent a recording.',
+      search,
+      replay: null,
+    };
+  }
+  const replay = await loadPinnedReplay(wheelRun, wheelRunSha, wheelBatch, wheelBatchSha);
+  return {available: true, reason: '', search, replay};
 }
 
 async function canonicalTrust() {
@@ -117,34 +154,50 @@ async function canonicalTrust() {
   };
 }
 
-const commands = [
-  'cd /data1/gt405/S08/workbench',
-  'export PATH="/opt/node-v24/bin:$PATH"',
-  'npm ci --ignore-scripts --no-audit --no-fund',
-  'npm run build',
-  'Locate design-A at /data1/gt405/S07-evidence/packages/design-A and canonical body at /data1/gt405/S06/build-gt405-s01/canonical.',
-  'Generate sculpted A/B if needed: /data1/gt405/S06/build-gt405-s01/vehicle_studio_display_export --output <evidence>/packages/sculpted-A --surface sculpted-scene --appearance A',
-  'node tests/s08-foreground-sample.mjs --serve --evidence <new-evidence-dir>',
-  'Open the printed http://127.0.0.1:<port>/tests/s08-foreground-sample.html?session=... URL in an already-open Vessel.',
-  'Keep the Vessel window foreground, focused, 1920x1080, DPR 1. Click 开始采样. Each scene warms up 5 s then samples 30 s, three runs.',
-  'Click 导出本次结果. Node writes raw timestamps and refuses to overwrite an existing foreground-sample.json.',
-];
+function commandsFor() {
+  return [
+    'cd <workbench>',
+    'export PATH="/opt/node-v24/bin:$PATH"',
+    'npm ci --ignore-scripts --no-audit --no-fund',
+    'npm run build',
+    'Pass explicit packages: --design-a <design-A> --canonical <canonical> --sculpted-a <sculpted-A> --sculpted-b <sculpted-B> --exporter <vehicle_studio_display_export matching design-A sourceInputSha256>',
+    'Prepare a real dual-car recording as TASK16_WHEEL_RUN (native run JSON with job.runId) and TASK16_WHEEL_BATCH (committed samples array). Pin both SHA-256 values.',
+    'Capture or recapture that recording from an authorized native session; do not start an unauthorized service from this sampler.',
+    'node tests/s08-foreground-sample.mjs --serve --evidence <new-evidence-dir> --design-a <design-A> --canonical <canonical> --sculpted-a <sculpted-A> --sculpted-b <sculpted-B> --exporter <exporter> [--wheel-run <run.json> --wheel-run-sha256 <hex> --wheel-batch <batch.json> --wheel-batch-sha256 <hex>]',
+    'Open the printed http://127.0.0.1:<port>/tests/s08-foreground-sample.html?session=... URL in an already-open Vessel.',
+    'Keep the Vessel window foreground, focused, 1920x1080, DPR 1. Click 开始采样. Orbit and hood run independently. Dual-car runs only when a real replay is attached.',
+    'Each executed scene warms up 5 s then samples 30 s, three runs. Click 导出本次结果.',
+  ];
+}
 
-async function writeNotRun(reason) {
+async function writeNotRun(reason, extra = {}) {
+  if (!evidence) throw new Error('必须显式传入 --evidence');
   await mkdir(evidence, {recursive: true});
   const file = path.join(evidence, 'foreground-sample.json');
   await refuseOverwrite(file);
   const report = {
     issue: 'GT405-S08', status: 'NOT_RUN', reason, host: {display: process.env.DISPLAY || '', node: process.version},
     required: {canvas: SAMPLE_CANVAS, warmupMs: SAMPLE_WARMUP_MS, sampleMs: SAMPLE_WINDOW_MS, scenes: SAMPLE_SCENES, runsPerScene: SAMPLE_RUNS},
-    commands, samples: [], verdict: 'NOT_RUN',
+    commands: commandsFor(), samples: [], verdict: 'NOT_RUN',
+    dualCar: extra.dualCar ?? {status: 'NOT_RUN', reason: extra.dualReason || 'Foreground dual-car replay was not executed on this host.'},
+    items: {
+      'single-car-orbit': {status: 'NOT_RUN', reason},
+      'ab-dual-replay': extra.dualCar ?? {status: 'NOT_RUN', reason: extra.dualReason || reason},
+      'studio-hood': {status: 'NOT_RUN', reason},
+    },
     note: 'This entry does not search for or start Chrome. Open the loopback page in an already-open Vessel.',
   };
   await writeFile(file, JSON.stringify(report, null, 2));
-  console.log(JSON.stringify({wrote: file, status: 'NOT_RUN', reason, commands}, null, 2));
+  console.log(JSON.stringify({wrote: file, status: 'NOT_RUN', reason, commands: report.commands}, null, 2));
 }
 
 async function servePage() {
+  requirePath(evidence, '--evidence');
+  requirePath(designA, '--design-a');
+  requirePath(canonical, '--canonical');
+  requirePath(sculptedA, '--sculpted-a');
+  requirePath(sculptedB, '--sculpted-b');
+  requirePath(exporter, '--exporter');
   await mkdir(evidence, {recursive: true});
   const rawFile = path.join(evidence, 'foreground-sample-raw.json');
   await refuseOverwrite(rawFile);
@@ -153,20 +206,22 @@ async function servePage() {
   if (!existsSync(path.join(designA, 'display.json'))) throw new Error('找不到 design-A 包：' + designA);
   if (!existsSync(path.join(canonical, 'manifest.json'))) throw new Error('找不到 canonical 车身：' + canonical);
   await ensureSculptedPair();
-  const replay = await ensureReplay();
+  const attached = await attachReplay();
   const stage = gitSha();
   const session = randomBytes(16).toString('hex');
-  const requestId = createHash('sha256').update(session + stage).digest('hex');
+  const baseRequestId = createHash('sha256').update(session + stage).digest('hex');
   const packages = {
     'design-A': {...await packageTrust(designA), baseUrl: '/packages/design-A/'},
     'sculpted-A': {...await packageTrust(sculptedA), baseUrl: '/packages/sculpted-A/'},
     'sculpted-B': {...await packageTrust(sculptedB), baseUrl: '/packages/sculpted-B/'},
   };
   if (packages['sculpted-A'].appearance !== 'A' || packages['sculpted-B'].appearance !== 'B') throw new Error('sculpted A/B appearance mismatch');
+  const hoodSupports = await ensureHoodSupports(packages['design-A'].sourceInputSha256);
+  const canonicalInfo = {baseUrl: '/canonical/', trust: await canonicalTrust()};
   const sessionInfo = {
-    session, gitSha: stage, requestId, packages,
-    canonical: {baseUrl: '/canonical/', trust: await canonicalTrust()},
-    replay,
+    session, gitSha: stage, requestId: baseRequestId, packages, canonical: canonicalInfo,
+    replay: attached.replay, dualCar: {available: attached.available, reason: attached.reason, search: attached.search},
+    hoodSupports,
   };
   const roots = {
     '/packages/design-A/': designA,
@@ -174,10 +229,22 @@ async function servePage() {
     '/packages/sculpted-B/': sculptedB,
     '/canonical/': canonical,
   };
+  for (const degrees of Object.keys(hoodSupports)) roots['/packages/hood-supports-' + degrees + '/'] = hoodSupportDir(Number(degrees));
   const posted = [];
-  const seen = new Set();
+  const notRun = [];
+  const seenKeys = new Set();
   let settle = () => {};
   const done = new Promise(resolve => { settle = resolve; });
+  const expectedBase = {
+    session, gitSha: stage, baseRequestId, completeRequestId: baseRequestId + '/complete',
+    dualAvailable: attached.available, replaySha256: attached.replay?.replaySha256 ?? null,
+    assets: {
+      designAssetHash: packages['design-A'].displayAssetHash,
+      sculptedAHash: packages['sculpted-A'].displayAssetHash,
+      sculptedBHash: packages['sculpted-B'].displayAssetHash,
+      canonicalPackageHash: canonicalInfo.trust.packageHash,
+    },
+  };
   const server = createServer(async (req, res) => {
     try {
       const address = server.address();
@@ -194,21 +261,25 @@ async function servePage() {
         const body = JSON.parse(Buffer.concat(chunks).toString('utf8'));
         if (body.session !== undefined && !sameToken(String(body.session), session)) { res.writeHead(403); res.end('Session denied'); return; }
         if (body.kind === 'complete') {
+          const decision = acceptPostedSample(body, expectedBase);
+          if (!decision.ok) { res.writeHead(422); res.end(decision.reason); return; }
+          const runs = posted.filter(item => item.kind === 'run');
+          const complete = completeSceneRuns(runs, attached.available);
+          if (!complete.ok) { res.writeHead(422); res.end(complete.reason); return; }
+          if (!attached.available && !notRun.some(item => item.scene === 'ab-dual-replay')) {
+            res.writeHead(422); res.end('dual-car NOT_RUN reason was not posted'); return;
+          }
           res.writeHead(204); res.end();
           setImmediate(settle);
           return;
         }
-        const decision = acceptPostedSample(body, {session, gitSha: stage, requestId: body.requestId, seenRequestIds: seen});
-        if (body.gitSha !== stage) { res.writeHead(409); res.end('git SHA mismatch'); return; }
-        if (!String(body.requestId || '').startsWith(requestId)) { res.writeHead(409); res.end('request identity mismatch'); return; }
-        if (seen.has(body.requestId)) { res.writeHead(409); res.end('reused request identity'); return; }
-        if (!decision.ok && body.kind === 'run' && decision.reason !== 'request identity does not match this run') {
-          // requestId is per run; session/SHA/validity still apply.
+        const decision = acceptPostedSample(body, {...expectedBase, seenKeys});
+        if (!decision.ok) { res.writeHead(422); res.end(decision.reason); return; }
+        if (body.kind === 'not-run') notRun.push(body);
+        else {
+          seenKeys.add(body.scene + '/' + body.runIndex);
+          posted.push(body);
         }
-        const validity = acceptPostedSample({...body, requestId: body.requestId}, {session, gitSha: stage, requestId: body.requestId});
-        if (!validity.ok) { res.writeHead(422); res.end(validity.reason); return; }
-        seen.add(body.requestId);
-        posted.push(body);
         res.writeHead(204); res.end();
         return;
       }
@@ -221,6 +292,7 @@ async function servePage() {
       }
       let file = '';
       if (url.pathname === '/tests/s08-foreground-sample.html') file = path.join(workbench, 'tests/s08-foreground-sample.html');
+      else if (url.pathname === '/tests/s08-lifecycle.html') file = path.join(workbench, 'tests/s08-lifecycle.html');
       else if (url.pathname.startsWith('/dist/')) file = fileInside(path.join(workbench, 'dist'), decodeURIComponent(url.pathname.slice('/dist/'.length)));
       else if (url.pathname.startsWith('/node_modules/three/')) file = fileInside(path.join(workbench, 'node_modules/three'), decodeURIComponent(url.pathname.slice('/node_modules/three/'.length)));
       else {
@@ -240,19 +312,38 @@ async function servePage() {
   const address = server.address();
   const pageUrl = 'http://127.0.0.1:' + address.port + '/tests/s08-foreground-sample.html?session=' + session;
   process.stderr.write('用已打开的 Vessel 打开下面的环回地址。不要另开 Chrome。\n');
+  if (!attached.available) process.stderr.write('双车回放 NOT_RUN：' + attached.reason + '\n');
   process.stdout.write(pageUrl + '\n');
   await done;
   server.close();
   const runs = posted.filter(item => item.kind === 'run').map(item => ({...item, summary: summarizeIntervals(item.intervals || [])}));
+  const complete = completeSceneRuns(runs, attached.available);
   const report = {
-    issue: 'GT405-S08', status: runs.length === 9 ? 'RECORDED' : 'NOT_RUN', gitSha: stage, requestId, session,
-    canvas: SAMPLE_CANVAS, runs, commands, verdict: runs.length === 9 ? 'recorded-raw' : 'NOT_RUN',
-    note: 'Median and P95 are recomputed from raw intervals. Draw count is not GPU time.',
+    issue: 'GT405-S08', status: complete.ok ? 'RECORDED' : 'NOT_RUN', gitSha: stage, requestId: baseRequestId, session,
+    canvas: SAMPLE_CANVAS, runs, commands: commandsFor(), verdict: complete.ok ? 'recorded-raw' : 'NOT_RUN',
+    dualCar: attached.available ? {status: 'RECORDED', replaySha256: attached.replay.replaySha256, runId: attached.replay.runId, frames: attached.replay.frameCount} : {status: 'NOT_RUN', reason: attached.reason, search: attached.search},
+    items: {
+      'single-car-orbit': runs.filter(item => item.scene === 'single-car-orbit').length === 3 ? {status: 'RECORDED'} : {status: 'NOT_RUN', reason: 'orbit runs incomplete'},
+      'ab-dual-replay': attached.available ? (runs.filter(item => item.scene === 'ab-dual-replay').length === 3 ? {status: 'RECORDED'} : {status: 'NOT_RUN', reason: 'dual-car runs incomplete'}) : {status: 'NOT_RUN', reason: attached.reason},
+      'studio-hood': runs.filter(item => item.scene === 'studio-hood').length === 3 ? {status: 'RECORDED'} : {status: 'NOT_RUN', reason: 'hood runs incomplete'},
+    },
+    browser: runs[0]?.browser ?? null,
+    refresh: runs[0]?.refresh ?? {hz: null, source: 'not exposed by the page'},
+    note: 'Median and P95 are recomputed from raw intervals. Slow frames are kept. Draw count is not GPU time.',
   };
   await writeFile(rawFile, JSON.stringify(report, null, 2));
   await writeFile(path.join(evidence, 'foreground-sample.json'), JSON.stringify(report, null, 2));
-  console.log(JSON.stringify({wrote: rawFile, status: report.status, runs: runs.length}, null, 2));
+  console.log(JSON.stringify({wrote: rawFile, status: report.status, runs: runs.length, dualCar: report.dualCar.status}, null, 2));
 }
 
 if (serve) await servePage();
-else await writeNotRun(process.env.DISPLAY ? 'No foreground Vessel samples were posted. Open the --serve URL in Vessel.' : 'DISPLAY is unset. Foreground Vessel 1920x1080 timing is NOT_RUN. The --serve page remains replayable.');
+else {
+  let dualReason = 'DISPLAY is unset or no Vessel samples were posted.';
+  try {
+    const attached = await attachReplay();
+    dualReason = attached.available ? 'Foreground dual-car replay was not executed on this host.' : attached.reason;
+    await writeNotRun(process.env.DISPLAY ? 'No foreground Vessel samples were posted. Open the --serve URL in Vessel.' : 'DISPLAY is unset. Foreground Vessel 1920x1080 timing is NOT_RUN. The --serve page remains replayable.', {dualReason, dualCar: {status: 'NOT_RUN', reason: dualReason, search: attached.search}});
+  } catch (error) {
+    await writeNotRun(error instanceof Error ? error.message : String(error), {dualReason});
+  }
+}

@@ -448,11 +448,24 @@ export class VehicleScene {
   }
   sampleCanvas(): {width: number; height: number; drawingBufferWidth: number; drawingBufferHeight: number; pixelRatio: number} {
     const canvas = this.renderer?.domElement;
-    return {width: canvas?.clientWidth ?? 0, height: canvas?.clientHeight ?? 0, drawingBufferWidth: canvas?.width ?? 0, drawingBufferHeight: canvas?.height ?? 0, pixelRatio: this.renderer?.getPixelRatio() ?? 0};
+    const gl = this.renderer?.getContext();
+    return {width: canvas?.clientWidth ?? 0, height: canvas?.clientHeight ?? 0, drawingBufferWidth: gl?.drawingBufferWidth ?? 0, drawingBufferHeight: gl?.drawingBufferHeight ?? 0, pixelRatio: this.renderer?.getPixelRatio() ?? 0};
   }
   sampleFrame(): {calls: number; triangles: number; geometries: number; textures: number} {
     const info = this.renderer?.info;
     return {calls: info?.render.calls ?? 0, triangles: info?.render.triangles ?? 0, geometries: info?.memory.geometries ?? 0, textures: info?.memory.textures ?? 0};
+  }
+  sampleCarPose(id: 'A' | 'B'): {positionM: [number, number, number]; quaternionWxyz: [number, number, number, number]} {
+    const root = this.cars[id].root;
+    return {positionM: [root.position.x, root.position.y, root.position.z], quaternionWxyz: [root.quaternion.w, root.quaternion.x, root.quaternion.y, root.quaternion.z]};
+  }
+  sampleRender(): {calls: number; triangles: number; geometries: number; textures: number; drawingBufferWidth: number; drawingBufferHeight: number} {
+    if (!this.renderer) return {calls: 0, triangles: 0, geometries: 0, textures: 0, drawingBufferWidth: 0, drawingBufferHeight: 0};
+    this.controls?.update();
+    this.cars.A.tools?.refresh(); this.cars.B.tools?.refresh();
+    this.renderer.render(this.scene, this.camera);
+    const canvas = this.sampleCanvas();
+    return {...this.sampleFrame(), drawingBufferWidth: canvas.drawingBufferWidth, drawingBufferHeight: canvas.drawingBufferHeight};
   }
   sampleGpu(): string {
     const gl = this.renderer?.getContext();

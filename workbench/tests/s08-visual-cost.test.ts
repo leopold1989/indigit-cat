@@ -6,7 +6,7 @@ import type {CanonicalBody, ComponentId, PointM} from '../src/geometry-loader.ts
 import {NativeDisplay, NativeDisplaySlot} from '../src/native-display.ts';
 import {SceneTools} from '../src/scene-tools.ts';
 import {assembleStudio, displayBatchMergeKey, disposeAssembly} from '../src/studio-assemble.ts';
-import {detailPartVisible, detailScanNeeded, liveDetailNear, projectedDetailDistance, studioBoundsNdc, studioFitPose} from '../src/studio-view.ts';
+import {detailPartVisible, detailScanNeeded, liveDetailNear, projectedDetailDistance, studioBoundsNdc, studioFitPose, studioVisibleFitPoints} from '../src/studio-view.ts';
 
 const identity = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
 const hash = 'a'.repeat(64);
@@ -437,4 +437,29 @@ test('narrow studio aspect pulls the fit camera back until the bounds stay insid
   }, 949 / 474);
   if (previousWide.minX >= -1 && previousWide.maxX <= 1 && previousWide.minY >= -1 && previousWide.maxY <= 1)
     assert.ok(Math.abs(wideDistance - previous) < 1e-9);
+});
+
+test('empty AABB corners do not push a wide camera away when visible geometry already fits', () => {
+  const bounds = {min: [-2.35, -1.15, 0] as const, max: [2.35, 1.15, 1.45] as const};
+  const visible = new Float64Array([
+    -2.1, -0.7, 0.2, 2.1, -0.7, 0.2, -2.1, 0.7, 0.2, 2.1, 0.7, 0.2,
+    -2.1, -0.7, 1.2, 2.1, -0.7, 1.2, -2.1, 0.7, 1.2, 2.1, 0.7, 1.2,
+  ]);
+  const span = Math.max(bounds.max[0] - bounds.min[0], bounds.max[1] - bounds.min[1], bounds.max[2] - bounds.min[2], 0.5);
+  const previous = Math.hypot(span * 0.95, span * 0.72, span * 0.42);
+  const aabbWide = studioFitPose(bounds, 949 / 474);
+  const visibleWide = studioFitPose(bounds, 949 / 474, 40, visible);
+  const aabbDistance = Math.hypot(aabbWide.position[0] - aabbWide.target[0], aabbWide.position[1] - aabbWide.target[1], aabbWide.position[2] - aabbWide.target[2]);
+  const visibleDistance = Math.hypot(visibleWide.position[0] - visibleWide.target[0], visibleWide.position[1] - visibleWide.target[1], visibleWide.position[2] - visibleWide.target[2]);
+  assert.ok(Math.abs(visibleDistance - previous) < 1e-9);
+  assert.ok(aabbDistance > visibleDistance);
+  const visibleNarrow = studioFitPose(bounds, 375 / 574, 40, visible);
+  const narrowDistance = Math.hypot(visibleNarrow.position[0] - visibleNarrow.target[0], visibleNarrow.position[1] - visibleNarrow.target[1], visibleNarrow.position[2] - visibleNarrow.target[2]);
+  assert.ok(narrowDistance > visibleDistance);
+  const bodyPacket = packet([
+    batch({component: 'body-shell', canonicalPart: 'body', owner: 'body', visible: true, positions: [-2.1, -0.7, 0.2, 2.1, 0.7, 1.2, 0, 0, 0.7]}),
+    batch({component: 'hood-supports', canonicalPart: 'body', owner: 'body', visible: false, positions: [-9, -9, -9, 9, 9, 9, 0, 0, 0]}),
+  ]);
+  const points = studioVisibleFitPoints({...bodyPacket, boundsM: bounds});
+  assert.equal(points.length, 9);
 });

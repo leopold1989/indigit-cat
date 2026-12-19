@@ -33,8 +33,7 @@ const startButton = document.querySelector('#start');
 const exportButton = document.querySelector('#export');
 const WARMUP_MS = 5000;
 const SAMPLE_MS = 30000;
-const SCENES = ['single-car-orbit', 'ab-dual-replay', 'studio-hood'];
-window.__s08 = {ready: false, error: '', runs: [], sessionInfo: null};
+window.__s08 = {ready: false, error: '', runs: [], notRun: [], sessionInfo: null};
 
 function setStatus(text) { status.textContent = text; }
 
@@ -54,30 +53,38 @@ function software(name) {
   return /swiftshader|llvmpipe|softpipe|software|microsoft basic render/i.test(String(name || ''));
 }
 
-function liveGate(canvasInfo, gpu) {
+function refreshInfo() {
+  return {hz: null, source: 'not exposed by the page'};
+}
+
+function liveGate(canvas, gpu) {
   if (document.visibilityState !== 'visible') return 'document.visibilityState is not visible';
   if (!document.hasFocus()) return 'the Vessel page does not have focus';
-  if (canvasInfo.drawingBufferWidth !== 1920 || canvasInfo.drawingBufferHeight !== 1080) return 'drawingBuffer is not 1920x1080';
+  if (canvas.drawingBufferWidth !== 1920 || canvas.drawingBufferHeight !== 1080) return 'drawingBuffer is not 1920x1080';
   if (window.devicePixelRatio !== 1) return 'devicePixelRatio is not 1';
   if (software(gpu)) return 'software WebGL renderer: ' + gpu;
   if (!gpu || gpu === 'unavailable') return 'GPU name is missing';
   return '';
 }
 
-function recordLoop(durationMs, onFrame) {
+function recordLoop(durationMs, onFrame, abortState) {
   return new Promise((resolve, reject) => {
     const timestamps = [];
     const trajectory = [];
-    const draws = [];
+    const frames = [];
     const started = performance.now();
     const tick = now => {
       try {
+        if (abortState.reason) throw new Error(abortState.reason);
         const frame = onFrame(now - started);
         timestamps.push(now);
         trajectory.push(frame.pose);
-        draws.push({calls: frame.calls, triangles: frame.triangles});
-        if (now - started < durationMs) requestAnimationFrame(tick);
-        else resolve({timestamps, trajectory, draws});
+        frames.push({
+          rendered: true, calls: frame.calls, triangles: frame.triangles,
+          drawingBufferWidth: frame.drawingBufferWidth, drawingBufferHeight: frame.drawingBufferHeight,
+        });
+        if (timestamps.length < 2 || now - timestamps[0] < durationMs) requestAnimationFrame(tick);
+        else resolve({timestamps, trajectory, frames});
       } catch (error) { reject(error); }
     };
     requestAnimationFrame(tick);
@@ -88,12 +95,6 @@ function intervalsOf(timestamps) {
   const intervals = [];
   for (let i = 1; i < timestamps.length; i++) intervals.push(timestamps[i] - timestamps[i - 1]);
   return intervals;
-}
-
-function motionChanged(trajectory) {
-  if (trajectory.length < 2) return false;
-  const first = JSON.stringify(trajectory[0]);
-  return trajectory.some(item => JSON.stringify(item) !== first);
 }
 
 async function post(body) {
@@ -107,6 +108,7 @@ async function post(body) {
 
 let sessionInfo = null;
 let collected = [];
+let notRun = [];
 
 async function prepare() {
   if (!/^[0-9a-f]{32}$/.test(session)) throw new Error('没有本次采样会话。');
@@ -114,13 +116,38 @@ async function prepare() {
   if (sessionInfo.session !== session) throw new Error('会话身份不匹配。');
   window.__s08.sessionInfo = sessionInfo;
   window.__s08.ready = true;
-  setStatus('会话 ' + sessionInfo.gitSha.slice(0, 12) + ' 已就绪。把窗口放到前台 1920×1080 后点击开始采样。');
+  const dual = sessionInfo.dualCar?.available ? '双车回放已接入。' : ('双车 NOT_RUN：' + (sessionInfo.dualCar?.reason || '缺少真实记录。'));
+  setStatus('会话 ' + sessionInfo.gitSha.slice(0, 12) + ' 已就绪。' + dual + ' 把窗口放到前台 1920×1080 后点击开始采样。');
 }
 
 async function loadStudioPacket(name) {
   const pack = sessionInfo.packages[name];
   if (!pack) throw new Error('缺少包 ' + name);
   return loadNativeDisplay({baseUrl: new URL(pack.baseUrl, location.origin).href, trust: pack.trust});
+}
+
+function bindAbort(canvas, abortState, release) {
+  const onHide = () => { if (document.visibilityState !== 'visible') abortState.reason = 'document.visibilityState is not visible'; };
+  const onBlur = () => { abortState.reason = 'the Vessel page does not have focus'; };
+  const onResize = () => { abortState.reason = 'canvas size changed'; };
+  const onLost = event => { event.preventDefault(); abortState.reason = 'WebGL context lost'; };
+  document.addEventListener('visibilitychange', onHide);
+  window.addEventListener('blur', onBlur);
+  window.addEventListener('resize', onResize);
+  canvas.addEventListener('webglcontextlost', onLost);
+  abortState.release = () => {
+    document.removeEventListener('visibilitychange', onHide);
+    window.removeEventListener('blur', onBlur);
+    window.removeEventListener('resize', onResize);
+    canvas.removeEventListener('webglcontextlost', onLost);
+    release();
+  };
+}
+
+function quantizeHood(degrees) {
+  const value = Math.min(65, Math.max(0, degrees));
+  if (value >= 62.5) return 65;
+  return Math.round(value / 5) * 5;
 }
 
 async function runOrbit(runIndex) {
@@ -131,26 +158,48 @@ async function runOrbit(runIndex) {
   const canvas = view.sampleCanvas();
   const gpu = view.sampleGpu();
   const gate = liveGate(canvas, gpu);
-  if (gate) { view.dispose(); throw new Error(gate); }
-  await recordLoop(WARMUP_MS, elapsed => {
-    view.setSampleOrbit(elapsed / 1000);
-    const frame = view.sampleFrame();
-    return {pose: {angle: elapsed / 1000}, calls: frame.calls, triangles: frame.triangles};
-  });
-  const sampled = await recordLoop(SAMPLE_MS, elapsed => {
-    const live = liveGate(view.sampleCanvas(), view.sampleGpu());
-    if (live) throw new Error(live);
-    view.setSampleOrbit(elapsed / 1000);
-    const frame = view.sampleFrame();
-    return {pose: {angle: elapsed / 1000, camera: view.cameraSnapshot()}, calls: frame.calls, triangles: frame.triangles};
-  });
-  const last = view.sampleFrame();
-  view.dispose();
-  return finishRun('single-car-orbit', runIndex, sampled, last, gpu, canvas, true);
+  const abortState = {reason: '', release: () => view.dispose()};
+  bindAbort(view.dom, abortState, () => view.dispose());
+  try {
+    if (gate) throw new Error(gate);
+    const warmup = await recordLoop(WARMUP_MS, elapsed => {
+      view.setSampleOrbit(elapsed / 1000);
+      const frame = view.sampleRender();
+      return {pose: {angle: elapsed / 1000, camera: view.cameraSnapshot()}, ...frame};
+    }, abortState);
+    const sampled = await recordLoop(SAMPLE_MS, elapsed => {
+      const live = liveGate(view.sampleCanvas(), view.sampleGpu());
+      if (live) throw new Error(live);
+      view.setSampleOrbit(elapsed / 1000);
+      const frame = view.sampleRender();
+      return {pose: {angle: elapsed / 1000, camera: view.cameraSnapshot()}, ...frame};
+    }, abortState);
+    return finishRun('single-car-orbit', runIndex, warmup, sampled, gpu, view.sampleCanvas(), false);
+  } catch (error) {
+    abortState.reason = abortState.reason || (error instanceof Error ? error.message : String(error));
+    throw error;
+  } finally {
+    abortState.release();
+  }
+}
+
+function replayFrameAtTime(replay, timeS) {
+  const frames = replay.frames;
+  if (timeS <= frames[0].timeS) return frames[0];
+  const last = frames[frames.length - 1];
+  if (timeS >= last.timeS) return last;
+  let lo = 0, hi = frames.length - 1;
+  while (lo + 1 < hi) {
+    const mid = (lo + hi) >> 1;
+    if (frames[mid].timeS <= timeS) lo = mid;
+    else hi = mid;
+  }
+  return frames[lo];
 }
 
 async function runDual(runIndex) {
-  if (!sessionInfo.replay?.frames?.length) throw new Error('A/B replay poses are missing');
+  const replay = sessionInfo.replay;
+  if (!replay?.frames?.length) throw new Error(sessionInfo.dualCar?.reason || 'A/B replay poses are missing');
   host.replaceChildren();
   const scene = new VehicleScene(host);
   await scene.loadCanonicalBody({baseUrl: new URL(sessionInfo.canonical.baseUrl, location.origin).href, trust: sessionInfo.canonical.trust});
@@ -158,32 +207,53 @@ async function runDual(runIndex) {
     A: {baseUrl: new URL(sessionInfo.packages['sculpted-A'].baseUrl, location.origin).href, trust: sessionInfo.packages['sculpted-A'].trust},
     B: {baseUrl: new URL(sessionInfo.packages['sculpted-B'].baseUrl, location.origin).href, trust: sessionInfo.packages['sculpted-B'].trust},
   });
-  const canvas = scene.sampleCanvas();
+  const canvasEl = host.querySelector('canvas');
   const gpu = scene.sampleGpu();
-  const gate = liveGate(canvas, gpu);
-  if (gate) { scene.dispose(); throw new Error(gate); }
+  const abortState = {reason: '', release: () => scene.dispose()};
+  bindAbort(canvasEl, abortState, () => scene.dispose());
+  const durationS = Math.max(1e-6, replay.frames[replay.frames.length - 1].timeS - replay.frames[0].timeS);
   const apply = elapsed => {
-    const frames = sessionInfo.replay.frames;
-    const frame = frames[Math.floor(elapsed / 16) % frames.length];
-    scene.inspection('A').setWheelMotion(frame.A);
-    scene.inspection('B').setWheelMotion(frame.B);
-    return {step: frame.step, A: frame.A.frontAngleRad, B: frame.B.frontAngleRad};
+    const timeS = replay.frames[0].timeS + ((elapsed / 1000) % durationS);
+    const frame = replayFrameAtTime(replay, timeS);
+    for (const id of ['A', 'B']) {
+      const side = frame[id];
+      scene.setBodyPose(id, {
+        positionM: [side.positionM[0], side.positionM[1] + side.laneOffsetM, side.positionM[2]],
+        quaternionWxyz: side.quaternionWxyz,
+      });
+      scene.inspection(id).setWheelMotion(side.wheel);
+    }
+    scene.followNativePosition(frame.A.positionM);
+    return {
+      step: frame.step, timeS: frame.timeS,
+      A: {...scene.sampleCarPose('A'), wheel: sideWheel(frame.A)},
+      B: {...scene.sampleCarPose('B'), wheel: sideWheel(frame.B)},
+    };
   };
-  await recordLoop(WARMUP_MS, elapsed => {
-    const pose = apply(elapsed);
-    const stats = scene.sampleFrame();
-    return {pose, calls: stats.calls, triangles: stats.triangles};
-  });
-  const sampled = await recordLoop(SAMPLE_MS, elapsed => {
-    const live = liveGate(scene.sampleCanvas(), scene.sampleGpu());
-    if (live) throw new Error(live);
-    const pose = apply(elapsed);
-    const stats = scene.sampleFrame();
-    return {pose, calls: stats.calls, triangles: stats.triangles};
-  });
-  const last = scene.sampleFrame();
-  scene.dispose();
-  return finishRun('ab-dual-replay', runIndex, sampled, last, gpu, canvas, true);
+  try {
+    const gate = liveGate(scene.sampleCanvas(), gpu);
+    if (gate) throw new Error(gate);
+    const warmup = await recordLoop(WARMUP_MS, elapsed => {
+      const pose = apply(elapsed);
+      return {pose, ...scene.sampleRender()};
+    }, abortState);
+    const sampled = await recordLoop(SAMPLE_MS, elapsed => {
+      const live = liveGate(scene.sampleCanvas(), scene.sampleGpu());
+      if (live) throw new Error(live);
+      const pose = apply(elapsed);
+      return {pose, ...scene.sampleRender()};
+    }, abortState);
+    return finishRun('ab-dual-replay', runIndex, warmup, sampled, gpu, scene.sampleCanvas(), true);
+  } catch (error) {
+    abortState.reason = abortState.reason || (error instanceof Error ? error.message : String(error));
+    throw error;
+  } finally {
+    abortState.release();
+  }
+}
+
+function sideWheel(side) {
+  return side.wheel;
 }
 
 async function runHood(runIndex) {
@@ -191,51 +261,81 @@ async function runHood(runIndex) {
   const view = new StudioView(host);
   const packet = await loadStudioPacket('design-A');
   view.show(packet, {requestId: sessionInfo.requestId + '/hood/' + runIndex});
+  const supports = {};
+  for (const [degrees, pack] of Object.entries(sessionInfo.hoodSupports || {})) {
+    supports[degrees] = await loadNativeDisplay({baseUrl: new URL(pack.baseUrl, location.origin).href, trust: pack.trust});
+  }
+  let loadedSupport = 0;
+  const applyHood = elapsed => {
+    const cycle = (elapsed / 1000) % 4;
+    const hood = cycle < 2 ? cycle * 32.5 : (4 - cycle) * 32.5;
+    const quantized = quantizeHood(hood);
+    if (hood > 0 && loadedSupport !== quantized && supports[String(quantized)]) {
+      view.replaceComponents(supports[String(quantized)], ['hood-supports'], quantized);
+      loadedSupport = quantized;
+    }
+    view.setHood(hood, hood > 0.1);
+    return hood;
+  };
   const canvas = view.sampleCanvas();
   const gpu = view.sampleGpu();
-  const gate = liveGate(canvas, gpu);
-  if (gate) { view.dispose(); throw new Error(gate); }
-  const hoodAt = elapsed => {
-    const cycle = (elapsed / 1000) % 4;
-    return cycle < 2 ? cycle * 32.5 : (4 - cycle) * 32.5;
-  };
-  await recordLoop(WARMUP_MS, elapsed => {
-    const hood = hoodAt(elapsed);
-    view.setHood(hood, hood > 0.1);
-    const frame = view.sampleFrame();
-    return {pose: {hood}, calls: frame.calls, triangles: frame.triangles};
-  });
-  const sampled = await recordLoop(SAMPLE_MS, elapsed => {
-    const live = liveGate(view.sampleCanvas(), view.sampleGpu());
-    if (live) throw new Error(live);
-    const hood = hoodAt(elapsed);
-    view.setHood(hood, hood > 0.1);
-    const frame = view.sampleFrame();
-    return {pose: {hood}, calls: frame.calls, triangles: frame.triangles};
-  });
-  const last = view.sampleFrame();
-  view.dispose();
-  return finishRun('studio-hood', runIndex, sampled, last, gpu, canvas, true);
+  const abortState = {reason: '', release: () => view.dispose()};
+  bindAbort(view.dom, abortState, () => view.dispose());
+  try {
+    const gate = liveGate(canvas, gpu);
+    if (gate) throw new Error(gate);
+    const warmup = await recordLoop(WARMUP_MS, elapsed => {
+      const hood = applyHood(elapsed);
+      const frame = view.sampleRender();
+      return {pose: {hood, visibleSupports: frame.visibleSupports, supportDeg: frame.supportDeg, geometries: frame.geometries}, ...frame};
+    }, abortState);
+    const sampled = await recordLoop(SAMPLE_MS, elapsed => {
+      const live = liveGate(view.sampleCanvas(), view.sampleGpu());
+      if (live) throw new Error(live);
+      const hood = applyHood(elapsed);
+      const frame = view.sampleRender();
+      return {pose: {hood, visibleSupports: frame.visibleSupports, supportDeg: frame.supportDeg, geometries: frame.geometries, draws: frame.calls}, ...frame};
+    }, abortState);
+    return finishRun('studio-hood', runIndex, warmup, sampled, gpu, view.sampleCanvas(), false);
+  } catch (error) {
+    abortState.reason = abortState.reason || (error instanceof Error ? error.message : String(error));
+    throw error;
+  } finally {
+    abortState.release();
+  }
 }
 
-function finishRun(scene, runIndex, sampled, last, gpu, canvas, replayLoaded) {
+function finishRun(scene, runIndex, warmup, sampled, gpu, canvas, replayLoaded) {
   const intervals = intervalsOf(sampled.timestamps);
-  const draws = sampled.draws.at(-1) || last;
+  const last = sampled.frames.at(-1);
   return {
     kind: 'run', scene, runIndex, gitSha: sessionInfo.gitSha, requestId: sessionInfo.requestId + '/' + scene + '/' + runIndex,
     visibilityState: document.visibilityState, focused: document.hasFocus(),
     drawingBufferWidth: canvas.drawingBufferWidth, drawingBufferHeight: canvas.drawingBufferHeight, devicePixelRatio: window.devicePixelRatio,
-    gpu, timestamps: sampled.timestamps, intervals, trajectory: sampled.trajectory, draws: sampled.draws,
-    drawCalls: draws.calls, triangles: draws.triangles, replayLoaded, motionChanged: motionChanged(sampled.trajectory),
-    warmupMs: WARMUP_MS, sampleMs: SAMPLE_MS,
+    gpu, browser: navigator.userAgent, refresh: refreshInfo(),
+    warmupTimestamps: warmup.timestamps, warmupFrames: warmup.frames,
+    timestamps: sampled.timestamps, intervals, trajectory: sampled.trajectory, frames: sampled.frames,
+    drawCalls: last.calls, triangles: last.triangles, replayLoaded,
+    replaySha256: replayLoaded ? sessionInfo.replay.replaySha256 : null,
+    designAssetHash: sessionInfo.packages['design-A'].displayAssetHash,
+    sculptedAHash: sessionInfo.packages['sculpted-A'].displayAssetHash,
+    sculptedBHash: sessionInfo.packages['sculpted-B'].displayAssetHash,
+    canonicalPackageHash: sessionInfo.canonical.trust.packageHash,
+    warmupMs: warmup.timestamps.at(-1) - warmup.timestamps[0],
+    sampleMs: sampled.timestamps.at(-1) - sampled.timestamps[0],
   };
 }
 
 async function runAll() {
   collected = [];
+  notRun = [];
   startButton.disabled = true;
   try {
-    for (const scene of SCENES) {
+    const scenes = sessionInfo.dualCar?.available ? ['single-car-orbit', 'ab-dual-replay', 'studio-hood'] : ['single-car-orbit', 'studio-hood'];
+    if (!sessionInfo.dualCar?.available) {
+      notRun.push({kind: 'not-run', scene: 'ab-dual-replay', reason: sessionInfo.dualCar?.reason || 'missing real replay', gitSha: sessionInfo.gitSha});
+    }
+    for (const scene of scenes) {
       for (let run = 1; run <= 3; run++) {
         setStatus('正在采样 ' + scene + ' 第 ' + run + ' 次。预热 5 秒后连续 30 秒。');
         const runner = scene === 'single-car-orbit' ? runOrbit : scene === 'ab-dual-replay' ? runDual : runHood;
@@ -244,7 +344,8 @@ async function runAll() {
         window.__s08.runs = collected;
       }
     }
-    setStatus('三次场景采样完成。点击导出本次结果。');
+    window.__s08.notRun = notRun;
+    setStatus('可执行场景采样完成。点击导出本次结果。');
   } catch (error) {
     window.__s08.error = error instanceof Error ? error.message : String(error);
     setStatus('采样拒收：' + window.__s08.error);
@@ -255,8 +356,9 @@ async function runAll() {
 
 async function exportRuns() {
   if (!collected.length) throw new Error('还没有本次采样结果。');
+  for (const item of notRun) await post(item);
   for (const run of collected) await post(run);
-  await post({kind: 'complete', gitSha: sessionInfo.gitSha, requestId: sessionInfo.requestId, runs: collected.length});
+  await post({kind: 'complete', gitSha: sessionInfo.gitSha, requestId: sessionInfo.requestId + '/complete', runs: collected.length});
   setStatus('已导出 ' + collected.length + ' 轮原始样本。');
 }
 

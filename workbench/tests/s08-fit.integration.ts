@@ -6,7 +6,7 @@ import {join, resolve} from 'node:path';
 import * as THREE from 'three';
 import {displayHash, readNativeDisplay} from '../src/display-loader.ts';
 import type {NativeDisplayPacket} from '../src/display-loader.ts';
-import {studioFitPose} from '../src/studio-view.ts';
+import {studioFitPose, studioVisibleFitPoints} from '../src/studio-view.ts';
 
 function required(name: string): string {
   const value = process.env[name];
@@ -34,7 +34,7 @@ async function load(directory: string): Promise<NativeDisplayPacket> {
 }
 
 function vertexNdc(packet: NativeDisplayPacket, aspect: number) {
-  const pose = studioFitPose(packet.boundsM, aspect);
+  const pose = studioFitPose(packet.boundsM, aspect, 40, studioVisibleFitPoints(packet));
   const camera = new THREE.PerspectiveCamera(40, aspect, pose.near, pose.far);
   camera.up.set(0, 0, 1);
   camera.position.set(...pose.position);
@@ -52,7 +52,13 @@ function vertexNdc(packet: NativeDisplayPacket, aspect: number) {
       count += 1;
     }
   }
-  return {minX, maxX, minY, maxY, count, object: packet.object};
+  return {minX, maxX, minY, maxY, count, object: packet.object, width: (maxX - minX) / 2, pose};
+}
+
+function originalDistance(packet: NativeDisplayPacket): number {
+  const {min, max} = packet.boundsM;
+  const span = Math.max(max[0] - min[0], max[1] - min[1], max[2] - min[2], 0.5);
+  return Math.hypot(span * 0.95, span * 0.72, span * 0.42);
 }
 
 test('real ICE and I4 packages stay inside the live canvas after studio fit', async () => {
@@ -65,5 +71,12 @@ test('real ICE and I4 packages stay inside the live canvas after studio fit', as
       assert.ok(ndc.minX >= -1 && ndc.maxX <= 1, packet.object + ' x ' + aspect + ' ' + ndc.minX + '..' + ndc.maxX);
       assert.ok(ndc.minY >= -1 && ndc.maxY <= 1, packet.object + ' y ' + aspect + ' ' + ndc.minY + '..' + ndc.maxY);
     }
+    const wide = vertexNdc(packet, 949 / 474);
+    const distance = Math.hypot(wide.pose.position[0] - wide.pose.target[0], wide.pose.position[1] - wide.pose.target[1], wide.pose.position[2] - wide.pose.target[2]);
+    assert.ok(Math.abs(distance - originalDistance(packet)) < 1e-9, packet.object + ' wide camera stayed at the previously complete distance');
   }
+  const iceWide = vertexNdc(ice, 949 / 474);
+  const i4Wide = vertexNdc(i4, 949 / 474);
+  assert.ok(iceWide.width > 0.46 && iceWide.width < 0.49, 'ICE 949x474 width occupancy ' + iceWide.width);
+  assert.ok(i4Wide.width > 0.63 && i4Wide.width < 0.66, 'I4 949x474 width occupancy ' + i4Wide.width);
 });

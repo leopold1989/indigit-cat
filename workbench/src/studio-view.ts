@@ -353,8 +353,41 @@ function cornersFit(camera: THREE.PerspectiveCamera, corners: readonly THREE.Vec
   return true;
 }
 
-/** Keep the current wide-span framing when it already contains the bounds. Pull back only when the live aspect would clip. */
-export function studioFitPose(bounds: StudioFitBounds, aspect: number, fovDeg: number = PRODUCT_VIEW_DEFAULTS.fovDeg): StudioFitPose {
+function flatPointsFit(camera: THREE.PerspectiveCamera, points: ArrayLike<number>, limit: number): boolean {
+  camera.updateMatrixWorld();
+  camera.updateProjectionMatrix();
+  const scratch = new THREE.Vector3();
+  for (let i = 0; i + 2 < points.length; i += 3) {
+    scratch.set(points[i] ?? 0, points[i + 1] ?? 0, points[i + 2] ?? 0).project(camera);
+    if (!Number.isFinite(scratch.x) || !Number.isFinite(scratch.y) || Math.abs(scratch.x) > limit || Math.abs(scratch.y) > limit) return false;
+  }
+  return points.length >= 3;
+}
+
+/** Visible producer vertices in body coordinates. Hidden batches stay out of the fit. */
+export function studioVisibleFitPoints(packet: NativeDisplayPacket): Float64Array {
+  let count = 0;
+  for (const batch of packet.batches) if (batch.visible) count += batch.vertexCount;
+  const points = new Float64Array(count * 3);
+  let offset = 0;
+  for (const batch of packet.batches) {
+    if (!batch.visible) continue;
+    const m = batch.matrix;
+    for (let i = 0; i < batch.vertexCount; i++) {
+      const x = batch.positions[i * 3] ?? 0, y = batch.positions[i * 3 + 1] ?? 0, z = batch.positions[i * 3 + 2] ?? 0;
+      points[offset++] = (m[0] ?? 0) * x + (m[4] ?? 0) * y + (m[8] ?? 0) * z + (m[12] ?? 0);
+      points[offset++] = (m[1] ?? 0) * x + (m[5] ?? 0) * y + (m[9] ?? 0) * z + (m[13] ?? 0);
+      points[offset++] = (m[2] ?? 0) * x + (m[6] ?? 0) * y + (m[10] ?? 0) * z + (m[14] ?? 0);
+    }
+  }
+  return points;
+}
+
+/**
+ * Keep the previously complete wide-span camera when visible geometry already fits.
+ * Empty AABB corners must not push that camera farther. Pull back only when the live aspect would clip visible geometry.
+ */
+export function studioFitPose(bounds: StudioFitBounds, aspect: number, fovDeg: number = PRODUCT_VIEW_DEFAULTS.fovDeg, visiblePoints?: ArrayLike<number>): StudioFitPose {
   const target: [number, number, number] = [
     (bounds.min[0] + bounds.max[0]) / 2,
     (bounds.min[1] + bounds.max[1]) / 2,
@@ -368,24 +401,26 @@ export function studioFitPose(bounds: StudioFitBounds, aspect: number, fovDeg: n
   camera.up.set(0, 0, 1);
   const center = new THREE.Vector3(...target);
   const corners = boundsCorners(bounds);
+  const useVisible = visiblePoints !== undefined && visiblePoints.length >= 3;
+  const fits = (limit: number) => useVisible ? flatPointsFit(camera, visiblePoints, limit) : cornersFit(camera, corners, limit);
   const place = (distance: number) => {
     camera.position.copy(center).addScaledVector(FIT_DIRECTION, distance);
     camera.lookAt(center);
   };
   let distance = Math.hypot(span * 0.95, span * 0.72, span * 0.42);
   place(distance);
-  if (!cornersFit(camera, corners, 1 - FIT_MARGIN)) {
+  if (!fits(1)) {
     let lo = distance;
     let hi = Math.max(distance * 2, span);
     place(hi);
-    while (!cornersFit(camera, corners, 1 - FIT_MARGIN) && hi < span * 40) {
+    while (!fits(1 - FIT_MARGIN) && hi < span * 40) {
       hi *= 1.5;
       place(hi);
     }
     for (let i = 0; i < 28; i++) {
       const mid = (lo + hi) / 2;
       place(mid);
-      if (cornersFit(camera, corners, 1 - FIT_MARGIN)) hi = mid;
+      if (fits(1 - FIT_MARGIN)) hi = mid;
       else lo = mid;
     }
     distance = hi;
@@ -686,6 +721,7 @@ export class StudioView implements DesignViewport {
   private fittedFor = '';
   private autoFit = true;
   private fitBounds: StudioFitBounds | null = null;
+  private fitPoints: Float64Array | null = null;
   private frame = 0;
   private detailDirty = true;
   private detailScanCalls = 0;
@@ -771,7 +807,7 @@ export class StudioView implements DesignViewport {
     this.renderer.setPixelRatio(pixelRatioFor(window.devicePixelRatio || 1));
     this.renderer.setSize(width, height, false);
     this.detailDirty = true;
-    if (this.autoFit && this.fitBounds) this.applyFit(this.fitBounds);
+    if (this.autoFit && this.fitBounds) this.applyFit(this.fitBounds, this.fitPoints);
   }
 
   addDesignObject(object: THREE.Object3D): void {
@@ -1038,15 +1074,38 @@ export class StudioView implements DesignViewport {
 
   /** Sampler reads the live canvas and last production draw. It does not change the picture. */
   sampleCanvas(): {width: number; height: number; drawingBufferWidth: number; drawingBufferHeight: number; pixelRatio: number} {
+    const gl = this.renderer.getContext();
     return {
       width: this.dom.clientWidth, height: this.dom.clientHeight,
-      drawingBufferWidth: this.renderer.domElement.width, drawingBufferHeight: this.renderer.domElement.height,
+      drawingBufferWidth: gl.drawingBufferWidth, drawingBufferHeight: gl.drawingBufferHeight,
       pixelRatio: this.renderer.getPixelRatio(),
     };
   }
 
   sampleFrame(): {calls: number; triangles: number; geometries: number; textures: number} {
     return {calls: this.renderer.info.render.calls, triangles: this.renderer.info.render.triangles, geometries: this.renderer.info.memory.geometries, textures: this.renderer.info.memory.textures};
+  }
+
+  /** Render the current picture, then read draw counts and the live GL drawing buffer. */
+  sampleRender(): {calls: number; triangles: number; geometries: number; textures: number; drawingBufferWidth: number; drawingBufferHeight: number; hoodDeg: number; revealBay: boolean; visibleSupports: number; supportDeg: number | null} {
+    this.controls.update();
+    this.renderer.render(this.scene, this.active);
+    const canvas = this.sampleCanvas();
+    return {...this.sampleFrame(), drawingBufferWidth: canvas.drawingBufferWidth, drawingBufferHeight: canvas.drawingBufferHeight, ...this.sampleHood()};
+  }
+
+  sampleHood(): {hoodDeg: number; revealBay: boolean; visibleSupports: number; supportDeg: number | null} {
+    let visibleSupports = 0;
+    let supportDeg: number | null = null;
+    if (this.assembly) {
+      for (const owner of this.assembly.root.children) for (const child of owner.children) {
+        if (String(child.userData.component ?? '') !== 'hood-supports' || !child.visible) continue;
+        visibleSupports += 1;
+        const tagged = child.userData.supportDeg;
+        if (typeof tagged === 'number') supportDeg = tagged;
+      }
+    }
+    return {hoodDeg: this.hoodDeg, revealBay: this.revealBay, visibleSupports, supportDeg};
   }
 
   sampleGpu(): string {
@@ -1452,12 +1511,13 @@ export class StudioView implements DesignViewport {
 
   private fit(packet: NativeDisplayPacket): void {
     this.fitBounds = packet.boundsM;
+    this.fitPoints = studioVisibleFitPoints(packet);
     this.autoFit = true;
-    this.applyFit(packet.boundsM);
+    this.applyFit(packet.boundsM, this.fitPoints);
   }
 
-  private applyFit(bounds: StudioFitBounds): void {
-    const pose = studioFitPose(bounds, this.camera.aspect, this.camera.fov);
+  private applyFit(bounds: StudioFitBounds, points: Float64Array | null): void {
+    const pose = studioFitPose(bounds, this.camera.aspect, this.camera.fov, points ?? undefined);
     this.controls.target.set(...pose.target);
     this.camera.position.set(...pose.position);
     this.camera.near = pose.near;
