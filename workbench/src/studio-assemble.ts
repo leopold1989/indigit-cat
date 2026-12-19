@@ -134,28 +134,45 @@ export const CLAY_COLOR = 0xb7b8b4;
 export type ReviewSurfaceMode = 'paint' | 'clay';
 
 type SavedPaint = {
-  color: THREE.Color; metalness: number; roughness: number; clearcoat: number; clearcoatRoughness: number;
+  color: THREE.Color; metalness?: number; roughness?: number; clearcoat?: number; clearcoatRoughness?: number;
+  specular?: THREE.Color; shininess?: number;
   opacity: number; transparent: boolean; depthWrite: boolean;
 };
 
 /** Clay review touches only body paint. Glass, lamps, rubber and metal stay put. */
 export function applyReviewFinish(material: THREE.Material, mode: ReviewSurfaceMode): void {
-  if (!(material instanceof THREE.MeshPhysicalMaterial) || material.userData.materialClass !== 'body-paint') return;
+  if (material.userData.materialClass !== 'body-paint') return;
   const saved = material.userData.reviewPaint as SavedPaint | undefined;
   if (!saved) return;
+  if (material instanceof THREE.MeshPhysicalMaterial) {
+    if (mode === 'clay') {
+      material.color.setHex(CLAY_COLOR);
+      material.metalness = 0;
+      material.roughness = 0.86;
+      material.clearcoat = 0;
+      material.clearcoatRoughness = 1;
+      return;
+    }
+    material.color.copy(saved.color);
+    material.metalness = saved.metalness ?? material.metalness;
+    material.roughness = saved.roughness ?? material.roughness;
+    material.clearcoat = saved.clearcoat ?? material.clearcoat;
+    material.clearcoatRoughness = saved.clearcoatRoughness ?? material.clearcoatRoughness;
+    material.opacity = saved.opacity;
+    material.transparent = saved.transparent;
+    material.depthWrite = saved.depthWrite;
+    return;
+  }
+  if (!(material instanceof THREE.MeshPhongMaterial) || !saved.specular || saved.shininess === undefined) return;
   if (mode === 'clay') {
     material.color.setHex(CLAY_COLOR);
-    material.metalness = 0;
-    material.roughness = 0.86;
-    material.clearcoat = 0;
-    material.clearcoatRoughness = 1;
+    material.specular.setRGB(0.04, 0.04, 0.04);
+    material.shininess = 8;
     return;
   }
   material.color.copy(saved.color);
-  material.metalness = saved.metalness;
-  material.roughness = saved.roughness;
-  material.clearcoat = saved.clearcoat;
-  material.clearcoatRoughness = saved.clearcoatRoughness;
+  material.specular.copy(saved.specular);
+  material.shininess = saved.shininess;
   material.opacity = saved.opacity;
   material.transparent = saved.transparent;
   material.depthWrite = saved.depthWrite;

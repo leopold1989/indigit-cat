@@ -74,6 +74,12 @@ export function makeFaithfulMaterial(batch: DisplayBatch): THREE.Material {
   });
   material.userData.materialClass = batch.materialClass;
   material.userData.finish = 'faithful';
+  if (batch.materialClass === 'body-paint') {
+    material.userData.reviewPaint = {
+      color: material.color.clone(), specular: material.specular.clone(), shininess: material.shininess,
+      opacity: material.opacity, transparent: material.transparent, depthWrite: material.depthWrite,
+    };
+  }
   return material;
 }
 

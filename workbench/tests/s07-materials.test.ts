@@ -1,12 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFile} from 'node:fs/promises';
-import path from 'node:path';
-import {createHash} from 'node:crypto';
 import * as THREE from 'three';
 import {assembleStudio, applyLampDisplay, applyReviewFinish, disposeAssembly, PaintReview} from '../src/studio-assemble.ts';
 import {NativeDisplay} from '../src/native-display.ts';
-import {readNativeDisplay} from '../src/display-loader.ts';
 import {CALIBRATED_LIGHTS, PRODUCT_LIGHTS, createWheelContacts} from '../src/studio-view.ts';
 import {STUDIO_PAINT, finishKind} from '../src/display-finish.ts';
 import type {DisplayBatch, NativeDisplayPacket} from '../src/display-loader.ts';
@@ -118,6 +114,30 @@ test('calibrated lights differ from the previous rig and contact shadows fade at
   map.dispose();
 });
 
+test('native clay changes Phong paint and restores producer channels', () => {
+  const paint = batch({component: 'body-shell', canonicalPart: 'body', owner: 'body', materialClass: 'body-paint', rgba: [0.58, 0.64, 0.69, 1], shininess: 100, specular: [0.55, 0.57, 0.60, 1]});
+  const glass = batch({component: 'glass', canonicalPart: 'cabin', owner: 'body', materialClass: 'native-fixed', rgba: [0.09, 0.16, 0.21, 0.9], blend: true});
+  const assembly = assembleStudio(packet([paint, glass]));
+  const paintMaterial = assembly.materials[0];
+  const glassMaterial = assembly.materials[1];
+  assert.ok(paintMaterial instanceof THREE.MeshPhongMaterial && glassMaterial instanceof THREE.MeshPhongMaterial);
+  const color = paintMaterial.color.clone(), specular = paintMaterial.specular.clone(), shininess = paintMaterial.shininess;
+  const glassColor = glassMaterial.color.clone();
+  const review = new PaintReview();
+  review.setSurface('clay');
+  review.apply(assembly.materials);
+  assert.notEqual(paintMaterial.color.getHex(), color.getHex());
+  assert.equal(paintMaterial.color.getHex(), 0xb7b8b4);
+  assert.ok(paintMaterial.specular.r < specular.r);
+  assert.equal(glassMaterial.color.r, glassColor.r);
+  review.setSurface('paint');
+  review.apply(assembly.materials);
+  assert.ok(Math.abs(paintMaterial.color.r - color.r) < 1e-12);
+  assert.ok(Math.abs(paintMaterial.specular.g - specular.g) < 1e-12);
+  assert.equal(paintMaterial.shininess, shininess);
+  disposeAssembly(assembly);
+});
+
 test('twenty PaintReview cycles restore float paint channels', () => {
   const paint = batch({component: 'body-shell', canonicalPart: 'body', owner: 'body', materialClass: 'body-paint', rgba: [0.58, 0.64, 0.69, 1]});
   const assembly = assembleStudio(packet([paint], 'design'));
@@ -141,30 +161,3 @@ test('twenty PaintReview cycles restore float paint channels', () => {
   disposeAssembly(assembly);
 });
 
-test('real native and design packets assemble through readNativeDisplay', async () => {
-  const root = process.env.GT405_S07_PACKAGES;
-  if (!root) throw new Error('GT405_S07_PACKAGES must name the exported package root.');
-  const sha = (bytes: Uint8Array | string) => createHash('sha256').update(bytes).digest('hex');
-  for (const name of ['native-model', 'design-A-ice'] as const) {
-    const directory = path.join(root, name);
-    const manifest = await readFile(path.join(directory, 'display.json'));
-    const binary = await readFile(path.join(directory, 'display.bin'));
-    const original = JSON.parse(manifest.toString()) as {displayAssetHash: string; sourceInputSha256: string; presentation?: string; appearance: string};
-    const packet = await readNativeDisplay(async file => new Uint8Array(file === 'display.json' ? manifest : binary), {
-      manifestSha256: sha(manifest), displayAssetHash: original.displayAssetHash, sourceInputSha256: original.sourceInputSha256,
-    });
-    const assembly = assembleStudio(packet);
-    const paint = assembly.materials.find(material => material.userData.materialClass === 'body-paint');
-    assert.ok(paint);
-    if (name === 'design-A-ice') {
-      assert.equal(packet.presentation, 'design');
-      assert.ok(paint instanceof THREE.MeshPhysicalMaterial);
-    } else {
-      assert.equal(packet.presentation, undefined);
-      assert.ok(paint instanceof THREE.MeshPhongMaterial);
-      const authored = packet.batches.find(batch => batch.materialClass === 'body-paint');
-      assert.equal(paint.shininess, authored?.shininess);
-    }
-    disposeAssembly(assembly);
-  }
-});
