@@ -308,6 +308,11 @@ export function liveDetailNear(previous: boolean, distanceM: number): boolean {
   return previous;
 }
 
+/** Skip the per-child detail walk when hysteresis, visibility and assembly identity are unchanged. */
+export function detailScanNeeded(dirty: boolean, previousNear: boolean, nextNear: boolean): boolean {
+  return dirty || previousNear !== nextNear;
+}
+
 /** Review shots use one threshold, so a camera inside the live band does not inherit the previous view. */
 export function reviewDetailNear(distanceM: number): boolean {
   return Number.isFinite(distanceM) && distanceM <= 8.5;
@@ -578,6 +583,14 @@ export class StudioView implements DesignViewport {
   private disposed = false;
   private fittedFor = '';
   private frame = 0;
+  private detailDirty = true;
+  private detailScanCalls = 0;
+  private detailScanSkips = 0;
+  private detailChildVisits = 0;
+  private wheelPoseKey = '';
+  private wheelApplyCalls = 0;
+  private wheelChildWrites = 0;
+  private wheelChildSkips = 0;
   private reducedMotion: MediaQueryList | null = null;
   private readonly designRoot = new THREE.Group();
   private readonly onReducedMotion = (): void => {
@@ -725,6 +738,8 @@ export class StudioView implements DesignViewport {
       requestId, assetHash: packet.identity.displayAssetHash, object: packet.object,
     });
     this.contactsEnabled = packet.object === 'body';
+    this.detailDirty = true;
+    this.wheelPoseKey = '';
     this.applyVisibility();
     this.applyWireframe();
     this.applyLamps();
@@ -732,6 +747,7 @@ export class StudioView implements DesignViewport {
     this.applyHood();
     this.applyWheels();
     this.applyReview();
+    this.applyDetail();
     this.placeContacts(packet.object === 'body');
     if (this.fittedFor !== packet.object) { this.fittedFor = packet.object; this.fit(packet); }
   }
@@ -744,6 +760,14 @@ export class StudioView implements DesignViewport {
     } else if (!pose.reason.trim()) throw new Error('缺少静止说明。');
     this.wheelPose = pose.kind === 'available' ? {...pose} : {kind: 'unavailable', reason: pose.reason};
     this.applyWheels();
+  }
+
+  wheelTransformCounts(): {calls: number; childWrites: number; childSkips: number} {
+    return {calls: this.wheelApplyCalls, childWrites: this.wheelChildWrites, childSkips: this.wheelChildSkips};
+  }
+
+  detailScanCounts(): {calls: number; skips: number; childVisits: number} {
+    return {calls: this.detailScanCalls, skips: this.detailScanSkips, childVisits: this.detailChildVisits};
   }
 
   /** Clay gray is a review of the same paint surfaces. It does not recolor glass, lamps or tyres. */
@@ -788,6 +812,7 @@ export class StudioView implements DesignViewport {
     this.hoodDeg = degrees;
     this.revealBay = revealBay;
     this.applyHood();
+    this.detailDirty = true;
   }
 
   /** Swap one producer component. Used for hood struts and the teaching engine, not a full car rebuild. */
@@ -824,18 +849,23 @@ export class StudioView implements DesignViewport {
       geometries: [...this.assembly.geometries.filter(geometry => !removedGeom.has(geometry)), ...incoming.geometries],
       materials: [...this.assembly.materials.filter(material => !removedMat.has(material)), ...incoming.materials],
     };
+    this.detailDirty = true;
+    this.wheelPoseKey = '';
     this.applyVisibility();
     this.applyWireframe();
     this.applyHood();
     this.applyWheels();
     this.applyReview();
+    this.applyDetail();
     if (inspection !== 'off') this.setInspection(inspection, stripe);
   }
 
   setHidden(owners: readonly string[], wheels: readonly string[]): void {
     this.hiddenOwners = new Set(owners);
     this.hiddenWheels = new Set(wheels);
+    this.detailDirty = true;
     this.applyVisibility();
+    this.applyDetail();
   }
 
   setWireframe(enabled: boolean): void {
@@ -986,22 +1016,29 @@ export class StudioView implements DesignViewport {
 
   private applyWheels(): void {
     if (!this.assembly) return;
+    this.wheelApplyCalls += 1;
     const pose = this.wheelPose;
+    const poseKey = JSON.stringify(pose);
+    const poseUnchanged = poseKey === this.wheelPoseKey;
     for (const owner of this.assembly.root.children) {
       if (owner.name !== 'wheels') continue;
       for (const child of owner.children) {
         const instance = String(child.userData.instance ?? '');
         if (!instance) continue;
-        const data = child.userData as {baseMatrix?: number[]; motion?: string};
+        const data = child.userData as {baseMatrix?: number[]; motion?: string; appliedWheelKey?: string};
         if (!data.baseMatrix) data.baseMatrix = child.matrix.toArray();
+        if (poseUnchanged && data.appliedWheelKey === poseKey) { this.wheelChildSkips += 1; continue; }
         const front = instance.startsWith('F');
         const spin = pose.kind === 'available' ? (front ? pose.frontAngleRad : pose.rearAngleRad) : 0;
         const steer = pose.kind === 'available' && front ? pose.steerAngleRad : 0;
         const base = data.baseMatrix;
         child.matrix.fromArray(wheelAboutCenter(wheelCenterFor(instance), steer, data.motion === 'knuckle' ? 0 : spin, base));
         child.matrixWorldNeedsUpdate = true;
+        data.appliedWheelKey = poseKey;
+        this.wheelChildWrites += 1;
       }
     }
+    this.wheelPoseKey = poseKey;
   }
 
   private applyReview(): void {
@@ -1085,6 +1122,7 @@ export class StudioView implements DesignViewport {
         this.active = this.camera;
       }
       this.setHidden(shot.hideWheels ? ['wheels'] : [], []);
+      this.detailDirty = true;
       this.applyDetail();
       this.designRoot.visible = false;
       if (shot.hoodDeg !== this.hoodDeg) this.setHood(shot.hoodDeg, shot.hoodDeg > 0.1);
@@ -1132,6 +1170,7 @@ export class StudioView implements DesignViewport {
       this.wireframe = savedWireframe;
       this.applyWireframe();
       this.detailNear = savedDetail;
+      this.detailDirty = true;
       this.setHidden(savedHiddenOwners, savedHiddenWheels);
       this.applyDetail();
       this.setHood(savedHood, savedReveal);
@@ -1296,18 +1335,26 @@ export class StudioView implements DesignViewport {
   /** Near tread hides past 8.5 m and returns inside 6.5 m. The switch is camera distance, not a clock. */
   private updateDetail(): void {
     if (!this.assembly) return;
-    this.detailNear = liveDetailNear(this.detailNear, this.camera.position.distanceTo(this.controls.target));
+    this.detailScanCalls += 1;
+    const nextNear = liveDetailNear(this.detailNear, this.camera.position.distanceTo(this.controls.target));
+    if (!detailScanNeeded(this.detailDirty, this.detailNear, nextNear)) {
+      this.detailScanSkips += 1;
+      return;
+    }
+    this.detailNear = nextNear;
     this.applyDetail();
   }
 
   private applyDetail(): void {
     if (!this.assembly) return;
     for (const owner of this.assembly.root.children) for (const child of owner.children) {
+      this.detailChildVisits += 1;
       if (child.userData.detail !== 'near') continue;
       const instance = String(child.userData.instance ?? '');
       const hiddenWheel = owner.name === 'wheels' && this.hiddenWheels.has(instance);
       child.visible = this.detailNear && !hiddenWheel && !this.hiddenOwners.has(owner.name);
     }
+    this.detailDirty = false;
   }
 }
 

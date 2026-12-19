@@ -2,13 +2,32 @@ import * as THREE from 'three';
 import {DisplayError, loadNativeDisplay, readNativeDisplay} from './display-loader.ts';
 import type {DisplayBatch, DisplayGroupId, DisplayReader, DisplayRequest, DisplayTrust, NativeDisplayPacket} from './display-loader.ts';
 import {makeFaithfulMaterial} from './display-finish.ts';
+import {displayBatchMergeKey} from './studio-assemble.ts';
 
 type DisplayObject = THREE.Mesh | THREE.LineSegments | THREE.Points;
+type BatchSlot = Readonly<{batchIndex: number; vertexStart: number; vertexCount: number; indexStart: number; indexCount: number}>;
+type MergeGroup = {
+  batch: DisplayBatch;
+  visible: boolean;
+  positions: number[];
+  normals: number[];
+  indices: number[];
+  slots: {batchIndex: number; vertexStart: number; vertexCount: number; indexStart: number; indexCount: number}[];
+};
+
+function append(target: number[], source: readonly number[]): void {
+  const start = target.length;
+  target.length = start + source.length;
+  for (let i = 0; i < source.length; i++) target[start + i] = source[i] ?? 0;
+}
+
 /** GPU copies of an admitted native packet. Attach root below the existing body pose, never below a wheel offset. */
 export class NativeDisplay {
   readonly packet: NativeDisplayPacket;
   readonly root = new THREE.Group();
   readonly objects: readonly DisplayObject[];
+  readonly draws: readonly DisplayObject[] = [];
+  private readonly slots: readonly BatchSlot[] = [];
   private readonly geometries: THREE.BufferGeometry[] = [];
   private readonly materials: THREE.Material[] = [];
   private readonly owners = new Map<string, THREE.Group>();
@@ -16,7 +35,9 @@ export class NativeDisplay {
   private disposed = false;
   constructor(packet: NativeDisplayPacket) {
     this.packet=packet;this.root.name='native-qt-display';
-    const objects:DisplayObject[]=[];
+    const objects:DisplayObject[]=new Array(packet.batches.length);
+    const draws:DisplayObject[]=[];
+    const slots:BatchSlot[]=new Array(packet.batches.length);
     const hiddenStructureOwners=new Set<DisplayGroupId>();
     // The sculpted producer masks entire structure owners when showStructure is false.
     if(packet.surface==='sculpted-scene'&&!packet.showStructure)
@@ -25,16 +46,29 @@ export class NativeDisplay {
         if(batches.length&&batches.every(b=>b.component===component&&!b.visible))hiddenStructureOwners.add(owner);
       }
     try {
-      for(const batch of packet.batches){
+      const groups=new Map<string, MergeGroup>();
+      packet.batches.forEach((batch, batchIndex)=>{
+        const visible=batch.visible||hiddenStructureOwners.has(batch.owner);
+        const key=displayBatchMergeKey(batch, batchIndex, false, visible);
+        let group=groups.get(key);
+        if(!group){group={batch, visible, positions:[], normals:[], indices:[], slots:[]};groups.set(key, group);}
+        const vertexStart=group.positions.length/3, indexStart=group.indices.length;
+        append(group.positions, batch.positions);
+        append(group.normals, batch.normals);
+        for(const index of batch.indices)group.indices.push(index+vertexStart);
+        group.slots.push({batchIndex, vertexStart, vertexCount:batch.vertexCount, indexStart, indexCount:batch.indexCount});
+      });
+      for(const group of groups.values()){
+        const batch=group.batch;
         let owner=this.owners.get(batch.owner);
         if(!owner){owner=new THREE.Group();owner.name=batch.owner;owner.visible=!hiddenStructureOwners.has(batch.owner);this.owners.set(batch.owner,owner);this.root.add(owner);}
         let parent=owner;
         if(batch.instance){const key=batch.owner+':'+batch.instance;let instance=this.owners.get(key);
           if(!instance){instance=new THREE.Group();instance.name=batch.instance;this.owners.set(key,instance);owner.add(instance);}parent=instance;}
         const geometry=new THREE.BufferGeometry();this.geometries.push(geometry);
-        geometry.setAttribute('position',new THREE.Float32BufferAttribute(batch.positions,3));
-        geometry.setAttribute('normal',new THREE.Float32BufferAttribute(batch.normals,3));
-        geometry.setIndex(new THREE.Uint32BufferAttribute(batch.indices,1));
+        geometry.setAttribute('position',new THREE.Float32BufferAttribute(group.positions,3));
+        geometry.setAttribute('normal',new THREE.Float32BufferAttribute(group.normals,3));
+        geometry.setIndex(group.indices);
         const material=this.material(batch);this.materials.push(material);
         let object:DisplayObject;
         switch(batch.primitive){
@@ -43,14 +77,39 @@ export class NativeDisplay {
           case 'triangles':case 'triangle-fan':case 'quads':case 'quad-strip':object=new THREE.Mesh(geometry,material);break;
           default:{const missing:never=batch.primitive;throw new DisplayError('Format',String(missing));}
         }
-        object.name=batch.component+':'+objects.length;object.visible=batch.visible||hiddenStructureOwners.has(batch.owner);
+        object.name=batch.component+':'+group.slots[0]?.batchIndex;object.visible=group.visible;
         object.matrix.fromArray(batch.matrix);object.matrixAutoUpdate=false;
         const assemblyRole=batch.nativeMaterial?.assemblyRole??'';
-        object.userData={component:batch.component,canonicalPart:batch.canonicalPart,owner:batch.owner,instance:batch.instance,source:batch.source,primitive:batch.primitive,glPrimitive:batch.glPrimitive,materialClass:batch.materialClass,assemblyRole,motion:assemblyRole==='wheel-caliper'?'knuckle':''};
-        parent.add(object);objects.push(object);
+        object.userData={component:batch.component,canonicalPart:batch.canonicalPart,owner:batch.owner,instance:batch.instance,source:batch.source,primitive:batch.primitive,glPrimitive:batch.glPrimitive,materialClass:batch.materialClass,assemblyRole,motion:assemblyRole==='wheel-caliper'?'knuckle':'',detail:assemblyRole==='wheel-tread'?'near':'',batchSlots:group.slots};
+        parent.add(object);draws.push(object);
+        for(const slot of group.slots){objects[slot.batchIndex]=object;slots[slot.batchIndex]=slot;}
       }
       this.objects=Object.freeze(objects);
+      this.draws=Object.freeze(draws);
+      this.slots=Object.freeze(slots);
     }catch(error){this.dispose();throw error;}
+  }
+
+  /** Map a merged hit back to the producer batch. Part IDs stay the packet index. */
+  batchIndexAt(object: THREE.Object3D, vertexIndex?: number, indexOffset?: number): number {
+    const slots=(object.userData.batchSlots as BatchSlot[]|undefined)??[];
+    if(typeof vertexIndex==='number'){
+      const found=slots.find(slot=>vertexIndex>=slot.vertexStart&&vertexIndex<slot.vertexStart+slot.vertexCount);
+      if(found)return found.batchIndex;
+    }
+    if(typeof indexOffset==='number'){
+      const found=slots.find(slot=>indexOffset>=slot.indexStart&&indexOffset<slot.indexStart+slot.indexCount);
+      if(found)return found.batchIndex;
+    }
+    const first=slots[0];
+    if(!first)throw new DisplayError('Component','native pick');
+    return first.batchIndex;
+  }
+
+  batchSlot(batchIndex: number): BatchSlot {
+    const slot=this.slots[batchIndex];
+    if(!slot)throw new DisplayError('Component','native batch slot');
+    return slot;
   }
   private material(batch: DisplayBatch): THREE.Material {
     const material=makeFaithfulMaterial(batch);

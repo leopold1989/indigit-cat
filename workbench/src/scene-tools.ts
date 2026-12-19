@@ -77,6 +77,10 @@ export class SceneTools {
   private readonly nativeMarkers = new Map<string,THREE.Mesh>();
   private structure = false;
   private wheelMotion: NativeWheelMotion = Object.freeze({kind:'unavailable',reason:'尚无已提交原生样本'});
+  private wheelPoseKey = '';
+  private wheelTransformCalls = 0;
+  private wheelChildWrites = 0;
+  private wheelChildSkips = 0;
   constructor(body: CanonicalBody, paint: THREE.MeshPhysicalMaterial) {
     this.body=body;
     this.root.name = 'canonical-body';
@@ -120,7 +124,11 @@ export class SceneTools {
     for(const group of this.groups.values())for(const child of group.children)if(child instanceof THREE.Mesh)child.visible=false;
     for(const marker of this.nativeMarkers.values())marker.removeFromParent();this.nativeMarkers.clear();
     for(const h of this.hotspots()){const marker=new THREE.Mesh(this.markerGeometry,this.markerMaterial);marker.name=h.id+' native hotspot';marker.renderOrder=10;this.annotations.add(marker);this.nativeMarkers.set(h.id,marker);}
+    this.wheelPoseKey='';
     this.setStructure(this.structure);this.setExplode(this.explosion);this.setHotspots(this.hotspotsVisible);
+  }
+  wheelTransformCounts(): Readonly<{calls:number; childWrites:number; childSkips:number}> {
+    return {calls:this.wheelTransformCalls, childWrites:this.wheelChildWrites, childSkips:this.wheelChildSkips};
   }
   private nativeBatch(anchor: SurfaceAnchor): DisplayBatch | null {
     const listed=anchor.nativeBatch!==undefined,named=anchor.displayAssetHash!==undefined;
@@ -185,7 +193,10 @@ export class SceneTools {
   }
   private updateWheelTransforms(): void {
     const wheels=this.nativeSlot?.display?.root.getObjectByName('wheels');if(!wheels)return;
+    this.wheelTransformCalls+=1;
     const motion=this.wheelMotion,turn=2*Math.PI;
+    const poseKey=JSON.stringify({motion, explosion:this.explosion, display:this.nativeSlot?.display?.packet.identity.displayAssetHash??''});
+    const poseUnchanged=poseKey===this.wheelPoseKey;
     for(const instance of wheels.children){
       const c=this.component(componentId('tyre_'+instance.name)),front=instance.name.startsWith('F');
       let angle=motion.kind==='available'?(front?motion.frontAngleRad:motion.rearAngleRad)%turn:0;
@@ -199,13 +210,17 @@ export class SceneTools {
       instance.position.copy(offset).add(pivot).sub(pivot.clone().applyQuaternion(rotation));
       const pivotM = pivot.toArray() as [number, number, number];
       for(const child of instance.children){
-        const data=child.userData as {bindMatrix?: THREE.Matrix4; motion?: string};
+        const data=child.userData as {bindMatrix?: THREE.Matrix4; motion?: string; appliedWheelKey?: string};
         if(!data.bindMatrix)data.bindMatrix=child.matrix.clone();
+        if(poseUnchanged&&data.appliedWheelKey===poseKey){this.wheelChildSkips+=1;continue;}
         if(data.motion==='knuckle')child.matrix.fromArray(knuckleCounterMatrix(pivotM, angle)).multiply(data.bindMatrix);
         else child.matrix.copy(data.bindMatrix);
         child.matrixWorldNeedsUpdate=true;
+        data.appliedWheelKey=poseKey;
+        this.wheelChildWrites+=1;
       }
     }
+    this.wheelPoseKey=poseKey;
   }
   setHotspots(visible: boolean): void {this.hotspotsVisible=visible;for(const marker of this.markers.values())marker.visible=visible&&!this.nativeSlot;this.refresh();}
   hotspots(): readonly Readonly<{id: InspectionId; anchor: SurfaceAnchor; sourceM: PointM; displayM: PointM; visible: boolean}>[] {
@@ -238,15 +253,16 @@ export class SceneTools {
     if(!ndc.every(Number.isFinite))throw new GeometryError('Transform','pick coordinates');
     this.root.updateWorldMatrix(true,true);camera.updateMatrixWorld();const ray=new THREE.Raycaster();ray.setFromCamera(new THREE.Vector2(...ndc),camera);
     const display=this.nativeSlot?.display;
-    if(display){ray.params.Line.threshold=.01;ray.params.Points.threshold=.01;const meshes=display.objects.filter(o=>this.visible(o));for(const hit of ray.intersectObjects(meshes,false)){
-      const index=display.objects.findIndex(o=>o===hit.object),batch=display.packet.batches[index];if(!batch)throw new GeometryError('Component','native pick');
+    if(display){ray.params.Line.threshold=.01;ray.params.Points.threshold=.01;const meshes=display.draws.filter(o=>this.visible(o));for(const hit of ray.intersectObjects(meshes,false)){
+      const vertexIndex=hit.face?.a,index=display.batchIndexAt(hit.object, vertexIndex, hit.index),batch=display.packet.batches[index];if(!batch)throw new GeometryError('Component','native pick');
+      const slot=display.batchSlot(index);
       const localRay=ray.ray.clone().applyMatrix4(hit.object.matrixWorld.clone().invert());let exact:THREE.Vector3|null=null;
       const vertex=(i:number)=>{const x=batch.positions[i*3],y=batch.positions[i*3+1],z=batch.positions[i*3+2];if(x===undefined||y===undefined||z===undefined)throw new GeometryError('Format','native pick vertex');return new THREE.Vector3(x,y,z);};
       if(hit.face){
-        exact=localRay.intersectTriangle(vertex(hit.face.a),vertex(hit.face.b),vertex(hit.face.c),false,new THREE.Vector3());
-      }else if(hit.index!==undefined&&hit.object instanceof THREE.LineSegments){const a=batch.indices[hit.index],b=batch.indices[hit.index+1];if(a===undefined||b===undefined)throw new GeometryError('Format','native line segment');
+        exact=localRay.intersectTriangle(vertex(hit.face.a-slot.vertexStart),vertex(hit.face.b-slot.vertexStart),vertex(hit.face.c-slot.vertexStart),false,new THREE.Vector3());
+      }else if(hit.index!==undefined&&hit.object instanceof THREE.LineSegments){const local=hit.index-slot.indexStart,a=batch.indices[local],b=batch.indices[local+1];if(a===undefined||b===undefined)throw new GeometryError('Format','native line segment');
         const point=new THREE.Vector3();ray.ray.distanceSqToSegment(hit.object.localToWorld(vertex(a)),hit.object.localToWorld(vertex(b)),new THREE.Vector3(),point);exact=hit.object.worldToLocal(point);
-      }else if(hit.index!==undefined&&hit.object instanceof THREE.Points)exact=vertex(hit.index);
+      }else if(hit.index!==undefined&&hit.object instanceof THREE.Points)exact=vertex(hit.index-slot.vertexStart);
       if(!exact)continue;const p=this.root.worldToLocal(hit.object.localToWorld(exact.clone()));if(this.section){const coordinate=p.getComponent(this.section.axis);if(this.section.retainPositive?coordinate<this.section.offsetM:coordinate>this.section.offsetM)continue;}
       return Object.freeze({componentId:nativeInspectionComponent(batch),nativeBatch:index,displayAssetHash:display.packet.identity.displayAssetHash,localM:xyz(exact)});
     }return null;}

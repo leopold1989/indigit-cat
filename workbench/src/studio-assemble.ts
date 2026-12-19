@@ -33,6 +33,24 @@ function materialKey(batch: DisplayBatch, design: boolean): string {
   return [batch.primitive, batch.rgba.join(','), batch.specular.join(','), batch.shininess, batch.lighting, batch.blend, batch.materialClass, design ? finishKind(batch) : 'faithful'].join('|');
 }
 
+/** Wheel roles stay separate. An omitted role on a wheel instance does not collapse to the empty key. */
+export function displayWheelMergeRole(batch: DisplayBatch, batchIndex: number): string {
+  const role = batch.nativeMaterial?.assemblyRole ?? '';
+  if (!batch.instance) return '';
+  if (role === 'wheel-tyre' || role === 'wheel-rotor' || role === 'wheel-caliper' || role === 'wheel-tread') return role;
+  const part = batch.nativeMaterial?.materialPart ?? '';
+  if (part) return 'unroled-wheel:' + part;
+  return 'unroled-wheel-batch:' + String(batchIndex);
+}
+
+/** Merge only when visibility, material, transform, motion role and detail level match. */
+export function displayBatchMergeKey(batch: DisplayBatch, batchIndex: number, design: boolean, visible = batch.visible): string {
+  const materialPart = batch.nativeMaterial?.materialPart ?? '';
+  const lampGroup = /\/(head|tail)-lamp/.test(materialPart) ? materialPart : '';
+  const detail = (batch.nativeMaterial?.assemblyRole ?? '') === 'wheel-tread' ? 'near' : '';
+  return [batch.owner, batch.component, batch.instance, visible, batch.primitive, matrixKey(batch.matrix), materialKey(batch, design), displayWheelMergeRole(batch, batchIndex), lampGroup, detail].join('\n');
+}
+
 function makeMaterial(batch: DisplayBatch, faithful: boolean): THREE.Material {
   return faithful ? makeFaithfulMaterial(batch) : makeStudioMaterial(batch);
 }
@@ -299,13 +317,9 @@ function failInspection(): never { throw new Error('检查材质缺失。'); }
 /** Merge admitted batches that share a component, instance, matrix and material. Vertices stay the producer values. */
 export function assembleStudio(packet: NativeDisplayPacket): StudioAssembly {
   const groups = new Map<string, {batch: DisplayBatch; positions: number[]; normals: number[]; indices: number[]}>();
-  for (const batch of packet.batches) {
+  for (const [batchIndex, batch] of packet.batches.entries()) {
     // Hidden batches stay in the scene so hood and phase changes can reveal them without a full export.
-    const role = batch.nativeMaterial?.assemblyRole ?? '';
-    const wheelRole = role === 'wheel-tyre' || role === 'wheel-rotor' || role === 'wheel-caliper' || role === 'wheel-tread' ? role : '';
-    const materialPart = batch.nativeMaterial?.materialPart ?? '';
-    const lampGroup = /\/(head|tail)-lamp/.test(materialPart) ? materialPart : '';
-    const key = [batch.owner, batch.component, batch.instance, batch.visible, batch.primitive, matrixKey(batch.matrix), materialKey(batch, packet.presentation === 'design'), wheelRole, lampGroup].join('\n');
+    const key = displayBatchMergeKey(batch, batchIndex, packet.presentation === 'design');
     let group = groups.get(key);
     if (!group) { group = {batch, positions: [], normals: [], indices: []}; groups.set(key, group); }
     const offset = group.positions.length / 3;
