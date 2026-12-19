@@ -6,7 +6,7 @@ import type {CanonicalBody, ComponentId, PointM} from '../src/geometry-loader.ts
 import {NativeDisplay, NativeDisplaySlot} from '../src/native-display.ts';
 import {SceneTools} from '../src/scene-tools.ts';
 import {assembleStudio, displayBatchMergeKey, disposeAssembly} from '../src/studio-assemble.ts';
-import {detailPartVisible, detailScanNeeded, liveDetailNear, projectedDetailDistance} from '../src/studio-view.ts';
+import {detailPartVisible, detailScanNeeded, liveDetailNear, projectedDetailDistance, studioBoundsNdc, studioFitPose} from '../src/studio-view.ts';
 
 const identity = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
 const hash = 'a'.repeat(64);
@@ -413,4 +413,28 @@ test('failed native replacement keeps the previous valid display', async () => {
   } finally {
     slot.dispose();
   }
+});
+
+test('narrow studio aspect pulls the fit camera back until the bounds stay inside NDC', () => {
+  const bounds = {min: [-2.35, -0.95, 0] as const, max: [2.35, 0.95, 1.45] as const};
+  const wide = studioFitPose(bounds, 949 / 474);
+  const narrow = studioFitPose(bounds, 375 / 574);
+  const wideNdc = studioBoundsNdc(bounds, wide, 949 / 474);
+  const narrowNdc = studioBoundsNdc(bounds, narrow, 375 / 574);
+  const oldNarrow = studioBoundsNdc(bounds, wide, 375 / 574);
+  assert.ok(wideNdc.minX >= -1 && wideNdc.maxX <= 1 && wideNdc.minY >= -1 && wideNdc.maxY <= 1);
+  assert.ok(oldNarrow.minX < -1 || oldNarrow.maxX > 1);
+  assert.ok(narrowNdc.minX >= -0.95 && narrowNdc.maxX <= 0.95 && narrowNdc.minY >= -0.95 && narrowNdc.maxY <= 0.95);
+  const wideDistance = Math.hypot(wide.position[0] - wide.target[0], wide.position[1] - wide.target[1], wide.position[2] - wide.target[2]);
+  const narrowDistance = Math.hypot(narrow.position[0] - narrow.target[0], narrow.position[1] - narrow.target[1], narrow.position[2] - narrow.target[2]);
+  assert.ok(narrowDistance > wideDistance);
+  const span = Math.max(bounds.max[0] - bounds.min[0], bounds.max[1] - bounds.min[1], bounds.max[2] - bounds.min[2], 0.5);
+  const previous = Math.hypot(span * 0.95, span * 0.72, span * 0.42);
+  const previousWide = studioBoundsNdc(bounds, {
+    target: wide.target,
+    position: [wide.target[0] + span * 0.95, wide.target[1] - span * 0.72, wide.target[2] + span * 0.42],
+    near: wide.near, far: wide.far,
+  }, 949 / 474);
+  if (previousWide.minX >= -1 && previousWide.maxX <= 1 && previousWide.minY >= -1 && previousWide.maxY <= 1)
+    assert.ok(Math.abs(wideDistance - previous) < 1e-9);
 });

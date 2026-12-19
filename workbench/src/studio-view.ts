@@ -323,6 +323,98 @@ export function detailScanNeeded(dirty: boolean, previousNear: boolean, nextNear
   return dirty || previousNear !== nextNear;
 }
 
+export type StudioFitBounds = Readonly<{min: readonly [number, number, number]; max: readonly [number, number, number]}>;
+export type StudioFitPose = Readonly<{
+  target: readonly [number, number, number];
+  position: readonly [number, number, number];
+  near: number;
+  far: number;
+}>;
+
+const FIT_MARGIN = 0.06;
+const FIT_DIRECTION = Object.freeze(new THREE.Vector3(0.95, -0.72, 0.42).normalize());
+
+function boundsCorners(bounds: StudioFitBounds): THREE.Vector3[] {
+  const corners: THREE.Vector3[] = [];
+  for (const x of [bounds.min[0], bounds.max[0]])
+    for (const y of [bounds.min[1], bounds.max[1]])
+      for (const z of [bounds.min[2], bounds.max[2]])
+        corners.push(new THREE.Vector3(x, y, z));
+  return corners;
+}
+
+function cornersFit(camera: THREE.PerspectiveCamera, corners: readonly THREE.Vector3[], limit: number): boolean {
+  camera.updateMatrixWorld();
+  camera.updateProjectionMatrix();
+  for (const corner of corners) {
+    const ndc = corner.clone().project(camera);
+    if (!Number.isFinite(ndc.x) || !Number.isFinite(ndc.y) || Math.abs(ndc.x) > limit || Math.abs(ndc.y) > limit) return false;
+  }
+  return true;
+}
+
+/** Keep the current wide-span framing when it already contains the bounds. Pull back only when the live aspect would clip. */
+export function studioFitPose(bounds: StudioFitBounds, aspect: number, fovDeg: number = PRODUCT_VIEW_DEFAULTS.fovDeg): StudioFitPose {
+  const target: [number, number, number] = [
+    (bounds.min[0] + bounds.max[0]) / 2,
+    (bounds.min[1] + bounds.max[1]) / 2,
+    (bounds.min[2] + bounds.max[2]) / 2,
+  ];
+  const span = Math.max(bounds.max[0] - bounds.min[0], bounds.max[1] - bounds.min[1], bounds.max[2] - bounds.min[2], 0.5);
+  const near = Math.max(0.02, span / 200);
+  const far = Math.max(200, span * 40);
+  const safeAspect = aspect > 0 && Number.isFinite(aspect) ? aspect : 1;
+  const camera = new THREE.PerspectiveCamera(fovDeg, safeAspect, near, far);
+  camera.up.set(0, 0, 1);
+  const center = new THREE.Vector3(...target);
+  const corners = boundsCorners(bounds);
+  const place = (distance: number) => {
+    camera.position.copy(center).addScaledVector(FIT_DIRECTION, distance);
+    camera.lookAt(center);
+  };
+  let distance = Math.hypot(span * 0.95, span * 0.72, span * 0.42);
+  place(distance);
+  if (!cornersFit(camera, corners, 1 - FIT_MARGIN)) {
+    let lo = distance;
+    let hi = Math.max(distance * 2, span);
+    place(hi);
+    while (!cornersFit(camera, corners, 1 - FIT_MARGIN) && hi < span * 40) {
+      hi *= 1.5;
+      place(hi);
+    }
+    for (let i = 0; i < 28; i++) {
+      const mid = (lo + hi) / 2;
+      place(mid);
+      if (cornersFit(camera, corners, 1 - FIT_MARGIN)) hi = mid;
+      else lo = mid;
+    }
+    distance = hi;
+    place(distance);
+  }
+  return {
+    target,
+    position: [camera.position.x, camera.position.y, camera.position.z],
+    near,
+    far,
+  };
+}
+
+export function studioBoundsNdc(bounds: StudioFitBounds, pose: StudioFitPose, aspect: number, fovDeg: number = PRODUCT_VIEW_DEFAULTS.fovDeg): {minX: number; maxX: number; minY: number; maxY: number} {
+  const camera = new THREE.PerspectiveCamera(fovDeg, aspect > 0 ? aspect : 1, pose.near, pose.far);
+  camera.up.set(0, 0, 1);
+  camera.position.set(...pose.position);
+  camera.lookAt(new THREE.Vector3(...pose.target));
+  camera.updateMatrixWorld();
+  camera.updateProjectionMatrix();
+  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+  for (const corner of boundsCorners(bounds)) {
+    const ndc = corner.project(camera);
+    minX = Math.min(minX, ndc.x); maxX = Math.max(maxX, ndc.x);
+    minY = Math.min(minY, ndc.y); maxY = Math.max(maxY, ndc.y);
+  }
+  return {minX, maxX, minY, maxY};
+}
+
 /** Review shots use one threshold, so a camera inside the live band does not inherit the previous view. */
 export function reviewDetailNear(distanceM: number): boolean {
   return Number.isFinite(distanceM) && distanceM <= 8.5;
@@ -592,6 +684,8 @@ export class StudioView implements DesignViewport {
   private manageBay = false;
   private disposed = false;
   private fittedFor = '';
+  private autoFit = true;
+  private fitBounds: StudioFitBounds | null = null;
   private frame = 0;
   private detailDirty = true;
   private detailScanCalls = 0;
@@ -658,6 +752,7 @@ export class StudioView implements DesignViewport {
     this.controls = new OrbitControls(this.camera, this.dom);
     this.reducedMotion = typeof window.matchMedia === 'function' ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
     this.controls.enableDamping = navigationDamping(this.reducedMotion?.matches ?? false);
+    this.controls.addEventListener('start', () => { this.autoFit = false; });
     this.reducedMotion?.addEventListener('change', this.onReducedMotion);
     this.controls.target.set(PRODUCT_VIEW_DEFAULTS.target[0], PRODUCT_VIEW_DEFAULTS.target[1], PRODUCT_VIEW_DEFAULTS.target[2]);
     this.camera.position.set(PRODUCT_VIEW_DEFAULTS.position[0], PRODUCT_VIEW_DEFAULTS.position[1], PRODUCT_VIEW_DEFAULTS.position[2]);
@@ -676,6 +771,7 @@ export class StudioView implements DesignViewport {
     this.renderer.setPixelRatio(pixelRatioFor(window.devicePixelRatio || 1));
     this.renderer.setSize(width, height, false);
     this.detailDirty = true;
+    if (this.autoFit && this.fitBounds) this.applyFit(this.fitBounds);
   }
 
   addDesignObject(object: THREE.Object3D): void {
@@ -930,6 +1026,7 @@ export class StudioView implements DesignViewport {
 
   resetCamera(packet: NativeDisplayPacket | null): void {
     this.fittedFor = '';
+    this.autoFit = true;
     if (packet) { this.fittedFor = packet.object; this.fit(packet); }
   }
 
@@ -1354,13 +1451,18 @@ export class StudioView implements DesignViewport {
   }
 
   private fit(packet: NativeDisplayPacket): void {
-    const {min, max} = packet.boundsM;
-    const center = new THREE.Vector3((min[0] + max[0]) / 2, (min[1] + max[1]) / 2, (min[2] + max[2]) / 2);
-    const span = Math.max(max[0] - min[0], max[1] - min[1], max[2] - min[2], 0.5);
-    this.controls.target.copy(center);
-    this.camera.position.set(center.x + span * 0.95, center.y - span * 0.72, center.z + span * 0.42);
-    this.camera.near = Math.max(0.02, span / 200);
-    this.camera.far = Math.max(200, span * 40);
+    this.fitBounds = packet.boundsM;
+    this.autoFit = true;
+    this.applyFit(packet.boundsM);
+  }
+
+  private applyFit(bounds: StudioFitBounds): void {
+    const pose = studioFitPose(bounds, this.camera.aspect, this.camera.fov);
+    this.controls.target.set(...pose.target);
+    this.camera.position.set(...pose.position);
+    this.camera.near = pose.near;
+    this.camera.far = pose.far;
+    this.camera.zoom = 1;
     this.camera.updateProjectionMatrix();
     this.controls.update();
   }
