@@ -3359,6 +3359,59 @@ void auditLampAndTail(const std::filesystem::path& root) {
         };
         auditCorners(icePacket, true);
         {
+            int backings = 0;
+            for (const char* corner : {"FL", "FR", "RL", "RR"}) {
+                std::vector<std::vector<RoundTri>> parts;
+                for (const auto& batch : icePacket) {
+                    if (batch.materialPart.find("lamp-gasket") == std::string::npos || batch.vertices.empty())
+                        continue;
+                    Vec c{};
+                    for (const auto& vertex : batch.vertices)
+                        c = c + displayPoint(batch.matrix, vertex.position);
+                    c = c * (1. / batch.vertices.size());
+                    if (cornerOf(c) != corner)
+                        continue;
+                    parts.push_back(roundTriangles(icePacket, [&](const DisplayBatch& item) { return &item == &batch; }));
+                }
+                require(parts.size() == 2, std::string("lamp corner ") + corner + " is missing the gasket or backing");
+                const auto& backing = parts[0].size() < parts[1].size() ? parts[0] : parts[1];
+                if (edgesSharedByMoreThanTwo(backing) != 0)
+                    std::cerr << "backing-topo " << corner << " multi=" << edgesSharedByMoreThanTwo(backing) << " tris=" << backing.size() << "\n";
+                require(edgesSharedByMoreThanTwo(backing) == 0, std::string("lamp backing ") + corner + " still has an internal partition");
+                ++backings;
+            }
+            require(backings == 4, "a lamp backing is missing");
+            const auto shellTris = roundTriangles(icePacket, [](const DisplayBatch& batch) { return batch.component == "body-shell"; });
+            for (const bool front : {true, false})
+                for (const double sign : {-1., 1.}) {
+                    const bool left = sign > 0;
+                    const auto window = [&]() {
+                        if (front)
+                            return std::array<double, 2>{0.635, 0.868};
+                        return std::array<double, 2>{0.652, 0.868};
+                    }();
+                    const double uMid = 0.5 * (window[0] + window[1]);
+                    const double half0 = 0.5 * (window[1] - window[0]);
+                    int covered = 0, samples = 0;
+                    for (int i = 0; i <= 8; ++i) {
+                        const double along = 0.08 + 0.84 * i / 8;
+                        const double x = front ? 2.35 - 0.11 * along : -2.35 + 0.11 * along;
+                        const double s = 0.58 + 0.42 * along;
+                        const double half = half0 * (1. - 0.52 * std::max(0., (s - 0.55) / 0.45));
+                        for (const double u : {uMid - half - 0.012, uMid + half + 0.012}) {
+                            const Vec p = designSide(DesignCurve::A, x, u, sign);
+                            double nearest = 1e9;
+                            for (const auto& tri : shellTris)
+                                nearest = std::min(nearest, closestOnTri(p, tri.a, tri.b, tri.c));
+                            if (nearest < 0.002)
+                                ++covered;
+                            ++samples;
+                        }
+                    }
+                    require(samples > 0 && covered == samples, std::string("lamp wrap side ") + (front ? "F" : "R") + (left ? "L" : "R") + " still leaves a shell gap");
+                }
+        }
+        {
             auto missing = icePacket;
             missing.erase(std::remove_if(missing.begin(), missing.end(), [](const DisplayBatch& batch) {
                                if (batch.materialPart.find("lamp-wrap") == std::string::npos)

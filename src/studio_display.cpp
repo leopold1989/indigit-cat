@@ -5,6 +5,7 @@
 #include "vehicle/common/sha256.hpp"
 #include <algorithm>
 #include <bit>
+#include <cmath>
 #include <iomanip>
 #include <limits>
 #include <locale>
@@ -12,6 +13,7 @@
 #include <iterator>
 #include <numeric>
 #include <set>
+#include <vector>
 
 namespace vehicle::studio {
 DisplayMatrix displayIdentity() {
@@ -1003,8 +1005,17 @@ class StudioDraw final : public Recorder {
                 for (const double sign : {-1., 1.}) {
                     const auto w = lampWindow(front, sign);
                     const double xEnd = front ? 2.35 : -2.35;
+                    const double xInner = front ? 2.24 : -2.24;
                     const double uMid = 0.5 * (w.u0 + w.u1);
                     const double half0 = 0.5 * (w.u1 - w.u0);
+                    const auto sOfX = [&](double x) {
+                        const double along = front ? (2.35 - x) / 0.11 : (x + 2.35) / 0.11;
+                        return 0.58 + 0.42 * std::clamp(along, 0., 1.);
+                    };
+                    const auto halfAt = [&](double x) {
+                        const double s = sOfX(x);
+                        return half0 * (1. - 0.52 * std::max(0., (s - 0.55) / 0.45));
+                    };
                     const auto wrapU = [&](double s, int j, int nU) {
                         const double half = half0 * (1. - 0.52 * std::max(0., (s - 0.55) / 0.45));
                         return (uMid - half) + 2. * half * j / nU;
@@ -1022,10 +1033,7 @@ class StudioDraw final : public Recorder {
                         const auto& b = join[std::min(k + 1, join.size() - 1)];
                         return std::pair{a.onFirst * (1. - f) + b.onFirst * f, unit(a.normalFirst * (1. - f) + b.normalFirst * f)};
                     };
-                    const auto at = [&](int i, int j, bool recess) {
-                        const double s = 0.58 + 0.42 * double(i) / nS;
-                        const double x = xEnd + (front ? -1. : 1.) * 0.11 * ((s - 0.58) / 0.42);
-                        const double u = wrapU(s, j, nU);
+                    const auto sampleSide = [&](double x, double u, bool recess) {
                         Vec p = designSide(designCurve, x, u, sign);
                         Vec n = designSideNormal(x, u, sign);
                         if (isEnd(x)) {
@@ -1037,33 +1045,68 @@ class StudioDraw final : public Recorder {
                             p = p - n * 0.008;
                         return std::pair{p, n};
                     };
-                    for (int i = 0; i < nS; ++i)
+                    const auto inPocketX = [&](double x) {
+                        return front ? (x >= xInner - 1e-12 && x <= xEnd + 1e-12) : (x <= xInner + 1e-12 && x >= xEnd - 1e-12);
+                    };
+                    std::vector<double> xRun{xEnd, xInner};
+                    const auto addX = [&](double x) {
+                        if (inPocketX(x))
+                            xRun.push_back(x);
+                    };
+                    for (int i = 0; i <= nS; ++i) {
+                        const double s = 0.58 + 0.42 * double(i) / nS;
+                        addX(xEnd + (front ? -1. : 1.) * 0.11 * ((s - 0.58) / 0.42));
+                    }
+                    for (const double x : xs)
+                        addX(x);
+                    for (const double ug : us) {
+                        const double needHalf = std::abs(ug - uMid);
+                        if (needHalf > half0 + 1e-12)
+                            continue;
+                        const double taper = needHalf / std::max(half0, 1e-12);
+                        const double s = 0.55 + 0.45 * (1. - taper) / 0.52;
+                        if (s < 0.58 - 1e-9 || s > 1. + 1e-9)
+                            continue;
+                        addX(xEnd + (front ? -1. : 1.) * 0.11 * ((s - 0.58) / 0.42));
+                    }
+                    std::sort(xRun.begin(), xRun.end());
+                    xRun.erase(std::unique(xRun.begin(), xRun.end(), [](double a, double b) { return std::abs(a - b) < 1e-9; }), xRun.end());
+                    if (front)
+                        std::reverse(xRun.begin(), xRun.end());
+                    const auto spanLen = [](Vec a, Vec b) {
+                        const Vec d = a - b;
+                        return std::sqrt(dot(d, d));
+                    };
+                    for (std::size_t i = 0; i + 1 < xRun.size(); ++i)
                         for (int j = 0; j < nU; ++j) {
-                            const auto p00 = at(i, j, true), p10 = at(i + 1, j, true), p11 = at(i + 1, j + 1, true), p01 = at(i, j + 1, true);
-                            const auto span = [](Vec a, Vec b) { const Vec d = a - b; return std::sqrt(dot(d, d)); };
-                            if (span(p00.first, p10.first) < 1e-9 || span(p10.first, p11.first) < 1e-9 ||
-                                span(p11.first, p01.first) < 1e-9 || span(p01.first, p00.first) < 1e-9)
+                            const double xa = xRun[i], xb = xRun[i + 1];
+                            const double sa = sOfX(xa), sb = sOfX(xb);
+                            const auto p00 = sampleSide(xa, wrapU(sa, j, nU), true), p10 = sampleSide(xb, wrapU(sb, j, nU), true);
+                            const auto p11 = sampleSide(xb, wrapU(sb, j + 1, nU), true), p01 = sampleSide(xa, wrapU(sa, j + 1, nU), true);
+                            if (spanLen(p00.first, p10.first) < 1e-9 || spanLen(p10.first, p11.first) < 1e-9 ||
+                                spanLen(p11.first, p01.first) < 1e-9 || spanLen(p01.first, p00.first) < 1e-9)
                                 continue;
                             emitDesignQuad(p00.first, p10.first, p11.first, p01.first, p00.second, p10.second, p11.second, p01.second);
                         }
-                    const auto wall = [&](int i0, int j0, int i1, int j1) {
-                        const auto o0 = at(i0, j0, false), o1 = at(i1, j1, false);
-                        const auto r0 = at(i0, j0, true), r1 = at(i1, j1, true);
+                    const auto wall = [&](double xa, double ua, double xb, double ub) {
+                        const auto o0 = sampleSide(xa, ua, false), o1 = sampleSide(xb, ub, false);
+                        const auto r0 = sampleSide(xa, ua, true), r1 = sampleSide(xb, ub, true);
                         Vec wn = unit(cross(o1.first - o0.first, r0.first - o0.first));
                         if (dot(wn, wn) < 1e-16)
                             wn = o0.second;
-                        const auto span = [](Vec a, Vec b) { const Vec d = a - b; return std::sqrt(dot(d, d)); };
-                        if (span(o0.first, o1.first) < 1e-9 || span(r0.first, r1.first) < 1e-9)
+                        if (spanLen(o0.first, o1.first) < 1e-9 || spanLen(r0.first, r1.first) < 1e-9)
                             return;
                         emitDesignQuad(o0.first, o1.first, r1.first, r0.first, wn, wn, wn, wn);
                     };
-                    for (int i = 0; i < nS; ++i) {
-                        wall(i, 0, i + 1, 0);
-                        wall(i + 1, nU, i, nU);
+                    for (std::size_t i = 0; i + 1 < xRun.size(); ++i) {
+                        const double xa = xRun[i], xb = xRun[i + 1];
+                        wall(xa, uMid - halfAt(xa), xb, uMid - halfAt(xb));
+                        wall(xb, uMid + halfAt(xb), xa, uMid + halfAt(xa));
                     }
+                    const double xPocketInner = xRun.back();
                     for (int j = 0; j < nU; ++j)
-                        wall(nS, j, nS, j + 1);
-                    // Fill the skipped shell cells outside the wrap contour.
+                        wall(xPocketInner, wrapU(1., j, nU), xPocketInner, wrapU(1., j + 1, nU));
+                    // Clip skipped shell cells to the wrap contour and keep the outside trapezoids.
                     for (std::size_t i = 0; i + 1 < xs.size(); ++i)
                         for (std::size_t k = 0; k + 1 < us.size(); ++k) {
                             const double x0 = xs[i], x1 = xs[i + 1], u0 = us[k], u1 = us[k + 1];
@@ -1071,30 +1114,59 @@ class StudioDraw final : public Recorder {
                                 continue;
                             if (!lampWrapSideTouches(x0, x1, u0, u1, sign))
                                 continue;
-                            constexpr int split = 4;
-                            for (int a = 0; a < split; ++a)
-                                for (int b = 0; b < split; ++b) {
-                                    const double xa = x0 + (x1 - x0) * a / split, xb = x0 + (x1 - x0) * (a + 1) / split;
-                                    const double ua = u0 + (u1 - u0) * b / split, ub = u0 + (u1 - u0) * (b + 1) / split;
-                                    if (insideLampWrapSide(0.5 * (xa + xb), 0.5 * (ua + ub), sign))
-                                        continue;
-                                    const auto sample = [&](double x, double u) {
-                                        Vec p = designSide(designCurve, x, u, sign);
-                                        Vec n = designSideNormal(x, u, sign);
-                                        if (isEnd(x)) {
-                                            const auto join = endJoin(u);
-                                            p = join.first;
-                                            n = join.second;
-                                        }
-                                        return std::pair{p, n};
-                                    };
-                                    const auto p00 = sample(xa, ua), p10 = sample(xb, ua), p11 = sample(xb, ub), p01 = sample(xa, ub);
-                                    const auto span = [](Vec a, Vec b) { const Vec d = a - b; return std::sqrt(dot(d, d)); };
-                                    if (span(p00.first, p10.first) < 1e-9 || span(p10.first, p11.first) < 1e-9 ||
-                                        span(p11.first, p01.first) < 1e-9 || span(p01.first, p00.first) < 1e-9)
-                                        continue;
-                                    emitDesignQuad(p00.first, p10.first, p11.first, p01.first, p00.second, p10.second, p11.second, p01.second);
+                            const auto mixPN = [](std::pair<Vec, Vec> a, std::pair<Vec, Vec> b, double t) {
+                                return std::pair{a.first * (1. - t) + b.first * t, unit(a.second * (1. - t) + b.second * t)};
+                            };
+                            const auto skinOnCell = [&](double x, double u) {
+                                const bool onL = std::abs(x - x0) < 1e-12, onR = std::abs(x - x1) < 1e-12;
+                                const bool onB = std::abs(u - u0) < 1e-12, onT = std::abs(u - u1) < 1e-12;
+                                if ((onL || onR) && (onB || onT))
+                                    return sampleSide(x, u, false);
+                                if (onL && i > 0 && !lampWrapSideTouches(xs[i - 1], x0, u0, u1, sign))
+                                    return mixPN(sampleSide(x0, u0, false), sampleSide(x0, u1, false), (u - u0) / std::max(1e-12, u1 - u0));
+                                if (onR && i + 2 < xs.size() && !lampWrapSideTouches(x1, xs[i + 2], u0, u1, sign))
+                                    return mixPN(sampleSide(x1, u0, false), sampleSide(x1, u1, false), (u - u0) / std::max(1e-12, u1 - u0));
+                                if (onB && k > 0 && !lampWrapSideTouches(x0, x1, us[k - 1], u0, sign))
+                                    return mixPN(sampleSide(x0, u0, false), sampleSide(x1, u0, false), (x - x0) / std::max(1e-12, x1 - x0));
+                                if (onT && k + 2 < us.size() && !lampWrapSideTouches(x0, x1, u1, us[k + 2], sign))
+                                    return mixPN(sampleSide(x0, u1, false), sampleSide(x1, u1, false), (x - x0) / std::max(1e-12, x1 - x0));
+                                return sampleSide(x, u, false);
+                            };
+                            const auto emitClip = [&](double xa, double ua, double xb, double ub, double xc, double uc, double xd, double ud) {
+                                const auto p00 = skinOnCell(xa, ua), p10 = skinOnCell(xb, ub), p11 = skinOnCell(xc, uc), p01 = skinOnCell(xd, ud);
+                                if (spanLen(p00.first, p10.first) < 1e-9 && spanLen(p01.first, p11.first) < 1e-9)
+                                    return;
+                                if (spanLen(p00.first, p01.first) < 1e-9 && spanLen(p10.first, p11.first) < 1e-9)
+                                    return;
+                                emitDesignQuad(p00.first, p10.first, p11.first, p01.first, p00.second, p10.second, p11.second, p01.second);
+                            };
+                            std::vector<double> cuts{x0, x1};
+                            const auto addCut = [&](double x) {
+                                if (x > std::min(x0, x1) + 1e-12 && x < std::max(x0, x1) - 1e-12)
+                                    cuts.push_back(x);
+                            };
+                            addCut(xInner);
+                            addCut(xEnd);
+                            for (const double x : xRun)
+                                addCut(x);
+                            std::sort(cuts.begin(), cuts.end());
+                            cuts.erase(std::unique(cuts.begin(), cuts.end(), [](double a, double b) { return std::abs(a - b) < 1e-9; }), cuts.end());
+                            for (std::size_t c = 0; c + 1 < cuts.size(); ++c) {
+                                const double xa = cuts[c], xb = cuts[c + 1];
+                                const double xm = 0.5 * (xa + xb);
+                                if (!inPocketX(xm)) {
+                                    emitClip(xa, u0, xb, u0, xb, u1, xa, u1);
+                                    continue;
                                 }
+                                const double loA = uMid - halfAt(xa), loB = uMid - halfAt(xb);
+                                const double hiA = uMid + halfAt(xa), hiB = uMid + halfAt(xb);
+                                const double lowA = std::clamp(loA, u0, u1), lowB = std::clamp(loB, u0, u1);
+                                const double upA = std::clamp(hiA, u0, u1), upB = std::clamp(hiB, u0, u1);
+                                if (lowA > u0 + 1e-12 || lowB > u0 + 1e-12)
+                                    emitClip(xa, u0, xb, u0, xb, lowB, xa, lowA);
+                                if (upA < u1 - 1e-12 || upB < u1 - 1e-12)
+                                    emitClip(xa, upA, xb, upB, xb, u1, xa, u1);
+                            }
                         }
                 }
             const auto endP = [&](int e, std::size_t k, std::size_t j) {
@@ -3005,17 +3077,36 @@ class StudioDraw final : public Recorder {
         glBegin(DisplayPrimitive::Triangles);
         {
             const double tGasket = tOuter + (sign > 0 ? -0.006 : 0.006);
-            for (int j = 0; j < 10; ++j) {
-                const double u0 = wrapU(0, j, 10), u1 = wrapU(0, j + 1, 10);
-                const Vec g0 = skin(u0, tGasket, 0.0004), g1 = skin(u1, tGasket, 0.0004);
-                const Vec i0 = wrapStation(0, u0, 0.0004).first, i1 = wrapStation(0, u1, 0.0004).first;
-                const Vec o0 = wrapStation(0, u0, 0.0014).first, o1 = wrapStation(0, u1, 0.0014).first;
-                const Vec back0 = g0 + outward * -0.0012, back1 = g1 + outward * -0.0012;
-                quadFacing(g0, g1, i1, i0, outward);
-                quadFacing(i0, i1, o1, o0, outward);
-                quadFacing(g0, back0, back1, g1, outward * -1);
-                quadFacing(g0, i0, wrapStation(0, u0, 0.0004).first, back0, designEndNormal(xEnd, u0, tGasket));
+            constexpr int nB = 10;
+            std::vector<Vec> gasket(nB + 1), inner(nB + 1), outerLip(nB + 1), backG(nB + 1), backI(nB + 1), backO(nB + 1);
+            for (int j = 0; j <= nB; ++j) {
+                const double u = wrapU(0, j, nB);
+                gasket[j] = skin(u, tGasket, 0.0004);
+                inner[j] = wrapStation(0, u, 0.0004).first;
+                outerLip[j] = wrapStation(0, u, 0.0014).first;
+                backG[j] = gasket[j] + outward * -0.0012;
+                backI[j] = inner[j] + outward * -0.0012;
+                backO[j] = outerLip[j] + outward * -0.0012;
             }
+            for (int j = 0; j < nB; ++j) {
+                quadFacing(gasket[j], gasket[j + 1], inner[j + 1], inner[j], outward);
+                quadFacing(inner[j], inner[j + 1], outerLip[j + 1], outerLip[j], outward);
+                quadFacing(backG[j], backI[j], backI[j + 1], backG[j + 1], outward * -1);
+                quadFacing(backI[j], backO[j], backO[j + 1], backI[j + 1], outward * -1);
+                quadFacing(gasket[j], backG[j], backG[j + 1], gasket[j + 1], outward);
+                quadFacing(outerLip[j], outerLip[j + 1], backO[j + 1], backO[j], outward);
+            }
+            const auto cap = [&](int j, Vec hint) {
+                const Vec pts[] = {gasket[j], inner[j], outerLip[j], backO[j], backI[j], backG[j]};
+                Vec center{};
+                for (const Vec p : pts)
+                    center = center + p;
+                center = center * (1. / 6.);
+                for (int k = 0; k < 6; ++k)
+                    triFacing(center, pts[k], pts[(k + 1) % 6], hint);
+            };
+            cap(0, outward * -1);
+            cap(nB, outward);
         }
         orientTriangleBatch();
         glEnd();
