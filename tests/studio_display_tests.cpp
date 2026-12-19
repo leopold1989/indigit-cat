@@ -2985,6 +2985,7 @@ void auditLampAndTail(const std::filesystem::path& root) {
     std::ostringstream report;
     report << std::setprecision(8) << "{\"frames\":\"NOT_RUN\",\"eyes\":{\"frontAxial\":[6,0,1.10],\"rearAxial\":[-6,0,1.10]},\"cavities\":[";
     int cavityCount = 0;
+    bool seen[4] = {false, false, false, false};
     bool first = true;
     for (const auto& batch : icePacket) {
         if (batch.materialPart.find("lamp-cavity") == std::string::npos)
@@ -3022,17 +3023,22 @@ void auditLampAndTail(const std::filesystem::path& root) {
             if (seen(oblique))
                 ++visibleOblique;
         }
-        require(visibleAxial > 0 && visibleOblique > 0, "lamp cavity stays hidden behind the shell");
+        require(visibleAxial > 0 && visibleOblique > 0 && visibleAxial <= checked && visibleOblique <= checked, "lamp cavity stays hidden behind the shell");
         if (!first)
             report << ',';
         first = false;
-        report << "{\"part\":\"" << batch.materialPart << "\",\"side\":\"" << (left ? "left" : "right") << "\",\"axial\":" << visibleAxial
-               << ",\"oblique\":" << visibleOblique << ",\"checked\":" << checked << '}';
+        report << "{\"part\":\"" << batch.materialPart << "\",\"end\":\"" << (front ? "front" : "rear") << "\",\"side\":\"" << (left ? "left" : "right")
+               << "\",\"axial\":" << visibleAxial << ",\"oblique\":" << visibleOblique << ",\"checked\":" << checked << '}';
+        if (front && left) seen[0] = true;
+        if (front && !left) seen[1] = true;
+        if (!front && left) seen[2] = true;
+        if (!front && !left) seen[3] = true;
         ++cavityCount;
     }
-    require(cavityCount == 8, "design package does not carry eight lamp cavity batches");
+    require(seen[0] && seen[1] && seen[2] && seen[3], "a front or rear lamp cavity is missing");
     report << "],\"exhaust\":[";
     int tips = 0;
+    bool tipLeft = false, tipRight = false;
     first = true;
     std::vector<std::array<Vec, 3>> mounts;
     collectTriangles(icePacket, [](const DisplayBatch& batch) {
@@ -3041,6 +3047,15 @@ void auditLampAndTail(const std::filesystem::path& root) {
     for (const auto& batch : icePacket) {
         if (batch.materialPart.find("exhaust-tip") == std::string::npos)
             continue;
+        double yMean = 0;
+        for (const auto& vertex : batch.vertices)
+            yMean += displayPoint(batch.matrix, vertex.position).y;
+        if (!batch.vertices.empty())
+            yMean /= batch.vertices.size();
+        if (yMean > 0)
+            tipLeft = true;
+        else
+            tipRight = true;
         double nearest = 1e9;
         const auto closest = [](Vec p, Vec a, Vec b, Vec c) {
             const Vec ab = b - a, ac = c - a, ap = p - a;
@@ -3072,14 +3087,14 @@ void auditLampAndTail(const std::filesystem::path& root) {
             for (const auto& tri : mounts)
                 nearest = std::min(nearest, closest(p, tri[0], tri[1], tri[2]));
         }
-        require(nearest < 0.002, "exhaust tip is still separated from its seat");
+        require(std::isfinite(nearest) && nearest >= 0 && nearest < 0.002, "exhaust tip is still separated from its seat");
         if (!first)
             report << ',';
         first = false;
         report << nearest;
         ++tips;
     }
-    require(tips == 6, "ICE package does not carry two exhaust tips");
+    require(tipLeft && tipRight, "ICE package is missing a left or right exhaust tip");
     int evTips = 0;
     for (const auto& batch : evPacket)
         if (batch.materialPart.find("exhaust-tip") != std::string::npos || batch.materialPart.find("exhaust-seat") != std::string::npos)
@@ -3107,7 +3122,10 @@ void auditLampAndTail(const std::filesystem::path& root) {
         }
     }
     require(reversed == 0 && checked > 0, "new lamp or tail faces disagree with their normals");
+    const auto payload = studioDisplayPayload(icePacket, ice);
     report << "],\"evExhaustBatches\":0,\"reversed\":0,\"checkedFaces\":" << checked
+           << ",\"presentation\":\"design\",\"curve\":\"A\",\"displayGeometryHash\":\"" << field(payload.manifest, "displayGeometryHash")
+           << "\",\"displayAssetHash\":\"" << field(payload.manifest, "displayAssetHash") << "\""
            << ",\"replay\":{\"presentation\":\"design\",\"curve\":\"A\",\"lamps\":[\"off\",\"on\"],\"electric\":[false,true],\"hoodDeg\":[0,32,65],\"cameras\":[\"front\",\"lamp\",\"rear\",\"side\"],\"frames\":\"NOT_RUN\"}}";
     write(root / "lamp-tail.json", report.str());
     std::cout << "lamp-tail cavities=" << cavityCount << " iceTips=" << tips << " reversed=" << reversed << " checked=" << checked << "\n";

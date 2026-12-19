@@ -66,19 +66,37 @@ export function lampDisplayPart(materialPart: string): 'head' | 'tail' | null {
   return null;
 }
 
+type LampLook = {color: THREE.Color; emissive: THREE.Color | null; intensity: number};
+
+function lampLookOf(material: THREE.Material): LampLook | null {
+  if (!(material instanceof THREE.MeshPhongMaterial || material instanceof THREE.MeshPhysicalMaterial || material instanceof THREE.MeshBasicMaterial || material instanceof THREE.LineBasicMaterial || material instanceof THREE.PointsMaterial)) return null;
+  const emissive = material instanceof THREE.MeshPhongMaterial || material instanceof THREE.MeshPhysicalMaterial ? material.emissive.clone() : null;
+  const intensity = material instanceof THREE.MeshPhongMaterial || material instanceof THREE.MeshPhysicalMaterial ? material.emissiveIntensity : 1;
+  return {color: material.color.clone(), emissive, intensity};
+}
+
+function writeLampLook(material: THREE.Material, look: LampLook): void {
+  if (!(material instanceof THREE.MeshPhongMaterial || material instanceof THREE.MeshPhysicalMaterial || material instanceof THREE.MeshBasicMaterial || material instanceof THREE.LineBasicMaterial || material instanceof THREE.PointsMaterial)) return;
+  material.color.copy(look.color);
+  if ((material instanceof THREE.MeshPhongMaterial || material instanceof THREE.MeshPhysicalMaterial) && look.emissive) {
+    material.emissive.copy(look.emissive);
+    material.emissiveIntensity = look.intensity;
+  }
+}
+
+export function rememberLampBase(material: THREE.Material): void {
+  const look = lampLookOf(material);
+  if (look) material.userData.lampBase = look;
+}
+
 export function applyLampDisplay(material: THREE.Material, materialPart: string, lit: boolean): void {
   const kind = lampDisplayPart(materialPart);
   if (!kind) return;
   if (!(material instanceof THREE.MeshPhongMaterial || material instanceof THREE.MeshPhysicalMaterial || material instanceof THREE.MeshBasicMaterial)) return;
-  if (typeof material.userData.lampColor !== 'number') material.userData.lampColor = material.color.getHex();
-  if ((material instanceof THREE.MeshPhongMaterial || material instanceof THREE.MeshPhysicalMaterial) && typeof material.userData.lampEmissive !== 'number')
-    material.userData.lampEmissive = material.emissive.getHex();
+  if (!material.userData.lampBase) rememberLampBase(material);
+  const base = material.userData.lampBase as LampLook;
   if (!lit) {
-    material.color.setHex(material.userData.lampColor);
-    if (material instanceof THREE.MeshPhongMaterial || material instanceof THREE.MeshPhysicalMaterial) {
-      material.emissive.setHex(material.userData.lampEmissive);
-      material.emissiveIntensity = 1;
-    }
+    writeLampLook(material, base);
     return;
   }
   // Kept below a bloom threshold. The unlit silhouette stays in the mesh.
@@ -94,6 +112,26 @@ export function applyLampDisplay(material: THREE.Material, materialPart: string,
       material.emissive.setRGB(0.42, 0.04, 0.03);
       material.emissiveIntensity = 0.40;
     }
+  }
+}
+
+/** Selection highlight sits on top of the current lamp look and restores that look exactly. */
+export function captureSelectionLook(material: THREE.Material): void {
+  const look = lampLookOf(material);
+  if (look) material.userData.selectionLook = look;
+}
+
+export function restoreSelectionLook(material: THREE.Material): void {
+  const look = material.userData.selectionLook as LampLook | undefined;
+  if (look) writeLampLook(material, look);
+}
+
+export function applySelectionHighlight(material: THREE.Material): void {
+  if (material instanceof THREE.MeshPhongMaterial || material instanceof THREE.MeshPhysicalMaterial) {
+    material.emissive.setHex(0x51d4d0);
+    material.emissiveIntensity = 0.55;
+  } else if (material instanceof THREE.MeshBasicMaterial || material instanceof THREE.LineBasicMaterial || material instanceof THREE.PointsMaterial) {
+    material.color.setHex(0x9ff7f3);
   }
 }
 

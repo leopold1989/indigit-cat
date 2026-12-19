@@ -758,6 +758,9 @@ class StudioDraw final : public Recorder {
             return {0.635, 0.868, sign > 0 ? 0.352 : -0.908, sign > 0 ? 0.908 : -0.352};
         return {0.652, 0.868, sign > 0 ? 0.248 : -0.892, sign > 0 ? 0.892 : -0.248};
     }
+    bool insideBumperWindow(double x, double u, double t) const {
+        return x > 0 && u > 0.145 && u < 0.295 && t > -0.52 && t < 0.52;
+    }
     bool insideLampWindow(double x, double u, double t) const {
         const bool front = x > 0;
         for (const double sign : {-1., 1.}) {
@@ -769,11 +772,11 @@ class StudioDraw final : public Recorder {
     }
     bool lampCellTouches(double x, double u0, double u1, double t0, double t1) const {
         const double uc = 0.5 * (u0 + u1), tc = 0.5 * (t0 + t1);
-        if (insideLampWindow(x, uc, tc))
+        if (insideLampWindow(x, uc, tc) || insideBumperWindow(x, uc, tc))
             return true;
         for (const double u : {u0, u1, uc})
             for (const double t : {t0, t1, tc})
-                if (insideLampWindow(x, u, t))
+                if (insideLampWindow(x, u, t) || insideBumperWindow(x, u, t))
                     return true;
         return false;
     }
@@ -1003,7 +1006,7 @@ class StudioDraw final : public Recorder {
                                 const double fb0 = double(b) / split, fb1 = double(b + 1) / split;
                                 const double uc = u0 + (u1 - u0) * 0.5 * (fa0 + fa1);
                                 const double tc = t0 + (t1 - t0) * 0.5 * (fb0 + fb1);
-                                if (insideLampWindow(x, uc, tc))
+                                if (insideLampWindow(x, uc, tc) || insideBumperWindow(x, uc, tc))
                                     continue;
                                 emitDesignQuad(mix(p00, p10, p11, p01, fa0, fb0), mix(p00, p10, p11, p01, fa1, fb0),
                                                mix(p00, p10, p11, p01, fa1, fb1), mix(p00, p10, p11, p01, fa0, fb1),
@@ -2819,25 +2822,40 @@ class StudioDraw final : public Recorder {
         for (int i = 0; i < 2; ++i) {
             const double t = 0.5 * (w.t0 + w.t1) + sign * (i == 0 ? -0.08 : 0.08);
             const double u = 0.5 * (w.u0 + w.u1);
-            const Vec c = skin(u, t, inward * 0.018);
-            cylinder(c, c + Vec{inward * -0.010, 0, 0}, front ? 0.016 : 0.014, front ? aluminium : Color{.42f, .08f, .06f}, 14);
+            const Vec back = skin(u, t, inward * 0.034);
+            const Vec c = skin(u, t, inward * 0.028);
+            // The post lands on the cavity floor. The cup stays behind the curved inner lens.
+            cylinder(back, c, 0.0045, graphite, 10);
+            cylinder(c, c + Vec{inward * -0.006, 0, 0}, front ? 0.012 : 0.011, front ? aluminium : Color{.42f, .08f, .06f}, 14);
         }
         clearVisual();
 
         markVisual(front ? "head-lamp-guide" : "tail-lamp-guide");
         material(front ? Color{.72f, .78f, .82f} : Color{.55f, .08f, .06f}, 64);
+        std::vector<std::pair<Vec, Vec>> guideFeet;
         glBegin(DisplayPrimitive::Triangles);
         {
             const double tGuide = sign > 0 ? w.t0 + 0.055 : w.t1 - 0.055;
             std::vector<Vec> a, b, c, d;
+            const auto guidePoint = [&](double u, double t, double zOff) {
+                // Outer end turns onto the side so the bar reads as a wrap, not a flat strip.
+                if ((front && u > w.u1 - 0.02) || (!front && u > w.u1 - 0.02)) {
+                    const double sideX = front ? 2.35 - (u - (w.u1 - 0.04)) * 2.2 : -2.35 + (u - (w.u1 - 0.04)) * 2.2;
+                    auto p = designSide(designCurve, std::clamp(sideX, -2.34, 2.34), std::clamp(u, 0.25, 0.9), sign);
+                    p = p + designSideNormal(std::clamp(sideX, -2.34, 2.34), std::clamp(u, 0.25, 0.9), sign) * 0.002;
+                    p.z += zOff;
+                    return p;
+                }
+                auto p = skin(u, t, inward * 0.012);
+                p.z += zOff;
+                return p;
+            };
             for (int i = 0; i <= 12; ++i) {
-                const double u = w.u0 + 0.04 + (w.u1 - w.u0 - 0.08) * i / 12;
-                const Vec p = skin(u, tGuide, inward * 0.010);
-                const Vec q = skin(u, tGuide + sign * 0.018, inward * 0.010);
-                a.push_back(p + Vec{0, 0, 0.0022});
-                b.push_back(q + Vec{0, 0, 0.0022});
-                c.push_back(q - Vec{0, 0, 0.0022});
-                d.push_back(p - Vec{0, 0, 0.0022});
+                const double u = w.u0 + 0.04 + (w.u1 - w.u0 - 0.02) * i / 12;
+                a.push_back(guidePoint(u, tGuide, 0.0022));
+                b.push_back(guidePoint(u, tGuide + sign * 0.018, 0.0022));
+                c.push_back(guidePoint(u, tGuide + sign * 0.018, -0.0022));
+                d.push_back(guidePoint(u, tGuide, -0.0022));
             }
             for (int i = 0; i < 12; ++i) {
                 quadFacing(a[i], a[i + 1], b[i + 1], b[i], Vec{0, 0, 1});
@@ -2846,22 +2864,43 @@ class StudioDraw final : public Recorder {
                 quadFacing(d[i], d[i + 1], a[i + 1], a[i], Vec{0, -sign, 0});
             }
             quadFacing(a.front(), b.front(), c.front(), d.front(), Vec{-inward, 0, 0});
-            quadFacing(a.back(), d.back(), c.back(), b.back(), Vec{inward, 0, 0});
+            quadFacing(a.back(), d.back(), c.back(), b.back(), designSideNormal(front ? 2.22 : -2.22, 0.75, sign));
+            guideFeet.clear();
+            for (int i : {2, 9}) {
+                const Vec foot = skin(w.u0 + 0.04 + (w.u1 - w.u0 - 0.02) * i / 12, tGuide, inward * 0.034);
+                guideFeet.push_back({foot, (a[i] + d[i]) * 0.5});
+            }
         }
         orientTriangleBatch();
         glEnd();
+        for (const auto& foot : guideFeet)
+            cylinder(foot.first, foot.second, 0.0022, graphite, 8);
         clearVisual();
 
         markVisual(front ? "head-lamp-lens" : "tail-lamp-lens");
         style.blend = true;
         material(front ? Color{.70f, .76f, .80f, .38f} : Color{.42f, .05f, .04f, .62f}, 96);
-        sheet(0.016, 0.026, 0.0010, 6, 12, !front);
-        sheet(0.016, 0.026, inward * 0.0032, 6, 12, front);
         glBegin(DisplayPrimitive::Triangles);
         {
-            const auto outer = loop(0.016, 0.026, 0.0010, 8, 12);
-            const auto inner = loop(0.016, 0.026, inward * 0.0032, 8, 12);
-            ring(outer, inner, outward);
+            constexpr int nu = 8, nt = 12;
+            const auto frontRing = loop(0.016, 0.026, 0.0010, nu, nt);
+            const auto backRing = loop(0.016, 0.026, inward * 0.0032, nu, nt);
+            const auto centre = [&](const std::vector<Vec>& ringPts, double along) {
+                Vec c{};
+                for (const auto& p : ringPts)
+                    c = c + p;
+                c = c * (1. / ringPts.size());
+                c.x = skin(0.5 * (w.u0 + w.u1), 0.5 * (w.t0 + w.t1), along).x;
+                return c;
+            };
+            const Vec frontC = centre(frontRing, 0.0010);
+            const Vec backC = centre(backRing, inward * 0.0032);
+            for (std::size_t i = 0; i < frontRing.size(); ++i) {
+                const std::size_t j = (i + 1) % frontRing.size();
+                triFacing(frontC, frontRing[i], frontRing[j], outward);
+                triFacing(backC, backRing[j], backRing[i], outward * -1);
+                quadFacing(frontRing[i], frontRing[j], backRing[j], backRing[i], outward);
+            }
         }
         orientTriangleBatch();
         glEnd();
@@ -2873,31 +2912,54 @@ class StudioDraw final : public Recorder {
         // Front lower opening: thick lip and a recessed inner layer. No equal metal bars.
         markVisual("front-bumper");
         material(graphite, 16);
-        patch([&](double u, double v) {
-            auto p = designEnd(designCurve, 2.35, .10 + .28 * u, -.70 + 1.40 * v);
-            p.x += .003;
-            return p;
-        }, 8, 28);
+        glBegin(DisplayPrimitive::Quads);
+        for (int i = 0; i < 8; ++i)
+            for (int j = 0; j < 28; ++j) {
+                const double u0 = .10 + .28 * i / 8, u1 = .10 + .28 * (i + 1) / 8;
+                const double t0 = -.70 + 1.40 * j / 28, t1 = -.70 + 1.40 * (j + 1) / 28;
+                if (insideBumperWindow(2.35, 0.5 * (u0 + u1), 0.5 * (t0 + t1)))
+                    continue;
+                auto p = [&](double u, double t) {
+                    auto q = designEnd(designCurve, 2.35, u, t);
+                    q.x += .003;
+                    return q;
+                };
+                quad(p(u0, t0), p(u1, t0), p(u1, t1), p(u0, t1));
+            }
+        glEnd();
         material(Color{.04f, .045f, .05f}, 8);
         patch([&](double u, double v) {
-            auto p = designEnd(designCurve, 2.35, .13 + .20 * u, -.58 + 1.16 * v);
-            p.x -= .018;
+            auto p = designEnd(designCurve, 2.35, .16 + .12 * u, -.48 + 0.96 * v);
+            p.x -= .022;
             return p;
         }, 6, 20);
         glBegin(DisplayPrimitive::Triangles);
         {
-            std::vector<Vec> outer, inner;
-            for (int i = 0; i <= 28; ++i) {
-                const double t = -.70 + 1.40 * i / 28;
-                auto a = designEnd(designCurve, 2.35, .10, t);
-                auto b = designEnd(designCurve, 2.35, .13, t);
-                a.x += .003;
-                b.x -= .018;
-                outer.push_back(a);
-                inner.push_back(b);
+            const auto rim = [&](double u, double t, double along) {
+                auto p = designEnd(designCurve, 2.35, u, t);
+                p.x += along;
+                return p;
+            };
+            std::vector<Vec> outer, inner, deep;
+            const int n = 24;
+            const auto push = [&](double u, double t) {
+                outer.push_back(rim(u, t, .003));
+                inner.push_back(rim(u, t, -.004));
+                deep.push_back(rim(u, t, -.022));
+            };
+            for (int i = 0; i < n; ++i)
+                push(.145, -.52 + 1.04 * i / n);
+            for (int i = 0; i < n; ++i)
+                push(.145 + .15 * i / n, .52);
+            for (int i = 0; i < n; ++i)
+                push(.295, .52 - 1.04 * i / n);
+            for (int i = 0; i < n; ++i)
+                push(.295 - .15 * i / n, -.52);
+            for (std::size_t i = 0; i < outer.size(); ++i) {
+                const std::size_t j = (i + 1) % outer.size();
+                quadFacing(outer[i], outer[j], inner[j], inner[i], Vec{1, 0, 0});
+                quadFacing(inner[i], inner[j], deep[j], deep[i], Vec{0, 0, -1});
             }
-            for (int i = 0; i < 28; ++i)
-                quadFacing(outer[i], outer[i + 1], inner[i + 1], inner[i], Vec{0, 0, -1});
         }
         orientTriangleBatch();
         glEnd();
@@ -2953,26 +3015,27 @@ class StudioDraw final : public Recorder {
         markVisual("rear-fin");
         material(graphite, 18);
         for (int i = -3; i <= 3; ++i) {
-            const double y = i * .16;
-            const Vec c{-2.28, y, .275};
-            const Vec h{.055, .006, .028};
-            // Chamfered fin seated on the diffuser. The rear lip stays 0.6 mm inside a sharp cut.
+            const double y = i * .14;
+            // Keep the outer fins inboard of the exhaust mouths.
+            const Vec c{-2.27, y, .275};
+            const Vec h{.048, .0055, .026};
+            constexpr double cut = 0.0006;
             const Vec v[]{c + Vec{-h.x, -h.y, -h.z}, c + Vec{h.x, -h.y, -h.z}, c + Vec{h.x, h.y, -h.z}, c + Vec{-h.x, h.y, -h.z},
                           c + Vec{-h.x, -h.y, h.z}, c + Vec{h.x, -h.y, h.z}, c + Vec{h.x, h.y, h.z}, c + Vec{-h.x, h.y, h.z}};
+            const Vec r0 = v[0] + Vec{cut, cut, cut}, r3 = v[3] + Vec{cut, -cut, cut};
+            const Vec r4 = v[4] + Vec{cut, cut, -cut}, r7 = v[7] + Vec{cut, -cut, -cut};
             glBegin(DisplayPrimitive::Triangles);
             quadFacing(v[0], v[3], v[2], v[1], Vec{0, 0, -1});
             quadFacing(v[4], v[5], v[6], v[7], Vec{0, 0, 1});
             quadFacing(v[0], v[1], v[5], v[4], Vec{0, -1, 0});
             quadFacing(v[3], v[7], v[6], v[2], Vec{0, 1, 0});
             quadFacing(v[1], v[2], v[6], v[5], Vec{1, 0, 0});
-            quadFacing(v[0], v[4], v[7], v[3], Vec{-1, 0, 0});
-            // 0.6 mm chamfer on the exposed rear edge.
-            const Vec r0 = v[0] + Vec{.0006, .0006, .0006}, r3 = v[3] + Vec{.0006, -.0006, .0006};
-            const Vec r4 = v[4] + Vec{.0006, .0006, -.0006}, r7 = v[7] + Vec{.0006, -.0006, -.0006};
-            quadFacing(v[0], r0, r4, v[4], Vec{-1, 0, 0});
-            quadFacing(v[3], v[7], r7, r3, Vec{-1, 0, 0});
-            quadFacing(v[0], v[3], r3, r0, Vec{-1, 0, 0});
-            quadFacing(v[4], r4, r7, v[7], Vec{-1, 0, 0});
+            // Rear face is the chamfer land, not a second skin over the sharp corner.
+            quadFacing(r0, r4, r7, r3, Vec{-1, 0, 0});
+            quadFacing(v[0], v[3], r3, r0, Vec{0, 0, -1});
+            quadFacing(v[4], r4, r7, v[7], Vec{0, 0, 1});
+            quadFacing(v[0], r0, r4, v[4], Vec{0, -1, 0});
+            quadFacing(v[3], v[7], r7, r3, Vec{0, 1, 0});
             orientTriangleBatch();
             glEnd();
         }
@@ -2980,14 +3043,35 @@ class StudioDraw final : public Recorder {
 
         if (!electric) {
             for (const double sign : {-1., 1.}) {
-                auto seat = designEnd(designCurve, -2.35, .18, sign * .62);
+                auto seat = designEnd(designCurve, -2.35, .18, sign * .70);
                 seat.x -= .002;
-                const Vec mouth = seat + Vec{-.016, 0, 0};
-                // Seat ring lands on the diffuser; the tip starts inside that ring.
+                const Vec mouth = seat + Vec{-.018, 0, 0};
                 markVisual("exhaust-seat");
-                cylinder(seat + Vec{.010, 0, 0}, seat, .052, graphite, 18);
+                cylinder(seat + Vec{.012, 0, 0}, seat, .050, graphite, 18);
                 markVisual("exhaust-tip");
-                cylinder(seat + Vec{.006, 0, 0}, mouth, .044, steel, 18);
+                // Open mouth: outer lip, dark inner wall, no closed steel disc.
+                const int n = 18;
+                const Vec axis{-1, 0, 0};
+                const Vec u{0, 1, 0}, v{0, 0, 1};
+                const auto radial = [&](int i) {
+                    const double a = 2 * pi * i / n;
+                    return u * std::cos(a) + v * std::sin(a);
+                };
+                glBegin(DisplayPrimitive::Triangles);
+                for (int i = 0; i < n; ++i) {
+                    const Vec r0 = radial(i), r1 = radial(i + 1);
+                    const Vec o0 = mouth + r0 * .044, o1 = mouth + r1 * .044;
+                    const Vec i0 = mouth + r0 * .038, i1 = mouth + r1 * .038;
+                    const Vec b0 = seat + Vec{.004, 0, 0} + r0 * .044, b1 = seat + Vec{.004, 0, 0} + r1 * .044;
+                    const Vec d0 = seat + Vec{.004, 0, 0} + r0 * .038, d1 = seat + Vec{.004, 0, 0} + r1 * .038;
+                    quadFacing(b0, b1, o1, o0, r0 + r1);
+                    quadFacing(i0, i1, d1, d0, (r0 + r1) * -1);
+                    quadFacing(o0, o1, i1, i0, axis);
+                }
+                orientTriangleBatch();
+                glEnd();
+                material(Color{.03f, .03f, .032f}, 8);
+                cylinder(seat + Vec{.002, 0, 0}, mouth + Vec{.006, 0, 0}, .036, Color{.03f, .03f, .032f}, 16);
             }
             clearVisual();
         }

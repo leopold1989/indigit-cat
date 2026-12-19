@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
-import {applyLampDisplay, assembleStudio, createInspectionHold, disposeAssembly, PaintReview} from './studio-assemble.ts';
+import {applyLampDisplay, applySelectionHighlight, assembleStudio, captureSelectionLook, createInspectionHold, disposeAssembly, PaintReview, restoreSelectionLook} from './studio-assemble.ts';
 import type {InspectionHold, InspectionKind, ReviewSurfaceMode, StripePosition, StudioAssembly} from './studio-assemble.ts';
 import {STRIPE_POSITIONS} from './studio-assemble.ts';
 import type {DisplayGroupId, NativeDisplayPacket} from './display-loader.ts';
@@ -810,8 +810,11 @@ export class StudioView implements DesignViewport {
 
   /** Lit lamps are a display state. Geometry, pose hashes and powertrain stay unchanged. */
   setLampsLit(enabled: boolean): void {
+    const selected = this.selected;
+    if (selected) this.restore(selected);
     this.lampsLit = enabled;
     this.applyLamps();
+    if (selected) this.highlight(selected);
   }
 
   lampsAreLit(): boolean {
@@ -1206,24 +1209,15 @@ export class StudioView implements DesignViewport {
     this.restore(this.selected);
     this.selected = object;
     const material = object && 'material' in object ? object.material : null;
-    if (material instanceof THREE.MeshPhongMaterial || material instanceof THREE.MeshPhysicalMaterial) {
-      if (typeof material.userData.baseEmissive !== 'number') material.userData.baseEmissive = material.emissive.getHex();
-      material.emissive.setHex(0x51d4d0);
-      material.emissiveIntensity = 0.55;
-    } else if (material instanceof THREE.MeshBasicMaterial || material instanceof THREE.LineBasicMaterial || material instanceof THREE.PointsMaterial) {
-      if (typeof material.userData.baseColor !== 'number') material.userData.baseColor = material.color.getHex();
-      material.color.setHex(0x9ff7f3);
-    }
+    if (!material || Array.isArray(material)) return;
+    captureSelectionLook(material as THREE.Material);
+    applySelectionHighlight(material as THREE.Material);
   }
 
   private restore(object: THREE.Object3D | null): void {
     const material = object && 'material' in object ? object.material : null;
-    if ((material instanceof THREE.MeshPhongMaterial || material instanceof THREE.MeshPhysicalMaterial) && typeof material.userData.baseEmissive === 'number') {
-      material.emissive.setHex(material.userData.baseEmissive);
-      material.emissiveIntensity = 1;
-    } else if ((material instanceof THREE.MeshBasicMaterial || material instanceof THREE.LineBasicMaterial || material instanceof THREE.PointsMaterial) && typeof material.userData.baseColor === 'number') {
-      material.color.setHex(material.userData.baseColor);
-    }
+    if (!material || Array.isArray(material)) return;
+    restoreSelectionLook(material as THREE.Material);
   }
 
   private fit(packet: NativeDisplayPacket): void {

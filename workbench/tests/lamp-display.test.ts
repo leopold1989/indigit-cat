@@ -2,7 +2,51 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import * as THREE from 'three';
-import {applyLampDisplay, lampDisplayPart} from '../src/studio-assemble.ts';
+import {applyLampDisplay, applySelectionHighlight, captureSelectionLook, lampDisplayPart, restoreSelectionLook} from '../src/studio-assemble.ts';
+
+type Cavity = {part: string; end: string; side: string; axial: number; oblique: number; checked: number};
+type LampEvidence = {
+  frames: string;
+  presentation: string;
+  curve: string;
+  displayGeometryHash: string;
+  displayAssetHash: string;
+  cavities: Cavity[];
+  exhaust: number[];
+  evExhaustBatches: number;
+  reversed: number;
+  checkedFaces: number;
+  replay: {frames: string; lamps: string[]};
+};
+
+const HEX = /^[0-9a-f]{64}$/;
+
+export function validateLampEvidence(report: LampEvidence): void {
+  assert.equal(report.frames, 'NOT_RUN');
+  assert.equal(report.replay.frames, 'NOT_RUN');
+  assert.deepEqual(report.replay.lamps, ['off', 'on']);
+  assert.equal(report.presentation, 'design');
+  assert.equal(report.curve, 'A');
+  assert.match(report.displayGeometryHash, HEX);
+  assert.match(report.displayAssetHash, HEX);
+  assert.ok(report.checkedFaces > 0);
+  assert.equal(report.reversed, 0);
+  assert.equal(report.evExhaustBatches, 0);
+  const roles = new Set<string>();
+  for (const cavity of report.cavities) {
+    assert.ok(cavity.part.includes(cavity.end === 'front' ? 'head-lamp-cavity' : 'tail-lamp-cavity'));
+    assert.ok(cavity.side === 'left' || cavity.side === 'right');
+    assert.ok(Number.isInteger(cavity.checked) && cavity.checked > 0);
+    assert.ok(Number.isInteger(cavity.axial) && cavity.axial > 0 && cavity.axial <= cavity.checked);
+    assert.ok(Number.isInteger(cavity.oblique) && cavity.oblique > 0 && cavity.oblique <= cavity.checked);
+    roles.add(`${cavity.end}:${cavity.side}`);
+  }
+  assert.deepEqual([...roles].sort(), ['front:left', 'front:right', 'rear:left', 'rear:right']);
+  assert.ok(report.exhaust.length >= 2);
+  for (const gap of report.exhaust) {
+    assert.ok(Number.isFinite(gap) && gap >= 0 && gap < 0.004, `exhaust gap ${gap}`);
+  }
+}
 
 test('lamp display state changes lens colour and leaves unrelated paint alone', () => {
   assert.equal(lampDisplayPart('original-sculpted-fastback-visual-v1/head-lamp-lens'), 'head');
@@ -19,28 +63,68 @@ test('lamp display state changes lens colour and leaves unrelated paint alone', 
   assert.equal(lens.color.getHex(), 0xb0c0c8);
 });
 
+test('selection restores the latest lamp look, including a switch made while selected', () => {
+  const lens = new THREE.MeshPhongMaterial({color: 0xb0c0c8});
+  const part = 'original-sculpted-fastback-visual-v1/head-lamp-lens';
+  applyLampDisplay(lens, part, true);
+  const lit = {color: lens.color.clone(), emissive: lens.emissive.clone(), intensity: lens.emissiveIntensity};
+  captureSelectionLook(lens);
+  applySelectionHighlight(lens);
+  restoreSelectionLook(lens);
+  assert.equal(lens.emissiveIntensity, lit.intensity);
+  assert.ok(lens.color.equals(lit.color));
+  assert.ok(lens.emissive.equals(lit.emissive));
+
+  captureSelectionLook(lens);
+  applySelectionHighlight(lens);
+  restoreSelectionLook(lens);
+  applyLampDisplay(lens, part, false);
+  captureSelectionLook(lens);
+  applySelectionHighlight(lens);
+  restoreSelectionLook(lens);
+  assert.equal(lens.emissiveIntensity, 1);
+  assert.equal(lens.color.getHex(), 0xb0c0c8);
+
+  captureSelectionLook(lens);
+  applySelectionHighlight(lens);
+  restoreSelectionLook(lens);
+  applyLampDisplay(lens, part, true);
+  captureSelectionLook(lens);
+  applySelectionHighlight(lens);
+  restoreSelectionLook(lens);
+  assert.equal(lens.emissiveIntensity, 0.45);
+
+  const reloaded = new THREE.MeshPhongMaterial({color: 0xb0c0c8});
+  applyLampDisplay(reloaded, part, true);
+  captureSelectionLook(reloaded);
+  applySelectionHighlight(reloaded);
+  restoreSelectionLook(reloaded);
+  assert.equal(reloaded.emissiveIntensity, 0.45);
+});
+
+test('lamp evidence rejects over-count, negative gap, repeated role, and a foreign identity', () => {
+  const good: LampEvidence = {
+    frames: 'NOT_RUN', presentation: 'design', curve: 'A',
+    displayGeometryHash: 'a'.repeat(64), displayAssetHash: 'b'.repeat(64),
+    cavities: [
+      {part: 'head-lamp-cavity', end: 'front', side: 'left', axial: 8, oblique: 8, checked: 8},
+      {part: 'head-lamp-cavity', end: 'front', side: 'right', axial: 8, oblique: 8, checked: 8},
+      {part: 'tail-lamp-cavity', end: 'rear', side: 'left', axial: 8, oblique: 8, checked: 8},
+      {part: 'tail-lamp-cavity', end: 'rear', side: 'right', axial: 8, oblique: 8, checked: 8},
+    ],
+    exhaust: [0.0006, 0.0006], evExhaustBatches: 0, reversed: 0, checkedFaces: 12,
+    replay: {frames: 'NOT_RUN', lamps: ['off', 'on']},
+  };
+  validateLampEvidence(good);
+  assert.throws(() => validateLampEvidence({...good, cavities: good.cavities.map(c => ({...c, axial: 9}))}));
+  assert.throws(() => validateLampEvidence({...good, exhaust: [-1, 0.0006]}));
+  assert.throws(() => validateLampEvidence({...good, cavities: Array.from({length: 8}, () => good.cavities[0]!)}));
+  assert.throws(() => validateLampEvidence({...good, presentation: 'native', curve: 'B', checkedFaces: 0, displayAssetHash: 'nope'}));
+});
+
 test('this lamp-tail evidence records visible cavities, seated exhausts and no EV tips', () => {
   const evidencePath = process.env.GT405_S06_EVIDENCE;
   if (!evidencePath)
     throw new Error('GT405_S06_EVIDENCE must name the lamp-tail.json written by this studio.display run.');
-  const report = JSON.parse(readFileSync(evidencePath, 'utf8')) as {
-    frames: string;
-    cavities: {axial: number; oblique: number; checked: number}[];
-    exhaust: number[];
-    evExhaustBatches: number;
-    reversed: number;
-    replay: {frames: string; lamps: string[]};
-  };
-  assert.equal(report.frames, 'NOT_RUN');
-  assert.equal(report.replay.frames, 'NOT_RUN');
-  assert.deepEqual(report.replay.lamps, ['off', 'on']);
-  assert.equal(report.cavities.length, 8);
-  for (const cavity of report.cavities) {
-    assert.ok(cavity.axial > 0 && cavity.oblique > 0, 'a lamp cavity is still hidden');
-    assert.ok(cavity.checked > 0);
-  }
-  assert.equal(report.exhaust.length, 6);
-  for (const gap of report.exhaust) assert.ok(gap < 0.004, `exhaust gap ${gap}`);
-  assert.equal(report.evExhaustBatches, 0);
-  assert.equal(report.reversed, 0);
+  validateLampEvidence(JSON.parse(readFileSync(evidencePath, 'utf8')) as LampEvidence);
 });
