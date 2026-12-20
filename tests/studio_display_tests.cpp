@@ -3138,6 +3138,320 @@ void collectTriangles(const DisplayPacket& packet, const std::function<bool(cons
         }
     }
 }
+struct ExhaustHit {
+    std::string_view part;
+    double distance = std::numeric_limits<double>::infinity();
+    double facing = 0;
+};
+ExhaustHit firstExhaustHit(const std::vector<RoundTri>& tris, Vec origin, Vec direction) {
+    ExhaustHit hit;
+    for (const auto& tri : tris) {
+        double t;
+        if (tri.degen || !rayTriangle(origin, direction, tri.a, tri.b, tri.c, t) || t >= hit.distance)
+            continue;
+        const std::string_view part = tri.part;
+        hit = {part.substr(part.find_last_of('/') + 1), t, -dot(unit(cross(tri.b - tri.a, tri.c - tri.a)), direction)};
+    }
+    return hit;
+}
+void auditExhaustCavities(const DisplayPacket& ice, const DisplayPacket& ev, const std::filesystem::path& root, double (*pointToTriangle)(Vec, Vec, Vec, Vec)) {
+    const auto rear = [](const DisplayPacket& packet) {
+        auto tris = roundTriangles(packet, [](const DisplayBatch& batch) { return batch.visible; });
+        std::erase_if(tris, [](const RoundTri& tri) { return std::min({tri.a.x, tri.b.x, tri.c.x}) > -2.; });
+        return tris;
+    };
+    const auto iceTris = rear(ice), evTris = rear(ev);
+    const auto evBatches = std::count_if(ev.begin(), ev.end(), [](const DisplayBatch& batch) {
+        const std::string_view part = batch.materialPart;
+        return part.substr(part.find_last_of('/') + 1).starts_with("exhaust-");
+    });
+    constexpr Vec forward{1, 0, 0};
+    constexpr double start = .080;
+    std::ostringstream report;
+    report << std::setprecision(9) << std::boolalpha << "{\"evExhaustBatches\":" << evBatches << ",\"sides\":[";
+    bool valid = evBatches == 0;
+    for (const double side : {-1., 1.}) {
+        if (side > 0)
+            report << ',';
+        const Vec anchor = designEnd(DesignCurve::A, -2.35, .18, side * .70);
+        const auto thisSide = [&](const RoundTri& tri) { return side * (tri.a.y + tri.b.y + tri.c.y) > 0; };
+        Vec mouth = anchor;
+        mouth.x -= .042;
+        double lipX = std::numeric_limits<double>::infinity();
+        for (const auto& tri : iceTris)
+            if (thisSide(tri) && tri.part.ends_with("/exhaust-tip"))
+                lipX = std::min({lipX, tri.a.x, tri.b.x, tri.c.x});
+        const bool anchored = std::abs(lipX - mouth.x) < .003;
+        if (anchored)
+            mouth.x = lipX;
+        report << "{\"side\":" << side << ",\"mouthM\":[" << mouth.x << ',' << mouth.y << ',' << mouth.z << "],\"anchored\":" << anchored;
+        std::array<double, 8> seamGaps;
+        seamGaps.fill(std::numeric_limits<double>::infinity());
+        for (const auto& tri : iceTris) {
+            if (!thisSide(tri) || !tri.part.ends_with("/exhaust-seat"))
+                continue;
+            for (const Vec p : {tri.a, tri.b, tri.c}) {
+                const Vec offset = p - mouth;
+                if (std::hypot(offset.y, offset.z) < .049)
+                    continue;
+                const double angle = std::atan2(offset.z, offset.y);
+                const auto sector = static_cast<std::size_t>((angle + pi) * (4 / pi)) % seamGaps.size();
+                for (const auto& diffuser : iceTris)
+                    if (diffuser.part.ends_with("/rear-diffuser"))
+                        seamGaps[sector] = std::min(seamGaps[sector], pointToTriangle(p, diffuser.a, diffuser.b, diffuser.c));
+            }
+        }
+        report << ",\"seatToDiffuserGapM\":[";
+        for (std::size_t i = 0; i < seamGaps.size(); ++i) {
+            if (i != 0)
+                report << ',';
+            if (std::isfinite(seamGaps[i]))
+                report << seamGaps[i];
+            else
+                report << "null";
+        }
+        report << ']';
+        const bool mountingSeam = *std::max_element(seamGaps.begin(), seamGaps.end()) < .002;
+        struct ScanCounts {
+            int axial, seatFirst, oblique, walls, rims;
+        };
+        const auto scan = [&](const std::vector<RoundTri>& tris, std::string_view name, bool electric) {
+            report << ",\"" << name << "\":[";
+            bool first = true;
+            auto probe = [&](const char* kind, Vec at, Vec dir, double zero, const auto& accept) {
+                const auto hit = firstExhaustHit(tris, at, dir);
+                const double depth = hit.distance * (dir.x == 0 ? 1 : dir.x) - zero;
+                const bool passed = accept(hit, depth);
+                if (!first)
+                    report << ',';
+                first = false;
+                report << "{\"kind\":\"" << kind << "\",\"atM\":[" << at.x << ',' << at.y << ',' << at.z << "],\"direction\":[" << dir.x << ',' << dir.y << ',' << dir.z
+                       << "],\"part\":\"" << hit.part << "\",\"depthM\":";
+                if (std::isfinite(depth))
+                    report << depth;
+                else
+                    report << "null";
+                report << ",\"facing\":" << hit.facing << ",\"pass\":" << passed << '}';
+                return std::pair{passed, hit.part};
+            };
+            int axial = 0, seatFirst = 0, oblique = 0, walls = 0, rims = 0;
+            for (int i = -1; i < 16; ++i) {
+                const double theta = i * pi / 8;
+                const Vec offset = i < 0 ? Vec{} : Vec{0, .028 * std::cos(theta), .028 * std::sin(theta)};
+                const auto [passed, part] = probe(i < 0 ? "center" : "axial", mouth + offset - forward * start, forward, start, [&](ExhaustHit hit, double depth) {
+                    if (electric)
+                        return hit.part == "rear-diffuser" && depth > 0 && depth < .080 && hit.facing > .10;
+                    const bool interior = hit.part == "exhaust-liner" || hit.part == "exhaust-cavity";
+                    // The old seat face is 40 mm behind the lip. The center must see the deep closeout.
+                    return interior && depth > (i < 0 ? .100 : .065) && depth < .200 && hit.facing > (i < 0 ? .60 : .04);
+                });
+                axial += passed;
+                seatFirst += part == "exhaust-seat";
+            }
+            if (!electric) {
+                for (int i = 0; i < 8; ++i) {
+                    const double theta = i * pi / 4 + .17;
+                    const Vec radial{0, std::cos(theta), std::sin(theta)};
+                    const Vec slant = unit(forward + radial * .23);
+                    oblique += probe("oblique", mouth + radial * .020 - slant * (start / slant.x), slant, start, [](ExhaustHit hit, double depth) {
+                                   return hit.part == "exhaust-liner" && depth > .030 && depth < .105 && hit.facing > .12;
+                               }).first;
+                    // Radial cuts detect missing wall segments even when the deep backing remains.
+                    for (const double station : {.010, .049, .090})
+                        walls += probe("inside-wall", mouth + forward * station, radial, 0, [](ExhaustHit hit, double radius) {
+                                     return hit.part == "exhaust-liner" && radius > .028 && radius < .041 && hit.facing > .65;
+                                 }).first;
+                    for (const double radius : {.041, .049, .055})
+                        rims += probe("rim", mouth + radial * radius - forward * start, forward, start, [&](ExhaustHit hit, double depth) {
+                                    if (radius < .045)
+                                        return hit.part == "exhaust-tip" && std::abs(depth) < .008 && hit.facing > .15;
+                                    if (radius < .052)
+                                        return hit.part == "exhaust-seat" && depth > .018 && depth < .065;
+                                    return (hit.part == "rear-diffuser" || hit.part == "rear-return") && depth > .012 && depth < .075;
+                                }).first;
+                }
+            }
+            report << "],\"" << name << "Counts\":{\"axial\":" << axial << ",\"seatFirst\":" << seatFirst << ",\"oblique\":" << oblique << ",\"wall\":" << walls << ",\"rim\":" << rims << '}';
+            return ScanCounts{axial, seatFirst, oblique, walls, rims};
+        };
+        const auto [axial, seatFirst, oblique, walls, rims] = scan(iceTris, "ice", false);
+        const auto evCounts = scan(evTris, "ev", true);
+        auto changed = iceTris;
+        const Vec cap = mouth + forward * .040;
+        const Vec a = cap + Vec{0, -.030, -.030}, b = cap + Vec{0, -.030, .030};
+        const Vec c = cap + Vec{0, .030, .030}, d = cap + Vec{0, .030, -.030};
+        changed.push_back({a, b, c, false, false, "/exhaust-seat", {}, {}, {}});
+        changed.push_back({a, c, d, false, false, "/exhaust-seat", {}, {}, {}});
+        const auto capped = scan(changed, "solidSeat", false);
+        changed[changed.size() - 2].part = changed.back().part = "/exhaust-cavity";
+        const auto renamed = scan(changed, "renamedCap", false);
+        changed.resize(iceTris.size());
+        std::erase_if(changed, [&](const RoundTri& tri) { return thisSide(tri) && tri.part.ends_with("/exhaust-liner"); });
+        const auto unlined = scan(changed, "missingLiner", false);
+        changed = iceTris;
+        std::erase_if(changed, [&](const RoundTri& tri) { return thisSide(tri) && tri.part.ends_with("/exhaust-cavity"); });
+        const auto open = scan(changed, "missingCloseout", false);
+        report << '}';
+        std::cout << "exhaust-cavity side=" << side << " seat=" << seatFirst << "/17 axial=" << axial << "/17 oblique=" << oblique << "/8 wall=" << walls
+                  << "/24 rim=" << rims << "/24 ev=" << evCounts.axial << "/17\n";
+        const bool negatives = capped.axial == 0 && capped.seatFirst == 17 && renamed.axial == 0 && unlined.oblique == 0 && unlined.walls == 0 && open.axial < 17;
+        valid = valid && anchored && mountingSeam && seatFirst == 0 && axial == 17 && oblique == 8 && walls == 24 && rims == 24 && evCounts.axial == 17 && negatives;
+    }
+    report << "],\"pass\":" << valid << '}';
+    write(root / "exhaust-cavity.json", report.str());
+    require(valid, "exhaust cavity failed axial depth, wall, rim, mounting seam or EV closure checks; see exhaust-cavity.json");
+}
+struct FinSection {
+    Vec a, b, normal;
+};
+std::vector<FinSection> cutRearFin(const std::vector<RoundTri>& fins, double y) {
+    std::vector<FinSection> section;
+    for (const auto& tri : fins) {
+        if (tri.degen)
+            continue;
+        const Vec p[]{tri.a, tri.b, tri.c};
+        std::array<Vec, 2> hit{};
+        int count = 0;
+        for (int i = 0; i < 3; ++i) {
+            const Vec a = p[i], b = p[(i + 1) % 3];
+            if ((a.y <= y) == (b.y <= y))
+                continue;
+            hit[count++] = a + (b - a) * ((y - a.y) / (b.y - a.y));
+            hit[count - 1].y = y;
+        }
+        if (count == 2 && distance(hit[0], hit[1]) > 1e-9)
+            section.push_back({hit[0], hit[1], unit(cross(tri.b - tri.a, tri.c - tri.a))});
+    }
+    return section;
+}
+bool rearFinCap(Vec normal) {
+    return normal.x < -.95 && std::abs(normal.z) < .30;
+}
+struct FinBevel {
+    double capSetback = 0, topSetback = 0;
+    bool joined = false;
+};
+FinBevel rearFinTopBevel(const std::vector<FinSection>& section) {
+    const FinSection *cap = nullptr, *top = nullptr;
+    Vec capEnd{}, topEnd{};
+    for (const auto& seg : section) {
+        const Vec high = seg.a.z > seg.b.z ? seg.a : seg.b;
+        const Vec aft = seg.a.x < seg.b.x ? seg.a : seg.b;
+        if (rearFinCap(seg.normal) && (!cap || high.x < capEnd.x - 1e-9 || (std::abs(high.x - capEnd.x) <= 1e-9 && high.z > capEnd.z))) {
+            cap = &seg;
+            capEnd = high;
+        }
+        if (seg.normal.z > .85 && seg.normal.x > -.10 && (!top || aft.x < topEnd.x)) {
+            top = &seg;
+            topEnd = aft;
+        }
+    }
+    if (!cap || !top)
+        return {};
+    const Vec capTangent = unit(cap->b - cap->a), topTangent = unit(top->b - top->a);
+    const double sine = cross(capTangent, topTangent).y;
+    if (std::abs(sine) < .2)
+        return {};
+    // The uncut corner is where the cap and upper land planes would meet.
+    const Vec corner = capEnd + capTangent * (cross(topEnd - capEnd, topTangent).y / sine);
+    if (corner.x > topEnd.x + 1e-9 || corner.z < capEnd.z - 1e-9)
+        return {};
+    // Follow actual section edges within the corner from one principal face to the other.
+    const auto inCorner = [&](Vec p) {
+        return p.x >= std::min({capEnd.x, topEnd.x, corner.x}) - 1e-8 && p.x <= std::max({capEnd.x, topEnd.x, corner.x}) + 1e-8 &&
+               p.z >= std::min(capEnd.z, topEnd.z) - 1e-8 && p.z <= std::max({capEnd.z, topEnd.z, corner.z}) + 1e-8;
+    };
+    std::map<WeldKey, std::vector<WeldKey>> neighbors;
+    for (const auto& seg : section)
+        if (inCorner(seg.a) && inCorner(seg.b)) {
+            const auto a = weldKey(seg.a), b = weldKey(seg.b);
+            neighbors[a].push_back(b);
+            neighbors[b].push_back(a);
+        }
+    std::vector<WeldKey> pending{weldKey(capEnd)};
+    std::set<WeldKey> visited{pending.front()};
+    for (std::size_t i = 0; i < pending.size(); ++i)
+        for (const auto& next : neighbors[pending[i]])
+            if (visited.insert(next).second)
+                pending.push_back(next);
+    return {distance(corner, capEnd), distance(corner, topEnd), visited.contains(weldKey(topEnd))};
+}
+bool auditRearFinish(const DisplayPacket& ice, const DisplayPacket& ev, StudioDisplayRequest comparison, const std::filesystem::path& root) {
+    std::ostringstream report;
+    report << std::setprecision(9) << std::boolalpha << "{\"scenarios\":[";
+    const auto scan = [&](const DisplayPacket& packet, const char* scenario) {
+        const auto fins = roundTriangles(packet, [](const DisplayBatch& batch) { return batch.materialPart.ends_with("/rear-fin"); });
+        const auto diffuser = roundTriangles(packet, [](const DisplayBatch& batch) { return batch.materialPart.ends_with("/rear-diffuser"); });
+        const auto degenerate = [](const std::vector<RoundTri>& tris) {
+            return std::count_if(tris.begin(), tris.end(), [](const RoundTri& tri) {
+                const auto area = cross(tri.b - tri.a, tri.c - tri.a);
+                return !std::isfinite(dot(area, area)) || dot(area, area) <= 1e-28;
+            });
+        };
+        const auto badFins = degenerate(fins), badDiffuser = degenerate(diffuser);
+        // Merge overlapping transverse spans to find the fins without identifying their batches or face order.
+        std::vector<std::pair<double, double>> spans, finsByY;
+        for (const auto& tri : fins)
+            spans.emplace_back(std::min({tri.a.y, tri.b.y, tri.c.y}), std::max({tri.a.y, tri.b.y, tri.c.y}));
+        std::sort(spans.begin(), spans.end());
+        for (const auto& [lo, hi] : spans) {
+            if (finsByY.empty() || lo > finsByY.back().second + 1e-9)
+                finsByY.emplace_back(lo, hi);
+            else
+                finsByY.back().second = std::max(finsByY.back().second, hi);
+        }
+        report << "{\"name\":\"" << scenario << "\",\"diffuserFaces\":" << diffuser.size() << ",\"finFaces\":" << fins.size() << ",\"degenerateDiffuser\":" << badDiffuser
+               << ",\"degenerateFin\":" << badFins << ",\"finBands\":" << finsByY.size() << ",\"sections\":[";
+        bool first = true;
+        bool passed = !diffuser.empty() && !fins.empty() && badFins == 0 && badDiffuser == 0;
+        for (const auto& [lo, hi] : finsByY) {
+            // A fin can drift sideways over its length. Take sections inside the aft cap itself.
+            double rearX = std::numeric_limits<double>::infinity();
+            double capLo = hi, capHi = lo;
+            for (const auto& tri : fins) {
+                if (tri.degen || tri.a.y < lo || tri.a.y > hi || !rearFinCap(unit(cross(tri.b - tri.a, tri.c - tri.a))))
+                    continue;
+                const double x = std::min({tri.a.x, tri.b.x, tri.c.x});
+                if (x < rearX - 1e-8) {
+                    rearX = x;
+                    capLo = hi;
+                    capHi = lo;
+                }
+                if (x <= rearX + 1e-8) {
+                    capLo = std::min({capLo, tri.a.y, tri.b.y, tri.c.y});
+                    capHi = std::max({capHi, tri.a.y, tri.b.y, tri.c.y});
+                }
+            }
+            passed = passed && capHi > capLo;
+            for (const double fraction : {.40, .50, .60}) {
+                const double y = std::lerp(capLo, capHi, fraction);
+                const auto bevel = rearFinTopBevel(cutRearFin(fins, y));
+                const bool sectionPassed = bevel.joined && std::min(bevel.capSetback, bevel.topSetback) >= .0005;
+                if (!first)
+                    report << ',';
+                first = false;
+                report << "{\"yM\":" << y << ",\"capSetbackM\":" << bevel.capSetback << ",\"topSetbackM\":" << bevel.topSetback << ",\"bridge\":" << bevel.joined
+                       << ",\"pass\":" << sectionPassed << '}';
+                passed = passed && sectionPassed;
+            }
+        }
+        report << "],\"pass\":" << passed << '}';
+        return passed;
+    };
+    const bool aIce = scan(ice, "A-ICE");
+    report << ',';
+    const bool aEv = scan(ev, "A-EV");
+    report << ',';
+    comparison.designCurve = DesignCurve::B;
+    const bool bIce = scan(makeStudioDisplay(comparison), "B-ICE");
+    report << ',';
+    comparison.electric = true;
+    const bool bEv = scan(makeStudioDisplay(comparison), "B-EV");
+    const bool passed = aIce && aEv && bIce && bEv;
+    report << "],\"pass\":" << passed << '}';
+    write(root / "rear-finish.json", report.str());
+    return passed;
+}
 void auditLampAndTail(const std::filesystem::path& root) {
     StudioDisplayRequest ice;
     ice.surface = DisplaySurface::ModelStudio;
@@ -3148,6 +3462,7 @@ void auditLampAndTail(const std::filesystem::path& root) {
     ev.electric = true;
     const auto icePacket = makeStudioDisplay(ice);
     const auto evPacket = makeStudioDisplay(ev);
+    const bool rearFinish = auditRearFinish(icePacket, evPacket, ice, root);
     std::vector<std::array<Vec, 3>> occluders;
     collectTriangles(icePacket, [](const DisplayBatch& batch) { return batch.component == "body-shell" || batch.component == "hood"; }, occluders);
     require(!occluders.empty(), "lamp audit has no shell or hood");
@@ -3692,6 +4007,8 @@ void auditLampAndTail(const std::filesystem::path& root) {
            << ",\"replay\":{\"presentation\":\"design\",\"curve\":\"A\",\"lamps\":[\"off\",\"on\"],\"electric\":[false,true],\"hoodDeg\":[0,32,65],\"cameras\":[\"front\",\"lamp\",\"rear\",\"side\"],\"frames\":\"NOT_RUN\"}}";
     write(root / "lamp-tail.json", report.str());
     std::cout << "lamp-tail cavities=" << cavityCount << " iceTips=" << tips << " reversed=" << reversed << " checked=" << checked << "\n";
+    auditExhaustCavities(icePacket, evPacket, root, closestOnTri);
+    require(rearFinish, "degenerate rear diffuser or fin triangles, or insufficient rear fin top bevel; see rear-finish.json");
 }
 double skirtCross2(double ax, double az, double bx, double bz) {
     return ax * bz - az * bx;

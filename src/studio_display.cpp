@@ -105,7 +105,6 @@ class StudioDraw final : public Recorder {
     Color paint{.58f, .64f, .69f};
     DisplayPresentation presentation = DisplayPresentation::Native;
     DesignCurve designCurve = DesignCurve::A;
-    bool designElectric = false;
     std::vector<StudioMaterialContact> contacts;
     void part(const std::string& name) {
         materialPart = name;
@@ -785,16 +784,62 @@ class StudioDraw final : public Recorder {
         const double taper = 1. - 0.52 * std::max(0., (s - 0.55) / 0.45);
         return std::abs(u - uMid) < half0 * taper;
     }
-    bool insideExhaustWindow(double x, double u, double t) const {
-        if (designElectric || x > 0)
-            return false;
-        for (const double side : {-1., 1.}) {
-            const Vec seat = designEnd(designCurve, -2.35, .18, side * .70);
-            const Vec p = designEnd(designCurve, -2.35, u, t);
-            if (std::hypot(p.y - seat.y, p.z - seat.z) < .052)
-                return true;
+    static constexpr double rearEndX = -2.35;
+    static constexpr double rearDiffuserHalfT = .96;
+    static constexpr double rearDiffuserTopRow = .42;
+    static constexpr double exhaustInnerT = .55, exhaustOuterT = .86;
+    static constexpr double exhaustOpeningRadius = .054;
+    static constexpr int rearPanelRows = 8;
+
+    // One partition of the rear end face serves the paint, diffuser and seat.
+    // The seam rolls down the corners and ends on the lower edge of the body.
+    static double rearDiffuserTop(double t) {
+        const auto smooth = [](double v) {
+            v = std::clamp(v, 0., 1.);
+            return v * v * (3. - 2. * v);
+        };
+        const double side = std::abs(t);
+        return (.29 + .046 * smooth((side - .48) / .18)) * smooth((rearDiffuserHalfT - side) / .12);
+    }
+    static std::vector<double> rearPanelStations(const std::vector<double>& ts) {
+        std::vector<double> stations;
+        for (std::size_t j = 0; j + 1 < ts.size(); ++j) {
+            const double a = ts[j], b = ts[j + 1];
+            if (a < -rearDiffuserHalfT || b > rearDiffuserHalfT)
+                continue;
+            const int n = static_cast<int>(std::ceil((b - a) / .024));
+            for (int i = 0; i < n; ++i)
+                stations.push_back(a + (b - a) * i / n);
         }
-        return false;
+        stations.insert(stations.end(), {-exhaustOuterT, exhaustOuterT, rearDiffuserHalfT});
+        std::sort(stations.begin(), stations.end());
+        stations.erase(std::unique(stations.begin(), stations.end(), [](double a, double b) { return std::abs(a - b) < 1e-9; }), stations.end());
+        return stations;
+    }
+    Vec rearPanelPoint(double t, double row) const {
+        return designEnd(designCurve, rearEndX, row * rearDiffuserTop(t), t);
+    }
+    Vec exhaustCenter(double side) const {
+        return designEnd(designCurve, rearEndX, .18, side * .70);
+    }
+    std::pair<double, double> rearEndParameters(double y, double z) const {
+        const double width = designTop(designCurve, rearEndX, 1).y;
+        double t = y / width;
+        double u = 0;
+        // Invert the small height-dependent lateral taper of designEnd.
+        for (int i = 0; i < 5; ++i) {
+            u = (z - .245) / (designTop(designCurve, rearEndX, t).z - .245);
+            t = y / (width * (.86 + .14 * std::sin(pi * u / 2)));
+        }
+        return {u, t};
+    }
+    Vec rearEndAtYZ(Vec point) const {
+        const auto [u, t] = rearEndParameters(point.y, point.z);
+        return {designEnd(designCurve, rearEndX, u, t).x, point.y, point.z};
+    }
+    Vec rearEndNormalAt(Vec point) const {
+        const auto [u, t] = rearEndParameters(point.y, point.z);
+        return designEndNormal(rearEndX, u, t);
     }
     bool lampWrapSideTouches(double x0, double x1, double u0, double u1, double sign) const {
         const double xc = 0.5 * (x0 + x1), uc = 0.5 * (u0 + u1);
@@ -808,11 +853,11 @@ class StudioDraw final : public Recorder {
     }
     bool lampCellTouches(double x, double u0, double u1, double t0, double t1) const {
         const double uc = 0.5 * (u0 + u1), tc = 0.5 * (t0 + t1);
-        if (insideLampWindow(x, uc, tc) || insideBumperWindow(x, uc, tc) || insideExhaustWindow(x, uc, tc))
+        if (insideLampWindow(x, uc, tc) || insideBumperWindow(x, uc, tc))
             return true;
         for (const double u : {u0, u1, uc})
             for (const double t : {t0, t1, tc})
-                if (insideLampWindow(x, u, t) || insideBumperWindow(x, u, t) || insideExhaustWindow(x, u, t))
+                if (insideLampWindow(x, u, t) || insideBumperWindow(x, u, t))
                     return true;
         return false;
     }
@@ -1315,6 +1360,8 @@ class StudioDraw final : public Recorder {
                     for (std::size_t j = 0; j + 1 < ts.size(); ++j) {
                         const double x = e ? 2.35 : -2.35;
                         const double u0 = us[k], u1 = us[k + 1], t0 = ts[j], t1 = ts[j + 1];
+                        if (e == 0 && u0 < rearDiffuserTopRow && t0 >= -rearDiffuserHalfT && t1 <= rearDiffuserHalfT)
+                            continue;
                         if (!lampCellTouches(x, u0, u1, t0, t1)) {
                             emitDesignQuad(endP(e, k, j), endP(e, k + 1, j), endP(e, k + 1, j + 1), endP(e, k, j + 1),
                                            endNv(e, k, j), endNv(e, k + 1, j), endNv(e, k + 1, j + 1), endNv(e, k, j + 1));
@@ -1334,7 +1381,7 @@ class StudioDraw final : public Recorder {
                                 const double fb0 = double(b) / split, fb1 = double(b + 1) / split;
                                 const double uc = u0 + (u1 - u0) * 0.5 * (fa0 + fa1);
                                 const double tc = t0 + (t1 - t0) * 0.5 * (fb0 + fb1);
-                                if (insideLampWindow(x, uc, tc) || insideBumperWindow(x, uc, tc) || insideExhaustWindow(x, uc, tc))
+                                if (insideLampWindow(x, uc, tc) || insideBumperWindow(x, uc, tc))
                                     continue;
                                 emitDesignQuad(mix(p00, p10, p11, p01, fa0, fb0), mix(p00, p10, p11, p01, fa1, fb0),
                                                mix(p00, p10, p11, p01, fa1, fb1), mix(p00, p10, p11, p01, fa0, fb1),
@@ -1342,6 +1389,33 @@ class StudioDraw final : public Recorder {
                                                mix(n00, n10, n11, n01, fa1, fb1), mix(n00, n10, n11, n01, fa0, fb1));
                             }
                     }
+            // Continue the painted end down to the shared diffuser seam. Its top
+            // edge stays on the original end-face chords at the next skin row.
+            const auto rearStations = rearPanelStations(ts);
+            const auto rearPaintPoint = [&](double t, double row) {
+                if (row < rearDiffuserTopRow) {
+                    const double seam = rearDiffuserTop(t);
+                    return designEnd(designCurve, rearEndX, seam + (rearDiffuserTopRow - seam) * row / rearDiffuserTopRow, t);
+                }
+                const auto j = static_cast<std::size_t>(std::lower_bound(ts.begin(), ts.end(), t) - ts.begin());
+                const Vec q = designEnd(designCurve, rearEndX, rearDiffuserTopRow, ts[j]);
+                if (ts[j] == t)
+                    return q;
+                const Vec p = designEnd(designCurve, rearEndX, rearDiffuserTopRow, ts[j - 1]);
+                return p + (q - p) * ((t - ts[j - 1]) / (ts[j] - ts[j - 1]));
+            };
+            for (std::size_t j = 0; j + 1 < rearStations.size(); ++j) {
+                const double t0 = rearStations[j], t1 = rearStations[j + 1];
+                for (std::size_t k = 0; us[k] < rearDiffuserTopRow; ++k) {
+                    const auto n = [&](double t, double row) {
+                        const double seam = rearDiffuserTop(t);
+                        return designEndNormal(rearEndX, seam + (rearDiffuserTopRow - seam) * row / rearDiffuserTopRow, t);
+                    };
+                    const double r0 = us[k], r1 = us[k + 1];
+                    emitDesignQuad(rearPaintPoint(t0, r0), rearPaintPoint(t0, r1), rearPaintPoint(t1, r1), rearPaintPoint(t1, r0),
+                                   n(t0, r0), n(t0, r1), n(t1, r1), n(t1, r0));
+                }
+            }
             for (int s = 0; s < 2; ++s)
                 for (std::size_t i = 0; i + 1 < xs.size(); ++i)
                     emitJoinStrip(shoulder[s][i], shoulder[s][i + 1]);
@@ -3852,124 +3926,306 @@ class StudioDraw final : public Recorder {
         }
         clearVisual();
 
+        designRearLower(electric);
+    }
+    // Exposed diffuser edges are continuously joined to the paint, seat or
+    // undertray. Keep the fascia/undertray break to a two-land chamfer.
+    Vec rearReturnStart(double t) const {
+        return rearPanelPoint(t, 0) + Vec{.0016, 0, -.0012};
+    }
+    Vec rearReturnPoint(double t, double s) const {
+        const Vec back = rearReturnStart(t);
+        // Keep the return advancing in X even where the tail wraps forward of
+        // the original floor edge. The corner lands farther onto that floor.
+        constexpr double floorX = -2.2, blend = .010;
+        const double advance = back.x + .030 - floorX;
+        const double v = std::clamp((advance + blend) / (2 * blend), 0., 1.);
+        const double floorJoin = floorX + blend * v * v + std::max(0., advance - blend);
+        const Vec front{floorJoin, .70 * t / rearDiffuserHalfT, .22};
+        return back + (front - back) * s;
+    }
+    Vec rearReturnNormal(double t, double s) const {
+        const Vec across = rearReturnPoint(t + .0001, s) - rearReturnPoint(t - .0001, s);
+        const Vec forward = rearReturnPoint(t, 1) - rearReturnStart(t);
+        return unit(cross(across, forward));
+    }
+    std::vector<Vec> rearExhaustBoundary(double side, const std::vector<double>& stations) const {
+        std::vector<Vec> boundary;
+        const auto withinBay = [](double t) { return t >= exhaustInnerT && t <= exhaustOuterT; };
+        for (const double t : stations)
+            if (withinBay(t) && t < exhaustOuterT)
+                boundary.push_back(rearPanelPoint(side * t, 0));
+        for (int j = 0; j < rearPanelRows; ++j)
+            boundary.push_back(rearPanelPoint(side * exhaustOuterT, double(j) / rearPanelRows));
+        for (auto i = stations.rbegin(); i != stations.rend(); ++i)
+            if (withinBay(*i) && *i > exhaustInnerT)
+                boundary.push_back(rearPanelPoint(side * *i, 1));
+        for (int j = rearPanelRows; j > 0; --j)
+            boundary.push_back(rearPanelPoint(side * exhaustInnerT, double(j) / rearPanelRows));
+        return boundary;
+    }
+    void designRearOutlet(Vec center, const std::vector<Vec>& boundary) {
+        constexpr double tipOuter = .044, tipInner = .038, mountDepth = .040, lipRadius = .0012;
+        const Vec mouth = center + Vec{-.042, 0, 0};
+        const Vec rearward{-1, 0, 0};
+        std::vector<Vec> radials, opening;
+        radials.reserve(boundary.size());
+        opening.reserve(boundary.size());
+        for (const Vec p : boundary) {
+            const Vec r = unit(Vec{0, p.y - center.y, p.z - center.z});
+            const Vec edge = center + r * exhaustOpeningRadius;
+            radials.push_back(r);
+            opening.push_back(rearEndAtYZ(edge));
+        }
+
         markVisual("rear-diffuser");
         material(graphite, 14);
-        const auto diffuserAt = [&](double u, double v) {
-            auto p = designEnd(designCurve, -2.35, .04 + .22 * u, -.78 + 1.56 * v);
-            p.x -= .004;
-            return p;
+        glBegin(DisplayPrimitive::Quads);
+        std::vector<Vec> transition, boundaryNormals, transitionNormals, openingNormals;
+        for (std::size_t i = 0; i < opening.size(); ++i) {
+            const Vec mid = rearEndAtYZ((boundary[i] + opening[i]) * .5);
+            transition.push_back(mid);
+            boundaryNormals.push_back(rearEndNormalAt(boundary[i]));
+            transitionNormals.push_back(rearEndNormalAt(mid));
+            openingNormals.push_back(rearEndNormalAt(opening[i]));
+        }
+        for (std::size_t i = 0; i < opening.size(); ++i) {
+            const std::size_t j = (i + 1) % opening.size();
+            emitDesignQuad(boundary[i], boundary[j], transition[j], transition[i],
+                           boundaryNormals[i], boundaryNormals[j], transitionNormals[j], transitionNormals[i]);
+            emitDesignQuad(transition[i], transition[j], opening[j], opening[i],
+                           transitionNormals[i], transitionNormals[j], openingNormals[j], openingNormals[i]);
+        }
+        glEnd();
+
+        const auto axial = [&](std::size_t i, double depth, double radius) {
+            return mouth + Vec{depth, 0, 0} + radials[i] * radius;
         };
-        if (electric) {
-            patch([&](double u, double v) { return diffuserAt(u, v); }, 8, 36);
-        } else {
-            glBegin(DisplayPrimitive::Quads);
-            const Vec left = designEnd(designCurve, -2.35, .18, .70);
-            const Vec right = designEnd(designCurve, -2.35, .18, -.70);
-            constexpr double hole = .072;
-            const auto inHole = [&](Vec p) {
-                return std::hypot(p.y - left.y, p.z - left.z) < hole || std::hypot(p.y - right.y, p.z - right.z) < hole;
-            };
-            for (int i = 0; i < 20; ++i)
-                for (int j = 0; j < 60; ++j) {
-                    const double u0 = i / 20., u1 = (i + 1) / 20., v0 = j / 60., v1 = (j + 1) / 60.;
-                    const Vec p00 = diffuserAt(u0, v0), p10 = diffuserAt(u1, v0), p11 = diffuserAt(u1, v1), p01 = diffuserAt(u0, v1);
-                    if (inHole(p00) || inHole(p10) || inHole(p11) || inHole(p01) || inHole((p00 + p10 + p11 + p01) * .25))
-                        continue;
-                    quad(p00, p10, p11, p01);
-                }
-            glEnd();
-        }
-        clearVisual();
-
-        markVisual("rear-fin");
-        material(graphite, 18);
-        for (int i = -3; i <= 3; ++i) {
-            const double y = i * .14;
-            // Keep the outer fins inboard of the exhaust mouths.
-            const Vec c{-2.27, y, .275};
-            const Vec h{.048, .0055, .026};
-            constexpr double cut = 0.0006;
-            const Vec v[]{c + Vec{-h.x, -h.y, -h.z}, c + Vec{h.x, -h.y, -h.z}, c + Vec{h.x, h.y, -h.z}, c + Vec{-h.x, h.y, -h.z},
-                          c + Vec{-h.x, -h.y, h.z}, c + Vec{h.x, -h.y, h.z}, c + Vec{h.x, h.y, h.z}, c + Vec{-h.x, h.y, h.z}};
-            const Vec r0 = v[0] + Vec{cut, cut, cut}, r3 = v[3] + Vec{cut, -cut, cut};
-            const Vec r4 = v[4] + Vec{cut, cut, -cut}, r7 = v[7] + Vec{cut, -cut, -cut};
-            glBegin(DisplayPrimitive::Triangles);
-            quadFacing(v[0], v[3], v[2], v[1], Vec{0, 0, -1});
-            quadFacing(v[4], v[5], v[6], v[7], Vec{0, 0, 1});
-            quadFacing(v[0], v[1], v[5], v[4], Vec{0, -1, 0});
-            quadFacing(v[3], v[7], v[6], v[2], Vec{0, 1, 0});
-            quadFacing(v[1], v[2], v[6], v[5], Vec{1, 0, 0});
-            // Rear face is the chamfer land, not a second skin over the sharp corner.
-            quadFacing(r0, r4, r7, r3, Vec{-1, 0, 0});
-            quadFacing(v[0], v[3], r3, r0, Vec{0, 0, -1});
-            quadFacing(v[4], r4, r7, v[7], Vec{0, 0, 1});
-            quadFacing(v[0], r0, r4, v[4], Vec{0, -1, 0});
-            quadFacing(v[3], v[7], r7, r3, Vec{0, 1, 0});
-            orientTriangleBatch();
-            glEnd();
-        }
-        clearVisual();
-
-        if (!electric) {
-            for (const double sign : {-1., 1.}) {
-                auto seat = designEnd(designCurve, -2.35, .18, sign * .70);
-                seat.x -= .002;
-                const Vec mouth = seat + Vec{-.040, 0, 0};
-                markVisual("exhaust-seat");
-                cylinder(seat + Vec{.012, 0, 0}, seat, .050, graphite, 18);
-                markVisual("exhaust-liner");
-                material(Color{.03f, .03f, .032f}, 8);
-                glBegin(DisplayPrimitive::Triangles);
-                {
-                    const int linerN = 18;
-                    const Vec lu{0, 1, 0}, lv{0, 0, 1};
-                    const Vec back = seat + Vec{.018, 0, 0};
-                    for (int i = 0; i < linerN; ++i) {
-                        const double a0 = 2 * pi * i / linerN, a1 = 2 * pi * (i + 1) / linerN;
-                        const Vec r0 = lu * std::cos(a0) + lv * std::sin(a0), r1 = lu * std::cos(a1) + lv * std::sin(a1);
-                        quadFacing(back + r0 * .052, back + r1 * .052, seat + r1 * .052, seat + r0 * .052, (r0 + r1) * -1);
-                    }
-                    orientTriangleBatch();
-                }
-                glEnd();
-                markVisual("exhaust-tip");
-                // Open mouth: outer lip, dark inner wall, no closed steel disc.
-                const int n = 18;
-                const Vec axis{-1, 0, 0};
-                const Vec u{0, 1, 0}, v{0, 0, 1};
-                const auto radial = [&](int i) {
-                    const double a = 2 * pi * i / n;
-                    return u * std::cos(a) + v * std::sin(a);
-                };
-                glBegin(DisplayPrimitive::Triangles);
-                for (int i = 0; i < n; ++i) {
-                    const Vec r0 = radial(i), r1 = radial(i + 1);
-                    const Vec o0 = mouth + r0 * .044, o1 = mouth + r1 * .044;
-                    const Vec i0 = mouth + r0 * .038, i1 = mouth + r1 * .038;
-                    const Vec b0 = seat + r0 * .044, b1 = seat + r1 * .044;
-                    const Vec d0 = seat + r0 * .038, d1 = seat + r1 * .038;
-                    quadFacing(b0, b1, o1, o0, r0 + r1);
-                    quadFacing(i0, i1, d1, d0, (r0 + r1) * -1);
-                    quadFacing(o0, o1, i1, i0, axis);
-                    quadFacing(b0, d0, d1, b1, axis * -1);
-                }
-                orientTriangleBatch();
-                glEnd();
-                material(Color{.03f, .03f, .032f}, 8);
-                glBegin(DisplayPrimitive::Triangles);
-                const Vec innerMouth = mouth + Vec{.006, 0, 0};
-                for (int i = 0; i < n; ++i) {
-                    const Vec r0 = radial(i), r1 = radial(i + 1);
-                    const Vec s0 = seat + r0 * .036, s1 = seat + r1 * .036;
-                    const Vec m0 = innerMouth + r0 * .036, m1 = innerMouth + r1 * .036;
-                    quadFacing(s0, s1, m1, m0, (r0 + r1) * -1);
-                    quadFacing(seat + r0 * .038, s0, s1, seat + r1 * .038, axis * -1);
-                }
-                orientTriangleBatch();
-                glEnd();
+        materialSolid = ++materialSolidCount;
+        markVisual("exhaust-seat");
+        material(graphite, 16);
+        const auto seatFace = [&](std::size_t i, double f) {
+            if (f == 0)
+                return opening[i];
+            if (f == 1)
+                return axial(i, mountDepth, tipOuter);
+            const double r = exhaustOpeningRadius + (tipOuter - exhaustOpeningRadius) * f;
+            const Vec surface = rearEndAtYZ(center + radials[i] * r);
+            const double blend = f * f * (3. - 2. * f);
+            return surface + Vec{(mouth.x + mountDepth - surface.x) * blend, 0, 0};
+        };
+        const auto seatNormal = [&](std::size_t i, double f) {
+            if (f == 0)
+                return openingNormals[i];
+            const auto count = opening.size();
+            const Vec along = seatFace(i, std::min(f + .001, 1.)) - seatFace(i, f - .001);
+            const Vec across = seatFace((i + 1) % count, f) - seatFace((i + count - 1) % count, f);
+            const Vec n = unit(cross(across, along));
+            return n.x > 0 ? n * -1 : n;
+        };
+        glBegin(DisplayPrimitive::Quads);
+        constexpr std::array seatRows{0., .18, .44, .72, 1.};
+        for (std::size_t i = 0; i < opening.size(); ++i) {
+            const std::size_t j = (i + 1) % opening.size();
+            for (std::size_t row = 0; row + 1 < seatRows.size(); ++row) {
+                const double a = seatRows[row], b = seatRows[row + 1];
+                emitDesignQuad(seatFace(i, a), seatFace(j, a), seatFace(j, b), seatFace(i, b),
+                               seatNormal(i, a), seatNormal(j, a), seatNormal(j, b), seatNormal(i, b));
             }
-            clearVisual();
         }
+        glEnd();
+        glBegin(DisplayPrimitive::Triangles);
+        for (std::size_t i = 0; i < opening.size(); ++i) {
+            const std::size_t j = (i + 1) % opening.size();
+            const Vec radial = radials[i] + radials[j];
+            const Vec mountI = axial(i, mountDepth, tipOuter), mountJ = axial(j, mountDepth, tipOuter);
+            const Vec thickness{.005, 0, 0};
+            quadFacing(mountI, mountJ, mountJ + thickness, mountI + thickness, radial * -1);
+            quadFacing(mountI + thickness, mountJ + thickness, opening[j] + thickness, opening[i] + thickness, rearward * -1);
+            quadFacing(opening[i], opening[j], opening[j] + thickness, opening[i] + thickness, radial);
+        }
+        orientTriangleBatch();
+        glEnd();
+
+        struct Section {
+            double depth, radius, normalX, normalR;
+        };
+        const auto sweep = [&](const auto& sections) {
+            for (std::size_t k = 0; k + 1 < sections.size(); ++k) {
+                const Section a = sections[k], b = sections[k + 1];
+                for (std::size_t i = 0; i < radials.size(); ++i) {
+                    const std::size_t j = (i + 1) % radials.size();
+                    const auto n = [&](std::size_t l, Section s) { return Vec{s.normalX, 0, 0} + radials[l] * s.normalR; };
+                    emitDesignQuad(axial(i, a.depth, a.radius), axial(j, a.depth, a.radius),
+                                   axial(j, b.depth, b.radius), axial(i, b.depth, b.radius),
+                                   n(i, a), n(j, a), n(j, b), n(i, b));
+                }
+            }
+        };
+        markVisual("exhaust-tip");
+        material(Color{.25f, .28f, .30f}, 42);
+        glBegin(DisplayPrimitive::Quads);
+        std::array<Section, 10> lip;
+        lip.front() = {mountDepth, tipOuter, 0, 1};
+        // Roll each metal rim edge by 1.2 mm. The face land between the arcs
+        // has real radial thickness and joins the inner wall without a seam.
+        for (int k = 0; k < 4; ++k) {
+            const double a = .5 * pi * k / 3;
+            const double x = lipRadius * (1 - std::sin(a));
+            const double r = lipRadius * (1 - std::cos(a));
+            lip[1 + k] = {x, tipOuter - r, -std::sin(a), std::cos(a)};
+            lip[8 - k] = {x, tipInner + r, -std::sin(a), -std::cos(a)};
+        }
+        lip.back() = {.006, tipInner, 0, -1};
+        sweep(lip);
+        glEnd();
+
+        markVisual("exhaust-liner");
+        material(Color{.028f, .030f, .032f}, 8);
+        glBegin(DisplayPrimitive::Quads);
+        const std::array<Section, 4> lining{{{.006, tipInner, 0, -1}, {.034, .0375, -.025, -1}, {.080, .035, -.07, -1}, {.115, .0315, -.07, -1}}};
+        sweep(lining);
+        glEnd();
+
+        markVisual("exhaust-cavity");
+        material(Color{.012f, .014f, .016f}, 5);
+        glBegin(DisplayPrimitive::Quads);
+        const std::array<Section, 4> chamber{{lining.back(), {.139, .030, -.14, -1}, {.144, .027, -.75, -.65}, {.145, .024, -1, 0}}};
+        sweep(chamber);
+        glEnd();
+        glBegin(DisplayPrimitive::Triangles);
+        const Vec bottom = mouth + Vec{chamber.back().depth, 0, 0};
+        for (std::size_t i = 0; i < radials.size(); ++i)
+            triFacing(bottom, bottom + radials[i] * chamber.back().radius,
+                      bottom + radials[(i + 1) % radials.size()] * chamber.back().radius, rearward);
+        orientTriangleBatch();
+        glEnd();
+        clearVisual();
+    }
+    void designRearFins() {
+        struct Fin {
+            double t, start, end, halfWidth, drop;
+        };
+        constexpr std::array<Fin, 5> fins{{{-.43, -.35, .81, .0046, .015}, {-.17, -.58, .88, .0052, .019}, {0, -.22, .75, .0037, .012}, {.17, -.58, .88, .0052, .019}, {.43, -.35, .81, .0046, .015}}};
+        markVisual("rear-fin");
+        material(graphite, 14);
+        glBegin(DisplayPrimitive::Triangles);
+        constexpr double cut = .00065;
+        for (const auto& fin : fins) {
+            const auto ring = [&](double f, double width, double drop, double topInset = 0.) {
+                const Vec root = rearReturnPoint(fin.t, f);
+                // The root enters the undertray. Both end caps also retreat
+                // at the upper land so the two exposed edges have a chamfer.
+                const double tip = width * .58;
+                return std::array<Vec, 8>{
+                    root + Vec{0, -width + cut, .0014 - topInset}, root + Vec{0, width - cut, .0014 - topInset},
+                    root + Vec{0, width, .00065 - topInset}, root + Vec{0, tip, -drop + cut},
+                    root + Vec{0, tip - cut, -drop}, root + Vec{0, cut - tip, -drop},
+                    root + Vec{0, -tip, -drop + cut}, root + Vec{0, -width, .00065 - topInset}};
+            };
+            constexpr double topEndInset = .001;
+            constexpr double fasciaClearanceStation = -.045, mountStation = .06;
+            const double rearShoulder = fin.start + .022;
+            const double approach = (fasciaClearanceStation - rearShoulder) / (mountStation - rearShoulder);
+            // Lower the exposed crest as it passes under the fascia edge.
+            // The root still beds into the return along the mounting run.
+            const std::array rings = {
+                ring(fin.start, fin.halfWidth * .73 - cut, fin.drop * .44 - cut, topEndInset),
+                ring(rearShoulder, fin.halfWidth * .73, fin.drop * .44),
+                ring(fasciaClearanceStation, fin.halfWidth * (.73 + .27 * approach), fin.drop * (.44 + .56 * approach), .002),
+                ring(mountStation, fin.halfWidth, fin.drop),
+                ring(.49, fin.halfWidth * .85, fin.drop * .48),
+                ring(fin.end - .022, fin.halfWidth * .68, .0028),
+                ring(fin.end, fin.halfWidth * .68 - cut, .0028 - cut, topEndInset)};
+            constexpr std::array<Vec, 8> hints{{{0, 0, 1}, {0, 1, 1}, {0, 1, 0}, {0, 1, -1}, {0, 0, -1}, {0, -1, -1}, {0, -1, 0}, {0, -1, 1}}};
+            for (std::size_t k = 0; k + 1 < rings.size(); ++k) {
+                const bool capChamfer = k == 0 || k + 2 == rings.size();
+                for (std::size_t i = 0; i < hints.size(); ++i) {
+                    const auto j = (i + 1) % hints.size();
+                    const auto n = [&](std::size_t section, std::size_t corner) {
+                        const auto first = capChamfer ? k : std::max(std::size_t{1}, section - 1);
+                        const auto last = capChamfer ? k + 1 : std::min(rings.size() - 2, section + 1);
+                        const Vec span = rings[section][j] - rings[section][i];
+                        const Vec along = rings[last][corner] - rings[first][corner];
+                        const Vec normalAtCorner = unit(cross(span, along));
+                        return dot(normalAtCorner, hints[i]) < 0 ? normalAtCorner * -1 : normalAtCorner;
+                    };
+                    const Vec a = rings[k][i], b = rings[k][j], c = rings[k + 1][j], d = rings[k + 1][i];
+                    const Vec na = n(k, i), nb = n(k, j), nc = n(k + 1, j), nd = n(k + 1, i);
+                    emitDesignTriangle(a, b, c, na, nb, nc);
+                    emitDesignTriangle(a, c, d, na, nc, nd);
+                }
+            }
+            for (std::size_t i = 1; i + 1 < hints.size(); ++i) {
+                triFacing(rings.front()[0], rings.front()[i], rings.front()[i + 1], {-1, 0, 0});
+                triFacing(rings.back()[0], rings.back()[i], rings.back()[i + 1], {1, 0, 0});
+            }
+        }
+        orientTriangleBatch();
+        glEnd();
+        clearVisual();
+    }
+    void designRearLower(bool electric) {
+        std::vector<double> xs, ts;
+        designSamples(xs, ts);
+        const auto stations = rearPanelStations(ts);
+        markVisual("rear-diffuser");
+        material(graphite, 14);
+        const auto n = [&](double t, double row) { return designEndNormal(rearEndX, row * rearDiffuserTop(t), t); };
+        glBegin(DisplayPrimitive::Quads);
+        for (std::size_t i = 1; i + 2 < stations.size(); ++i) {
+            const double a = stations[i], b = stations[i + 1];
+            const double middle = std::abs(.5 * (a + b));
+            if (!electric && middle > exhaustInnerT && middle < exhaustOuterT)
+                continue;
+            for (int j = 0; j < rearPanelRows; ++j) {
+                const double lo = double(j) / rearPanelRows, hi = double(j + 1) / rearPanelRows;
+                emitDesignQuad(rearPanelPoint(a, lo), rearPanelPoint(a, hi), rearPanelPoint(b, hi), rearPanelPoint(b, lo),
+                               n(a, lo), n(a, hi), n(b, hi), n(b, lo));
+            }
+        }
+        glEnd();
+        // At each outer end the rows meet at a single point. Join the
+        // neighboring column with triangles before the diffuser rolls away.
+        glBegin(DisplayPrimitive::Triangles);
+        for (const auto side : {std::size_t{0}, stations.size() - 1}) {
+            const double tEnd = stations[side], tInner = stations[side == 0 ? 1 : side - 1];
+            for (int j = 0; j < rearPanelRows; ++j) {
+                const double lo = double(j) / rearPanelRows, hi = double(j + 1) / rearPanelRows;
+                emitDesignTriangle(rearPanelPoint(tEnd, 0), rearPanelPoint(tInner, lo), rearPanelPoint(tInner, hi),
+                                   n(tEnd, 0), n(tInner, lo), n(tInner, hi));
+            }
+        }
+        glEnd();
+        clearVisual();
+        const auto diffuserSolid = materialSolid;
+        if (!electric)
+            for (const double side : {-1., 1.}) {
+                materialSolid = diffuserSolid;
+                designRearOutlet(exhaustCenter(side), rearExhaustBoundary(side, stations));
+            }
+
+        markVisual("rear-return");
+        material(graphite, 14);
+        glBegin(DisplayPrimitive::Quads);
+        for (std::size_t i = 0; i + 1 < stations.size(); ++i) {
+            const double a = stations[i], b = stations[i + 1];
+            const Vec q0 = rearPanelPoint(a, 0), q1 = rearPanelPoint(b, 0);
+            const Vec m0 = q0 + Vec{.0006, 0, -.0007}, m1 = q1 + Vec{.0006, 0, -.0007};
+            const Vec faceA = designEndNormal(rearEndX, 0, a), faceB = designEndNormal(rearEndX, 0, b);
+            const Vec trayA = rearReturnNormal(a, 0), trayB = rearReturnNormal(b, 0);
+            const Vec rollA = unit(faceA + trayA), rollB = unit(faceB + trayB);
+            emitDesignQuad(q0, q1, m1, m0, faceA, faceB, rollB, rollA);
+            emitDesignQuad(m0, m1, rearReturnStart(b), rearReturnStart(a), rollA, rollB, trayB, trayA);
+            emitDesignQuad(rearReturnStart(a), rearReturnStart(b), rearReturnPoint(b, 1), rearReturnPoint(a, 1),
+                           trayA, trayB, rearReturnNormal(b, 1), rearReturnNormal(a, 1));
+        }
+        glEnd();
+        clearVisual();
+        const auto trimSolid = materialSolid;
+        materialSolid = diffuserSolid;
+        designRearFins();
+        materialSolid = trimSolid;
     }
     void trim(bool electric) {
         const auto face = [&](double x, double u, double t) {
@@ -4137,19 +4393,13 @@ class StudioDraw final : public Recorder {
             for (double s : {-1., 1.})
                 cylinder({-2.27, s * .65, .31}, {-2.44, s * .65, .31}, .047, steel);
         }
-        // Rear lower return gives the bumper a visible edge thickness. It stays off the painted lip.
-        markVisual("rear-return");
-        material(graphite, 12);
-        if (presentation == DisplayPresentation::Design) {
-            // Follow the design end normal so the return stays on the curved shell.
-            patch([&](double u, double v) {
-                const double uu = .02 + .10 * u, tt = -.86 + 1.72 * v;
-                const Vec p = designEnd(designCurve, -2.35, uu, tt);
-                return p + designEndNormal(-2.35, uu, tt) * .0012;
-            }, 6, 28);
-        } else
+        if (presentation != DisplayPresentation::Design) {
+            // Rear lower return gives the native bumper a visible edge thickness.
+            markVisual("rear-return");
+            material(graphite, 12);
             patch([&](double u, double v) {auto p=face(-2.35,.02+.10*u,-.86+1.72*v);p.x+=.006*(1-u);p.z-=.012*u;return p; }, 4, 16);
-        clearVisual();
+            clearVisual();
+        }
         // Low integrated rear lip follows the original body's deck.
         material(paint, 80);
         patch([&](double u, double v) {const double x=-2.34+.14*u;auto p=deck(x,-.94+1.88*v);p.z+=.025*std::sin(pi*u);return p; }, 10, 48);
@@ -5711,7 +5961,6 @@ DisplayPacket makeStudioDisplayComponent(DisplayComponent c, const StudioDisplay
     configure(b, c, r);
     b.presentation = r.presentation;
     b.designCurve = r.designCurve;
-    b.designElectric = r.electric;
     if (r.alternatePaint)
         b.paint = {.22f, .38f, .58f};
     const int mode = static_cast<int>(r.mode);
