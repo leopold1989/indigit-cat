@@ -835,12 +835,91 @@ class StudioDraw final : public Recorder {
             }
         }
     }
+    double aPillarSmooth(double x) const {
+        const double u = std::clamp((x - 0.34) / 0.36, 0., 1.);
+        return u * u * (3. - 2. * u);
+    }
+    double aPillarWindshieldT(double x) const {
+        return 0.732 - 0.092 * aPillarSmooth(x);
+    }
+    double aPillarSideT(double x) const {
+        return 0.808 + 0.010 * aPillarSmooth(x);
+    }
+    bool aPillarBand(double x, double t) const {
+        if (x < 0.325 || x > 0.70)
+            return false;
+        const double a = std::abs(t);
+        if (a < 0.55 || a > 0.96)
+            return false;
+        if (a < 0.78)
+            return a >= aPillarWindshieldT(x);
+        return x < 0.48 && a <= aPillarSideT(x);
+    }
     // Display-only split. Shared glassAt still joins the windshield and front
     // side glass at |t|=0.78; the visible A-pillar needs an opaque band there.
     bool designGlassAt(double x, double t) const {
         if (!glassAt(x, t))
             return false;
-        return !(x > 0.34 && x < 0.52 && std::abs(t) > 0.73 && std::abs(t) < 0.84);
+        return !aPillarBand(x, t);
+    }
+    void emitAPillarReturn() {
+        std::vector<double> xs, ts;
+        designSamples(xs, ts);
+        const double thick = 0.004;
+        const auto paint = [&](int i, int j) {
+            if (i < 0 || j < 0 || i + 1 >= static_cast<int>(xs.size()) || j + 1 >= static_cast<int>(ts.size()))
+                return false;
+            const double mx = 0.5 * (xs[i] + xs[i + 1]), mt = 0.5 * (ts[j] + ts[j + 1]);
+            return aPillarBand(mx, mt);
+        };
+        glBegin(DisplayPrimitive::Quads);
+        for (int i = 0; i + 1 < static_cast<int>(xs.size()); ++i)
+            for (int j = 0; j + 1 < static_cast<int>(ts.size()); ++j) {
+                if (!paint(i, j))
+                    continue;
+                const auto outer = [&](int ii, int jj) { return designTop(designCurve, xs[ii], ts[jj]); };
+                const auto inner = [&](int ii, int jj) {
+                    const Vec p = outer(ii, jj);
+                    return p - designTopNormal(xs[ii], ts[jj]) * thick;
+                };
+                const Vec i00 = inner(i, j), i10 = inner(i + 1, j), i11 = inner(i + 1, j + 1), i01 = inner(i, j + 1);
+                emitDesignQuad(i00, i01, i11, i10, designTopNormal(xs[i], ts[j]) * -1, designTopNormal(xs[i], ts[j + 1]) * -1,
+                               designTopNormal(xs[i + 1], ts[j + 1]) * -1, designTopNormal(xs[i + 1], ts[j]) * -1);
+                const auto wall = [&](int ai, int aj, int bi, int bj) {
+                    const Vec o0 = outer(ai, aj), o1 = outer(bi, bj), n0 = inner(ai, aj), n1 = inner(bi, bj);
+                    Vec n = unit(cross(o1 - o0, n0 - o0));
+                    if (dot(n, n) < 1e-16)
+                        n = designTopNormal(xs[ai], ts[aj]);
+                    emitDesignQuad(o0, o1, n1, n0, n, n, n, n);
+                };
+                if (!paint(i, j - 1))
+                    wall(i, j, i + 1, j);
+                if (!paint(i + 1, j))
+                    wall(i + 1, j, i + 1, j + 1);
+                if (!paint(i, j + 1))
+                    wall(i + 1, j + 1, i, j + 1);
+                if (!paint(i - 1, j))
+                    wall(i, j + 1, i, j);
+                const auto chamfer = [&](int ai, int aj, int bi, int bj, int ni, int nj) {
+                    const Vec o0 = outer(ai, aj), o1 = outer(bi, bj);
+                    const Vec inward = unit((outer(ni, nj) + outer(ai + (ni - ai), aj + (nj - aj))) * 0.5 - (o0 + o1) * 0.5);
+                    const Vec n0 = designTopNormal(xs[ai], ts[aj]), n1 = designTopNormal(xs[bi], ts[bj]);
+                    const Vec c0 = o0 + inward * 0.0006 - n0 * 0.0006;
+                    const Vec c1 = o1 + inward * 0.0006 - n1 * 0.0006;
+                    emitDesignQuad(o0, o1, c1, c0, n0, n1, n1, n0);
+                };
+                if (!paint(i, j - 1))
+                    chamfer(i, j, i + 1, j, i, j + 1);
+                if (!paint(i + 1, j))
+                    chamfer(i + 1, j, i + 1, j + 1, i, j);
+                if (!paint(i, j + 1))
+                    chamfer(i + 1, j + 1, i, j + 1, i, j);
+                if (!paint(i - 1, j))
+                    chamfer(i, j + 1, i, j, i + 1, j);
+            }
+        glEnd();
+        if (!packet.empty() && packet.back().vertices.empty())
+            packet.pop_back();
     }
     void designSkin(int skin) {
         if (skin == 1) {
@@ -1254,6 +1333,8 @@ class StudioDraw final : public Recorder {
             packet.pop_back();
         if (skin == 0)
             emitLampRims();
+        if (skin == 0)
+            emitAPillarReturn();
         if (skin == 0)
             rememberDesignShell();
         if (skin == 0) {

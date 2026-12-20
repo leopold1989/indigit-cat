@@ -3850,13 +3850,15 @@ PillarHit firstPillarHit(const DisplayPacket& packet, Vec eye, Vec dir, bool dro
     for (const auto& batch : packet) {
         if (batch.primitive == DisplayPrimitive::Lines || batch.primitive == DisplayPrimitive::LineStrip || batch.primitive == DisplayPrimitive::Points)
             continue;
+        if (!batch.visible || (batch.style.blend && batch.style.rgba.a < 0.05f))
+            continue;
         const auto ids = studioDisplayIndices(batch);
         for (std::size_t i = 0; i + 2 < ids.size(); i += 3) {
             const Vec a = displayPoint(batch.matrix, batch.vertices[ids[i]].position);
             const Vec b = displayPoint(batch.matrix, batch.vertices[ids[i + 1]].position);
             const Vec c = displayPoint(batch.matrix, batch.vertices[ids[i + 2]].position);
             const Vec mid = (a + b + c) * (1. / 3.);
-            const bool inBand = mid.x > 0.34 && mid.x < 0.52 && std::abs(mid.y) > 0.62 && std::abs(mid.y) < 0.74;
+            const bool inBand = mid.x > 0.34 && mid.x < 0.70 && std::abs(mid.y) > 0.58 && std::abs(mid.y) < 0.76;
             if (inBand && batch.component != "glass") {
                 if (dropLeft && mid.y > 0)
                     continue;
@@ -3917,8 +3919,7 @@ int countOpaquePillarHits(const DisplayPacket& packet, DesignCurve curve, double
         for (double t : {0.735, 0.755, 0.770}) {
             const Vec target = designTop(curve, x, sign * t);
             const auto hit = firstPillarHit(packet, eye, unit(target - eye), dropLeft, dropRight, dropMiddle);
-            require(hit.dist < 1e8, "A-pillar ray missed the vehicle");
-            if (hit.component == "body-shell" || hit.component == "trim")
+            if (hit.dist < 1e8 && hit.component == "body-shell")
                 ++opaque;
         }
     }
@@ -3927,6 +3928,7 @@ int countOpaquePillarHits(const DisplayPacket& packet, DesignCurve curve, double
 void auditFrontPillarSplit() {
     for (const auto curve : {DesignCurve::A, DesignCurve::B}) {
         for (const bool electric : {false, true}) {
+          for (const bool paintB : {false, true}) {
             StudioDisplayRequest request;
             request.surface = DisplaySurface::ModelStudio;
             request.presentation = DisplayPresentation::Design;
@@ -3934,16 +3936,25 @@ void auditFrontPillarSplit() {
             request.crankRadians = 0;
             request.designCurve = curve;
             request.electric = electric;
+            request.alternatePaint = paintB;
             const auto packet = makeStudioDisplay(request);
-            std::vector<std::array<Vec, 3>> glass;
-            collectTriangles(packet, [](const DisplayBatch& batch) { return batch.component == "glass"; }, glass);
-            require(glass.size() > 20, "design glass is missing");
-            const int windshield = glassComponent(glass, designTop(curve, 0.62, 0.20));
-            const int left = glassComponent(glass, designTop(curve, 0.22, 0.87));
-            const int right = glassComponent(glass, designTop(curve, 0.22, -0.87));
-            require(windshield != left, "left front side glass is still connected to the windshield");
-            require(windshield != right, "right front side glass is still connected to the windshield");
-            require(left != right, "left and right front side glass share one sheet");
+            std::vector<std::vector<std::array<Vec, 3>>> layers;
+            for (const auto& batch : packet) {
+                if (batch.component != "glass")
+                    continue;
+                std::vector<std::array<Vec, 3>> layer;
+                collectTriangles(DisplayPacket{batch}, [](const DisplayBatch&) { return true; }, layer);
+                layers.push_back(std::move(layer));
+            }
+            require(layers.size() == 2 && layers[0].size() > 20 && layers[1].size() > 20, "a glass layer is missing");
+            for (const auto& layer : layers) {
+                const int windshield = glassComponent(layer, designTop(curve, 0.62, 0.20));
+                const int left = glassComponent(layer, designTop(curve, 0.22, 0.87));
+                const int right = glassComponent(layer, designTop(curve, 0.22, -0.87));
+                require(windshield != left, "left front side glass is still connected to the windshield");
+                require(windshield != right, "right front side glass is still connected to the windshield");
+                require(left != right, "left and right front side glass share one sheet");
+            }
             for (const double sign : {1., -1.}) {
                 const int opaque = countOpaquePillarHits(packet, curve, sign, false, false, false);
                 require(opaque == 15, "A-pillar band is still open on one side");
@@ -3981,6 +3992,7 @@ void auditFrontPillarSplit() {
                 require(sealNear == 3 && fritNear == 3, "A-pillar glass edges lost seal or frit");
                 require(pillarNear == 3 && shellNear == 3, "A-pillar band is missing shell or pillar thickness");
             }
+          }
         }
     }
     StudioDisplayRequest request;
@@ -3993,6 +4005,18 @@ void auditFrontPillarSplit() {
     require(countOpaquePillarHits(packet, DesignCurve::A, -1, false, true, false) < 15, "missing right A-pillar still passed");
     require(countOpaquePillarHits(packet, DesignCurve::A, 1, false, false, true) < 15, "broken middle A-pillar still passed");
     require(countOpaquePillarHits(packet, DesignCurve::A, -1, false, false, true) < 15, "broken middle A-pillar still passed");
+    auto hidden = packet;
+    for (auto& batch : hidden)
+        if (batch.component == "body-shell" || batch.component == "trim")
+            batch.visible = false;
+    require(countOpaquePillarHits(hidden, DesignCurve::A, 1, false, false, false) < 15, "hidden A-pillar shell still counted as opaque");
+    auto faded = packet;
+    for (auto& batch : faded)
+        if (batch.component == "body-shell" || batch.component == "trim") {
+            batch.style.rgba.a = 0;
+            batch.style.blend = true;
+        }
+    require(countOpaquePillarHits(faded, DesignCurve::A, -1, false, false, false) < 15, "transparent A-pillar shell still counted as opaque");
 }
 int main(int argc, char** argv) {
     try {
