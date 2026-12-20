@@ -2,9 +2,10 @@
 import {createHash} from 'node:crypto';
 import {readFile} from 'node:fs/promises';
 import {resolve} from 'node:path';
+import nativeShapes from '../../tools/workbench_service/recording_v2/data/native-shapes.json' with {type: 'json'};
 import {parseJob, parseSample} from '../src/native-client.ts';
 
-const COORDINATES = 'RH_X_FORWARD_Y_LEFT_Z_UP';
+const SHORT_COORDINATES = 'RH_X_FORWARD_Y_LEFT_Z_UP';
 
 export function sha256Bytes(bytes) {
   return createHash('sha256').update(bytes).digest('hex');
@@ -76,7 +77,7 @@ function admitJob(runValue) {
   if (!job.status) throw new Error('native job status is missing');
   const rawStatus = record(runData.job.status, 'run.job.status');
   if (rawStatus.units !== 'SI') throw new Error('native job units are not SI');
-  if (rawStatus.coordinates !== COORDINATES) throw new Error('native job coordinates differ');
+  if (rawStatus.coordinates !== SHORT_COORDINATES) throw new Error('native job coordinates differ');
   return {job, status: job.status, rawStatus};
 }
 
@@ -87,6 +88,7 @@ export function admitNativeReplay(runValue, batchValue, digests) {
   if (batchValue.length !== status.committedStep + 1)
     throw new Error('batch length does not match the committed native prefix');
   const frames = [];
+  let prefixCoordinates;
   let previousTime = -Infinity;
   for (let index = 0; index < batchValue.length; index++) {
     let sample;
@@ -101,7 +103,13 @@ export function admitNativeReplay(runValue, batchValue, digests) {
     if (sample.model !== status.identity.model || sample.modelVersion !== status.identity.modelVersion || sample.integrator !== status.identity.integrator)
       throw new Error('batch model or integrator does not match the job identity');
     if (sample.units !== 'SI') throw new Error('batch units are not SI');
-    if (sample.coordinates !== COORDINATES) throw new Error('batch coordinates differ from the job convention');
+    if (index === 0) {
+      prefixCoordinates = sample.coordinates;
+      if (prefixCoordinates !== SHORT_COORDINATES && prefixCoordinates !== nativeShapes.coordinates)
+        throw new Error('batch coordinates use an unsupported convention');
+    } else if (sample.coordinates !== prefixCoordinates) {
+      throw new Error('batch coordinates change within the committed prefix at step ' + index);
+    }
     const ids = sample.sides.map(side => side.id);
     if (ids.length !== 2 || ids[0] !== 'A' || ids[1] !== 'B' || new Set(ids).size !== 2)
       throw new Error('frame ' + index + ' is missing unique sides A and B');
