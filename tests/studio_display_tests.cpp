@@ -3777,6 +3777,65 @@ void auditSideSkirtContinuity(const std::filesystem::path& root) {
             ++transitions;
     }
     require(transitions > 0, "side-skirt transition faces disappeared");
+    const auto mountReason = [&](const std::vector<std::array<Vec, 3>>& skirts, double sign) {
+        std::map<std::pair<WeldKey, WeldKey>, int> undirected;
+        std::map<std::pair<WeldKey, WeldKey>, int> directed;
+        const auto ordered = [](WeldKey a, WeldKey b) { return b < a ? std::pair<WeldKey, WeldKey>{b, a} : std::pair<WeldKey, WeldKey>{a, b}; };
+        for (const auto& tri : skirts) {
+            if (!skirtOnSide(tri, sign))
+                continue;
+            WeldKey k[3]{weldKey(tri[0]), weldKey(tri[1]), weldKey(tri[2])};
+            for (int e = 0; e < 3; ++e) {
+                const auto a = k[e], b = k[(e + 1) % 3];
+                ++undirected[ordered(a, b)];
+                ++directed[{a, b}];
+            }
+        }
+        std::map<WeldKey, int> degree;
+        int boundary = 0;
+        for (const auto& edge : undirected) {
+            if (edge.second > 2)
+                return std::string("side-skirt has a non-manifold edge");
+            if (edge.second == 2) {
+                const auto a = edge.first.first, b = edge.first.second;
+                if (directed[{a, b}] != 1 || directed[{b, a}] != 1)
+                    return std::string("side-skirt shared edge is not opposite");
+            }
+            if (edge.second == 1) {
+                ++boundary;
+                ++degree[edge.first.first];
+                ++degree[edge.first.second];
+            }
+        }
+        if (boundary == 0)
+            return std::string("side-skirt mount boundary is missing");
+        for (const auto& point : degree)
+            if (point.second != 2)
+                return std::string("side-skirt mount boundary is not a closed loop");
+        return std::string();
+    };
+    for (const auto curve : {DesignCurve::A, DesignCurve::B}) {
+        StudioDisplayRequest request;
+        request.surface = DisplaySurface::ModelStudio;
+        request.presentation = DisplayPresentation::Design;
+        request.designCurve = curve;
+        request.effects = false;
+        request.crankRadians = 0;
+        std::vector<std::array<Vec, 3>> skirts;
+        collectTriangles(makeStudioDisplay(request), [](const DisplayBatch& batch) { return batch.materialPart.find("side-skirt") != std::string::npos; }, skirts);
+        for (const double sign : {-1., 1.})
+            require(mountReason(skirts, sign).empty(), mountReason(skirts, sign));
+        if (curve == DesignCurve::A) {
+            bool caught = false;
+            for (std::size_t drop = 0; drop < skirts.size() && !caught; ++drop) {
+                auto opened = skirts;
+                opened.erase(opened.begin() + static_cast<std::ptrdiff_t>(drop));
+                if (mountReason(opened, 1) == "side-skirt mount boundary is not a closed loop")
+                    caught = true;
+            }
+            require(caught, "removing one skirt triangle did not open the mount loop");
+        }
+    }
     report << "]}";
     write(root / "side-skirt.json", report.str());
 }
