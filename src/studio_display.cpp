@@ -938,64 +938,13 @@ class StudioDraw final : public Recorder {
             return glassAt(x, t);
         return false;
     }
-    void emitAPillarReturn() {
-        std::vector<double> xs, ts;
-        designSamples(xs, ts);
-        const double thick = 0.004;
-        const auto paint = [&](int i, int j) {
-            if (i < 0 || j < 0 || i + 1 >= static_cast<int>(xs.size()) || j + 1 >= static_cast<int>(ts.size()))
-                return false;
-            const double mx = 0.5 * (xs[i] + xs[i + 1]);
-            return aPillarBand(mx, cellMappedT(mx, ts[j], ts[j + 1]));
-        };
-        glBegin(DisplayPrimitive::Quads);
-        for (int i = 0; i + 1 < static_cast<int>(xs.size()); ++i)
-            for (int j = 0; j + 1 < static_cast<int>(ts.size()); ++j) {
-                if (!paint(i, j))
-                    continue;
-                const auto outer = [&](int ii, int jj) { return bandPoint(xs, ts, ii, jj); };
-                const auto inner = [&](int ii, int jj) {
-                    const Vec p = outer(ii, jj);
-                    return p - stationNormal(xs[ii], ts[jj]) * thick;
-                };
-                const Vec i00 = inner(i, j), i10 = inner(i + 1, j), i11 = inner(i + 1, j + 1), i01 = inner(i, j + 1);
-                emitDesignQuad(i00, i01, i11, i10, stationNormal(xs[i], ts[j]) * -1, stationNormal(xs[i], ts[j + 1]) * -1,
-                               stationNormal(xs[i + 1], ts[j + 1]) * -1, stationNormal(xs[i + 1], ts[j]) * -1);
-                const auto lip = [&](int ii, int jj, int ni, int nj) {
-                    const Vec o = outer(ii, jj);
-                    const Vec n = stationNormal(xs[ii], ts[jj]);
-                    Vec inward = outer(ni, nj) - o;
-                    inward = inward - n * dot(inward, n);
-                    if (dot(inward, inward) < 1e-16)
-                        inward = n;
-                    inward = unit(inward);
-                    return o + inward * 0.0006 - n * 0.0006;
-                };
-                const auto wall = [&](int ai, int aj, int bi, int bj) {
-                    const Vec o0 = outer(ai, aj), o1 = outer(bi, bj);
-                    const Vec l0 = lip(ai, aj, bi, bj), l1 = lip(bi, bj, ai, aj);
-                    const Vec n0 = inner(ai, aj), n1 = inner(bi, bj);
-                    const Vec center = (outer(i, j) + outer(i + 1, j) + outer(i + 1, j + 1) + outer(i, j + 1)) * 0.25;
-                    Vec n = (o0 + o1) * 0.5 - center;
-                    n = n - stationNormal(xs[ai], ts[aj]) * dot(n, stationNormal(xs[ai], ts[aj]));
-                    if (dot(n, n) < 1e-16)
-                        n = stationNormal(xs[ai], ts[aj]);
-                    n = unit(n);
-                    emitDesignQuad(o0, o1, l1, l0, n, n, n, n);
-                    emitDesignQuad(l0, l1, n1, n0, n, n, n, n);
-                };
-                if (!paint(i, j - 1))
-                    wall(i, j, i + 1, j);
-                if (!paint(i + 1, j))
-                    wall(i + 1, j, i + 1, j + 1);
-                if (!paint(i, j + 1))
-                    wall(i + 1, j + 1, i, j + 1);
-                if (!paint(i - 1, j))
-                    wall(i, j + 1, i, j);
-            }
-        glEnd();
-        if (!packet.empty() && packet.back().vertices.empty())
-            packet.pop_back();
+    int designTopRegion(const std::vector<double>& xs, const std::vector<double>& ts, int i, int j) const {
+        if (i < 0 || j < 0 || i + 1 >= static_cast<int>(xs.size()) || j + 1 >= static_cast<int>(ts.size()))
+            return -1;
+        const double x = (xs[i] + xs[i + 1]) * .5;
+        const double t = cellMappedT(x, ts[j], ts[j + 1]);
+        return hoodAt(x, t) ? 2 : designGlassAt(x, t) ? 1
+                                                      : 0;
     }
     void designSkin(int skin) {
         if (skin == 1) {
@@ -1007,8 +956,9 @@ class StudioDraw final : public Recorder {
         material(skin == 1 ? Color{.09f, .16f, .21f, .90f} : paint, skin == 1 ? 80 : 100);
         std::vector<double> xs, ts;
         designSamples(xs, ts);
-        const auto region = [&](double x, double t) { return hoodAt(x, t) ? 2 : designGlassAt(x, t) ? 1 : 0; };
         const bool shell = skin == 0;
+        if (shell)
+            windows = glassOpenings();
         const std::vector<double> us{0, .08, .15, .25, .42, .58, .76, .9, 1};
         const auto slot = [](double sign) { return sign > 0 ? 1 : 0; };
         const auto isEnd = [](double x) { return std::abs(std::abs(x) - 2.35) < 1e-9; };
@@ -1088,7 +1038,7 @@ class StudioDraw final : public Recorder {
                 return shoulder[slot(t)][i].onFirst;
             if (isEnd(x))
                 return endTop[x > 0 ? 1 : 0][j].onFirst;
-            return bandPoint(xs, ts, static_cast<int>(i), static_cast<int>(j));
+            return windowGridStation(xs, ts, {static_cast<int>(i), static_cast<int>(j)}, false).p;
         };
         const auto topNv = [&](std::size_t i, std::size_t j) {
             const double x = xs[i], t = ts[j];
@@ -1102,12 +1052,19 @@ class StudioDraw final : public Recorder {
                 return endTop[x > 0 ? 1 : 0][j].normalFirst;
             return stationNormal(x, t);
         };
+        std::vector<std::vector<WindowPoint>> splitTop;
         glBegin(DisplayPrimitive::Quads);
         for (std::size_t i = 0; i + 1 < xs.size(); ++i)
             for (std::size_t j = 0; j + 1 < ts.size(); ++j) {
-                const double x0 = xs[i], x1 = xs[i + 1], t0 = ts[j], t1 = ts[j + 1];
-                if (region((x0 + x1) / 2, cellMappedT((x0 + x1) / 2, t0, t1)) != skin)
+                if (designTopRegion(xs, ts, static_cast<int>(i), static_cast<int>(j)) != skin)
                     continue;
+                if (shell) {
+                    const auto cell = windowCell(static_cast<int>(i), static_cast<int>(j));
+                    if (splitWindowCell(cell)) {
+                        splitTop.push_back(windowPanel(xs, ts, cell, false));
+                        continue;
+                    }
+                }
                 emitDesignQuad(topP(i, j), topP(i + 1, j), topP(i + 1, j + 1), topP(i, j + 1), topNv(i, j), topNv(i + 1, j), topNv(i + 1, j + 1), topNv(i, j + 1));
             }
         if (shell) {
@@ -1397,22 +1354,22 @@ class StudioDraw final : public Recorder {
                 for (int s = 0; s < 2; ++s)
                     emitCornerPatch(corners[e][s], false);
             }
-            // The quad batch stays quads. The pole row is a separate triangle batch, then quads resume.
+            // The pole rows and the window cuts share the shell's triangle batch.
             glBegin(DisplayPrimitive::Triangles);
             for (int e = 0; e < 2; ++e)
                 for (int s = 0; s < 2; ++s)
                     emitCornerPatch(corners[e][s], true);
+            emitOuterWindowProfile(xs, ts, splitTop);
             glBegin(DisplayPrimitive::Quads);
         }
         glEnd();
         if (packet.back().vertices.empty())
             packet.pop_back();
-        if (skin == 0)
+        if (skin == 0) {
             emitLampRims();
-        if (skin == 0)
             rememberDesignShell();
-        if (skin == 0)
-            emitAPillarReturn();
+            emitInnerWindowProfile(xs, ts);
+        }
         if (skin == 0) {
             material(graphite, 12);
             glBegin(DisplayPrimitive::Quads);
@@ -1858,24 +1815,282 @@ class StudioDraw final : public Recorder {
         double miter = 1;
         int ci = 0, cj = 0;
         char role = 'S';
+        bool grid = true;
+        bool bevelEdge = false;
+        bool wallEdge = false;
+        bool upperArcEdge = false;
+        Vec shellOuter{};
     };
+    using GridIndex = std::pair<int, int>;
+    using GridEdge = std::pair<GridIndex, GridIndex>;
+    static GridEdge gridEdge(GridIndex a, GridIndex b) {
+        return a < b ? GridEdge{a, b} : GridEdge{b, a};
+    }
+    struct RoundedOpening {
+        GridIndex before, corner, after;
+        GridIndex cell;
+        Vec paintCorner, linerCorner;
+        std::vector<OpeningVertex> arc;
+    };
+    struct WindowGeometry {
+        std::vector<std::vector<OpeningVertex>> loops;
+        std::vector<RoundedOpening> rounds;
+        std::map<GridIndex, OpeningVertex> grid;
+        std::map<GridEdge, OpeningVertex> splits;
+    };
+    WindowGeometry windows;
+    static constexpr double pillarThickness = .004;
+    static constexpr double windowBevel = .0006;
+    static constexpr double windowReturnDraft = .001;
+    struct WindowPoint {
+        Vec p, n;
+    };
+    static std::array<GridIndex, 4> windowCell(int i, int j) {
+        return {{{i, j}, {i + 1, j}, {i + 1, j + 1}, {i, j + 1}}};
+    }
+    bool splitWindowCell(const std::array<GridIndex, 4>& cell) const {
+        for (std::size_t k = 0; k < cell.size(); ++k)
+            if (windows.splits.contains(gridEdge(cell[k], cell[(k + 1) % cell.size()])))
+                return true;
+        return false;
+    }
+    WindowPoint windowStation(const OpeningVertex& v, bool inner) const {
+        return inner ? WindowPoint{v.opening - v.normal * pillarThickness - v.inward * (v.miter * windowReturnDraft), v.normal * -1} : WindowPoint{v.shellOuter, v.normal};
+    }
+    WindowPoint windowGridStation(const std::vector<double>& xs, const std::vector<double>& ts, GridIndex at, bool inner) const {
+        const auto found = windows.grid.find(at);
+        if (found != windows.grid.end())
+            return windowStation(found->second, inner);
+        const auto [i, j] = at;
+        const Vec p = bandPoint(xs, ts, i, j), n = stationNormal(xs[i], ts[j]);
+        for (const auto& corner : windows.rounds)
+            if (corner.corner == at) {
+                const Vec arcNormal = corner.arc.front().normal;
+                return inner ? WindowPoint{corner.linerCorner, arcNormal * -1} : WindowPoint{corner.paintCorner, n};
+            }
+        return inner ? WindowPoint{p - n * pillarThickness, n * -1} : WindowPoint{p, n};
+    }
+    std::vector<WindowPoint> windowPanel(const std::vector<double>& xs, const std::vector<double>& ts,
+                                         const std::array<GridIndex, 4>& cell, bool inner) const {
+        std::vector<WindowPoint> polygon;
+        for (std::size_t k = 0; k < cell.size(); ++k) {
+            polygon.push_back(windowGridStation(xs, ts, cell[k], inner));
+            const auto split = windows.splits.find(gridEdge(cell[k], cell[(k + 1) % cell.size()]));
+            if (split != windows.splits.end())
+                polygon.push_back(windowStation(split->second, inner));
+        }
+        return polygon;
+    }
+    void emitWindowFan(const std::vector<WindowPoint>& polygon) {
+        WindowPoint center{};
+        for (const auto& v : polygon) {
+            center.p = center.p + v.p;
+            center.n = center.n + v.n;
+        }
+        center.p = center.p * (1. / polygon.size());
+        center.n = unit(center.n);
+        for (std::size_t i = 0; i < polygon.size(); ++i) {
+            const auto& a = polygon[i];
+            const auto& b = polygon[(i + 1) % polygon.size()];
+            emitDesignTriangle(center.p, a.p, b.p, center.n, a.n, b.n);
+        }
+    }
+    void emitRoundedWindowPanel(const std::vector<double>& xs, const std::vector<double>& ts, const RoundedOpening& corner, bool inner) {
+        const auto root = windowGridStation(xs, ts, corner.corner, inner);
+        for (std::size_t i = 1; i < corner.arc.size(); ++i) {
+            const auto a = windowStation(corner.arc[i - 1], inner);
+            const auto b = windowStation(corner.arc[i], inner);
+            emitDesignTriangle(root.p, a.p, b.p, root.n, a.n, b.n);
+        }
+    }
+    void emitOuterWindowProfile(const std::vector<double>& xs, const std::vector<double>& ts, const std::vector<std::vector<WindowPoint>>& splitTop) {
+        for (const auto& cell : splitTop)
+            emitWindowFan(cell);
+        for (const auto& corner : windows.rounds)
+            emitRoundedWindowPanel(xs, ts, corner, false);
+        for (const auto& loop : windows.loops)
+            for (std::size_t i = 0; i < loop.size(); ++i) {
+                const auto& a = loop[i];
+                const auto& b = loop[(i + 1) % loop.size()];
+                const Vec hint = a.normal + b.normal + a.inward + b.inward;
+                quadFacing(a.shellOuter, b.shellOuter, b.opening, a.opening, hint);
+            }
+    }
+    void emitInnerWindowProfile(const std::vector<double>& xs, const std::vector<double>& ts) {
+        const auto key = [](Vec p) { return std::tuple{p.x, p.y, p.z}; };
+        using Position = decltype(key(Vec{}));
+        struct LinerEdge {
+            WindowPoint a, b;
+            int uses = 0;
+        };
+        std::map<std::pair<Position, Position>, LinerEdge> edges;
+        const auto addEdge = [&](WindowPoint a, WindowPoint b) {
+            const auto first = key(a.p), second = key(b.p);
+            auto& edge = first < second ? edges[{first, second}] : edges[{second, first}];
+            edge = {a, b, edge.uses + 1};
+        };
+        glBegin(DisplayPrimitive::Triangles);
+        for (int i = 0; i + 1 < static_cast<int>(xs.size()); ++i)
+            for (int j = 0; j + 1 < static_cast<int>(ts.size()); ++j) {
+                if (!innerPillarCell(xs, ts, i, j))
+                    continue;
+                const auto panel = windowPanel(xs, ts, windowCell(i, j), true);
+                emitWindowFan(panel);
+                for (std::size_t k = 0; k < panel.size(); ++k)
+                    addEdge(panel[k], panel[(k + 1) % panel.size()]);
+            }
+        for (const auto& corner : windows.rounds) {
+            emitRoundedWindowPanel(xs, ts, corner, true);
+            auto prev = windowGridStation(xs, ts, corner.corner, true);
+            for (const auto& station : corner.arc) {
+                const auto next = windowStation(station, true);
+                addEdge(prev, next);
+                prev = next;
+            }
+            addEdge(prev, windowGridStation(xs, ts, corner.corner, true));
+        }
+        // The liner ends beneath the surrounding skin in a folded free edge.
+        const auto fold = [](WindowPoint v) { return v.p + v.n * .001; };
+        for (const auto& loop : windows.loops)
+            for (std::size_t i = 0; i < loop.size(); ++i) {
+                const auto& a = loop[i];
+                const auto& b = loop[(i + 1) % loop.size()];
+                if (!a.wallEdge)
+                    continue;
+                const auto baseA = windowStation(a, true), baseB = windowStation(b, true);
+                quadFacing(a.opening, b.opening, baseB.p, baseA.p, a.inward + b.inward);
+                addEdge(baseA, baseB);
+                if (!loop[(i + loop.size() - 1) % loop.size()].wallEdge)
+                    triFacing(a.opening, baseA.p, fold(baseA), a.inward);
+                if (!b.wallEdge)
+                    triFacing(b.opening, fold(baseB), baseB.p, b.inward);
+            }
+        for (const auto& [keyPair, edge] : edges) {
+            if (edge.uses != 1)
+                continue;
+            const Vec hint = cross(edge.b.p - edge.a.p, edge.a.n + edge.b.n) * -1;
+            quadFacing(edge.a.p, edge.b.p, fold(edge.b), fold(edge.a), hint);
+        }
+        orientTriangleBatch();
+        glEnd();
+    }
+    bool innerPillarCell(const std::vector<double>& xs, const std::vector<double>& ts, int i, int j) const {
+        if (designTopRegion(xs, ts, i, j) != 0)
+            return false;
+        // Continue the inner skin beneath the adjoining roof rail and cowl.
+        for (int ci = std::max(0, i - 1); ci <= i + 1 && ci + 1 < static_cast<int>(xs.size()); ++ci)
+            for (int cj = std::max(0, j - 1); cj <= j + 1 && cj + 1 < static_cast<int>(ts.size()); ++cj)
+                if (aPillarCell(xs[ci], xs[ci + 1], ts[cj], ts[cj + 1]))
+                    return true;
+        return false;
+    }
+    std::vector<OpeningVertex> roundUpperOpening(const OpeningVertex& p, const OpeningVertex& q, const OpeningVertex& r) const {
+        const Vec u = unit(q.surface - p.surface), v = unit(r.surface - q.surface);
+        const double theta = std::acos(std::clamp(dot(u, v), -1., 1.));
+        const double setback = .45 * std::min(std::sqrt(dot(q.surface - p.surface, q.surface - p.surface)),
+                                              std::sqrt(dot(r.surface - q.surface, r.surface - q.surface)));
+        const double radius = setback / std::tan(theta * .5);
+        const Vec axis = unit(cross(u, v));
+        const Vec start = q.surface - u * setback, finish = q.surface + v * setback;
+        const Vec radial = cross(u, axis) * radius;
+        const Vec center = start - radial;
+        const Vec tangent = cross(axis, radial);
+        constexpr int segments = 24;
+        std::vector<OpeningVertex> arc;
+        arc.reserve(segments + 1);
+        for (int i = 0; i <= segments; ++i) {
+            const double a = theta * i / segments;
+            OpeningVertex station = q;
+            station.grid = false;
+            station.surface = i == 0 ? start : i == segments ? finish
+                                                             : center + radial * std::cos(a) + tangent * std::sin(a);
+            station.opening = station.surface;
+            // Interpolate the grid coordinates in the plane of the two real edges.
+            const Vec d = station.surface - q.surface;
+            const double uv = dot(u, v);
+            const double alongU = (dot(d, u) - uv * dot(d, v)) / (1 - uv * uv);
+            const double alongV = (dot(d, v) - uv * dot(d, u)) / (1 - uv * uv);
+            const double aIn = alongU / std::sqrt(dot(q.surface - p.surface, q.surface - p.surface));
+            const double aOut = alongV / std::sqrt(dot(r.surface - q.surface, r.surface - q.surface));
+            station.x += aIn * (q.x - p.x) + aOut * (r.x - q.x);
+            station.t += aIn * (q.t - p.t) + aOut * (r.t - q.t);
+            station.normal = dot(axis, q.normal) > 0 ? axis : axis * -1;
+            station.inward = unit(center - station.surface);
+            station.edgeIn = station.inward;
+            station.bevelEdge = i < segments || q.bevelEdge;
+            station.wallEdge = i < segments || q.wallEdge;
+            station.upperArcEdge = i < segments;
+            station.role = i < segments ? 'A' : q.role;
+            arc.push_back(station);
+        }
+        return arc;
+    }
+    void finishWindowLoop(std::vector<OpeningVertex>& loop, const std::vector<double>& xs, const std::vector<double>& ts, WindowGeometry& result) const {
+        std::vector<OpeningVertex> rounded;
+        std::map<std::size_t, RoundedOpening> rounds;
+        for (std::size_t i = 0; i < loop.size(); ++i) {
+            const auto& p = loop[(i + loop.size() - 1) % loop.size()];
+            const auto& q = loop[i];
+            const auto& r = loop[(i + 1) % loop.size()];
+            // The aft outboard corner of the windshield, at the roof/A-pillar join.
+            if (std::abs(xs[q.i] - .36) > 1e-9 || std::abs(std::abs(ts[q.j]) - .73) > 1e-9 ||
+                p.bevelEdge == q.bevelEdge) {
+                rounded.push_back(q);
+                continue;
+            }
+            auto arc = roundUpperOpening(p, q, r);
+            const Vec startIn = arc.front().inward, endIn = arc.back().inward;
+            const Vec miter = (startIn + endIn) * (1. / (1. + dot(startIn, endIn)));
+            const Vec paintCorner = q.surface + (arc.front().normal - miter) * windowBevel;
+            const Vec linerCorner = q.surface - arc.front().normal * pillarThickness - miter * windowReturnDraft;
+            rounds.emplace(rounded.size(), RoundedOpening{{p.i, p.j}, {q.i, q.j}, {r.i, r.j}, {q.ci, q.cj}, paintCorner, linerCorner, {}});
+            rounded.insert(rounded.end(), arc.begin(), arc.end());
+        }
+        rebuildOpeningRails(rounded);
+        for (auto& v : rounded)
+            v.bevelEdge = v.bevelEdge || v.wallEdge;
+        for (std::size_t i = 0; i < rounded.size(); ++i) {
+            auto& v = rounded[i];
+            const auto& p = rounded[(i + rounded.size() - 1) % rounded.size()];
+            const auto& next = rounded[(i + 1) % rounded.size()];
+            v.shellOuter = v.opening;
+            if (p.bevelEdge || v.bevelEdge) {
+                Vec across = v.inward;
+                if (v.grid) {
+                    const auto intoGlass = [&](Vec chord) {
+                        const Vec direction = unit(cross(v.normal, chord));
+                        return dot(direction, v.inward) >= 0 ? direction : direction * -1;
+                    };
+                    const Vec before = intoGlass(v.opening - p.opening), after = intoGlass(next.opening - v.opening);
+                    across = (before + after) * (1. / (1. + dot(before, after)));
+                }
+                v.shellOuter = v.opening + (v.normal - across) * windowBevel;
+            }
+            if (v.grid)
+                result.grid.insert_or_assign(GridIndex{v.i, v.j}, v);
+        }
+        for (auto& [start, corner] : rounds) {
+            auto end = start + 1;
+            while (end < rounded.size() && !rounded[end].grid)
+                ++end;
+            corner.arc.assign(rounded.begin() + start, rounded.begin() + end);
+            result.splits.emplace(gridEdge(corner.before, corner.corner), corner.arc.front());
+            result.splits.emplace(gridEdge(corner.corner, corner.after), corner.arc.back());
+            result.rounds.push_back(std::move(corner));
+        }
+        loop = std::move(rounded);
+    }
     Vec openingRail(const OpeningVertex& v, double pull, double depth) const {
         return v.surface + v.inward * (pull * v.miter) - v.normal * depth;
     }
     // Boundary of the design glass cells, in the shell opening's connected order.
     // The same grid is the reviewed  opening: glass and shell meet on these vertices
     // before the pane is pulled in along the normal.
-    std::vector<std::vector<OpeningVertex>> glassOpenings() const {
+    WindowGeometry glassOpenings() const {
         std::vector<double> xs, ts;
         designSamples(xs, ts);
         const int nx = static_cast<int>(xs.size()), ny = static_cast<int>(ts.size());
-        const auto regionAt = [&](double x, double t) { return hoodAt(x, t) ? 2 : designGlassAt(x, t) ? 1 : 0; };
-        const auto glassCell = [&](int i, int j) {
-            if (i < 0 || j < 0 || i + 1 >= nx || j + 1 >= ny)
-                return false;
-            const double mx = (xs[i] + xs[i + 1]) * .5;
-            return regionAt(mx, cellMappedT(mx, ts[j], ts[j + 1])) == 1;
-        };
+        const auto glassCell = [&](int i, int j) { return designTopRegion(xs, ts, i, j) == 1; };
         const auto vid = [ny](int i, int j) { return i * ny + j; };
         struct Edge {
             int to, ci, cj;
@@ -1957,7 +2172,7 @@ class StudioDraw final : public Recorder {
                 return 'C';
             return 'S';
         };
-        std::vector<std::vector<OpeningVertex>> loops;
+        WindowGeometry result;
         for (const auto& walk : walks) {
             const int n = static_cast<int>(walk.size());
             std::vector<OpeningVertex> loop(n);
@@ -2040,32 +2255,29 @@ class StudioDraw final : public Recorder {
                     v.edgeIn = dot(d, d) < 1e-12 ? v.inward : unit(d);
                 }
                 v.role = roleFor(v.x, v.t, xs[ahead.first], stationT(xs[ahead.first], ts[ahead.second]));
+                const int pi = v.i == ahead.first ? 2 * v.i - v.ci - 1 : v.ci;
+                const int pj = v.j == ahead.second ? 2 * v.j - v.cj - 1 : v.cj;
+                if (designTopRegion(xs, ts, pi, pj) == 0) {
+                    v.bevelEdge = aPillarCell(xs[pi], xs[pi + 1], ts[pj], ts[pj + 1]);
+                    v.wallEdge = innerPillarCell(xs, ts, pi, pj);
+                }
                 loop[k] = v;
             }
-            rebuildOpeningRails(loop);
-            loops.push_back(std::move(loop));
+            finishWindowLoop(loop, xs, ts, result);
+            result.loops.push_back(std::move(loop));
         }
-        return loops;
+        return result;
     }
     void designGlassPane() {
         part(std::string(designSurfaceIdentity(designCurve)) + "/glass");
         materialSolid = 1;
         material(Color{.09f, .16f, .21f, .90f}, 80);
-        const auto loops = glassOpenings();
-        std::map<std::pair<int, int>, OpeningVertex> boundary;
-        for (const auto& loop : loops)
-            for (const auto& v : loop)
-                boundary[{v.i, v.j}] = v;
+        windows = glassOpenings();
+        const auto& boundary = windows.grid;
         std::vector<double> xs, ts;
         designSamples(xs, ts);
         const int nx = static_cast<int>(xs.size()), ny = static_cast<int>(ts.size());
-        const auto regionAt = [&](double x, double t) { return hoodAt(x, t) ? 2 : designGlassAt(x, t) ? 1 : 0; };
-        const auto glassCell = [&](int i, int j) {
-            if (i < 0 || j < 0 || i + 1 >= nx || j + 1 >= ny)
-                return false;
-            const double mx = (xs[i] + xs[i + 1]) * .5;
-            return regionAt(mx, cellMappedT(mx, ts[j], ts[j + 1])) == 1;
-        };
+        const auto glassCell = [&](int i, int j) { return designTopRegion(xs, ts, i, j) == 1; };
         const auto faceNormal = [&](int i, int j, bool inner) {
             const auto found = boundary.find({i, j});
             const Vec n = found == boundary.end() ? stationNormal(xs[i], ts[j]) : found->second.normal;
@@ -2127,7 +2339,7 @@ class StudioDraw final : public Recorder {
                         Vec away = outer[{ii, ji}] - outer[{ib, jb}];
                         away = away - n * dot(away, n);
                         if (dot(away, away) < 1e-12)
-                            away = stationTop(xs[ii], ts[ji]) - boundary[{ib, jb}].surface;
+                            away = stationTop(xs[ii], ts[ji]) - boundary.at({ib, jb}).surface;
                         away = unit(away - n * dot(away, n));
                         const double push = .006 - gap + .001;
                         outer[{ii, ji}] = outer[{ii, ji}] + away * push;
@@ -2142,6 +2354,27 @@ class StudioDraw final : public Recorder {
                     if (!glassCell(i, j))
                         continue;
                     const auto& sheet = useInner ? inner : outer;
+                    const auto rounded = std::find_if(windows.rounds.begin(), windows.rounds.end(),
+                                                      [&](const auto& corner) { return corner.cell == GridIndex{i, j}; });
+                    if (rounded != windows.rounds.end()) {
+                        const auto cell = windowCell(i, j);
+                        std::vector<WindowPoint> pane;
+                        for (std::size_t k = 0; k < cell.size(); ++k) {
+                            const auto id = cell[k];
+                            if (id != rounded->corner) {
+                                pane.push_back({sheet.at(id), faceNormal(id.first, id.second, useInner)});
+                                continue;
+                            }
+                            const auto& arc = rounded->arc;
+                            const bool forward = cell[(k + cell.size() - 1) % cell.size()] == rounded->before;
+                            for (std::size_t at = 0; at < arc.size(); ++at) {
+                                const auto& v = arc[forward ? at : arc.size() - 1 - at];
+                                pane.push_back({useInner ? v.fritInnerDeep : v.fritInner, v.normal * (useInner ? -1 : 1)});
+                            }
+                        }
+                        emitWindowFan(pane);
+                        continue;
+                    }
                     const Vec a = sheet.at({i, j}), b = sheet.at({i + 1, j}), c = sheet.at({i + 1, j + 1}), d = sheet.at({i, j + 1});
                     const Vec na = faceNormal(i, j, useInner), nb = faceNormal(i + 1, j, useInner);
                     const Vec nc = faceNormal(i + 1, j + 1, useInner), nd = faceNormal(i, j + 1, useInner);
@@ -2275,6 +2508,7 @@ class StudioDraw final : public Recorder {
         v.x = a.x * (1. - s) + b.x * s;
         v.t = a.t * (1. - s) + b.t * s;
         v.opening = lerp(a.opening, b.opening);
+        v.shellOuter = lerp(a.shellOuter, b.shellOuter);
         // Inserted stations stay on the tessellated opening chord. The analytic
         // frame origin walks off that chord at the B windshield corner.
         v.surface = v.opening;
@@ -2301,6 +2535,10 @@ class StudioDraw final : public Recorder {
             const auto& prev = loop[(i + n - 1) % n];
             const auto& cur = loop[i];
             const auto& next = loop[(i + 1) % n];
+            if (!cur.grid) {
+                out.push_back(cur);
+                continue;
+            }
             const CloseoutFrame incoming = frameOnEdge(prev, cur, 1);
             const CloseoutFrame outgoing = frameOnEdge(cur, next, 0);
             const double turn = std::acos(std::clamp(dot(incoming.tangent, outgoing.tangent), -1., 1.));
@@ -2373,6 +2611,10 @@ class StudioDraw final : public Recorder {
             const auto& prev = src[(i + n - 1) % n];
             const auto& cur = src[i];
             const auto& next = src[(i + 1) % n];
+            if (!cur.grid) {
+                applyOpeningRail(loop[i], cur.inward, 1);
+                continue;
+            }
             const CloseoutFrame incoming = frameOnEdge(prev, cur, 1);
             const CloseoutFrame outgoing = frameOnEdge(cur, next, 0);
             const double turn = std::acos(std::clamp(dot(incoming.tangent, outgoing.tangent), -1., 1.));
@@ -2398,40 +2640,14 @@ class StudioDraw final : public Recorder {
     std::array<Vec, 4> fritSection(const OpeningVertex& v) const {
         return {v.paneOuter, v.fritInner, v.fritInnerDeep, v.paneOuterDeep};
     }
-    std::array<Vec, 4> pillarSection(const OpeningVertex& v) const {
+    std::array<Vec, 4> pillarSection(const OpeningVertex& v, bool atUpperTangent) const {
         const Vec hover = v.normal * .0022;
         const Vec root = v.surface + hover - v.inward * .0012;
-        return {root, root + v.normal * .0032, root + v.normal * .0032 - v.inward * .0024, root - v.inward * .0024};
-    }
-    Vec pillarInnerHover(const OpeningVertex& v) const {
-        return pillarSection(v)[3];
-    }
-    std::array<Vec, 4> seatedSealSection(const OpeningVertex& v) const {
-        auto seal = sealSection(v);
-        if (designCurve != DesignCurve::B)
-            return seal;
-        double push = 0;
-        Vec pushN = v.normal;
-        for (const auto& p : seal) {
-            Vec n{};
-            const Vec q = closestOnShell(p, &n);
-            if (dot(n, v.normal) < 0)
-                n = n * -1;
-            const Vec d = p - q;
-            const double side = dot(d, n);
-            if (side > -.00025 && dot(d, d) < .004 * .004) {
-                const double need = side + .0004;
-                if (need > push) {
-                    push = need;
-                    pushN = n;
-                }
-            }
-        }
-        if (push > 0) {
-            seal[0] = seal[0] - pushN * push;
-            seal[3] = seal[3] - pushN * push;
-        }
-        return seal;
+        std::array<Vec, 4> section{root, root + v.normal * .0032, root + v.normal * .0032 - v.inward * .0024, root - v.inward * .0024};
+        if (atUpperTangent)
+            for (auto& point : section)
+                point = v.shellOuter + (point - v.shellOuter) * .25;
+        return section;
     }
     void emitSealBackReturn(const std::vector<OpeningVertex>& loop, const std::vector<std::array<Vec, 4>>& sealRing) {
         const int n = static_cast<int>(loop.size());
@@ -2441,30 +2657,22 @@ class StudioDraw final : public Recorder {
             // Follow the same mitered stations as the bead. The cabin lip
             // returns to the tessellated opening without a second drop that
             // folds at the corners or cuts the shell.
-            // Curve A returns from the cabin lip. Curve B's clamped cabin lip
-            // folds the long A-pillar return through the bead, so that curve
-            // returns from the outer lip instead.
-            const int deep = designCurve == DesignCurve::B ? 0 : 3;
+            constexpr int deep = 3;
             const Vec aDeep = sealRing[i][deep], bDeep = sealRing[(i + 1) % n][deep];
-            const Vec aLand = designCurve == DesignCurve::B ? a.opening + a.inward * 0.00045 + a.normal * 0.00020 : a.opening;
-            const Vec bLand = designCurve == DesignCurve::B ? b.opening + b.inward * 0.00045 + b.normal * 0.00020 : b.opening;
-            quadFacing(aDeep, bDeep, bLand, aLand, a.inward);
+            quadFacing(aDeep, bDeep, b.opening, a.opening, a.inward);
         }
     }
-    void emitPillarSkirt(const std::vector<OpeningVertex>& loop, const std::vector<std::size_t>& index) {
-        if (index.size() < 2)
-            return;
+    void emitPillarSkirt(const std::vector<OpeningVertex>& loop, const std::vector<std::size_t>& index,
+                         const std::vector<std::array<Vec, 4>>& ring) {
         for (std::size_t i = 0; i + 1 < index.size(); ++i) {
             const auto& a = loop[index[i]];
             const auto& b = loop[index[i + 1]];
-            const Vec aHover = pillarInnerHover(a), bHover = pillarInnerHover(b);
-            const Vec aLand = a.opening, bLand = b.opening;
-            quadFacing(aHover, bHover, bLand, aLand, a.normal);
+            quadFacing(ring[i][3], ring[i + 1][3], b.shellOuter, a.shellOuter, a.normal);
         }
     }
     void windowCloseout() {
-        const auto loops = glassOpenings();
-        for (const auto& sharp : loops) {
+        windows = glassOpenings();
+        for (const auto& sharp : windows.loops) {
             if (sharp.size() < 3)
                 continue;
             // Each station keeps one local frame: outward normal, inward, edge
@@ -2475,7 +2683,7 @@ class StudioDraw final : public Recorder {
             sealRing.reserve(loop.size());
             fritRing.reserve(loop.size());
             for (const auto& v : loop) {
-                sealRing.push_back(seatedSealSection(v));
+                sealRing.push_back(sealSection(v));
                 fritRing.push_back(fritSection(v));
             }
             markVisual("glass-seal");
@@ -2518,17 +2726,27 @@ class StudioDraw final : public Recorder {
                     index.push_back(cursor);
                     taken[cursor] = 1;
                 }
-                if (index.size() < 2)
+                // The painted arc and its seal continue around the roof. End the pillar garnish at the tangent.
+                std::size_t first = 0, last = index.size();
+                while (first + 1 < last && loop[index[first]].upperArcEdge)
+                    ++first;
+                while (first + 1 < last && loop[index[last - 2]].upperArcEdge)
+                    --last;
+                if (last - first < 2)
                     continue;
+                index.resize(last);
+                index.erase(index.begin(), index.begin() + first);
                 std::vector<std::array<Vec, 4>> pillarRing;
                 pillarRing.reserve(index.size());
-                for (const auto id : index)
-                    pillarRing.push_back(pillarSection(loop[id]));
+                const bool taperStart = loop[(index.front() + loop.size() - 1) % loop.size()].upperArcEdge;
+                const bool taperEnd = loop[index.back()].upperArcEdge;
+                for (std::size_t i = 0; i < index.size(); ++i)
+                    pillarRing.push_back(pillarSection(loop[index[i]], (taperStart && i == 0) || (taperEnd && i + 1 == index.size())));
                 markVisual("pillar");
                 material(graphite, 14);
                 glBegin(DisplayPrimitive::Triangles);
                 emitOpenRingSweep(pillarRing);
-                emitPillarSkirt(loop, index);
+                emitPillarSkirt(loop, index, pillarRing);
                 orientTriangleBatch();
                 glEnd();
                 clearVisual();

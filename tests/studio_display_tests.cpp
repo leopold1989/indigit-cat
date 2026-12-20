@@ -13,8 +13,10 @@
 #include <limits>
 #include <map>
 #include <numeric>
+#include <optional>
 #include <set>
 #include <sstream>
+#include <string_view>
 #include <functional>
 #include <tuple>
 #include <vector>
@@ -3936,246 +3938,888 @@ Vec designTopNormalFd(DesignCurve curve, double x, double t) {
         n = n * -1;
     return n;
 }
-double pointTriangleDistance(Vec p, Vec a, Vec b, Vec c) {
-    const Vec ab = b - a, ac = c - a, ap = p - a;
-    const double d00 = dot(ab, ab), d01 = dot(ab, ac), d11 = dot(ac, ac), d20 = dot(ap, ab), d21 = dot(ap, ac);
-    const double denom = d00 * d11 - d01 * d01;
-    Vec q = a;
-    if (std::abs(denom) >= 1e-18) {
-        const double v = (d11 * d20 - d01 * d21) / denom, w = (d00 * d21 - d01 * d20) / denom, u = 1. - v - w;
-        if (u >= 0 && v >= 0 && w >= 0)
-            q = a * u + b * v + c * w;
-        else {
-            const auto onEdge = [&](Vec e0, Vec e1) {
-                const Vec edge = e1 - e0;
-                const double len = dot(edge, edge);
-                const double s = len < 1e-18 ? 0. : std::clamp(dot(p - e0, edge) / len, 0., 1.);
-                return e0 + edge * s;
+struct InnerLayerAudit {
+    int expected = 0, exterior = 0, interior = 0, thick = 0, oriented = 0;
+    bool passed() const { return expected > 0 && exterior == expected && interior == expected && thick == expected && oriented == expected; }
+};
+InnerLayerAudit auditInnerLayer(const std::vector<RoundTri>& shell, DesignCurve curve, double sign) {
+    InnerLayerAudit out;
+    for (double x = 0.40; x <= 0.78 + 1e-9; x += 0.02) {
+        for (double t : {0.742, 0.755, 0.768}) {
+            ++out.expected;
+            const Vec p = designTop(curve, x, sign * t);
+            const Vec n = designTopNormalFd(curve, x, sign * t);
+            const Vec origin = p + n * .002;
+            const Vec dir = n * -1;
+            const auto nearest = [&](double after) {
+                double best = 1e9;
+                const RoundTri* face = nullptr;
+                for (const auto& tri : shell) {
+                    double dist = 0;
+                    if (rayTriangle(origin, dir, tri.a, tri.b, tri.c, dist) && dist > after && dist < best) {
+                        best = dist;
+                        face = &tri;
+                    }
+                }
+                return std::pair{best, face};
             };
-            const Vec q0 = onEdge(a, b), q1 = onEdge(b, c), q2 = onEdge(c, a);
-            q = q0;
-            if (dot(q1 - p, q1 - p) < dot(q - p, q - p))
-                q = q1;
-            if (dot(q2 - p, q2 - p) < dot(q - p, q - p))
-                q = q2;
+            const auto [outerDepth, outer] = nearest(0);
+            // An installed chord can sit more than 2 mm below the analytic locator.
+            // Search the mounting envelope and check the layer separation independently.
+            if (!outer || outerDepth >= .006)
+                continue;
+            ++out.exterior;
+            const auto [innerDepth, inner] = nearest(outerDepth + 1e-5);
+            if (!inner)
+                continue;
+            ++out.interior;
+            const double thickness = innerDepth - outerDepth;
+            if (thickness > .0034 && thickness < .0048)
+                ++out.thick;
+            if (dot(cross(outer->b - outer->a, outer->c - outer->a), n) > 0 &&
+                dot(cross(inner->b - inner->a, inner->c - inner->a), n) < 0)
+                ++out.oriented;
         }
     }
-    return distance(p, q);
-}
-struct InnerLayerAudit {
-    int samples = 0, hits = 0, thick = 0, opposite = 0;
-};
-InnerLayerAudit auditInnerLayer(const std::vector<std::array<Vec, 3>>& shell, DesignCurve curve) {
-    InnerLayerAudit out;
-    for (double x = 0.40; x <= 0.78 + 1e-9; x += 0.02)
-        for (double t : {0.742, 0.755, 0.768})
-            for (double sign : {1., -1.}) {
-                const Vec p = designTop(curve, x, sign * 0.755);
-                const Vec n = designTopNormalFd(curve, x, sign * 0.755);
-                const Vec origin = p + n * 0.001;
-                const Vec dir = n * -1;
-                double best = 1e9;
-                int bestI = -1;
-                for (int i = 0; i < static_cast<int>(shell.size()); ++i) {
-                    double dist = 0;
-                    if (rayTriangle(origin, dir, shell[i][0], shell[i][1], shell[i][2], dist) && dist < best) {
-                        best = dist;
-                        bestI = i;
-                    }
-                }
-                if (bestI < 0)
-                    continue;
-                ++out.samples;
-                const Vec hit = origin + dir * best;
-                double second = 1e9;
-                int secondI = -1;
-                for (int i = 0; i < static_cast<int>(shell.size()); ++i) {
-                    if (i == bestI)
-                        continue;
-                    double dist = 0;
-                    if (rayTriangle(hit + dir * 1e-5, dir, shell[i][0], shell[i][1], shell[i][2], dist) && dist < second) {
-                        second = dist;
-                        secondI = i;
-                    }
-                }
-                if (secondI < 0)
-                    continue;
-                ++out.hits;
-                if (second > 0.0034 && second < 0.0048)
-                    ++out.thick;
-                const Vec n0 = unit(cross(shell[bestI][1] - shell[bestI][0], shell[bestI][2] - shell[bestI][0]));
-                const Vec n1 = unit(cross(shell[secondI][1] - shell[secondI][0], shell[secondI][2] - shell[secondI][0]));
-                if (dot(n0, n1) < 0)
-                    ++out.opposite;
-            }
     return out;
 }
-int sealJoinMisses(const DisplayPacket& packet) {
-    std::vector<std::array<Vec, 3>> seal, skin;
-    bool haveSkin = false;
+using WindowEdge = std::array<Vec, 2>;
+struct WindowEdgeUse {
+    WindowEdge edge;
+    int forward = 0, reverse = 0;
+    int count() const { return forward + reverse; }
+};
+using WindowEdges = std::map<std::pair<WeldKey, WeldKey>, WindowEdgeUse>;
+
+WindowEdges windowEdges(const std::vector<RoundTri>& faces) {
+    WindowEdges edges;
+    for (const auto& face : faces) {
+        const Vec points[]{face.a, face.b, face.c};
+        for (int i = 0; i < 3; ++i) {
+            const Vec a = points[i], b = points[(i + 1) % 3];
+            const auto ka = weldKey(a), kb = weldKey(b);
+            if (ka == kb)
+                continue;
+            if (ka < kb) {
+                auto& use = edges[{ka, kb}];
+                use.edge = {a, b};
+                ++use.forward;
+            } else {
+                auto& use = edges[{kb, ka}];
+                use.edge = {b, a};
+                ++use.reverse;
+            }
+        }
+    }
+    return edges;
+}
+
+constexpr double windowWeld = 1e-9;
+
+std::optional<std::pair<double, double>> windowEdgeInterval(const WindowEdge& rim, const WindowEdge& landing) {
+    const double length = distance(rim[0], rim[1]);
+    const Vec axis = (rim[1] - rim[0]) * (1. / length);
+    const Vec a = landing[0] - rim[0], b = landing[1] - rim[0];
+    const double s = dot(a, axis), t = dot(b, axis);
+    const double lo = std::min(s, t), hi = std::max(s, t);
+    if (lo < -windowWeld || hi > length + windowWeld ||
+        distance(a, axis * s) > windowWeld || distance(b, axis * t) > windowWeld)
+        return std::nullopt;
+    return std::pair{lo, hi};
+}
+
+bool coversWindowEdge(const WindowEdge& rim, const std::vector<WindowEdge>& landing) {
+    const double length = distance(rim[0], rim[1]);
+    if (length <= windowWeld)
+        return true;
+    std::vector<std::pair<double, double>> coverage;
+    for (const auto& edge : landing)
+        if (const auto interval = windowEdgeInterval(rim, edge))
+            coverage.push_back(*interval);
+    std::sort(coverage.begin(), coverage.end());
+    double end = 0;
+    for (const auto& [lo, hi] : coverage) {
+        if (lo > end + windowWeld)
+            break;
+        end = std::max(end, hi);
+        if (end >= length - windowWeld)
+            return true;
+    }
+    return false;
+}
+
+bool frontSealRegion(Vec p, double sign) {
+    return p.x >= .19 && p.x <= .97 && sign * p.y >= .52 && sign * p.y <= .90 && p.z >= .90 && p.z <= 1.38;
+}
+
+Vec outwardAt(DesignCurve curve, Vec p) {
+    return designTopNormalFd(curve, p.x, std::clamp(p.y / designWidth(curve, p.x), -1., 1.));
+}
+
+double windowFacing(const RoundTri& face, DesignCurve curve) {
+    const Vec center = (face.a + face.b + face.c) * (1. / 3.);
+    return dot(unit(cross(face.b - face.a, face.c - face.a)), outwardAt(curve, center));
+}
+
+const DisplayBatch* roofSkinBatch(const DisplayPacket& packet) {
+    const Vec origin{.12, .04, 2.};
+    const Vec inward{0, 0, -1};
+    double nearest = std::numeric_limits<double>::infinity();
+    const DisplayBatch* skin = nullptr;
     for (const auto& batch : packet) {
-        if (!batch.visible)
+        if (!batch.visible || batch.component != "body-shell")
             continue;
         const auto ids = studioDisplayIndices(batch);
-        auto add = [&](std::vector<std::array<Vec, 3>>& out) {
-            for (std::size_t i = 0; i + 2 < ids.size(); i += 3)
-                out.push_back({displayPoint(batch.matrix, batch.vertices[ids[i]].position),
-                               displayPoint(batch.matrix, batch.vertices[ids[i + 1]].position),
-                               displayPoint(batch.matrix, batch.vertices[ids[i + 2]].position)});
-        };
-        if (batch.materialPart.find("/glass-seal") != std::string::npos)
-            add(seal);
-        if (!haveSkin && batch.component == "body-shell") {
-            add(skin);
-            haveSkin = true;
-        }
-    }
-    const auto key = [](Vec p) {
-        return std::tuple<long long, long long, long long>{std::llround(p.x * 1e9), std::llround(p.y * 1e9), std::llround(p.z * 1e9)};
-    };
-    std::map<std::pair<std::tuple<long long, long long, long long>, std::tuple<long long, long long, long long>>, int> edges;
-    std::map<std::pair<std::tuple<long long, long long, long long>, std::tuple<long long, long long, long long>>, std::pair<Vec, Vec>> ends;
-    for (const auto& tri : skin)
-        for (int e = 0; e < 3; ++e) {
-            auto a = key(tri[e]), b = key(tri[(e + 1) % 3]);
-            if (b < a)
-                std::swap(a, b);
-            edges[{a, b}] += 1;
-            ends[{a, b}] = {tri[e], tri[(e + 1) % 3]};
-        }
-    int misses = 0, candidates = 0;
-    for (const auto& item : edges) {
-        if (item.second != 1)
-            continue;
-        const auto endsIt = ends[item.first];
-        bool inWindow = true;
-        double worst = 0;
-        for (int s = 0; s <= 4; ++s) {
-            const Vec m = endsIt.first * (1. - s / 4.) + endsIt.second * (s / 4.);
-            if (m.x < 0.19 || m.x > 0.65 || std::abs(m.y) < 0.52 || m.z < 1.03 || m.z > 1.38) {
-                inWindow = false;
-                break;
+        for (std::size_t i = 0; i + 2 < ids.size(); i += 3) {
+            const Vec a = displayPoint(batch.matrix, batch.vertices[ids[i]].position);
+            const Vec b = displayPoint(batch.matrix, batch.vertices[ids[i + 1]].position);
+            const Vec c = displayPoint(batch.matrix, batch.vertices[ids[i + 2]].position);
+            double hit = 0;
+            if (rayTriangle(origin, inward, a, b, c, hit) && hit < nearest) {
+                nearest = hit;
+                skin = &batch;
             }
-            double best = 1e9;
-            for (const auto& tri : seal)
-                best = std::min(best, pointTriangleDistance(m, tri[0], tri[1], tri[2]));
-            worst = std::max(worst, best);
         }
-        if (!inWindow)
-            continue;
-        ++candidates;
-        if (worst > 0.001)
-            ++misses;
     }
-    return candidates < 20 ? candidates + 1000 : misses;
+    return skin;
 }
-void auditFrontPillarSplit() {
+
+std::pair<std::vector<RoundTri>, std::vector<RoundTri>> windowShellLayers(const DisplayPacket& packet, DesignCurve curve) {
+    const auto* roof = roofSkinBatch(packet);
+    require(roof != nullptr, "outer roof panel is missing");
+    auto exterior = roundTriangles(packet, [&](const DisplayBatch& batch) { return &batch == roof; });
+    const auto roofEdges = windowEdges(exterior);
+    const auto joinsRoof = [&](const RoundTri& face) {
+        const Vec points[]{face.a, face.b, face.c};
+        if (windowFacing(face, curve) <= .5)
+            return false;
+        for (int i = 0; i < 3; ++i) {
+            const Vec a = points[i], b = points[(i + 1) % 3];
+            const Vec mid = (a + b) * .5;
+            if (!frontSealRegion(mid, mid.y < 0 ? -1. : 1.))
+                continue;
+            const auto ka = weldKey(a), kb = weldKey(b);
+            const auto join = roofEdges.find(std::minmax(ka, kb));
+            if (join != roofEdges.end() && join->second.count() == 1 &&
+                (ka < kb ? join->second.reverse : join->second.forward) == 1)
+                return true;
+        }
+        return false;
+    };
+    std::vector<RoundTri> backing;
+    for (const auto& batch : packet) {
+        if (&batch == roof || !batch.visible || batch.component != "body-shell")
+            continue;
+        const auto faces = roundTriangles(packet, [&](const DisplayBatch& candidate) { return &candidate == &batch; });
+        // Only groups directly joining the seed's exterior opening are eligible.
+        // Following their own open edges in turn would also pick up the return.
+        const bool extendsRoof = batch.materialPart == roof->materialPart && std::any_of(faces.begin(), faces.end(), joinsRoof);
+        auto& layer = extendsRoof ? exterior : backing;
+        layer.insert(layer.end(), faces.begin(), faces.end());
+    }
+    return {std::move(exterior), std::move(backing)};
+}
+
+std::vector<WindowEdge> exteriorWindowRim(const std::vector<RoundTri>& exterior) {
+    std::vector<WindowEdge> rim;
+    for (const auto& [key, use] : windowEdges(exterior))
+        if (use.count() == 1)
+            rim.push_back(use.forward == 1 ? use.edge : WindowEdge{use.edge[1], use.edge[0]});
+    return rim;
+}
+
+std::vector<WindowEdge> installedWindowRim(const std::vector<WindowEdge>& rim, bool windshieldOnly) {
+    std::map<WeldKey, std::vector<std::size_t>> incident;
+    for (std::size_t i = 0; i < rim.size(); ++i)
+        for (const auto p : rim[i])
+            incident[weldKey(p)].push_back(i);
+
+    std::vector<std::size_t> connected;
+    std::vector<bool> visited(rim.size());
+    const auto enqueue = [&](std::size_t i) {
+        if (!visited[i]) {
+            visited[i] = true;
+            connected.push_back(i);
+        }
+    };
+    for (std::size_t i = 0; i < rim.size(); ++i) {
+        const Vec mid = (rim[i][0] + rim[i][1]) * .5;
+        const auto atRoofCenter = [](Vec p) { return p.x > .33 && p.x < .39 && std::abs(p.y) < .08 && p.z > 1.25; };
+        const bool windshield = atRoofCenter(rim[i][0]) || atRoofCenter(rim[i][1]);
+        const bool frontSide = mid.x > .20 && mid.x < .27 && std::abs(mid.y) > .66 && mid.z > 1.20;
+        if (windshield || (!windshieldOnly && frontSide))
+            enqueue(i);
+    }
+    // Follow the installed perimeter from the roof-crossing windshield edge
+    // and the forward side-window rails. Small unrelated loops in the shell
+    // cannot stand in for either of these mounting boundaries.
+    for (std::size_t i = 0; i < connected.size(); ++i)
+        for (const auto p : rim[connected[i]])
+            for (const auto neighbor : incident.at(weldKey(p)))
+                enqueue(neighbor);
+    std::vector<WindowEdge> out;
+    for (const auto i : connected)
+        out.push_back(rim[i]);
+    return out;
+}
+
+std::vector<WindowEdge> windowSegments(const std::vector<RoundTri>& faces) {
+    std::vector<WindowEdge> out;
+    for (const auto& [key, use] : windowEdges(faces))
+        out.push_back(use.edge);
+    return out;
+}
+
+struct SealJoinAudit {
+    int candidates = 0, misses = 0;
+    bool passed() const { return candidates > 0 && misses == 0; }
+};
+
+double pointWindowTriangleDistance(Vec p, const RoundTri& face) {
+    const Vec points[]{face.a, face.b, face.c};
+    const Vec n = unit(cross(face.b - face.a, face.c - face.a));
+    bool inside = !face.degen;
+    double edgeDistance = std::numeric_limits<double>::infinity();
+    for (int i = 0; i < 3; ++i) {
+        const Vec a = points[i], edge = points[(i + 1) % 3] - a;
+        const double length2 = dot(edge, edge);
+        const double t = length2 > 0 ? std::clamp(dot(p - a, edge) / length2, 0., 1.) : 0.;
+        edgeDistance = std::min(edgeDistance, distance(p, a + edge * t));
+        inside &= dot(cross(edge, p - a), n) >= 0;
+    }
+    return inside ? std::abs(dot(p - face.a, n)) : edgeDistance;
+}
+
+double maxSampledSealGap(const std::vector<WindowEdge>& rim, const std::vector<RoundTri>& seal, double sign) {
+    // Keep the old quarter-point proximity measurement alongside exact seating.
+    double worst = 0;
+    for (const auto& edge : rim) {
+        if (!frontSealRegion(edge[0], sign) || !frontSealRegion(edge[1], sign))
+            continue;
+        for (const double t : {0., .25, .5, .75, 1.}) {
+            const Vec p = edge[0] * (1. - t) + edge[1] * t;
+            double nearest = std::numeric_limits<double>::infinity();
+            for (const auto& face : seal)
+                nearest = std::min(nearest, pointWindowTriangleDistance(p, face));
+            worst = std::max(worst, nearest);
+        }
+    }
+    return worst;
+}
+
+SealJoinAudit auditSealLanding(const std::vector<WindowEdge>& rim, const std::vector<WindowEdge>& landing, double sign) {
+    SealJoinAudit out;
+    for (const auto& edge : rim) {
+        if (!frontSealRegion(edge[0], sign) || !frontSealRegion(edge[1], sign))
+            continue;
+        ++out.candidates;
+        if (!coversWindowEdge(edge, landing))
+            ++out.misses;
+    }
+    return out;
+}
+
+bool frontChamferSpan(const WindowEdge& edge, double sign) {
+    return frontSealRegion((edge[0] + edge[1]) * .5, sign);
+}
+
+struct ChamferAudit {
+    int spans = 0, tooNarrow = 0;
+    double minimumWidth = std::numeric_limits<double>::infinity();
+    std::optional<WindowEdge> narrowest;
+    bool passed() const { return spans > 0 && tooNarrow == 0; }
+};
+
+ChamferAudit auditChamfer(const std::vector<WindowEdge>& rim, const std::vector<RoundTri>& exterior, const std::vector<RoundTri>& inner, double sign) {
+    std::set<WeldKey> rimStations;
+    std::map<std::pair<WeldKey, WeldKey>, std::optional<Vec>> backing;
+    for (const auto& edge : rim) {
+        rimStations.insert(weldKey(edge[0]));
+        rimStations.insert(weldKey(edge[1]));
+        if (frontChamferSpan(edge, sign))
+            backing.emplace(std::minmax(weldKey(edge[0]), weldKey(edge[1])), std::nullopt);
+    }
+    std::map<WeldKey, std::pair<double, Vec>> shoulders;
+    std::map<WeldKey, std::pair<double, Vec>> bottoms;
+    const auto rememberNearest = [](auto& neighbors, WeldKey station, Vec p, Vec neighbor) {
+        const double length = distance(p, neighbor);
+        auto [where, inserted] = neighbors.try_emplace(station, length, neighbor);
+        if (!inserted && length < where->second.first)
+            where->second = {length, neighbor};
+    };
+    for (const auto& face : exterior) {
+        const Vec points[]{face.a, face.b, face.c};
+        const WeldKey keys[]{weldKey(face.a), weldKey(face.b), weldKey(face.c)};
+        for (int i = 0; i < 3; ++i) {
+            if (!rimStations.contains(keys[i]))
+                continue;
+            const Vec p = points[i];
+            for (const int j : {(i + 1) % 3, (i + 2) % 3}) {
+                const double length = distance(p, points[j]);
+                if (rimStations.contains(keys[j]) || length > .0025)
+                    continue;
+                rememberNearest(shoulders, keys[i], p, points[j]);
+            }
+        }
+    }
+    for (const auto& face : inner) {
+        const Vec points[]{face.a, face.b, face.c};
+        const WeldKey keys[]{weldKey(face.a), weldKey(face.b), weldKey(face.c)};
+        for (int i = 0; i < 3; ++i) {
+            if (!rimStations.contains(keys[i]))
+                continue;
+            for (const int j : {(i + 1) % 3, (i + 2) % 3})
+                if (!rimStations.contains(keys[j]))
+                    rememberNearest(bottoms, keys[i], points[i], points[j]);
+            const auto edge = backing.find(std::minmax(keys[i], keys[(i + 1) % 3]));
+            if (edge != backing.end())
+                edge->second = points[(i + 2) % 3];
+        }
+    }
+    ChamferAudit out;
+    for (const auto& edge : rim) {
+        const auto a = weldKey(edge[0]), b = weldKey(edge[1]);
+        const auto wall = backing.find(std::minmax(a, b));
+        if (wall == backing.end() || !wall->second)
+            continue;
+        ++out.spans;
+        const auto widthAt = [&](WeldKey station, Vec p) {
+            const auto shoulder = shoulders.find(station);
+            const auto bottom = bottoms.find(station);
+            if (shoulder == shoulders.end() || bottom == bottoms.end())
+                return 0.;
+            const Vec across = unit(cross(edge[1] - edge[0], bottom->second.second - p));
+            return std::abs(dot(shoulder->second.second - p, across));
+        };
+        const double width = std::min(widthAt(a, edge[0]), widthAt(b, edge[1]));
+        if (width < out.minimumWidth) {
+            out.minimumWidth = width;
+            out.narrowest = edge;
+        }
+        if (width < .0005)
+            ++out.tooNarrow;
+    }
+    return out;
+}
+
+bool frontReturnRegion(Vec p, double sign) {
+    return p.x >= .21 && p.x <= .97 && sign * p.y >= .52 && sign * p.y <= .82 && p.z >= .92 && p.z <= 1.38;
+}
+
+struct ReturnTopologyAudit {
+    int forks = 0, reversed = 0, cracks = 0;
+    bool passed() const { return forks == 0 && reversed == 0 && cracks == 0; }
+};
+
+struct WindowFaceOverlap {
+    int crossing = 0, coplanar = 0;
+};
+
+WindowFaceOverlap windowSelfOverlap(const std::vector<RoundTri>& faces) {
+    std::vector<TriBox> bounds;
+    for (const auto& face : faces)
+        bounds.push_back(triBox(face));
+    WindowFaceOverlap out;
+    for (std::size_t i = 0; i < faces.size(); ++i) {
+        if (faces[i].degen)
+            continue;
+        for (std::size_t j = i + 1; j < faces.size(); ++j) {
+            if (faces[j].degen || !boxesOverlap(bounds[i], bounds[j]))
+                continue;
+            if (strictOverlapLength(faces[i], faces[j]) > 1e-8)
+                ++out.crossing;
+            else if (coplanarOverlapArea(faces[i], faces[j]) > 1e-12)
+                ++out.coplanar;
+        }
+    }
+    return out;
+}
+
+ReturnTopologyAudit auditReturnTopology(const WindowEdges& shell, const WindowEdges& backing, const std::vector<WindowEdge>& rim, const std::vector<WindowEdge>& landing, double sign) {
+    ReturnTopologyAudit out;
+    for (const auto& [key, use] : shell) {
+        const Vec mid = (use.edge[0] + use.edge[1]) * .5;
+        const bool mountedReturn = backing.contains(key) && frontSealRegion(mid, sign) && coversWindowEdge(use.edge, landing);
+        if (!frontReturnRegion(mid, sign) && !mountedReturn)
+            continue;
+        if (use.count() > 2)
+            ++out.forks;
+        else if (use.count() == 2 && use.forward != 1)
+            ++out.reversed;
+        else if (use.count() == 1 && !coversWindowEdge(use.edge, rim))
+            ++out.cracks;
+    }
+    return out;
+}
+
+bool windshieldUpperCorner(Vec p, double sign) {
+    return p.x >= .31 && p.x <= .44 && sign * p.y >= .52 && sign * p.y < .66 && p.z >= 1.18;
+}
+
+struct WindowCornerView {
+    Vec eye, forward, right, up;
+
+    explicit WindowCornerView(double sign)
+        : eye{1.86, sign * 2.32, 1.55}, forward(unit(Vec{.57, sign * .714, 1.148} - eye)),
+          right(unit(cross(forward, {0, 0, 1}))), up(cross(right, forward)) {}
+
+    Vec project(Vec p) const {
+        const Vec d = p - eye;
+        const double depth = dot(d, forward);
+        return {dot(d, right) / depth, dot(d, up) / depth, 0};
+    }
+};
+
+int detachedUpperGarnishRows(const std::vector<WindowEdge>& windshield, double sign, const std::vector<RoundTri>& shell, const std::vector<RoundTri>& pillar,
+                             const std::vector<RoundTri>& seal, const std::vector<RoundTri>& frit, const std::vector<RoundTri>& glass) {
+    const WindowCornerView view(sign);
+    const double step = std::tan(14. * std::acos(-1.) / 180.) / 360.;
+    const double margin = 8 * step;
+    const auto project = [&](Vec p) {
+        Vec q = view.project(p);
+        q.x *= -sign;
+        return q;
+    };
+    double west = 1, east = -1, south = 1, north = -1;
+    for (const auto& edge : windshield)
+        for (Vec p : edge)
+            if (windshieldUpperCorner(p, sign)) {
+                const Vec q = project(p);
+                west = std::min(west, q.x);
+                east = std::max(east, q.x);
+                south = std::min(south, q.y);
+                north = std::max(north, q.y);
+            }
+    require(east > west && north > south, "the installed windshield corner has no projection for the garnish check");
+    enum class Cover { None,
+                       Paint,
+                       Pillar,
+                       Window };
+    struct Face {
+        const RoundTri* tri;
+        Cover cover;
+        double west, east, south, north;
+    };
+    std::vector<Face> faces;
+    const auto add = [&](const std::vector<RoundTri>& mesh, Cover cover) {
+        for (const auto& tri : mesh) {
+            const Vec a = project(tri.a), b = project(tri.b), c = project(tri.c);
+            const Face f{&tri, cover, std::min({a.x, b.x, c.x}), std::max({a.x, b.x, c.x}),
+                         std::min({a.y, b.y, c.y}), std::max({a.y, b.y, c.y})};
+            if (f.west <= east + margin && f.east >= west - margin && f.south <= north + margin && f.north >= south - margin)
+                faces.push_back(f);
+        }
+    };
+    add(shell, Cover::Paint);
+    add(pillar, Cover::Pillar);
+    add(seal, Cover::Window);
+    add(frit, Cover::Window);
+    add(glass, Cover::Window);
+    int detached = 0;
+    // Sweep from roof paint toward the windshield at the review camera's ray spacing.
+    for (double y = (std::floor((south - margin) / step) + .5) * step; y <= north + margin; y += step) {
+        Cover previous = Cover::None;
+        bool afterPillar = false;
+        int paint = 0;
+        for (double x = (std::floor((west - margin) / step) + .5) * step; x <= east + margin; x += step) {
+            const Vec ray = unit(view.forward + view.right * (-sign * x) + view.up * y);
+            double nearest = 1e9;
+            Cover visible = Cover::None;
+            for (const auto& f : faces) {
+                if (x < f.west || x > f.east || y < f.south || y > f.north)
+                    continue;
+                const auto& t = *f.tri;
+                double hit = 0;
+                if (rayTriangle(view.eye, ray, t.a, t.b, t.c, hit) && hit < nearest) {
+                    nearest = hit;
+                    visible = f.cover;
+                }
+            }
+            if (visible == Cover::Pillar && previous == Cover::Paint) {
+                afterPillar = true;
+                paint = 0;
+            } else if (visible == Cover::Paint && afterPillar) {
+                ++paint;
+            } else if (visible == Cover::Window && afterPillar && paint >= 2) {
+                ++detached;
+                break;
+            } else if (visible != Cover::Pillar) {
+                afterPillar = false;
+                paint = 0;
+            }
+            previous = visible;
+        }
+    }
+    return detached;
+}
+
+struct WindowCornerAudit {
+    int stations = 0, breaks = 0;
+    double maxTurn = 0, maxProjectedTurn = 0, sweep = 0;
+    bool passed() const {
+        // Bound the sampled direction change through the rounded bend and its end joins.
+        return stations > 0 && breaks == 0 && maxTurn <= 12 && maxProjectedTurn <= 12 && sweep >= 45;
+    }
+};
+
+WindowCornerAudit auditUpperCorner(const std::vector<WindowEdge>& rim, double sign) {
+    struct CornerStation {
+        std::vector<Vec> into, out;
+        Vec p;
+    };
+    std::map<WeldKey, CornerStation> stations;
+    for (const auto& edge : rim) {
+        auto& a = stations[weldKey(edge[0])];
+        auto& b = stations[weldKey(edge[1])];
+        a.p = edge[0];
+        b.p = edge[1];
+        a.out.push_back(b.p);
+        b.into.push_back(a.p);
+    }
+    const WindowCornerView view(sign);
+    const auto turnDegrees = [](Vec p, Vec q, Vec r) {
+        const Vec u = unit(q - p), v = unit(r - q);
+        return std::acos(std::clamp(dot(u, v), -1., 1.)) * 180. / std::acos(-1.);
+    };
+    WindowCornerAudit out;
+    for (const auto& [key, station] : stations) {
+        if (!windshieldUpperCorner(station.p, sign))
+            continue;
+        ++out.stations;
+        if (station.into.size() != 1 || station.out.size() != 1) {
+            ++out.breaks;
+            continue;
+        }
+        const Vec p = station.into.front(), q = station.p, r = station.out.front();
+        const double turn = turnDegrees(p, q, r);
+        out.maxTurn = std::max(out.maxTurn, turn);
+        out.maxProjectedTurn = std::max(out.maxProjectedTurn, turnDegrees(view.project(p), view.project(q), view.project(r)));
+        out.sweep += turn;
+    }
+    return out;
+}
+
+void exerciseSealControls(const std::vector<WindowEdge>& rim, const std::vector<WindowEdge>& landing, double sign, std::ostream& report) {
+    const auto witness = std::find_if(rim.begin(), rim.end(), [&](const auto& edge) {
+        return frontSealRegion(edge[0], sign) && frontSealRegion(edge[1], sign) && distance(edge[0], edge[1]) > .004;
+    });
+    require(witness != rim.end(), "front seal has no continuous land for the split-edge control");
+    const auto [a, b] = *witness;
+    const Vec before = a + (b - a) * .36;
+    const Vec after = before + unit(b - a) * .0003;
+    require(coversWindowEdge(*witness, {{a, before}, {before, after}, {after, b}}),
+            "seal control rejected a complete landing split into three edges");
+    require(!coversWindowEdge(*witness, {{a, before}, {after, b}}),
+            "seal control missed a 0.30 mm gap between quarter points");
+    auto missing = landing;
+    std::erase_if(missing, [&](const auto& edge) { return windowEdgeInterval(*witness, edge).has_value(); });
+    require(missing.size() < landing.size() && !auditSealLanding(rim, missing, sign).passed(),
+            "one deleted seal landing segment still passed");
+    report << "negative seal-gap=REJECTED seal-segment-deleted=REJECTED\n";
+}
+
+void exerciseReturnControls(const std::vector<RoundTri>& shell, const WindowEdges& backing, const std::vector<WindowEdge>& rim, const std::vector<WindowEdge>& landing, DesignCurve curve, double sign, std::ostream& report) {
+    const auto inner = [&](const RoundTri& face) {
+        return frontReturnRegion((face.a + face.b + face.c) * (1. / 3.), sign) && windowFacing(face, curve) < -.85;
+    };
+    auto missing = shell;
+    std::erase_if(missing, inner);
+    require(missing.size() < shell.size() && !auditInnerLayer(missing, curve, sign).passed(),
+            "deleted inner faces on one side still passed");
+    auto noExterior = shell;
+    std::erase_if(noExterior, [&](const RoundTri& face) {
+        return frontReturnRegion((face.a + face.b + face.c) * (1. / 3.), sign) && windowFacing(face, curve) > .85;
+    });
+    const auto outer = auditInnerLayer(noExterior, curve, sign);
+    require(noExterior.size() < shell.size() && !outer.passed() && outer.expected == auditInnerLayer(shell, curve, sign).expected,
+            "deleted exterior faces on one side still passed or reduced the expected ray count");
+    auto flipped = shell;
+    for (auto& f : flipped)
+        if (inner(f))
+            std::swap(f.b, f.c);
+    const auto reverse = auditInnerLayer(flipped, curve, sign);
+    require(reverse.thick == reverse.expected && reverse.oriented < reverse.expected,
+            "inner layer winding control did not isolate a normal reversal");
+
+    auto duplicate = shell;
+    const auto inside = std::find_if(shell.begin(), shell.end(), inner);
+    require(inside != shell.end(), "missing inner face for the three-face edge control");
+    duplicate.push_back(*inside);
+    require(auditReturnTopology(windowEdges(duplicate), backing, rim, landing, sign).forks > 0,
+            "duplicated inner face did not create a detected three-face edge");
+    RoundTri patch = *inside;
+    const Vec center = (patch.a + patch.b + patch.c) * (1. / 3.);
+    patch.a = (center + patch.a) * .5;
+    patch.b = (center + patch.b) * .5;
+    patch.c = (center + patch.c) * .5;
+    const auto overlap = windowSelfOverlap({*inside, patch});
+    require(overlap.coplanar == 1 && overlap.crossing == 0, "positive-area coplanar subface still passed");
+    report << "negative inner-side-deleted=REJECTED exterior-side-deleted=REJECTED inner-reversed=REJECTED three-face-edge=REJECTED coplanar-subface=REJECTED\n";
+}
+
+void exerciseChamferControls(const std::vector<RoundTri>& exterior, const std::vector<RoundTri>& backing, const std::vector<WindowEdge>& rim, const std::vector<WindowEdge>& landing, double sign, std::ostream& report) {
+    std::set<WeldKey> mouth;
+    for (const auto& edge : rim)
+        if (frontChamferSpan(edge, sign))
+            for (const auto p : edge)
+                mouth.insert(weldKey(p));
+    const auto belongs = [&](const RoundTri& face) {
+        const Vec points[]{face.a, face.b, face.c};
+        for (const auto p : points) {
+            if (!mouth.contains(weldKey(p)))
+                continue;
+            for (const auto q : points) {
+                const double length = distance(p, q);
+                if (length > windowWeld && length < .0025 && !mouth.contains(weldKey(q)))
+                    return true;
+            }
+        }
+        return false;
+    };
+    auto intact = exterior;
+    intact.insert(intact.end(), backing.begin(), backing.end());
+    const auto backingEdges = windowEdges(backing);
+    const auto midSpan = std::find_if(rim.begin(), rim.end(), [&](const auto& edge) {
+        const Vec mid = (edge[0] + edge[1]) * .5;
+        return mid.x >= .43 && mid.x <= .62 && frontReturnRegion(mid, sign) &&
+               backingEdges.contains(std::minmax(weldKey(edge[0]), weldKey(edge[1])));
+    });
+    require(midSpan != rim.end(), "no joined mid-span bevel for the missing segment control");
+    const auto deleteAt = [](std::vector<RoundTri>& skin, const WindowEdge& edge) {
+        const auto facet = std::find_if(skin.begin(), skin.end(), [&](const auto& face) {
+            const auto has = [&](Vec p) { return weldKey(p) == weldKey(face.a) || weldKey(p) == weldKey(face.b) || weldKey(p) == weldKey(face.c); };
+            return has(edge[0]) && has(edge[1]);
+        });
+        require(facet != skin.end(), "no exterior bevel facet incident on the selected landing edge");
+        skin.erase(facet);
+    };
+    auto missingStrip = exterior;
+    deleteAt(missingStrip, *midSpan);
+    const auto intactTopology = auditReturnTopology(windowEdges(intact), backingEdges, exteriorWindowRim(exterior), landing, sign);
+    const auto cracksAfterDeletion = [&](const std::vector<RoundTri>& openSkin) {
+        auto opened = openSkin;
+        opened.insert(opened.end(), backing.begin(), backing.end());
+        return auditReturnTopology(windowEdges(opened), backingEdges, exteriorWindowRim(openSkin), landing, sign).cracks;
+    };
+    require(cracksAfterDeletion(missingStrip) > intactTopology.cracks,
+            "one deleted bevel triangle did not expose a detectable crack");
+    const auto bevel = auditChamfer(rim, exterior, backing, sign);
+    require(bevel.narrowest.has_value(), "no joined bevel for the return-end deletion control");
+    auto missingEnd = exterior;
+    deleteAt(missingEnd, *bevel.narrowest);
+    require(cracksAfterDeletion(missingEnd) > intactTopology.cracks,
+            "a deleted bevel facet at the return end did not expose a detectable crack");
+    std::erase_if(missingStrip, belongs);
+    require(!auditChamfer(rim, missingStrip, backing, sign).passed(), "a deleted bevel strip still passed");
+    report << "negative bevel-mid-section-deleted=REJECTED bevel-end-section-deleted=REJECTED bevel-strip-deleted=REJECTED\n";
+}
+
+void exerciseCornerControl(const std::vector<WindowEdge>& rim, double sign, std::ostream& report) {
+    auto broken = rim;
+    const auto edge = std::find_if(broken.begin(), broken.end(), [&](const auto& e) {
+        return windshieldUpperCorner(e[0], sign) && windshieldUpperCorner(e[1], sign);
+    });
+    require(edge != broken.end(), "no upper windshield span for the broken loop control");
+    broken.erase(edge);
+    require(auditUpperCorner(broken, sign).breaks > 0, "a broken windshield upper-corner loop still passed");
+    report << "negative upper-corner-edge-deleted=REJECTED\n";
+}
+
+struct WindowTrimAudit {
+    int expected = 0, seal = 0, frit = 0, pillar = 0, shell = 0;
+    bool passed() const { return seal == expected && frit == expected && pillar == expected && shell == expected; }
+};
+
+WindowTrimAudit auditWindowTrim(const DisplayPacket& packet, DesignCurve curve, double sign) {
+    WindowTrimAudit out;
+    const auto near = [&](std::string_view part, Vec p, double limit) {
+        for (const auto& batch : packet) {
+            if (!batch.visible || (!batch.materialPart.ends_with(part) && batch.component != part))
+                continue;
+            const auto ids = studioDisplayIndices(batch);
+            for (const auto i : ids)
+                if (distance(p, displayPoint(batch.matrix, batch.vertices[i].position)) < limit)
+                    return true;
+        }
+        return false;
+    };
+    for (double x : {.40, .42, .46}) {
+        ++out.expected;
+        const Vec band = designTop(curve, x, sign * .73);
+        const Vec wind = designTop(curve, x, sign * .68);
+        const Vec side = designTop(curve, x, sign * .78);
+        if (near("/glass-seal", wind, .020) && near("/glass-seal", side, .020))
+            ++out.seal;
+        if (near("/glass-frit", wind, .024) && near("/glass-frit", side, .024))
+            ++out.frit;
+        if (near("/pillar", wind, .030) || near("/pillar", side, .030) || near("/pillar", band, .030))
+            ++out.pillar;
+        if (near("body-shell", band, .025))
+            ++out.shell;
+    }
+    return out;
+}
+
+void auditFrontPillarSplit(const std::filesystem::path& root) {
+    std::ofstream report(root / "front-window.log");
+    report.exceptions(std::ios::failbit | std::ios::badbit);
+    report << std::setprecision(10);
+    bool sealsMeet = true, returnsClose = true, innerLayersFaceOut = true, bevelsWide = true, upperCornersRound = true;
+    std::string firstMeshDefect, firstDetachedGarnish;
     for (const auto curve : {DesignCurve::A, DesignCurve::B}) {
         for (const bool electric : {false, true}) {
-          for (const bool paintB : {false, true}) {
-            StudioDisplayRequest request;
-            request.surface = DisplaySurface::ModelStudio;
-            request.presentation = DisplayPresentation::Design;
-            request.effects = false;
-            request.crankRadians = 0;
-            request.designCurve = curve;
-            request.electric = electric;
-            request.alternatePaint = paintB;
-            const auto packet = makeStudioDisplay(request);
-            std::vector<std::vector<std::array<Vec, 3>>> layers;
-            for (const auto& batch : packet) {
-                if (batch.component != "glass")
-                    continue;
-                std::vector<std::array<Vec, 3>> layer;
-                collectTriangles(DisplayPacket{batch}, [](const DisplayBatch&) { return true; }, layer);
-                layers.push_back(std::move(layer));
-            }
-            auto local = [&](auto predicate) {
-                auto faces = roundTriangles(packet, [&](const DisplayBatch& b) { return b.visible && predicate(b); });
-                std::erase_if(faces, [](const RoundTri& t) {
-                    const auto box = triBox(t);
-                    return box.hi.x <= .12 || box.lo.x >= 1.12 || box.hi.z <= .80;
-                });
-                return faces;
-            };
-            const auto shellFaces = local([](const DisplayBatch& b) { return b.component == "body-shell"; });
-            const auto sealFaces = local([](const DisplayBatch& b) { return b.materialPart.find("/glass-seal") != std::string::npos; });
-            const auto pillarFaces = local([](const DisplayBatch& b) { return b.materialPart.find("/pillar") != std::string::npos; });
-            std::cerr << "local-front " << (curve == DesignCurve::B ? "B" : "A")
-                      << " shell=" << shellFaces.size() << " seal=" << sealFaces.size() << " pillar=" << pillarFaces.size()
-                      << " shellSelf=" << strictPairs(shellFaces, .2)
-                      << " sameDir=" << sameDirectionSharedEdges(shellFaces)
-                      << " sealSelf=" << strictPairs(sealFaces, .2)
-                      << " sealShell=" << strictPairsBetween(sealFaces, shellFaces, .08)
-                      << " sealPillar=" << strictPairsBetween(sealFaces, pillarFaces, .08) << '\n';
-            require(strictPairs(shellFaces, .2) == 0, "A-pillar shell self-intersects");
-            require(sameDirectionSharedEdges(shellFaces) == 0, "A-pillar shell has same-direction shared edges");
-            require(strictPairs(sealFaces, .2) == 0, curve == DesignCurve::B ? "B A-pillar seal self-intersects" : "A A-pillar seal self-intersects");
-            require(strictPairsBetween(sealFaces, shellFaces, .08) == 0, curve == DesignCurve::B ? "B A-pillar seal crosses the shell" : "A A-pillar seal crosses the shell");
-            require(strictPairsBetween(sealFaces, pillarFaces, .08) == 0, "A-pillar seal crosses the pillar");
-            require(sealJoinMisses(packet) == 0, "front seal does not rejoin the opening edge");
-            std::vector<std::array<Vec, 3>> shellTris;
-            for (const auto& batch : packet) {
-                if (!batch.visible || batch.component != "body-shell")
-                    continue;
-                const auto ids = studioDisplayIndices(batch);
-                for (std::size_t i = 0; i + 2 < ids.size(); i += 3)
-                    shellTris.push_back({displayPoint(batch.matrix, batch.vertices[ids[i]].position),
-                                         displayPoint(batch.matrix, batch.vertices[ids[i + 1]].position),
-                                         displayPoint(batch.matrix, batch.vertices[ids[i + 2]].position)});
-            }
-            const auto inner = auditInnerLayer(shellTris, curve);
-            require(inner.samples >= 40 && inner.hits == inner.samples && inner.thick == inner.samples && inner.opposite == inner.samples,
-                    "A-pillar inner layer is missing or not joined");
-            require(layers.size() == 2 && layers[0].size() > 20 && layers[1].size() > 20, "a glass layer is missing");
-            for (const auto& layer : layers) {
-                const int windshield = glassComponent(layer, designTop(curve, 0.62, 0.20));
-                const int left = glassComponent(layer, designTop(curve, 0.22, 0.87));
-                const int right = glassComponent(layer, designTop(curve, 0.22, -0.87));
-                require(windshield != left, "left front side glass is still connected to the windshield");
-                require(windshield != right, "right front side glass is still connected to the windshield");
-                require(left != right, "left and right front side glass share one sheet");
-            }
-            for (const double sign : {1., -1.}) {
-                const int opaque = countOpaquePillarHits(packet, curve, sign, false, false, false);
-                require(opaque == 15, "A-pillar band is still open on one side");
-                const Vec eye{1.86, sign * 2.32, 1.55};
-                for (const auto sample : {std::pair<double, double>{0.42, 0.58}, {0.42, 0.87}, {0.62, 0.20}}) {
-                    const Vec target = designTop(curve, sample.first, sign * sample.second);
-                    const auto hit = firstPillarHit(packet, eye, unit(target - eye), false, false, false);
-                    require(hit.component == "glass", "A-pillar split hid the windshield or front side glass");
+            for (const bool paintB : {false, true}) {
+                StudioDisplayRequest request;
+                request.surface = DisplaySurface::ModelStudio;
+                request.presentation = DisplayPresentation::Design;
+                request.effects = false;
+                request.crankRadians = 0;
+                request.designCurve = curve;
+                request.electric = electric;
+                request.alternatePaint = paintB;
+                const auto packet = makeStudioDisplay(request);
+                std::vector<std::vector<std::array<Vec, 3>>> layers;
+                for (const auto& batch : packet) {
+                    if (!batch.visible || batch.component != "glass")
+                        continue;
+                    std::vector<std::array<Vec, 3>> layer;
+                    collectTriangles(DisplayPacket{batch}, [](const DisplayBatch&) { return true; }, layer);
+                    layers.push_back(std::move(layer));
                 }
-                int sealNear = 0, fritNear = 0, pillarNear = 0, shellNear = 0;
-                for (double x : {0.40, 0.42, 0.46}) {
-                    const Vec band = designTop(curve, x, sign * 0.73);
-                    const Vec wind = designTop(curve, x, sign * 0.68);
-                    const Vec side = designTop(curve, x, sign * 0.78);
-                    const auto near = [&](const char* part, Vec p, double limit) {
-                        double best = 1e9;
-                        for (const auto& batch : packet) {
-                            if (batch.materialPart.find(part) == std::string::npos && batch.component != part)
-                                continue;
-                            const auto ids = studioDisplayIndices(batch);
-                            for (std::size_t i = 0; i < ids.size(); ++i)
-                                best = std::min(best, distance(p, displayPoint(batch.matrix, batch.vertices[ids[i]].position)));
+                auto local = [&](auto predicate) {
+                    auto faces = roundTriangles(packet, [&](const DisplayBatch& b) { return b.visible && predicate(b); });
+                    std::erase_if(faces, [](const RoundTri& t) {
+                        const auto box = triBox(t);
+                        return box.hi.x <= .12 || box.lo.x >= 1.12 || box.hi.z <= .80;
+                    });
+                    return faces;
+                };
+                const auto isShell = [](const DisplayBatch& b) { return b.visible && b.component == "body-shell"; };
+                const auto shell = roundTriangles(packet, isShell);
+                const auto shellFaces = local(isShell);
+                const auto sealFaces = local([](const DisplayBatch& b) { return b.materialPart.find("/glass-seal") != std::string::npos; });
+                const auto fritFaces = local([](const DisplayBatch& b) { return b.materialPart.find("/glass-frit") != std::string::npos; });
+                const auto pillarFaces = local([](const DisplayBatch& b) { return b.materialPart.find("/pillar") != std::string::npos; });
+                const auto glassFaces = local([](const DisplayBatch& b) { return b.component == "glass"; });
+                const std::string scenario = std::string(curve == DesignCurve::B ? "B" : "A") + (electric ? " EV " : " ICE ") + (paintB ? "paint-B" : "paint-A");
+                const auto shellOverlap = windowSelfOverlap(shellFaces);
+                const auto sealOverlap = windowSelfOverlap(sealFaces);
+                const auto fritOverlap = windowSelfOverlap(fritFaces);
+                const auto pillarOverlap = windowSelfOverlap(pillarFaces);
+                const auto glassOverlap = windowSelfOverlap(glassFaces);
+                const std::pair<const char*, int> meshDefects[]{
+                    {"shell/shell", shellOverlap.crossing},
+                    {"shell coplanar", shellOverlap.coplanar},
+                    {"shell winding", sameDirectionSharedEdges(shellFaces)},
+                    {"duplicate shell facets", exactDuplicateTriangles(shellFaces)},
+                    {"seal/seal", sealOverlap.crossing},
+                    {"seal coplanar", sealOverlap.coplanar},
+                    {"frit/frit", fritOverlap.crossing},
+                    {"frit coplanar", fritOverlap.coplanar},
+                    {"pillar/pillar", pillarOverlap.crossing},
+                    {"pillar coplanar", pillarOverlap.coplanar},
+                    {"glass/glass", glassOverlap.crossing},
+                    {"glass coplanar", glassOverlap.coplanar},
+                    {"seal/shell", strictPairsBetween(sealFaces, shellFaces, .08)},
+                    {"seal/pillar", strictPairsBetween(sealFaces, pillarFaces, .08)},
+                    {"seal/frit", strictPairsBetween(sealFaces, fritFaces, .08)},
+                    {"pillar/shell", strictPairsBetween(pillarFaces, shellFaces, .08)},
+                    {"frit/shell", strictPairsBetween(fritFaces, shellFaces, .08)},
+                    {"glass/shell", strictPairsBetween(glassFaces, shellFaces, .08)},
+                    {"glass/seal", strictPairsBetween(glassFaces, sealFaces, .08)},
+                    {"glass/frit", strictPairsBetween(glassFaces, fritFaces, .08)},
+                };
+                report << "front-window intersections " << scenario;
+                for (const auto& [pair, defects] : meshDefects) {
+                    report << " [" << pair << "]=" << defects;
+                    if (defects && firstMeshDefect.empty())
+                        firstMeshDefect = scenario + " [" + pair + "] " + std::to_string(defects);
+                }
+                report << '\n';
+                const auto [exterior, backing] = windowShellLayers(packet, curve);
+                const auto fullRim = exteriorWindowRim(exterior);
+                const auto rim = installedWindowRim(fullRim, false);
+                const auto windshield = installedWindowRim(fullRim, true);
+                const auto landing = windowSegments(sealFaces);
+                const auto shellEdges = windowEdges(shell);
+                const auto backingEdges = windowEdges(backing);
+                for (const double sign : {-1., 1.}) {
+                    const auto seal = auditSealLanding(rim, landing, sign);
+                    const double sealGap = maxSampledSealGap(rim, sealFaces, sign);
+                    const auto topology = auditReturnTopology(shellEdges, backingEdges, fullRim, landing, sign);
+                    const auto corner = auditUpperCorner(windshield, sign);
+                    const auto layer = auditInnerLayer(shellFaces, curve, sign);
+                    const auto bevel = auditChamfer(rim, exterior, backing, sign);
+                    const int garnishRows = detachedUpperGarnishRows(windshield, sign, shellFaces, pillarFaces, sealFaces, fritFaces, glassFaces);
+                    if (garnishRows > 0 && firstDetachedGarnish.empty())
+                        firstDetachedGarnish = scenario + (sign < 0 ? " right" : " left") + " [" + std::to_string(garnishRows) + " scan rows]";
+                    report << "front-window " << scenario << (sign < 0 ? " right" : " left")
+                           << " covered=" << seal.candidates - seal.misses << '/' << seal.candidates
+                           << " maxSampledSealGapM=" << sealGap
+                           << " forks=" << topology.forks << " reversed=" << topology.reversed << " cracks=" << topology.cracks
+                           << " outer=" << layer.exterior << " inner=" << layer.interior << " thick=" << layer.thick
+                           << " oriented=" << layer.oriented << " expected=" << layer.expected
+                           << " bevel=" << bevel.spans - bevel.tooNarrow << '/' << bevel.spans << " bevelMinM=" << bevel.minimumWidth
+                           << " cornerStations=" << corner.stations << " breaks=" << corner.breaks
+                           << " maxTurnDeg=" << corner.maxTurn << " maxProjectedTurnDeg=" << corner.maxProjectedTurn
+                           << " sweepDeg=" << corner.sweep << " detachedGarnishRows=" << garnishRows;
+                    if (bevel.narrowest)
+                        for (const auto p : *bevel.narrowest)
+                            report << " bevelWitness=(" << p.x << ',' << p.y << ',' << p.z << ')';
+                    report << '\n';
+                    sealsMeet &= seal.passed() && sealGap <= .001;
+                    returnsClose &= topology.passed();
+                    innerLayersFaceOut &= layer.passed();
+                    bevelsWide &= bevel.passed();
+                    upperCornersRound &= corner.passed();
+                    if (!paintB && seal.passed() && topology.passed() && layer.passed() && bevel.passed() && corner.passed()) {
+                        exerciseSealControls(rim, landing, sign, report);
+                        exerciseReturnControls(shellFaces, backingEdges, fullRim, landing, curve, sign, report);
+                        exerciseChamferControls(exterior, backing, rim, landing, sign, report);
+                        exerciseCornerControl(windshield, sign, report);
+                    }
+                }
+                require(layers.size() == 2 && layers[0].size() > 20 && layers[1].size() > 20, "a glass layer is missing");
+                for (const auto& layer : layers) {
+                    const int windshield = glassComponent(layer, designTop(curve, 0.62, 0.20));
+                    const int left = glassComponent(layer, designTop(curve, 0.22, 0.87));
+                    const int right = glassComponent(layer, designTop(curve, 0.22, -0.87));
+                    require(windshield != left, "left front side glass is still connected to the windshield");
+                    require(windshield != right, "right front side glass is still connected to the windshield");
+                    require(left != right, "left and right front side glass share one sheet");
+                }
+                for (const double sign : {1., -1.}) {
+                    const int opaque = countOpaquePillarHits(packet, curve, sign, false, false, false);
+                    require(opaque == 15, "A-pillar band is still open on one side");
+                    const Vec eye{1.86, sign * 2.32, 1.55};
+                    for (const auto sample : {std::pair<double, double>{0.42, 0.58}, {0.42, 0.87}, {0.62, 0.20}}) {
+                        const Vec target = designTop(curve, sample.first, sign * sample.second);
+                        const auto hit = firstPillarHit(packet, eye, unit(target - eye), false, false, false);
+                        require(hit.component == "glass", "A-pillar split hid the windshield or front side glass");
+                    }
+                    const auto trim = auditWindowTrim(packet, curve, sign);
+                    report << "trim seal=" << trim.seal << " frit=" << trim.frit << " pillar=" << trim.pillar << " shell=" << trim.shell
+                           << " expected=" << trim.expected << '\n';
+                    require(trim.passed(), "A-pillar section is missing installed seal, frit, pillar, or shell");
+                    if (!paintB)
+                        for (const std::string_view part : {"/glass-seal", "/glass-frit", "/pillar"}) {
+                            auto missing = packet;
+                            std::erase_if(missing, [&](const DisplayBatch& batch) { return batch.materialPart.ends_with(part); });
+                            require(missing.size() < packet.size() && !auditWindowTrim(missing, curve, sign).passed(),
+                                    "deleted window trim still passed " + std::string(part));
+                            report << "negative " << part << "-deleted=REJECTED\n";
                         }
-                        return best < limit;
-                    };
-                    if (near("/glass-seal", wind, .020) && near("/glass-seal", side, .020))
-                        ++sealNear;
-                    if (near("/glass-frit", wind, .024) && near("/glass-frit", side, .024))
-                        ++fritNear;
-                    if (near("/pillar", wind, .030) || near("/pillar", side, .030) || near("/pillar", band, .030))
-                        ++pillarNear;
-                    if (near("body-shell", band, .025))
-                        ++shellNear;
                 }
-                require(sealNear == 3 && fritNear == 3, "A-pillar glass edges lost seal or frit");
-                require(pillarNear == 3 && shellNear == 3, "A-pillar band is missing shell or pillar thickness");
             }
-          }
         }
     }
+    require(firstMeshDefect.empty(), "front window has a shell winding or intersection defect in " + firstMeshDefect);
+    require(sealsMeet, "front seal does not continuously share the installed opening edge");
+    require(returnsClose, "front window shell has a three-face edge, a reversed edge, or a crack in the return");
+    require(innerLayersFaceOut, "A-pillar depth check missed an exterior or interior hit, thickness, or winding");
+    require(bevelsWide, "the installed A-pillar bevel has a missing span or is narrower than 0.5 mm");
+    require(upperCornersRound, "installed windshield upper corner does not turn continuously through both ends");
+    require(firstDetachedGarnish.empty(), "front pillar garnish is isolated by paint at the windshield corner in " + firstDetachedGarnish);
     StudioDisplayRequest request;
     request.surface = DisplaySurface::ModelStudio;
     request.presentation = DisplayPresentation::Design;
@@ -4219,28 +4863,7 @@ void auditFrontPillarSplit() {
             batch.style.blend = true;
         }
     require(countOpaquePillarHits(thin, DesignCurve::A, 1, false, false, false) < 15, "low-alpha A-pillar shell still counted as opaque");
-    std::vector<std::array<Vec, 3>> shellTris;
-    for (const auto& batch : packet) {
-        if (!batch.visible || batch.component != "body-shell")
-            continue;
-        const auto ids = studioDisplayIndices(batch);
-        for (std::size_t i = 0; i + 2 < ids.size(); i += 3)
-            shellTris.push_back({displayPoint(batch.matrix, batch.vertices[ids[i]].position),
-                                 displayPoint(batch.matrix, batch.vertices[ids[i + 1]].position),
-                                 displayPoint(batch.matrix, batch.vertices[ids[i + 2]].position)});
-    }
-    const auto intact = auditInnerLayer(shellTris, DesignCurve::A);
-    require(intact.hits == intact.samples && intact.samples >= 40, "intact A-pillar inner layer failed its own check");
-    std::vector<std::array<Vec, 3>> withoutInner;
-    for (const auto& tri : shellTris) {
-        const Vec mid = (tri[0] + tri[1] + tri[2]) * (1. / 3.);
-        const Vec outer = designTop(DesignCurve::A, std::clamp(mid.x, 0.36, 0.90), std::clamp(mid.y / std::max(0.2, std::abs(designTop(DesignCurve::A, mid.x, 0.75).y)), -1., 1.) * 0.75);
-        if (mid.x > 0.34 && mid.x < 0.92 && std::abs(mid.y) > 0.50 && mid.z < outer.z - 0.002)
-            continue;
-        withoutInner.push_back(tri);
-    }
-    const auto missing = auditInnerLayer(withoutInner, DesignCurve::A);
-    require(missing.hits < missing.samples || missing.thick < missing.samples, "deleted A-pillar inner layer still passed");
+    report << "negative opaque-band-side-deleted=REJECTED opaque-band-middle-deleted=REJECTED invisible-or-transparent-band=REJECTED\n";
 }
 int main(int argc, char** argv) {
     try {
@@ -4673,7 +5296,7 @@ int main(int argc, char** argv) {
         auditRearWellFloor(root);
         auditLampAndTail(root);
         auditSideSkirtContinuity(root);
-        auditFrontPillarSplit();
+        auditFrontPillarSplit(root);
         write(root / "receipt.json", "{\"passed\":true,\"deterministic\":true,\"paintOnly\":true,\"paintBatches\":13,\"groups\":8,\"wheelInstances\":4,\"engineKeyframes\":20,\"hoodKeyframes\":3,\"rejectedCases\":26,\"productionCurve\":\"A\",\"scientificStatus\":\"UNKNOWN\"}");
         std::cout << "PASS studio.display; artifacts=" << root.string() << " batches=" << a.size() << " paint=" << paint << " fixed=" << fixed << " scientificStatus=UNKNOWN\n";
         return 0;
