@@ -2274,8 +2274,10 @@ class StudioDraw final : public Recorder {
         const auto lerp = [s](Vec p, Vec q) { return p * (1. - s) + q * s; };
         v.x = a.x * (1. - s) + b.x * s;
         v.t = a.t * (1. - s) + b.t * s;
-        v.surface = frame.origin;
         v.opening = lerp(a.opening, b.opening);
+        // Inserted stations stay on the tessellated opening chord. The analytic
+        // frame origin walks off that chord at the B windshield corner.
+        v.surface = v.opening;
         v.normal = frame.normal;
         v.inward = frame.inward;
         v.edgeIn = frame.inward;
