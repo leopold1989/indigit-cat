@@ -835,6 +835,13 @@ class StudioDraw final : public Recorder {
             }
         }
     }
+    // Display-only split. Shared glassAt still joins the windshield and front
+    // side glass at |t|=0.78; the visible A-pillar needs an opaque band there.
+    bool designGlassAt(double x, double t) const {
+        if (!glassAt(x, t))
+            return false;
+        return !(x > 0.34 && x < 0.52 && std::abs(t) > 0.73 && std::abs(t) < 0.84);
+    }
     void designSkin(int skin) {
         if (skin == 1) {
             designGlassPane();
@@ -845,7 +852,7 @@ class StudioDraw final : public Recorder {
         material(skin == 1 ? Color{.09f, .16f, .21f, .90f} : paint, skin == 1 ? 80 : 100);
         std::vector<double> xs, ts;
         designSamples(xs, ts);
-        const auto region = [](double x, double t) { return hoodAt(x, t) ? 2 : glassAt(x, t) ? 1 : 0; };
+        const auto region = [&](double x, double t) { return hoodAt(x, t) ? 2 : designGlassAt(x, t) ? 1 : 0; };
         const bool shell = skin == 0;
         const std::vector<double> us{0, .08, .15, .25, .42, .58, .76, .9, 1};
         const auto slot = [](double sign) { return sign > 0 ? 1 : 0; };
@@ -1705,7 +1712,7 @@ class StudioDraw final : public Recorder {
         std::vector<double> xs, ts;
         designSamples(xs, ts);
         const int nx = static_cast<int>(xs.size()), ny = static_cast<int>(ts.size());
-        const auto regionAt = [](double x, double t) { return hoodAt(x, t) ? 2 : glassAt(x, t) ? 1 : 0; };
+        const auto regionAt = [&](double x, double t) { return hoodAt(x, t) ? 2 : designGlassAt(x, t) ? 1 : 0; };
         const auto glassCell = [&](int i, int j) {
             if (i < 0 || j < 0 || i + 1 >= nx || j + 1 >= ny)
                 return false;
@@ -1894,7 +1901,7 @@ class StudioDraw final : public Recorder {
         std::vector<double> xs, ts;
         designSamples(xs, ts);
         const int nx = static_cast<int>(xs.size()), ny = static_cast<int>(ts.size());
-        const auto regionAt = [](double x, double t) { return hoodAt(x, t) ? 2 : glassAt(x, t) ? 1 : 0; };
+        const auto regionAt = [&](double x, double t) { return hoodAt(x, t) ? 2 : designGlassAt(x, t) ? 1 : 0; };
         const auto glassCell = [&](int i, int j) {
             if (i < 0 || j < 0 || i + 1 >= nx || j + 1 >= ny)
                 return false;
@@ -2015,7 +2022,13 @@ class StudioDraw final : public Recorder {
                 const int k2 = (k + 1) % 4;
                 const Vec p = a[k], q = b[k], r = b[k2], s = a[k2];
                 const Vec face = (p + q + r + s) * .25;
-                quadFacing(p, q, r, s, face - mid);
+                // Split on the shorter diagonal so a reversed opening walk cannot
+                // fold the long side-glass leading edge through the opposite wall.
+                const Vec pr = r - p, qs = s - q;
+                if (dot(qs, qs) + 1e-16 < dot(pr, pr))
+                    quadFacing(q, r, s, p, face - mid);
+                else
+                    quadFacing(p, q, r, s, face - mid);
             }
         }
     }

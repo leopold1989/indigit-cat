@@ -3840,6 +3840,160 @@ void auditSideSkirtContinuity(const std::filesystem::path& root) {
     write(root / "side-skirt.json", report.str());
 }
 } // namespace
+struct PillarHit {
+    double dist = 1e9;
+    std::string component, part;
+    Vec point{};
+};
+PillarHit firstPillarHit(const DisplayPacket& packet, Vec eye, Vec dir, bool dropLeft, bool dropRight, bool dropMiddle) {
+    PillarHit hit;
+    for (const auto& batch : packet) {
+        if (batch.primitive == DisplayPrimitive::Lines || batch.primitive == DisplayPrimitive::LineStrip || batch.primitive == DisplayPrimitive::Points)
+            continue;
+        const auto ids = studioDisplayIndices(batch);
+        for (std::size_t i = 0; i + 2 < ids.size(); i += 3) {
+            const Vec a = displayPoint(batch.matrix, batch.vertices[ids[i]].position);
+            const Vec b = displayPoint(batch.matrix, batch.vertices[ids[i + 1]].position);
+            const Vec c = displayPoint(batch.matrix, batch.vertices[ids[i + 2]].position);
+            const Vec mid = (a + b + c) * (1. / 3.);
+            const bool inBand = mid.x > 0.34 && mid.x < 0.52 && std::abs(mid.y) > 0.62 && std::abs(mid.y) < 0.74;
+            if (inBand && batch.component != "glass") {
+                if (dropLeft && mid.y > 0)
+                    continue;
+                if (dropRight && mid.y < 0)
+                    continue;
+                if (dropMiddle && mid.x > 0.39 && mid.x < 0.45)
+                    continue;
+            }
+            double dist = 0;
+            if (!rayTriangle(eye, dir, a, b, c, dist) || dist >= hit.dist)
+                continue;
+            hit.dist = dist;
+            hit.component = batch.component;
+            hit.part = batch.materialPart;
+            hit.point = eye + dir * dist;
+        }
+    }
+    return hit;
+}
+int glassComponent(const std::vector<std::array<Vec, 3>>& glass, Vec sample) {
+    const auto key = [](Vec p) {
+        return std::tuple<long long, long long, long long>{std::llround(p.x * 1e9), std::llround(p.y * 1e9), std::llround(p.z * 1e9)};
+    };
+    std::map<std::pair<std::tuple<long long, long long, long long>, std::tuple<long long, long long, long long>>, std::vector<int>> edges;
+    int best = -1;
+    double bestD = 1e9;
+    for (int i = 0; i < static_cast<int>(glass.size()); ++i) {
+        const Vec c = (glass[i][0] + glass[i][1] + glass[i][2]) * (1.0 / 3.0);
+        const double d = distance(c, sample);
+        if (d < bestD) {
+            bestD = d;
+            best = i;
+        }
+        for (int e = 0; e < 3; ++e) {
+            auto a = key(glass[i][e]), b = key(glass[i][(e + 1) % 3]);
+            if (b < a)
+                std::swap(a, b);
+            edges[{a, b}].push_back(i);
+        }
+    }
+    std::vector<int> parent(glass.size());
+    std::iota(parent.begin(), parent.end(), 0);
+    const auto find = [&](int v) {
+        while (parent[v] != v)
+            v = parent[v] = parent[parent[v]];
+        return v;
+    };
+    for (const auto& edge : edges)
+        for (std::size_t k = 1; k < edge.second.size(); ++k)
+            parent[find(edge.second[k])] = find(edge.second[0]);
+    require(best >= 0, "glass sample is missing");
+    return find(best);
+}
+int countOpaquePillarHits(const DisplayPacket& packet, DesignCurve curve, double sign, bool dropLeft, bool dropRight, bool dropMiddle) {
+    const Vec eye{1.86, sign * 2.32, 1.55};
+    int opaque = 0;
+    for (double x : {0.37, 0.395, 0.42, 0.445, 0.47}) {
+        for (double t : {0.735, 0.755, 0.770}) {
+            const Vec target = designTop(curve, x, sign * t);
+            const auto hit = firstPillarHit(packet, eye, unit(target - eye), dropLeft, dropRight, dropMiddle);
+            require(hit.dist < 1e8, "A-pillar ray missed the vehicle");
+            if (hit.component == "body-shell" || hit.component == "trim")
+                ++opaque;
+        }
+    }
+    return opaque;
+}
+void auditFrontPillarSplit() {
+    for (const auto curve : {DesignCurve::A, DesignCurve::B}) {
+        for (const bool electric : {false, true}) {
+            StudioDisplayRequest request;
+            request.surface = DisplaySurface::ModelStudio;
+            request.presentation = DisplayPresentation::Design;
+            request.effects = false;
+            request.crankRadians = 0;
+            request.designCurve = curve;
+            request.electric = electric;
+            const auto packet = makeStudioDisplay(request);
+            std::vector<std::array<Vec, 3>> glass;
+            collectTriangles(packet, [](const DisplayBatch& batch) { return batch.component == "glass"; }, glass);
+            require(glass.size() > 20, "design glass is missing");
+            const int windshield = glassComponent(glass, designTop(curve, 0.62, 0.20));
+            const int left = glassComponent(glass, designTop(curve, 0.22, 0.87));
+            const int right = glassComponent(glass, designTop(curve, 0.22, -0.87));
+            require(windshield != left, "left front side glass is still connected to the windshield");
+            require(windshield != right, "right front side glass is still connected to the windshield");
+            require(left != right, "left and right front side glass share one sheet");
+            for (const double sign : {1., -1.}) {
+                const int opaque = countOpaquePillarHits(packet, curve, sign, false, false, false);
+                require(opaque == 15, "A-pillar band is still open on one side");
+                const Vec eye{1.86, sign * 2.32, 1.55};
+                for (const auto sample : {std::pair<double, double>{0.42, 0.64}, {0.42, 0.87}, {0.62, 0.20}}) {
+                    const Vec target = designTop(curve, sample.first, sign * sample.second);
+                    const auto hit = firstPillarHit(packet, eye, unit(target - eye), false, false, false);
+                    require(hit.component == "glass", "A-pillar split hid the windshield or front side glass");
+                }
+                int sealNear = 0, fritNear = 0, pillarNear = 0, shellNear = 0;
+                for (double x : {0.38, 0.42, 0.46}) {
+                    const Vec band = designTop(curve, x, sign * 0.755);
+                    const Vec wind = designTop(curve, x, sign * 0.73);
+                    const Vec side = designTop(curve, x, sign * 0.78);
+                    const auto near = [&](const char* part, Vec p, double limit) {
+                        double best = 1e9;
+                        for (const auto& batch : packet) {
+                            if (batch.materialPart.find(part) == std::string::npos && batch.component != part)
+                                continue;
+                            const auto ids = studioDisplayIndices(batch);
+                            for (std::size_t i = 0; i < ids.size(); ++i)
+                                best = std::min(best, distance(p, displayPoint(batch.matrix, batch.vertices[ids[i]].position)));
+                        }
+                        return best < limit;
+                    };
+                    if (near("/glass-seal", wind, .020) && near("/glass-seal", side, .020))
+                        ++sealNear;
+                    if (near("/glass-frit", wind, .024) && near("/glass-frit", side, .024))
+                        ++fritNear;
+                    if (near("/pillar", wind, .030) || near("/pillar", side, .030) || near("/pillar", band, .030))
+                        ++pillarNear;
+                    if (near("body-shell", band, .025))
+                        ++shellNear;
+                }
+                require(sealNear == 3 && fritNear == 3, "A-pillar glass edges lost seal or frit");
+                require(pillarNear == 3 && shellNear == 3, "A-pillar band is missing shell or pillar thickness");
+            }
+        }
+    }
+    StudioDisplayRequest request;
+    request.surface = DisplaySurface::ModelStudio;
+    request.presentation = DisplayPresentation::Design;
+    request.effects = false;
+    request.crankRadians = 0;
+    const auto packet = makeStudioDisplay(request);
+    require(countOpaquePillarHits(packet, DesignCurve::A, 1, true, false, false) < 15, "missing left A-pillar still passed");
+    require(countOpaquePillarHits(packet, DesignCurve::A, -1, false, true, false) < 15, "missing right A-pillar still passed");
+    require(countOpaquePillarHits(packet, DesignCurve::A, 1, false, false, true) < 15, "broken middle A-pillar still passed");
+    require(countOpaquePillarHits(packet, DesignCurve::A, -1, false, false, true) < 15, "broken middle A-pillar still passed");
+}
 int main(int argc, char** argv) {
     try {
         const auto root = std::filesystem::path(argc > 1 ? argv[1] : "studio-display-qa");
@@ -4271,6 +4425,7 @@ int main(int argc, char** argv) {
         auditRearWellFloor(root);
         auditLampAndTail(root);
         auditSideSkirtContinuity(root);
+        auditFrontPillarSplit();
         write(root / "receipt.json", "{\"passed\":true,\"deterministic\":true,\"paintOnly\":true,\"paintBatches\":13,\"groups\":8,\"wheelInstances\":4,\"engineKeyframes\":20,\"hoodKeyframes\":3,\"rejectedCases\":26,\"productionCurve\":\"A\",\"scientificStatus\":\"UNKNOWN\"}");
         std::cout << "PASS studio.display; artifacts=" << root.string() << " batches=" << a.size() << " paint=" << paint << " fixed=" << fixed << " scientificStatus=UNKNOWN\n";
         return 0;
