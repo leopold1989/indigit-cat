@@ -795,6 +795,7 @@ export class StudioView implements DesignViewport {
   private manageBay = false;
   private disposed = false;
   private fittedFor = '';
+  private fittedMode: number | null = null;
   private autoFit = true;
   private fitBounds: StudioFitBounds | null = null;
   private fitPoints: Float64Array | null = null;
@@ -974,7 +975,10 @@ export class StudioView implements DesignViewport {
     this.applyReview();
     this.applyDetail();
     this.placeContacts(packet.object === 'body');
-    if (this.fittedFor !== packet.object) { this.fittedFor = packet.object; this.fit(packet); }
+    const objectChanged = this.fittedFor !== packet.object;
+    const engineModeChanged = packet.object === 'engine' && this.fittedMode !== packet.mode;
+    if (objectChanged) this.autoFit = true;
+    if (this.autoFit && (objectChanged || engineModeChanged)) this.fit(packet);
   }
 
   /** Explicit wheel sample. Unavailable leaves the static pose. This does not invent a spin from the render clock. */
@@ -1142,7 +1146,7 @@ export class StudioView implements DesignViewport {
   resetCamera(packet: NativeDisplayPacket | null): void {
     this.fittedFor = '';
     this.autoFit = true;
-    if (packet) { this.fittedFor = packet.object; this.fit(packet); }
+    if (packet) this.fit(packet);
   }
 
   frameP50(): number | null {
@@ -1622,10 +1626,11 @@ export class StudioView implements DesignViewport {
   }
 
   private fit(packet: NativeDisplayPacket): void {
+    this.fittedFor = packet.object;
+    this.fittedMode = packet.mode;
     this.fitBounds = packet.boundsM;
     this.fitPoints = studioVisibleFitPoints(packet);
-    this.autoFit = true;
-    this.applyFit(packet.boundsM, this.fitPoints);
+    this.applyFit(this.fitBounds, this.fitPoints);
   }
 
   private applyFit(bounds: StudioFitBounds, points: Float64Array | null): void {
