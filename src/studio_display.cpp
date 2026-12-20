@@ -3363,6 +3363,8 @@ class StudioDraw final : public Recorder {
                     run.clear();
                     return;
                 }
+                constexpr double thick = .004, chamfer = .0006;
+                const Vec down{0, 0, -1}, up{0, 0, 1};
                 glBegin(DisplayPrimitive::Triangles);
                 for (std::size_t i = 0; i + 1 < run.size(); ++i) {
                     for (std::size_t k = 0; k + 1 < skirtU.size(); ++k) {
@@ -3372,8 +3374,41 @@ class StudioDraw final : public Recorder {
                     const Vec n0 = designSideNormal(run[i], .04, sign);
                     const Vec n1 = designSideNormal(run[i + 1], .04, sign);
                     const Vec lo0 = sample(run[i], .04), lo1 = sample(run[i + 1], .04);
-                    quadFacing(lo0, lo0 - n0 * .004, lo1 - n1 * .004, lo1, Vec{0, 0, -1});
+                    const Vec loC0 = lo0 - n0 * chamfer + down * chamfer, loC1 = lo1 - n1 * chamfer + down * chamfer;
+                    quadFacing(lo0, loC0, loC1, lo1, down - n0);
+                    quadFacing(loC0, lo0 - n0 * thick, lo1 - n1 * thick, loC1, down);
+                    const Vec t0 = designSideNormal(run[i], .16, sign);
+                    const Vec t1 = designSideNormal(run[i + 1], .16, sign);
+                    const Vec hi0 = sample(run[i], .16), hi1 = sample(run[i + 1], .16);
+                    const Vec hiC0 = hi0 - t0 * chamfer + up * chamfer, hiC1 = hi1 - t1 * chamfer + up * chamfer;
+                    quadFacing(hi0, hi1, hiC1, hiC0, up - t0);
+                    quadFacing(hiC0, hiC1, hi1 - t1 * thick, hi0 - t0 * thick, up);
                 }
+                const auto cap = [&](double x, double along) {
+                    const Vec hint{along, 0, 0};
+                    for (std::size_t k = 0; k + 1 < skirtU.size(); ++k) {
+                        const Vec n0 = designSideNormal(x, skirtU[k], sign);
+                        const Vec n1 = designSideNormal(x, skirtU[k + 1], sign);
+                        const Vec a = sample(x, skirtU[k]), b = sample(x, skirtU[k + 1]);
+                        const Vec ac = a - n0 * chamfer + hint * chamfer, bc = b - n1 * chamfer + hint * chamfer;
+                        quadFacing(a, b, bc, ac, hint - n0);
+                        quadFacing(ac, bc, b - n1 * thick, a - n0 * thick, hint);
+                    }
+                };
+                cap(run.front(), -1);
+                cap(run.back(), 1);
+                const auto cornerPatch = [&](double x, double u, double along, Vec rise) {
+                    const Vec n = designSideNormal(x, u, sign);
+                    const Vec outer = sample(x, u);
+                    const Vec topC = outer - n * chamfer + rise * chamfer;
+                    const Vec endC = outer - n * chamfer + Vec{along, 0, 0} * chamfer;
+                    const Vec corner = outer - n * chamfer + rise * chamfer + Vec{along, 0, 0} * chamfer;
+                    quadFacing(outer, topC, corner, endC, rise + Vec{along, 0, 0} - n);
+                };
+                cornerPatch(run.front(), .16, -1, up);
+                cornerPatch(run.front(), .04, -1, down);
+                cornerPatch(run.back(), .16, 1, up);
+                cornerPatch(run.back(), .04, 1, down);
                 orientTriangleBatch();
                 glEnd();
                 run.clear();

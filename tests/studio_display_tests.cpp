@@ -3581,10 +3581,126 @@ bool skirtAabbOverlap(const std::array<Vec, 3>& p, const std::array<Vec, 3>& q) 
     const double qminz = std::min({q[0].z, q[1].z, q[2].z}), qmaxz = std::max({q[0].z, q[1].z, q[2].z});
     return pminx <= qmaxx && qminx <= pmaxx && pminz <= qmaxz && qminz <= pmaxz;
 }
+struct SkirtSideMeasure {
+    int outer = 0, reversed = 0, inverted = 0, overlapFaces = 0, overlapSamples = 0;
+    double minGap = std::numeric_limits<double>::infinity();
+    double frontWheelSepX = std::numeric_limits<double>::infinity();
+    double rearWheelSepX = std::numeric_limits<double>::infinity();
+    Vec witness{};
+    std::string reason;
+};
+double intervalSeparation(double a0, double a1, double b0, double b1) {
+    if (a1 < b0)
+        return b0 - a1;
+    if (b1 < a0)
+        return a0 - b1;
+    return 0;
+}
+bool skirtOuterByPosition(const std::array<Vec, 3>& skirt, double sign, const std::vector<std::array<Vec, 3>>& skirts) {
+    const Vec c = (skirt[0] + skirt[1] + skirt[2]) * (1.0 / 3.0);
+    if (c.y * sign <= 0.2)
+        return false;
+    double outerY = 0;
+    for (const auto& other : skirts) {
+        const Vec oc = (other[0] + other[1] + other[2]) * (1.0 / 3.0);
+        if (oc.y * sign <= 0)
+            continue;
+        if (std::abs(oc.x - c.x) > 0.05 || std::abs(oc.z - c.z) > 0.012)
+            continue;
+        outerY = std::max(outerY, std::abs(oc.y));
+    }
+    return std::abs(c.y) + 0.001 >= outerY;
+}
+SkirtSideMeasure measureSkirtSide(const std::vector<std::array<Vec, 3>>& skirts, const std::vector<std::array<Vec, 3>>& shells,
+                                  const std::vector<std::array<Vec, 3>>& wheels, double sign) {
+    SkirtSideMeasure out;
+    double skirtFront0 = std::numeric_limits<double>::infinity(), skirtFront1 = -std::numeric_limits<double>::infinity();
+    double skirtRear0 = std::numeric_limits<double>::infinity(), skirtRear1 = -std::numeric_limits<double>::infinity();
+    double wheelFront0 = std::numeric_limits<double>::infinity(), wheelFront1 = -std::numeric_limits<double>::infinity();
+    double wheelRear0 = std::numeric_limits<double>::infinity(), wheelRear1 = -std::numeric_limits<double>::infinity();
+    for (const auto& wheel : wheels) {
+        const Vec c = (wheel[0] + wheel[1] + wheel[2]) * (1.0 / 3.0);
+        if (c.y * sign <= 0)
+            continue;
+        for (const auto& p : wheel) {
+            if (c.x >= 0) {
+                wheelFront0 = std::min(wheelFront0, p.x);
+                wheelFront1 = std::max(wheelFront1, p.x);
+            } else {
+                wheelRear0 = std::min(wheelRear0, p.x);
+                wheelRear1 = std::max(wheelRear1, p.x);
+            }
+        }
+    }
+    for (const auto& skirt : skirts) {
+        const Vec c = (skirt[0] + skirt[1] + skirt[2]) * (1.0 / 3.0);
+        if (c.y * sign <= 0)
+            continue;
+        for (const auto& p : skirt) {
+            if (p.x >= 0) {
+                skirtFront0 = std::min(skirtFront0, p.x);
+                skirtFront1 = std::max(skirtFront1, p.x);
+            } else {
+                skirtRear0 = std::min(skirtRear0, p.x);
+                skirtRear1 = std::max(skirtRear1, p.x);
+            }
+        }
+        if (!skirtOuterByPosition(skirt, sign, skirts))
+            continue;
+        ++out.outer;
+        const Vec n = unit(cross(skirt[1] - skirt[0], skirt[2] - skirt[0]));
+        if (n.y * sign < 0.25)
+            ++out.reversed;
+        double triMin = std::numeric_limits<double>::infinity();
+        int triSamples = 0;
+        for (const auto& shell : shells) {
+            const Vec sc = (shell[0] + shell[1] + shell[2]) * (1.0 / 3.0);
+            if (sc.y * sign <= 0.15 || !skirtAabbOverlap(skirt, shell))
+                continue;
+            const auto poly = skirtXzOverlap(skirt, shell);
+            if (poly.size() < 3)
+                continue;
+            ++out.overlapFaces;
+            for (const auto& p : poly) {
+                double ys = 0, yh = 0;
+                if (!skirtBaryY(skirt, p.first, p.second, ys) || !skirtBaryY(shell, p.first, p.second, yh))
+                    continue;
+                const double gap = sign * (ys - yh);
+                ++triSamples;
+                ++out.overlapSamples;
+                triMin = std::min(triMin, gap);
+                if (gap < out.minGap) {
+                    out.minGap = gap;
+                    out.witness = {p.first, ys, p.second};
+                }
+            }
+        }
+        if (triSamples == 0)
+            ++out.inverted;
+        else if (triMin < 0)
+            ++out.inverted;
+    }
+    if (std::isfinite(skirtFront0) && std::isfinite(wheelFront0))
+        out.frontWheelSepX = intervalSeparation(skirtFront0, skirtFront1, wheelFront0, wheelFront1);
+    if (std::isfinite(skirtRear0) && std::isfinite(wheelRear0))
+        out.rearWheelSepX = intervalSeparation(skirtRear0, skirtRear1, wheelRear0, wheelRear1);
+    if (out.outer < 20)
+        out.reason = "side-skirt outer coverage disappeared";
+    else if (out.reversed)
+        out.reason = "visible side-skirt face is reversed";
+    else if (out.overlapFaces < 20 || out.overlapSamples < 40 || !std::isfinite(out.minGap))
+        out.reason = "side-skirt has no usable shell overlap";
+    else if (out.inverted || !(out.minGap > 0.0005))
+        out.reason = "visible side-skirt still sits inside the shell";
+    else if (!(out.frontWheelSepX > 0.04) || !(out.rearWheelSepX > 0.04))
+        out.reason = "side-skirt X interval is not separated from a wheel";
+    return out;
+}
 void auditSideSkirtContinuity(const std::filesystem::path& root) {
     std::ostringstream report;
     report << std::setprecision(8) << "{\"cases\":[";
     bool first = true;
+    std::vector<std::array<Vec, 3>> liveSkirts, liveShells, liveWheels;
     for (const bool electric : {false, true}) {
         StudioDisplayRequest request;
         request.surface = DisplaySurface::ModelStudio;
@@ -3598,58 +3714,26 @@ void auditSideSkirtContinuity(const std::filesystem::path& root) {
         collectTriangles(packet, [](const DisplayBatch& batch) { return batch.component == "body-shell"; }, shells);
         collectTriangles(packet, [](const DisplayBatch& batch) { return batch.component == "wheel"; }, wheels);
         require(!skirts.empty() && !shells.empty() && !wheels.empty(), "side-skirt audit is missing skirt, shell or wheel triangles");
+        if (!electric) {
+            liveSkirts = skirts;
+            liveShells = shells;
+            liveWheels = wheels;
+        }
         for (const double sign : {-1., 1.}) {
-            int outer = 0, inverted = 0;
-            double minGap = std::numeric_limits<double>::infinity();
-            double minWheel = std::numeric_limits<double>::infinity();
-            Vec witness{};
-            for (const auto& skirt : skirts) {
-                const Vec c = (skirt[0] + skirt[1] + skirt[2]) * (1.0 / 3.0);
-                if (c.y * sign <= 0)
-                    continue;
-                const Vec n = unit(cross(skirt[1] - skirt[0], skirt[2] - skirt[0]));
-                if (n.y * sign < 0.25)
-                    continue;
-                ++outer;
-                for (const auto& point : skirt)
-                    for (const auto& wheel : wheels) {
-                        const Vec wc = (wheel[0] + wheel[1] + wheel[2]) * (1.0 / 3.0);
-                        minWheel = std::min(minWheel, distance(point, wc));
-                    }
-                double triMin = std::numeric_limits<double>::infinity();
-                for (const auto& shell : shells) {
-                    const Vec sc = (shell[0] + shell[1] + shell[2]) * (1.0 / 3.0);
-                    if (sc.y * sign <= 0.15 || !skirtAabbOverlap(skirt, shell))
-                        continue;
-                    const auto poly = skirtXzOverlap(skirt, shell);
-                    if (poly.size() < 3)
-                        continue;
-                    for (const auto& p : poly) {
-                        double ys = 0, yh = 0;
-                        if (!skirtBaryY(skirt, p.first, p.second, ys) || !skirtBaryY(shell, p.first, p.second, yh))
-                            continue;
-                        const double gap = sign * (ys - yh);
-                        triMin = std::min(triMin, gap);
-                        if (gap < minGap) {
-                            minGap = gap;
-                            witness = {p.first, ys, p.second};
-                        }
-                    }
-                }
-                if (triMin < 0)
-                    ++inverted;
-            }
-            require(outer >= 20, "side-skirt outer coverage disappeared");
-            require(inverted == 0 && minGap > 0.0005, "visible side-skirt still sits inside the shell");
-            require(minWheel > 0.04, "side-skirt approached a wheel");
+            const auto measured = measureSkirtSide(skirts, shells, wheels, sign);
+            require(measured.reason.empty(), measured.reason);
             if (!first)
                 report << ',';
             first = false;
             report << "{\"electric\":" << (electric ? "true" : "false") << ",\"sign\":" << sign
-                   << ",\"outer\":" << outer << ",\"inverted\":" << inverted << ",\"minGapM\":" << minGap
-                   << ",\"minWheelM\":" << minWheel << ",\"witness\":[" << witness.x << ',' << witness.y << ',' << witness.z << "]}";
-            std::cout << "side-skirt electric=" << electric << " sign=" << sign << " outer=" << outer
-                      << " inverted=" << inverted << " minGapM=" << minGap << " minWheelM=" << minWheel << "\n";
+                   << ",\"outer\":" << measured.outer << ",\"reversed\":" << measured.reversed
+                   << ",\"inverted\":" << measured.inverted << ",\"overlapFaces\":" << measured.overlapFaces
+                   << ",\"overlapSamples\":" << measured.overlapSamples << ",\"minGapM\":" << measured.minGap
+                   << ",\"frontWheelSepX\":" << measured.frontWheelSepX << ",\"rearWheelSepX\":" << measured.rearWheelSepX
+                   << ",\"witness\":[" << measured.witness.x << ',' << measured.witness.y << ',' << measured.witness.z << "]}";
+            std::cout << "side-skirt electric=" << electric << " sign=" << sign << " outer=" << measured.outer
+                      << " inverted=" << measured.inverted << " minGapM=" << measured.minGap
+                      << " frontWheelSepX=" << measured.frontWheelSepX << " rearWheelSepX=" << measured.rearWheelSepX << "\n";
         }
         auto mirrored = request;
         mirrored.alternatePaint = true;
@@ -3657,6 +3741,25 @@ void auditSideSkirtContinuity(const std::filesystem::path& root) {
         const auto paintA = studioDisplayPayload(packet, request);
         require(paintA.binary == paintB.binary, "appearance B changed side-skirt geometry bytes");
     }
+    auto shifted = liveSkirts;
+    for (auto& tri : shifted)
+        for (auto& p : tri)
+            p.x += 4;
+    require(!measureSkirtSide(shifted, liveShells, liveWheels, 1).reason.empty(), "shifted side-skirt still passed overlap");
+    auto flipped = liveSkirts;
+    for (auto& tri : flipped) {
+        const Vec c = (tri[0] + tri[1] + tri[2]) * (1.0 / 3.0);
+        if (c.y > 0.2 && skirtOuterByPosition(tri, 1, flipped)) {
+            std::swap(tri[1], tri[2]);
+            break;
+        }
+    }
+    require(!measureSkirtSide(flipped, liveShells, liveWheels, 1).reason.empty(), "reversed side-skirt face still passed");
+    auto buried = liveSkirts;
+    for (auto& tri : buried)
+        for (auto& p : tri)
+            p.y -= 0.01 * (p.y >= 0 ? 1 : -1);
+    require(!measureSkirtSide(buried, liveShells, liveWheels, 1).reason.empty(), "shell-penetrating side-skirt still passed");
     report << "]}";
     write(root / "side-skirt.json", report.str());
 }
