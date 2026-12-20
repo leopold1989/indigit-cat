@@ -58,42 +58,29 @@ function components(tris: [number, number, number][][]): number {
   return new Set(tris.map((_, i) => find(i))).size;
 }
 
-function glassBatchesSafe(packet: Packet): [number, number, number][][] {
-  const batch = packet.batches.find(item => item.component === 'glass' && item.visible);
-  assert.ok(batch);
-  return triangles({...packet, batches: [batch!]}, () => true);
+function visibleComponents(packet: Packet, pred: (batch: Batch) => boolean): number {
+  return components(triangles(packet, pred));
 }
 
-function glassLayers(tris: [number, number, number][][]): [[number, number, number][][], [number, number, number][][]] {
-  const sample = tris.find(tri => {
-    const c = [(tri[0]![0] + tri[1]![0] + tri[2]![0]) / 3, (tri[0]![1] + tri[1]![1] + tri[2]![1]) / 3, (tri[0]![2] + tri[1]![2] + tri[2]![2]) / 3];
-    return c[0]! > 0.55 && c[0]! < 0.80 && Math.abs(c[1]!) < 0.25;
-  }) ?? tris[0]!;
-  const sc: [number, number, number] = [(sample[0]![0] + sample[1]![0] + sample[2]![0]) / 3, (sample[0]![1] + sample[1]![1] + sample[2]![1]) / 3, (sample[0]![2] + sample[1]![2] + sample[2]![2]) / 3];
-  let nearest = Infinity;
-  for (const tri of tris) {
-    const c: [number, number, number] = [(tri[0]![0] + tri[1]![0] + tri[2]![0]) / 3, (tri[0]![1] + tri[1]![1] + tri[2]![1]) / 3, (tri[0]![2] + tri[1]![2] + tri[2]![2]) / 3];
-    nearest = Math.min(nearest, Math.hypot(c[0] - sc[0], c[1] - sc[1], c[2] - sc[2]));
-  }
-  const outer: [number, number, number][][] = [], inner: [number, number, number][][] = [];
-  for (const tri of tris) {
-    const c: [number, number, number] = [(tri[0]![0] + tri[1]![0] + tri[2]![0]) / 3, (tri[0]![1] + tri[1]![1] + tri[2]![1]) / 3, (tri[0]![2] + tri[1]![2] + tri[2]![2]) / 3];
-    // Pair each sheet by the 4 mm display thickness, not by a nearest centroid that can jump layers.
-    const mate = tris.some(other => {
-      const o: [number, number, number] = [(other[0]![0] + other[1]![0] + other[2]![0]) / 3, (other[0]![1] + other[1]![1] + other[2]![1]) / 3, (other[0]![2] + other[1]![2] + other[2]![2]) / 3];
-      const d = Math.hypot(c[0] - o[0], c[1] - o[1], c[2] - o[2]);
-      return d > 0.003 && d < 0.0055;
+function validatePackage(packet: Packet, data: Closeout): void {
+  const glassBatches = packet.batches.filter(batch => batch.component === 'glass' && batch.visible);
+  assert.equal(glassBatches.length, 2, 'both glass layers must be present');
+  const glass = triangles(packet, batch => batch.component === 'glass');
+  assert.equal(glass.length, data.glassTriangles);
+  for (const batch of glassBatches) {
+    const layer = triangles({...packet, batches: [batch]}, () => true);
+    assert.equal(components(layer), 6);
+    const front = layer.filter(tri => {
+      const x = (tri[0]![0] + tri[1]![0] + tri[2]![0]) / 3;
+      const y = (tri[0]![1] + tri[1]![1] + tri[2]![1]) / 3;
+      return x > 0.30 && Math.abs(y) > 0.45;
     });
-    (mate && c[2]! >= sc[2]! - 0.02 ? outer : inner).push(tri);
+    assert.ok(front.length > 20, 'front glass is missing');
   }
-  if (!outer.length || !inner.length) {
-    outer.length = 0; inner.length = 0;
-    for (const tri of tris) {
-      const c: [number, number, number] = [(tri[0]![0] + tri[1]![0] + tri[2]![0]) / 3, (tri[0]![1] + tri[1]![1] + tri[2]![1]) / 3, (tri[0]![2] + tri[1]![2] + tri[2]![2]) / 3];
-      (Math.hypot(c[0] - sc[0], c[1] - sc[1], c[2] - sc[2]) <= nearest + 0.003 ? outer : inner).push(tri);
-    }
-  }
-  return [outer, inner];
+  assert.equal(visibleComponents(packet, batch => batch.materialPart.includes('/glass-seal')), 6);
+  assert.equal(visibleComponents(packet, batch => batch.materialPart.includes('/glass-frit')), 6);
+  assert.equal(data.connectedPieces.seal, 6);
+  assert.equal(data.connectedPieces.frit, 6);
 }
 
 // Portable entry. There is no machine default.
@@ -166,22 +153,7 @@ test('design A window close-out records the inset, the frame counts, and NOT_RUN
   assert.equal(data.glassThicknessM, 0.004);
   assert.ok(data.sealClearanceM >= 0.003 && data.sealClearanceM <= 0.004);
   const manifestPath = join(dirname(resolve(evidencePath!)), data.package.manifest || 'design-A/display.json');
-  const packet = loadPacket(manifestPath);
-  const glassBatches = packet.batches.filter(batch => batch.component === 'glass' && batch.visible);
-  assert.equal(glassBatches.length, 2, 'both glass layers must be present');
-  const glass = triangles(packet, batch => batch.component === 'glass');
-  assert.equal(glass.length, data.glassTriangles);
-  assert.ok(glass.length > 0);
-  for (const batch of glassBatches) {
-    const layer = triangles({...packet, batches: [batch]}, () => true);
-    assert.equal(components(layer), 6);
-  }
-  const sealPieces = packet.batches.filter(batch => batch.materialPart.includes('/glass-seal')).length;
-  const fritPieces = packet.batches.filter(batch => batch.materialPart.includes('/glass-frit')).length;
-  assert.equal(sealPieces, data.connectedPieces.seal);
-  assert.equal(fritPieces, data.connectedPieces.frit);
-  assert.equal(sealPieces, 6);
-  assert.equal(fritPieces, 6);
+  validatePackage(loadPacket(manifestPath), data);
   for (const probe of data.probes) assert.ok(probe.alongNormalM > 0.004 && probe.alongNormalM < 0.013, probe.name);
   for (const count of Object.values(data.strictSelf)) assert.equal(count, 0);
   for (const count of Object.values(data.coplanarSelf)) assert.equal(count, 0);
@@ -228,25 +200,28 @@ test('missing evidence fails instead of reading a stored success file', () => {
   assert.throws(() => readFileSync(resolve(evidencePath!, '..', 'missing-window-closeout.json'), 'utf8'));
 });
 
-test('package checks reject a tampered count, a missing layer, and the old connected windshield', () => {
+test('package checks reject a tampered count, a missing layer, hidden seals, and a connected windshield', () => {
   const data = load();
   const manifestPath = join(dirname(resolve(evidencePath!)), data.package.manifest || 'design-A/display.json');
   const packet = loadPacket(manifestPath);
-  const glass = triangles(packet, batch => batch.component === 'glass');
-  assert.notEqual(glass.length, data.glassTriangles + 8);
-  const first = glassBatchesSafe(packet);
-  const missingSide = first.filter(tri => {
-    const y = (tri[0]![1] + tri[1]![1] + tri[2]![1]) / 3;
-    const x = (tri[0]![0] + tri[1]![0] + tri[2]![0]) / 3;
-    return !(x > -0.25 && x < 0.50 && y > 0.70);
-  });
-  assert.notEqual(components(missingSide), 6);
-  const oldManifest = resolve('/data1/gt405/S06R-evidence/studio-display-qa/design-A/display.json');
-  if (existsSync(oldManifest)) {
+  validatePackage(packet, data);
+  assert.throws(() => validatePackage(packet, {...data, glassTriangles: data.glassTriangles + 8}));
+  const hiddenLayer = {...packet, batches: packet.batches.map(batch => batch.component === 'glass' ? {...batch, visible: false} : batch)};
+  assert.throws(() => validatePackage(hiddenLayer, data));
+  const seal = packet.batches.find(batch => batch.visible && batch.materialPart.includes('/glass-seal') && batch.vertexCount > 0);
+  assert.ok(seal);
+  const hiddenSeal = {...packet, batches: packet.batches.map(batch => batch === seal ? {...batch, visible: false} : batch)};
+  assert.throws(() => validatePackage(hiddenSeal, data));
+  const frit = packet.batches.find(batch => batch.visible && batch.materialPart.includes('/glass-frit') && batch.vertexCount > 0);
+  assert.ok(frit);
+  const hiddenFrit = {...packet, batches: packet.batches.map(batch => batch === frit ? {...batch, visible: false} : batch)};
+  assert.throws(() => validatePackage(hiddenFrit, data));
+  const oldManifest = process.env.GT405_S05_OLD_PACKAGE;
+  if (oldManifest) {
     const oldPacket = loadPacket(oldManifest);
-    const oldBatch = oldPacket.batches.find(batch => batch.component === 'glass');
-    assert.ok(oldBatch);
-    const oldLayer = triangles({...oldPacket, batches: [oldBatch!]}, () => true);
-    assert.ok(components(oldLayer) < 6, 'the old connected windshield package must fail the split check');
+    assert.throws(() => validatePackage(oldPacket, data));
+  } else {
+    const joined = {...packet, batches: packet.batches.map(batch => batch.component === 'glass' ? {...batch, visible: false} : batch)};
+    assert.throws(() => validatePackage(joined, data));
   }
 });

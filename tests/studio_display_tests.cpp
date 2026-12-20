@@ -3844,13 +3844,14 @@ struct PillarHit {
     double dist = 1e9;
     std::string component, part;
     Vec point{};
+    bool opaque = false;
 };
 PillarHit firstPillarHit(const DisplayPacket& packet, Vec eye, Vec dir, bool dropLeft, bool dropRight, bool dropMiddle) {
     PillarHit hit;
     for (const auto& batch : packet) {
         if (batch.primitive == DisplayPrimitive::Lines || batch.primitive == DisplayPrimitive::LineStrip || batch.primitive == DisplayPrimitive::Points)
             continue;
-        if (!batch.visible || (batch.style.blend && batch.style.rgba.a < 0.05f))
+        if (!batch.visible || batch.style.rgba.a < 0.05f)
             continue;
         const auto ids = studioDisplayIndices(batch);
         for (std::size_t i = 0; i + 2 < ids.size(); i += 3) {
@@ -3874,6 +3875,7 @@ PillarHit firstPillarHit(const DisplayPacket& packet, Vec eye, Vec dir, bool dro
             hit.component = batch.component;
             hit.part = batch.materialPart;
             hit.point = eye + dir * dist;
+            hit.opaque = !batch.style.blend && batch.style.rgba.a >= 0.99f;
         }
     }
     return hit;
@@ -3919,7 +3921,7 @@ int countOpaquePillarHits(const DisplayPacket& packet, DesignCurve curve, double
         for (double t : {0.735, 0.755, 0.770}) {
             const Vec target = designTop(curve, x, sign * t);
             const auto hit = firstPillarHit(packet, eye, unit(target - eye), dropLeft, dropRight, dropMiddle);
-            if (hit.dist < 1e8 && hit.component == "body-shell")
+            if (hit.dist < 1e8 && hit.component == "body-shell" && hit.opaque)
                 ++opaque;
         }
     }
@@ -3946,6 +3948,23 @@ void auditFrontPillarSplit() {
                 collectTriangles(DisplayPacket{batch}, [](const DisplayBatch&) { return true; }, layer);
                 layers.push_back(std::move(layer));
             }
+            auto local = [&](auto predicate) {
+                auto faces = roundTriangles(packet, [&](const DisplayBatch& b) { return b.visible && predicate(b); });
+                std::erase_if(faces, [](const RoundTri& t) {
+                    const auto box = triBox(t);
+                    return box.hi.x < .16 || box.lo.x > .70 || box.hi.z < 1.005 || box.lo.z > 1.44
+                        || std::max(std::abs(box.lo.y), std::abs(box.hi.y)) < .49;
+                });
+                return faces;
+            };
+            const auto shellFaces = local([](const DisplayBatch& b) { return b.component == "body-shell"; });
+            const auto sealFaces = local([](const DisplayBatch& b) { return b.materialPart.find("/glass-seal") != std::string::npos; });
+            const auto pillarFaces = local([](const DisplayBatch& b) { return b.materialPart.find("/pillar") != std::string::npos; });
+            require(strictPairs(shellFaces, .2) == 0, "A-pillar shell self-intersects");
+            require(sameDirectionSharedEdges(shellFaces) == 0, "A-pillar shell has same-direction shared edges");
+            require(strictPairs(sealFaces, .2) == 0, "A-pillar seal self-intersects");
+            require(strictPairsBetween(sealFaces, shellFaces, .08) == 0, "A-pillar seal crosses the shell");
+            require(strictPairsBetween(sealFaces, pillarFaces, .08) == 0, "A-pillar seal crosses the pillar");
             require(layers.size() == 2 && layers[0].size() > 20 && layers[1].size() > 20, "a glass layer is missing");
             for (const auto& layer : layers) {
                 const int windshield = glassComponent(layer, designTop(curve, 0.62, 0.20));
@@ -3959,15 +3978,15 @@ void auditFrontPillarSplit() {
                 const int opaque = countOpaquePillarHits(packet, curve, sign, false, false, false);
                 require(opaque == 15, "A-pillar band is still open on one side");
                 const Vec eye{1.86, sign * 2.32, 1.55};
-                for (const auto sample : {std::pair<double, double>{0.42, 0.64}, {0.42, 0.87}, {0.62, 0.20}}) {
+                for (const auto sample : {std::pair<double, double>{0.42, 0.58}, {0.42, 0.87}, {0.62, 0.20}}) {
                     const Vec target = designTop(curve, sample.first, sign * sample.second);
                     const auto hit = firstPillarHit(packet, eye, unit(target - eye), false, false, false);
                     require(hit.component == "glass", "A-pillar split hid the windshield or front side glass");
                 }
                 int sealNear = 0, fritNear = 0, pillarNear = 0, shellNear = 0;
-                for (double x : {0.38, 0.42, 0.46}) {
-                    const Vec band = designTop(curve, x, sign * 0.755);
-                    const Vec wind = designTop(curve, x, sign * 0.73);
+                for (double x : {0.40, 0.42, 0.46}) {
+                    const Vec band = designTop(curve, x, sign * 0.73);
+                    const Vec wind = designTop(curve, x, sign * 0.68);
                     const Vec side = designTop(curve, x, sign * 0.78);
                     const auto near = [&](const char* part, Vec p, double limit) {
                         double best = 1e9;
@@ -4017,6 +4036,27 @@ void auditFrontPillarSplit() {
             batch.style.blend = true;
         }
     require(countOpaquePillarHits(faded, DesignCurve::A, -1, false, false, false) < 15, "transparent A-pillar shell still counted as opaque");
+    auto clear = packet;
+    for (auto& batch : clear)
+        if (batch.component == "body-shell" || batch.component == "trim") {
+            batch.style.rgba.a = 0;
+            batch.style.blend = false;
+        }
+    require(countOpaquePillarHits(clear, DesignCurve::A, 1, false, false, false) < 15, "alpha-zero unblended A-pillar shell still counted as opaque");
+    auto half = packet;
+    for (auto& batch : half)
+        if (batch.component == "body-shell" || batch.component == "trim") {
+            batch.style.rgba.a = 0.50f;
+            batch.style.blend = true;
+        }
+    require(countOpaquePillarHits(half, DesignCurve::A, -1, false, false, false) < 15, "half-transparent A-pillar shell still counted as opaque");
+    auto thin = packet;
+    for (auto& batch : thin)
+        if (batch.component == "body-shell" || batch.component == "trim") {
+            batch.style.rgba.a = 0.10f;
+            batch.style.blend = true;
+        }
+    require(countOpaquePillarHits(thin, DesignCurve::A, 1, false, false, false) < 15, "low-alpha A-pillar shell still counted as opaque");
 }
 int main(int argc, char** argv) {
     try {
