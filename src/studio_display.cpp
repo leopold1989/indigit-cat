@@ -840,10 +840,10 @@ class StudioDraw final : public Recorder {
         return u * u * (3. - 2. * u);
     }
     double aPillarWeight(double x) const {
-        if (x <= 0.34 || x >= 0.94)
+        if (x <= 0.22 || x >= 0.94)
             return 0;
-        if (x < 0.42)
-            return aPillarSmooth((x - 0.34) / 0.08);
+        if (x < 0.50)
+            return aPillarSmooth((x - 0.22) / 0.28);
         if (x > 0.86)
             return aPillarSmooth((0.94 - x) / 0.08);
         return 1;
@@ -851,7 +851,7 @@ class StudioDraw final : public Recorder {
     double aPillarWindshieldT(double x) const {
         return 0.73 - 0.05 * aPillarWeight(x);
     }
-    double aPillarSideT(double x) const {
+    double aPillarSideT(double) const {
         return 0.78;
     }
     // Move the existing |t|=0.73/0.76/0.78 stations onto the continuous A-pillar
@@ -862,7 +862,7 @@ class StudioDraw final : public Recorder {
             return t;
         const double sign = t < 0 ? -1. : 1.;
         const double a = std::abs(t);
-        const double tw = aPillarWindshieldT(x), ts = aPillarSideT(x);
+        const double tw = aPillarWindshieldT(x);
         if (std::abs(a - 0.73) < 1e-9)
             return sign * tw;
         if (std::abs(a - 0.76) < 1e-9)
@@ -873,6 +873,43 @@ class StudioDraw final : public Recorder {
     }
     Vec stationTop(double x, double t) const {
         return designTop(designCurve, x, stationT(x, t));
+    }
+    bool aPillarCell(double x0, double x1, double t0, double t1) const {
+        const double mx = 0.5 * (x0 + x1);
+        return aPillarBand(mx, cellMappedT(mx, t0, t1));
+    }
+    Vec bandPoint(const std::vector<double>& xs, const std::vector<double>& ts, int i, int j) const {
+        const Vec p = stationTop(xs[i], ts[j]);
+        const auto cell = [&](int ci, int cj) {
+            if (ci < 0 || cj < 0 || ci + 1 >= static_cast<int>(xs.size()) || cj + 1 >= static_cast<int>(ts.size()))
+                return false;
+            return aPillarCell(xs[ci], xs[ci + 1], ts[cj], ts[cj + 1]);
+        };
+        const bool band = cell(i, j) || cell(i - 1, j) || cell(i, j - 1) || cell(i - 1, j - 1);
+        const bool open = !cell(i, j) || !cell(i - 1, j) || !cell(i, j - 1) || !cell(i - 1, j - 1);
+        if (!band || !open)
+            return p;
+        Vec toward{};
+        int count = 0;
+        const int di[4] = {0, -1, 0, -1};
+        const int dj[4] = {0, 0, -1, -1};
+        for (int k = 0; k < 4; ++k) {
+            if (!cell(i + di[k], j + dj[k]))
+                continue;
+            const int ci = i + di[k], cj = j + dj[k];
+            toward = toward + (stationTop(xs[ci], ts[cj]) + stationTop(xs[ci + 1], ts[cj]) + stationTop(xs[ci + 1], ts[cj + 1]) + stationTop(xs[ci], ts[cj + 1])) * 0.25;
+            ++count;
+        }
+        if (count == 0)
+            return p;
+        toward = toward * (1. / count);
+        const Vec n = stationNormal(xs[i], ts[j]);
+        Vec inward = toward - p;
+        inward = inward - n * dot(inward, n);
+        if (dot(inward, inward) < 1e-16)
+            return p - n * 0.0006;
+        inward = unit(inward);
+        return p + inward * 0.0006 - n * 0.0006;
     }
     Vec stationNormal(double x, double t) const {
         return designTopNormal(x, stationT(x, t));
@@ -916,7 +953,7 @@ class StudioDraw final : public Recorder {
             for (int j = 0; j + 1 < static_cast<int>(ts.size()); ++j) {
                 if (!paint(i, j))
                     continue;
-                const auto outer = [&](int ii, int jj) { return stationTop(xs[ii], ts[jj]); };
+                const auto outer = [&](int ii, int jj) { return bandPoint(xs, ts, ii, jj); };
                 const auto inner = [&](int ii, int jj) {
                     const Vec p = outer(ii, jj);
                     return p - stationNormal(xs[ii], ts[jj]) * thick;
@@ -935,8 +972,8 @@ class StudioDraw final : public Recorder {
                     return o + inward * 0.0006 - n * 0.0006;
                 };
                 const auto wall = [&](int ai, int aj, int bi, int bj) {
-                    const Vec o0 = outer(ai, aj) - stationNormal(xs[ai], ts[aj]) * 0.0005;
-                    const Vec o1 = outer(bi, bj) - stationNormal(xs[bi], ts[bj]) * 0.0005;
+                    const Vec o0 = outer(ai, aj), o1 = outer(bi, bj);
+                    const Vec l0 = lip(ai, aj, bi, bj), l1 = lip(bi, bj, ai, aj);
                     const Vec n0 = inner(ai, aj), n1 = inner(bi, bj);
                     const Vec center = (outer(i, j) + outer(i + 1, j) + outer(i + 1, j + 1) + outer(i, j + 1)) * 0.25;
                     Vec n = (o0 + o1) * 0.5 - center;
@@ -944,7 +981,8 @@ class StudioDraw final : public Recorder {
                     if (dot(n, n) < 1e-16)
                         n = stationNormal(xs[ai], ts[aj]);
                     n = unit(n);
-                    emitDesignQuad(o0, o1, n1, n0, n, n, n, n);
+                    emitDesignQuad(o0, o1, l1, l0, n, n, n, n);
+                    emitDesignQuad(l0, l1, n1, n0, n, n, n, n);
                 };
                 if (!paint(i, j - 1))
                     wall(i, j, i + 1, j);
@@ -1050,7 +1088,7 @@ class StudioDraw final : public Recorder {
                 return shoulder[slot(t)][i].onFirst;
             if (isEnd(x))
                 return endTop[x > 0 ? 1 : 0][j].onFirst;
-            return stationTop(x, t);
+            return bandPoint(xs, ts, static_cast<int>(i), static_cast<int>(j));
         };
         const auto topNv = [&](std::size_t i, std::size_t j) {
             const double x = xs[i], t = ts[j];
@@ -1372,9 +1410,9 @@ class StudioDraw final : public Recorder {
         if (skin == 0)
             emitLampRims();
         if (skin == 0)
-            emitAPillarReturn();
-        if (skin == 0)
             rememberDesignShell();
+        if (skin == 0)
+            emitAPillarReturn();
         if (skin == 0) {
             material(graphite, 12);
             glBegin(DisplayPrimitive::Quads);
@@ -1931,7 +1969,7 @@ class StudioDraw final : public Recorder {
                 v.j = here.second;
                 v.x = xs[v.i];
                 v.t = stationT(xs[v.i], ts[v.j]);
-                v.surface = stationTop(xs[v.i], ts[v.j]);
+                v.surface = bandPoint(xs, ts, v.i, v.j);
                 v.opening = v.surface;
                 v.normal = stationNormal(xs[v.i], ts[v.j]);
                 // Average every glass cell that owns this vertex. A walk cell on the
@@ -2370,18 +2408,6 @@ class StudioDraw final : public Recorder {
         auto seal = sealSection(v);
         if (designCurve != DesignCurve::B)
             return seal;
-        if (v.x > 0.20 && v.x < 1.00) {
-            for (auto& p : seal)
-                p = p + v.normal * 0.0040;
-        }
-        if (v.x > 0.30 && v.x < 0.55 && std::abs(v.t) > 0.74 && std::abs(v.t) < 0.84) {
-            for (auto& p : seal)
-                p = p + v.inward * 0.0018;
-        }
-        if (v.x > 0.30 && v.x < 0.72) {
-            for (auto& p : seal)
-                p = p + v.normal * 0.008;
-        }
         double push = 0;
         Vec pushN = v.normal;
         for (const auto& p : seal) {
@@ -2417,10 +2443,9 @@ class StudioDraw final : public Recorder {
             // folds the long A-pillar return through the bead, so that curve
             // returns from the outer lip instead.
             const int deep = designCurve == DesignCurve::B ? 0 : 3;
-            if (designCurve == DesignCurve::B && a.x > 0.28 && b.x > 0.28 && a.x < 1.00 && b.x < 1.00)
-                continue;
             const Vec aDeep = sealRing[i][deep], bDeep = sealRing[(i + 1) % n][deep];
-            const Vec aLand = a.opening, bLand = b.opening;
+            const Vec aLand = designCurve == DesignCurve::B ? a.opening + a.inward * 0.00045 + a.normal * 0.00020 : a.opening;
+            const Vec bLand = designCurve == DesignCurve::B ? b.opening + b.inward * 0.00045 + b.normal * 0.00020 : b.opening;
             quadFacing(aDeep, bDeep, bLand, aLand, a.inward);
         }
     }

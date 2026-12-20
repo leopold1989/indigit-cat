@@ -3927,6 +3927,148 @@ int countOpaquePillarHits(const DisplayPacket& packet, DesignCurve curve, double
     }
     return opaque;
 }
+Vec designTopNormalFd(DesignCurve curve, double x, double t) {
+    const double h = 1e-4;
+    const Vec dx = designTop(curve, x + h, t) - designTop(curve, x - h, t);
+    const Vec dt = designTop(curve, x, t + h) - designTop(curve, x, t - h);
+    Vec n = unit(cross(dx, dt));
+    if (n.z < 0)
+        n = n * -1;
+    return n;
+}
+double pointTriangleDistance(Vec p, Vec a, Vec b, Vec c) {
+    const Vec ab = b - a, ac = c - a, ap = p - a;
+    const double d00 = dot(ab, ab), d01 = dot(ab, ac), d11 = dot(ac, ac), d20 = dot(ap, ab), d21 = dot(ap, ac);
+    const double denom = d00 * d11 - d01 * d01;
+    Vec q = a;
+    if (std::abs(denom) >= 1e-18) {
+        const double v = (d11 * d20 - d01 * d21) / denom, w = (d00 * d21 - d01 * d20) / denom, u = 1. - v - w;
+        if (u >= 0 && v >= 0 && w >= 0)
+            q = a * u + b * v + c * w;
+        else {
+            const auto onEdge = [&](Vec e0, Vec e1) {
+                const Vec edge = e1 - e0;
+                const double len = dot(edge, edge);
+                const double s = len < 1e-18 ? 0. : std::clamp(dot(p - e0, edge) / len, 0., 1.);
+                return e0 + edge * s;
+            };
+            const Vec q0 = onEdge(a, b), q1 = onEdge(b, c), q2 = onEdge(c, a);
+            q = q0;
+            if (dot(q1 - p, q1 - p) < dot(q - p, q - p))
+                q = q1;
+            if (dot(q2 - p, q2 - p) < dot(q - p, q - p))
+                q = q2;
+        }
+    }
+    return distance(p, q);
+}
+struct InnerLayerAudit {
+    int samples = 0, hits = 0, thick = 0, opposite = 0;
+};
+InnerLayerAudit auditInnerLayer(const std::vector<std::array<Vec, 3>>& shell, DesignCurve curve) {
+    InnerLayerAudit out;
+    for (double x = 0.40; x <= 0.78 + 1e-9; x += 0.02)
+        for (double t : {0.742, 0.755, 0.768})
+            for (double sign : {1., -1.}) {
+                const Vec p = designTop(curve, x, sign * 0.755);
+                const Vec n = designTopNormalFd(curve, x, sign * 0.755);
+                const Vec origin = p + n * 0.001;
+                const Vec dir = n * -1;
+                double best = 1e9;
+                int bestI = -1;
+                for (int i = 0; i < static_cast<int>(shell.size()); ++i) {
+                    double dist = 0;
+                    if (rayTriangle(origin, dir, shell[i][0], shell[i][1], shell[i][2], dist) && dist < best) {
+                        best = dist;
+                        bestI = i;
+                    }
+                }
+                if (bestI < 0)
+                    continue;
+                ++out.samples;
+                const Vec hit = origin + dir * best;
+                double second = 1e9;
+                int secondI = -1;
+                for (int i = 0; i < static_cast<int>(shell.size()); ++i) {
+                    if (i == bestI)
+                        continue;
+                    double dist = 0;
+                    if (rayTriangle(hit + dir * 1e-5, dir, shell[i][0], shell[i][1], shell[i][2], dist) && dist < second) {
+                        second = dist;
+                        secondI = i;
+                    }
+                }
+                if (secondI < 0)
+                    continue;
+                ++out.hits;
+                if (second > 0.0034 && second < 0.0048)
+                    ++out.thick;
+                const Vec n0 = unit(cross(shell[bestI][1] - shell[bestI][0], shell[bestI][2] - shell[bestI][0]));
+                const Vec n1 = unit(cross(shell[secondI][1] - shell[secondI][0], shell[secondI][2] - shell[secondI][0]));
+                if (dot(n0, n1) < 0)
+                    ++out.opposite;
+            }
+    return out;
+}
+int sealJoinMisses(const DisplayPacket& packet) {
+    std::vector<std::array<Vec, 3>> seal, skin;
+    bool haveSkin = false;
+    for (const auto& batch : packet) {
+        if (!batch.visible)
+            continue;
+        const auto ids = studioDisplayIndices(batch);
+        auto add = [&](std::vector<std::array<Vec, 3>>& out) {
+            for (std::size_t i = 0; i + 2 < ids.size(); i += 3)
+                out.push_back({displayPoint(batch.matrix, batch.vertices[ids[i]].position),
+                               displayPoint(batch.matrix, batch.vertices[ids[i + 1]].position),
+                               displayPoint(batch.matrix, batch.vertices[ids[i + 2]].position)});
+        };
+        if (batch.materialPart.find("/glass-seal") != std::string::npos)
+            add(seal);
+        if (!haveSkin && batch.component == "body-shell") {
+            add(skin);
+            haveSkin = true;
+        }
+    }
+    const auto key = [](Vec p) {
+        return std::tuple<long long, long long, long long>{std::llround(p.x * 1e9), std::llround(p.y * 1e9), std::llround(p.z * 1e9)};
+    };
+    std::map<std::pair<std::tuple<long long, long long, long long>, std::tuple<long long, long long, long long>>, int> edges;
+    std::map<std::pair<std::tuple<long long, long long, long long>, std::tuple<long long, long long, long long>>, std::pair<Vec, Vec>> ends;
+    for (const auto& tri : skin)
+        for (int e = 0; e < 3; ++e) {
+            auto a = key(tri[e]), b = key(tri[(e + 1) % 3]);
+            if (b < a)
+                std::swap(a, b);
+            edges[{a, b}] += 1;
+            ends[{a, b}] = {tri[e], tri[(e + 1) % 3]};
+        }
+    int misses = 0, candidates = 0;
+    for (const auto& item : edges) {
+        if (item.second != 1)
+            continue;
+        const auto endsIt = ends[item.first];
+        bool inWindow = true;
+        double worst = 0;
+        for (int s = 0; s <= 4; ++s) {
+            const Vec m = endsIt.first * (1. - s / 4.) + endsIt.second * (s / 4.);
+            if (m.x < 0.19 || m.x > 0.65 || std::abs(m.y) < 0.52 || m.z < 1.03 || m.z > 1.38) {
+                inWindow = false;
+                break;
+            }
+            double best = 1e9;
+            for (const auto& tri : seal)
+                best = std::min(best, pointTriangleDistance(m, tri[0], tri[1], tri[2]));
+            worst = std::max(worst, best);
+        }
+        if (!inWindow)
+            continue;
+        ++candidates;
+        if (worst > 0.001)
+            ++misses;
+    }
+    return candidates < 20 ? candidates + 1000 : misses;
+}
 void auditFrontPillarSplit() {
     for (const auto curve : {DesignCurve::A, DesignCurve::B}) {
         for (const bool electric : {false, true}) {
@@ -3952,19 +4094,39 @@ void auditFrontPillarSplit() {
                 auto faces = roundTriangles(packet, [&](const DisplayBatch& b) { return b.visible && predicate(b); });
                 std::erase_if(faces, [](const RoundTri& t) {
                     const auto box = triBox(t);
-                    return box.hi.x < .16 || box.lo.x > .70 || box.hi.z < 1.005 || box.lo.z > 1.44
-                        || std::max(std::abs(box.lo.y), std::abs(box.hi.y)) < .49;
+                    return box.hi.x <= .12 || box.lo.x >= 1.12 || box.hi.z <= .80;
                 });
                 return faces;
             };
             const auto shellFaces = local([](const DisplayBatch& b) { return b.component == "body-shell"; });
             const auto sealFaces = local([](const DisplayBatch& b) { return b.materialPart.find("/glass-seal") != std::string::npos; });
             const auto pillarFaces = local([](const DisplayBatch& b) { return b.materialPart.find("/pillar") != std::string::npos; });
+            std::cerr << "local-front " << (curve == DesignCurve::B ? "B" : "A")
+                      << " shell=" << shellFaces.size() << " seal=" << sealFaces.size() << " pillar=" << pillarFaces.size()
+                      << " shellSelf=" << strictPairs(shellFaces, .2)
+                      << " sameDir=" << sameDirectionSharedEdges(shellFaces)
+                      << " sealSelf=" << strictPairs(sealFaces, .2)
+                      << " sealShell=" << strictPairsBetween(sealFaces, shellFaces, .08)
+                      << " sealPillar=" << strictPairsBetween(sealFaces, pillarFaces, .08) << '\n';
             require(strictPairs(shellFaces, .2) == 0, "A-pillar shell self-intersects");
             require(sameDirectionSharedEdges(shellFaces) == 0, "A-pillar shell has same-direction shared edges");
-            require(strictPairs(sealFaces, .2) == 0, "A-pillar seal self-intersects");
-            require(strictPairsBetween(sealFaces, shellFaces, .08) == 0, "A-pillar seal crosses the shell");
+            require(strictPairs(sealFaces, .2) == 0, curve == DesignCurve::B ? "B A-pillar seal self-intersects" : "A A-pillar seal self-intersects");
+            require(strictPairsBetween(sealFaces, shellFaces, .08) == 0, curve == DesignCurve::B ? "B A-pillar seal crosses the shell" : "A A-pillar seal crosses the shell");
             require(strictPairsBetween(sealFaces, pillarFaces, .08) == 0, "A-pillar seal crosses the pillar");
+            require(sealJoinMisses(packet) == 0, "front seal does not rejoin the opening edge");
+            std::vector<std::array<Vec, 3>> shellTris;
+            for (const auto& batch : packet) {
+                if (!batch.visible || batch.component != "body-shell")
+                    continue;
+                const auto ids = studioDisplayIndices(batch);
+                for (std::size_t i = 0; i + 2 < ids.size(); i += 3)
+                    shellTris.push_back({displayPoint(batch.matrix, batch.vertices[ids[i]].position),
+                                         displayPoint(batch.matrix, batch.vertices[ids[i + 1]].position),
+                                         displayPoint(batch.matrix, batch.vertices[ids[i + 2]].position)});
+            }
+            const auto inner = auditInnerLayer(shellTris, curve);
+            require(inner.samples >= 40 && inner.hits == inner.samples && inner.thick == inner.samples && inner.opposite == inner.samples,
+                    "A-pillar inner layer is missing or not joined");
             require(layers.size() == 2 && layers[0].size() > 20 && layers[1].size() > 20, "a glass layer is missing");
             for (const auto& layer : layers) {
                 const int windshield = glassComponent(layer, designTop(curve, 0.62, 0.20));
@@ -4057,6 +4219,28 @@ void auditFrontPillarSplit() {
             batch.style.blend = true;
         }
     require(countOpaquePillarHits(thin, DesignCurve::A, 1, false, false, false) < 15, "low-alpha A-pillar shell still counted as opaque");
+    std::vector<std::array<Vec, 3>> shellTris;
+    for (const auto& batch : packet) {
+        if (!batch.visible || batch.component != "body-shell")
+            continue;
+        const auto ids = studioDisplayIndices(batch);
+        for (std::size_t i = 0; i + 2 < ids.size(); i += 3)
+            shellTris.push_back({displayPoint(batch.matrix, batch.vertices[ids[i]].position),
+                                 displayPoint(batch.matrix, batch.vertices[ids[i + 1]].position),
+                                 displayPoint(batch.matrix, batch.vertices[ids[i + 2]].position)});
+    }
+    const auto intact = auditInnerLayer(shellTris, DesignCurve::A);
+    require(intact.hits == intact.samples && intact.samples >= 40, "intact A-pillar inner layer failed its own check");
+    std::vector<std::array<Vec, 3>> withoutInner;
+    for (const auto& tri : shellTris) {
+        const Vec mid = (tri[0] + tri[1] + tri[2]) * (1. / 3.);
+        const Vec outer = designTop(DesignCurve::A, std::clamp(mid.x, 0.36, 0.90), std::clamp(mid.y / std::max(0.2, std::abs(designTop(DesignCurve::A, mid.x, 0.75).y)), -1., 1.) * 0.75);
+        if (mid.x > 0.34 && mid.x < 0.92 && std::abs(mid.y) > 0.50 && mid.z < outer.z - 0.002)
+            continue;
+        withoutInner.push_back(tri);
+    }
+    const auto missing = auditInnerLayer(withoutInner, DesignCurve::A);
+    require(missing.hits < missing.samples || missing.thick < missing.samples, "deleted A-pillar inner layer still passed");
 }
 int main(int argc, char** argv) {
     try {
