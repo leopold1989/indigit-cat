@@ -977,7 +977,7 @@ export class StudioView implements DesignViewport {
     this.placeContacts(packet.object === 'body');
     const objectChanged = this.fittedFor !== packet.object;
     const engineModeChanged = packet.object === 'engine' && this.fittedMode !== packet.mode;
-    if (objectChanged) this.autoFit = true;
+    if (objectChanged) this.restoreAutoFit();
     if (this.autoFit && (objectChanged || engineModeChanged)) this.fit(packet);
   }
 
@@ -1145,7 +1145,7 @@ export class StudioView implements DesignViewport {
 
   resetCamera(packet: NativeDisplayPacket | null): void {
     this.fittedFor = '';
-    this.autoFit = true;
+    this.restoreAutoFit();
     if (packet) this.fit(packet);
   }
 
@@ -1623,6 +1623,16 @@ export class StudioView implements DesignViewport {
     const material = object && 'material' in object ? object.material : null;
     if (!material || Array.isArray(material)) return;
     restoreSelectionLook(material as THREE.Material);
+  }
+
+  private restoreAutoFit(): void {
+    if (this.autoFit) return;
+    // Consume pending OrbitControls movement before applying the fitted pose.
+    const damping = this.controls.enableDamping;
+    this.controls.enableDamping = false;
+    this.controls.update();
+    this.controls.enableDamping = damping;
+    this.autoFit = true;
   }
 
   private fit(packet: NativeDisplayPacket): void {

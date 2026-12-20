@@ -4,6 +4,7 @@ import {Matrix4, Group, PerspectiveCamera, Scene, Vector3} from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import type {NativeDisplayPacket} from '../src/display-loader.ts';
 import {PaintReview} from '../src/studio-assemble.ts';
+import {navigationDamping} from '../src/studio-design/editor-contract.ts';
 import {PRODUCT_VIEW_DEFAULTS, StudioView, emptyAdmission} from '../src/studio-view.ts';
 
 const wide = [949, 474] as const;
@@ -45,17 +46,28 @@ before(() => {
 });
 after(() => { Reflect.deleteProperty(globalThis, 'window'); });
 
-function headlessView() {
+function headlessView(reducedMotion = false) {
   const {fovDeg, near, far, up} = PRODUCT_VIEW_DEFAULTS;
   const camera = new PerspectiveCamera(fovDeg, 1, near, far);
   camera.up.set(...up);
-  const controls = new OrbitControls(camera);
   const size = {clientWidth: wide[0], clientHeight: wide[1]};
-  // Skip WebGL/DOM construction and keep StudioView's package, fitting and resize methods real.
+  const eventRoot = new EventTarget();
+  const dom = Object.assign(new EventTarget(), {
+    parentElement: size,
+    clientHeight: size.clientHeight,
+    style: {},
+    getRootNode: () => eventRoot,
+    setPointerCapture() {},
+    releasePointerCapture() {},
+  });
+  const controls = new OrbitControls(camera, dom as unknown as HTMLElement);
+  controls.enableDamping = navigationDamping(reducedMotion);
+  // Skip WebGL construction and wire the canvas navigation start as the constructor does.
   const view = Object.create(StudioView.prototype) as StudioView;
+  controls.addEventListener('start', () => { Object.assign(view, {autoFit: false}); });
   Object.assign(view, {
     camera, controls, scene: new Scene(), designRoot: new Group(),
-    dom: {parentElement: size},
+    dom,
     renderer: {setPixelRatio() {}, setSize() {}, render() {}},
     book: emptyAdmission(), paintReview: new PaintReview(), inspectionSaved: [],
     hiddenOwners: new Set(), hiddenWheels: new Set(), contact: [],
@@ -65,11 +77,21 @@ function headlessView() {
 
   function resize([clientWidth, clientHeight]: readonly [number, number]): void {
     Object.assign(size, {clientWidth, clientHeight});
+    dom.clientHeight = clientHeight;
     view.resize();
   }
 
+  function drag(button: 0 | 2): void {
+    camera.updateMatrixWorld();
+    for (const [type, clientX, clientY] of [
+      ['pointerdown', 90, 90], ['pointermove', 200, 132], ['pointerup', 200, 132],
+    ] as const) {
+      dom.dispatchEvent(Object.assign(new Event(type), {pointerId: 1, pointerType: 'mouse', button, clientX, clientY}));
+    }
+  }
+
   resize(wide);
-  return {view, camera, controls, resize};
+  return {view, camera, controls, resize, drag};
 }
 
 function assertFramed(camera: PerspectiveCamera, input: NativeDisplayPacket, step: string): void {
@@ -115,12 +137,9 @@ test('resizing after I4 mode changes keeps the exploded package framed', () => {
 });
 
 test('I4 mode changes and resize preserve a manual pose until reset', () => {
-  const {view, camera, controls, resize} = headlessView();
+  const {view, camera, resize, drag} = headlessView(true);
   view.show(assembled);
-  // Enter the state set by OrbitControls' start handler after manual navigation.
-  Object.assign(view, {autoFit: false});
-  camera.position.copy(controls.target).add(new Vector3(0, -1.2, 0.5));
-  controls.update();
+  drag(0);
   const manual = view.cameraSnapshot();
 
   view.show(exploded);
@@ -163,4 +182,66 @@ test('same-mode crank packets and ordinary body refreshes do not refit', () => {
 
   view.show(assembled);
   assert.deepEqual(view.cameraSnapshot(), enginePose);
+});
+
+function poseDifference(actual: ReturnType<StudioView['cameraSnapshot']>, expected: typeof actual): number {
+  return Math.max(
+    Math.hypot(actual.x - expected.x, actual.y - expected.y, actual.z - expected.z),
+    Math.hypot(actual.targetX - expected.targetX, actual.targetY - expected.targetY, actual.targetZ - expected.targetZ),
+  );
+}
+
+for (const {name, button, changeObject} of [
+  {name: 'reset after pan', button: 2, changeObject: false},
+  {name: 'reset after rotation', button: 0, changeObject: false},
+  {name: 'switch to body after pan', button: 2, changeObject: true},
+] as const) {
+  test(`${name} frames immediately and stays steady as controls update`, () => {
+    const input = changeObject ? packet('body', 0, 3) : exploded;
+    const reference = headlessView();
+    reference.view.show(input);
+    const expected = reference.view.cameraSnapshot();
+
+    const {view, camera, controls, drag} = headlessView();
+    view.show(exploded);
+    const beforeDrag = view.cameraSnapshot();
+    drag(button);
+    assert.ok(poseDifference(view.cameraSnapshot(), beforeDrag) > 1e-6, 'the real drag moves the camera');
+
+    if (changeObject) view.show(input);
+    else view.resetCamera(input);
+
+    const immediate = poseDifference(view.cameraSnapshot(), expected);
+    let maxDrift = 0;
+    for (let i = 0; i < 360; i++) {
+      controls.update();
+      maxDrift = Math.max(maxDrift, poseDifference(view.cameraSnapshot(), expected));
+    }
+    assert.ok(immediate < 1e-9 && maxDrift < 1e-9,
+      `camera differs from a clean fit by ${immediate} m immediately and up to ${maxDrift} m during 360 updates`);
+    assertFramed(camera, input, name);
+    assert.equal(controls.enableDamping, true, 'automatic framing preserves normal damping');
+
+    drag(button);
+    const nextDrag = view.cameraSnapshot();
+    controls.update();
+    assert.ok(poseDifference(view.cameraSnapshot(), nextDrag) > 1e-6, 'the next drag still has inertia');
+  });
+}
+
+test('reset preserves reduced-motion navigation without inertia', () => {
+  const {view, controls, drag} = headlessView(true);
+  view.show(exploded);
+  const expected = view.cameraSnapshot();
+  drag(2);
+  assert.ok(poseDifference(view.cameraSnapshot(), expected) > 1e-6);
+
+  view.resetCamera(exploded);
+  assert.equal(controls.enableDamping, false);
+  assert.ok(poseDifference(view.cameraSnapshot(), expected) < 1e-9);
+  drag(2);
+  const manual = view.cameraSnapshot();
+  assert.ok(poseDifference(manual, expected) > 1e-6);
+  controls.update();
+  assert.ok(poseDifference(view.cameraSnapshot(), manual) < 1e-9);
 });
