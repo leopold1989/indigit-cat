@@ -3596,20 +3596,15 @@ double intervalSeparation(double a0, double a1, double b0, double b1) {
         return a0 - b1;
     return 0;
 }
-bool skirtOuterByPosition(const std::array<Vec, 3>& skirt, double sign, const std::vector<std::array<Vec, 3>>& skirts) {
+bool skirtOnSide(const std::array<Vec, 3>& skirt, double sign) {
     const Vec c = (skirt[0] + skirt[1] + skirt[2]) * (1.0 / 3.0);
-    if (c.y * sign <= 0.2)
-        return false;
-    double outerY = 0;
-    for (const auto& other : skirts) {
-        const Vec oc = (other[0] + other[1] + other[2]) * (1.0 / 3.0);
-        if (oc.y * sign <= 0)
-            continue;
-        if (std::abs(oc.x - c.x) > 0.05 || std::abs(oc.z - c.z) > 0.012)
-            continue;
-        outerY = std::max(outerY, std::abs(oc.y));
-    }
-    return std::abs(c.y) + 0.001 >= outerY;
+    return c.y * sign > 0.2;
+}
+Vec skirtFaceNormal(const std::array<Vec, 3>& skirt) {
+    return unit(cross(skirt[1] - skirt[0], skirt[2] - skirt[0]));
+}
+bool skirtFrontFace(const std::array<Vec, 3>& skirt, double sign) {
+    return skirtOnSide(skirt, sign) && std::abs(skirtFaceNormal(skirt).y) > 0.90;
 }
 SkirtSideMeasure measureSkirtSide(const std::vector<std::array<Vec, 3>>& skirts, const std::vector<std::array<Vec, 3>>& shells,
                                   const std::vector<std::array<Vec, 3>>& wheels, double sign) {
@@ -3645,11 +3640,11 @@ SkirtSideMeasure measureSkirtSide(const std::vector<std::array<Vec, 3>>& skirts,
                 skirtRear1 = std::max(skirtRear1, p.x);
             }
         }
-        if (!skirtOuterByPosition(skirt, sign, skirts))
+        if (!skirtFrontFace(skirt, sign))
             continue;
         ++out.outer;
-        const Vec n = unit(cross(skirt[1] - skirt[0], skirt[2] - skirt[0]));
-        if (n.y * sign < 0.25)
+        const Vec n = skirtFaceNormal(skirt);
+        if (!(n.y * sign > 0.90))
             ++out.reversed;
         double triMin = std::numeric_limits<double>::infinity();
         int triSamples = 0;
@@ -3684,7 +3679,7 @@ SkirtSideMeasure measureSkirtSide(const std::vector<std::array<Vec, 3>>& skirts,
         out.frontWheelSepX = intervalSeparation(skirtFront0, skirtFront1, wheelFront0, wheelFront1);
     if (std::isfinite(skirtRear0) && std::isfinite(wheelRear0))
         out.rearWheelSepX = intervalSeparation(skirtRear0, skirtRear1, wheelRear0, wheelRear1);
-    if (out.outer < 20)
+    if (out.outer < 200)
         out.reason = "side-skirt outer coverage disappeared";
     else if (out.reversed)
         out.reason = "visible side-skirt face is reversed";
@@ -3692,7 +3687,7 @@ SkirtSideMeasure measureSkirtSide(const std::vector<std::array<Vec, 3>>& skirts,
         out.reason = "side-skirt has no usable shell overlap";
     else if (out.inverted || !(out.minGap > 0.0005))
         out.reason = "visible side-skirt still sits inside the shell";
-    else if (!(out.frontWheelSepX > 0.04) || !(out.rearWheelSepX > 0.04))
+    else if (!std::isfinite(out.frontWheelSepX) || !std::isfinite(out.rearWheelSepX) || !(out.frontWheelSepX > 0.04) || !(out.rearWheelSepX > 0.04))
         out.reason = "side-skirt X interval is not separated from a wheel";
     return out;
 }
@@ -3745,21 +3740,43 @@ void auditSideSkirtContinuity(const std::filesystem::path& root) {
     for (auto& tri : shifted)
         for (auto& p : tri)
             p.x += 4;
-    require(!measureSkirtSide(shifted, liveShells, liveWheels, 1).reason.empty(), "shifted side-skirt still passed overlap");
+    require(measureSkirtSide(shifted, liveShells, liveWheels, 1).reason == "side-skirt has no usable shell overlap",
+            "shifted side-skirt did not fail overlap");
     auto flipped = liveSkirts;
+    bool flippedOne = false;
     for (auto& tri : flipped) {
-        const Vec c = (tri[0] + tri[1] + tri[2]) * (1.0 / 3.0);
-        if (c.y > 0.2 && skirtOuterByPosition(tri, 1, flipped)) {
+        if (skirtOnSide(tri, -1) && skirtFaceNormal(tri).y < -0.90) {
             std::swap(tri[1], tri[2]);
+            flippedOne = true;
             break;
         }
     }
-    require(!measureSkirtSide(flipped, liveShells, liveWheels, 1).reason.empty(), "reversed side-skirt face still passed");
+    require(flippedOne, "no right-side front face was available to flip");
+    require(measureSkirtSide(flipped, liveShells, liveWheels, -1).reason == "visible side-skirt face is reversed", "reversed side-skirt face still passed");
     auto buried = liveSkirts;
     for (auto& tri : buried)
         for (auto& p : tri)
             p.y -= 0.01 * (p.y >= 0 ? 1 : -1);
-    require(!measureSkirtSide(buried, liveShells, liveWheels, 1).reason.empty(), "shell-penetrating side-skirt still passed");
+    require(measureSkirtSide(buried, liveShells, liveWheels, 1).reason == "visible side-skirt still sits inside the shell", "shell-penetrating side-skirt still passed");
+    std::vector<std::array<Vec, 3>> rearOnly;
+    for (const auto& wheel : liveWheels) {
+        const Vec c = (wheel[0] + wheel[1] + wheel[2]) * (1.0 / 3.0);
+        if (c.x < 0)
+            rearOnly.push_back(wheel);
+    }
+    require(!rearOnly.empty(), "rear wheel triangles missing from the live packet");
+    const auto missingFront = measureSkirtSide(liveSkirts, liveShells, rearOnly, 1);
+    require(missingFront.reason == "side-skirt X interval is not separated from a wheel", "missing front wheel still passed");
+    require(std::isfinite(missingFront.rearWheelSepX), "missing front wheel produced a non-finite rear separation");
+    int transitions = 0;
+    for (const auto& tri : liveSkirts) {
+        if (!skirtOnSide(tri, 1))
+            continue;
+        const double ny = std::abs(skirtFaceNormal(tri).y);
+        if (ny > 0.25 && ny <= 0.90)
+            ++transitions;
+    }
+    require(transitions > 0, "side-skirt transition faces disappeared");
     report << "]}";
     write(root / "side-skirt.json", report.str());
 }

@@ -3403,7 +3403,10 @@ class StudioDraw final : public Recorder {
                     const Vec topC = outer - n * chamfer + rise * chamfer;
                     const Vec endC = outer - n * chamfer + Vec{along, 0, 0} * chamfer;
                     const Vec corner = outer - n * chamfer + rise * chamfer + Vec{along, 0, 0} * chamfer;
+                    const Vec mount = outer - n * thick;
                     quadFacing(outer, topC, corner, endC, rise + Vec{along, 0, 0} - n);
+                    triFacing(topC, corner, mount, rise - n);
+                    triFacing(corner, endC, mount, Vec{along, 0, 0} - n);
                 };
                 cornerPatch(run.front(), .16, -1, up);
                 cornerPatch(run.front(), .04, -1, down);
