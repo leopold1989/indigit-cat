@@ -898,6 +898,183 @@ bool rayTriangle(Vec origin, Vec direction, Vec a, Vec b, Vec c, double& distanc
     distance = dot(e2, q) * inv;
     return distance > 1e-5;
 }
+
+Vec archPixelRay(Vec eye, Vec target, double px, double py) {
+    const Vec zhat = unit(eye - target);
+    const Vec xhat = unit(cross(Vec{0, 0, 1}, zhat));
+    const Vec yhat = cross(zhat, xhat);
+    const double ndcX = ((px + .5) / 1280.) * 2. - 1.;
+    const double ndcY = 1. - ((py + .5) / 720.) * 2.;
+    const double tany = std::tan(28. * pi / 180. / 2.), tanx = tany * (1280. / 720.);
+    return unit(xhat * (ndcX * tanx) + yhat * (ndcY * tany) - zhat);
+}
+
+void auditDesignWellView(const DisplayPacket& designA, const DisplayPacket& designB, StudioDisplayRequest request, const std::filesystem::path& root) {
+    std::ostringstream report, bumperReport, failures;
+    constexpr const char* columns = "scenario,corner,pixelX,pixelY,component,materialPart,instance,role,distanceM,xM,yM,zM,zAtDesignFloorNearEdgeM,horizontalFloorHit,withWheelHidden\n";
+    report << std::setprecision(9) << columns;
+    bumperReport << std::setprecision(9) << columns;
+    constexpr int xFirst = 201, xLast = 301, yFirst = 273, yLast = 363, step = 5;
+    constexpr int centerX = 241, centerY = 318, tyreX = 301;
+    constexpr int bumperCenterX = 1064, bumperCenterY = 310;
+    constexpr std::array bumperX{1035, 1046, 1057, bumperCenterX, 1075, 1086, 1096};
+    constexpr std::array bumperY{221, 240, 260, 280, 300, bumperCenterY, 330, 350, 370, 390, 410, 428};
+    constexpr double designFloorHalfWidth = .70;
+    const auto audit = [&](const DisplayPacket& packet, const char* scenario, bool native) {
+        const auto scene = roundTriangles(packet, [](const DisplayBatch& b) { return b.visible && !b.style.blend && b.style.rgba.a > .99f; });
+        for (const std::string_view id : {"FR", "FL", "RR", "RL"}) {
+            const bool front = id[0] == 'F';
+            const double axleSign = front ? 1. : -1., sideSign = id[1] == 'L' ? 1. : -1.;
+            const bool mirrorPixels = front == (sideSign > 0);
+            const auto pixelX = [&](int x) { return mirrorPixels ? 1279 - x : x; };
+            const Vec eye{axleSign * 1.68, sideSign * 2.18, .54}, target{axleSign * 1.40, sideSign * .85, .40};
+
+            // Cull each opening end with its own four ray planes.
+            const auto candidatesIn = [&](int left, int right, int top, int bottom) {
+                const Vec tl = archPixelRay(eye, target, pixelX(left), top);
+                const Vec tr = archPixelRay(eye, target, pixelX(right), top);
+                const Vec br = archPixelRay(eye, target, pixelX(right), bottom);
+                const Vec bl = archPixelRay(eye, target, pixelX(left), bottom);
+                const Vec middle = tl + br;
+                std::array<Vec, 4> planes{cross(tl, tr), cross(tr, br), cross(br, bl), cross(bl, tl)};
+                for (Vec& plane : planes)
+                    if (dot(plane, middle) < 0)
+                        plane = plane * -1.;
+                std::vector<const RoundTri*> candidates;
+                for (const auto& tri : scene)
+                    if (!tri.degen && std::none_of(planes.begin(), planes.end(), [&](Vec plane) {
+                            return dot(tri.a - eye, plane) < -1e-10 && dot(tri.b - eye, plane) < -1e-10 && dot(tri.c - eye, plane) < -1e-10;
+                        }))
+                        candidates.push_back(&tri);
+                return candidates;
+            };
+            const auto nearest = [&](const std::vector<const RoundTri*>& candidates, Vec direction, bool hideWheel) {
+                double best = std::numeric_limits<double>::infinity();
+                const RoundTri* hit = nullptr;
+                for (const auto* tri : candidates) {
+                    if (hideWheel && tri->component == "wheel" && tri->inst == id)
+                        continue;
+                    double distance;
+                    if (rayTriangle(eye, direction, tri->a, tri->b, tri->c, distance) && distance < best) {
+                        best = distance;
+                        hit = tri;
+                    }
+                }
+                return std::pair{hit, best};
+            };
+            const auto horizontalFloor = [](const RoundTri* hit, Vec point) {
+                return hit && hit->component == "body-shell" &&
+                       std::max({hit->a.z, hit->b.z, hit->c.z}) - std::min({hit->a.z, hit->b.z, hit->c.z}) < 1e-6 &&
+                       point.z < cabinFloorCenter.z - cabinFloorHalf.z;
+            };
+            const auto opposite = [&](const RoundTri* hit, Vec point) {
+                return hit && (point.y * sideSign <= 0 || (hit->component == "wheel" && hit->inst != id));
+            };
+            const auto record = [&](std::ostream& out, int x, int y, const RoundTri* hit, double depth, Vec point, Vec ray, bool floorHit, std::string_view withoutWheel = {}) {
+                out << scenario << ',' << id << ',' << pixelX(x) << ',' << y << ',';
+                if (hit)
+                    out << hit->component << ',' << hit->part << ',' << hit->inst << ',' << hit->role << ',' << depth << ',' << point.x << ',' << point.y << ',' << point.z;
+                else
+                    out << ",,,,,,,";
+                const double floorEntryZ = eye.z + ray.z * (sideSign * designFloorHalfWidth - eye.y) / ray.y;
+                out << ',' << floorEntryZ << ',' << floorHit << ',' << withoutWheel << '\n';
+            };
+            const auto belowFloorIsOpen = [&](int x, int y) {
+                const Vec lowEye{eye.x, eye.y, .12}, lowTarget{target.x, target.y, .12};
+                const Vec lowRay = archPixelRay(lowEye, lowTarget, pixelX(x), y);
+                const double floorExit = (-sideSign * designFloorHalfWidth - lowEye.y) / lowRay.y;
+                return std::none_of(scene.begin(), scene.end(), [&](const RoundTri& tri) {
+                    double depth;
+                    return !tri.degen && rayTriangle(lowEye, lowRay, tri.a, tri.b, tri.c, depth) && depth <= floorExit;
+                });
+            };
+
+            const auto candidates = candidatesIn(xFirst, xLast, yFirst, yLast);
+            int oppositeSide = 0, open = 0, floorHits = 0, tyreSamples = 0;
+            bool centerSupported = false, wheelVisibility = false;
+            for (int y = yFirst; y <= yLast; y += step)
+                for (int x = xFirst; x <= xLast; x += step) {
+                    const bool center = x == centerX && y == centerY;
+                    const bool tyreControl = x == tyreX && y == centerY;
+                    if (native && !center && !tyreControl)
+                        continue;
+                    const Vec direction = archPixelRay(eye, target, pixelX(x), y);
+                    const auto [hit, depth] = nearest(candidates, direction, false);
+                    const Vec point = hit ? eye + direction * depth : Vec{};
+                    const bool near = hit && point.y * sideSign > 0;
+                    const bool tyre = near && hit->component == "wheel" && hit->inst == id && (hit->role == "wheel-tyre" || hit->role == "wheel-tread");
+                    const bool localArch = near && (hit->part.find("/arch-liner") != std::string::npos || hit->part.find("/arch-lip") != std::string::npos);
+                    const bool floorHit = !near && horizontalFloor(hit, point);
+                    floorHits += floorHit;
+                    // This survey enters the Design floor footprint from above. A distant floor hit or open ray still bypasses the near wheel well.
+                    oppositeSide += opposite(hit, point);
+                    open += !hit;
+                    if (center) {
+                        const bool nearShell = near && hit->component == "body-shell";
+                        const bool nearFloor = near && hit->component == "interior";
+                        centerSupported = native ? localArch || tyre || nearShell || (!front && nearFloor) : near;
+                    }
+                    tyreSamples += tyre;
+                    std::string_view withoutWheel;
+                    if (tyreControl) {
+                        const auto [hidden, hiddenDepth] = nearest(candidates, direction, true);
+                        withoutWheel = hidden ? std::string_view(hidden->component) : "no-hit";
+                        wheelVisibility = tyre && (!hidden || hiddenDepth > depth);
+                    }
+                    record(report, x, y, hit, depth, point, direction, floorHit, withoutWheel);
+                }
+            const bool belowFloorOpen = native || belowFloorIsOpen(centerX, centerY);
+            std::ostringstream result;
+            result << scenario << ' ' << id << " opposite-side=" << oppositeSide << " open=" << open << " horizontal-floor=" << floorHits
+                   << " center-supported=" << centerSupported << " below-floor-control=" << (native ? "not-run" : belowFloorOpen ? "open"
+                                                                                                                                 : "blocked")
+                   << " tyre-samples=" << tyreSamples << " wheel-visibility=" << wheelVisibility << '\n';
+            std::cout << "design-well-view " << result.str();
+            if (oppositeSide || open || !centerSupported || !wheelVisibility || !belowFloorOpen)
+                failures << result.str();
+            if (native)
+                continue;
+
+            const auto bumperCandidates = candidatesIn(bumperX.front(), bumperX.back(), bumperY.front(), bumperY.back());
+            int bumperOpposite = 0, bumperOpen = 0, bumperFloor = 0;
+            for (int y : bumperY)
+                for (int x : bumperX) {
+                    const Vec direction = archPixelRay(eye, target, pixelX(x), y);
+                    const auto [hit, depth] = nearest(bumperCandidates, direction, false);
+                    const Vec point = hit ? eye + direction * depth : Vec{};
+                    const bool far = opposite(hit, point);
+                    const bool floorHit = far && horizontalFloor(hit, point);
+                    bumperOpposite += far;
+                    bumperOpen += !hit;
+                    bumperFloor += floorHit;
+                    record(bumperReport, x, y, hit, depth, point, direction, floorHit);
+                }
+            // The bumper view enters the floor footprint from above. A floor hit also shows through the opening.
+            // Lowering the same camera and target to 0.12 m instead gives a clear path under the floor.
+            const bool bumperBelowFloorOpen = belowFloorIsOpen(bumperCenterX, bumperCenterY);
+            std::ostringstream bumperResult;
+            bumperResult << scenario << ' ' << id << " opposite-side=" << bumperOpposite << " open=" << bumperOpen << " horizontal-floor=" << bumperFloor
+                         << " below-floor-control=" << (bumperBelowFloorOpen ? "open" : "blocked") << '\n';
+            std::cout << "design-well-bumper " << bumperResult.str();
+            if (bumperOpposite || bumperOpen || !bumperBelowFloorOpen)
+                failures << bumperResult.str();
+        }
+    };
+    audit(designA, "design-A-ICE", false);
+    audit(designB, "design-B-ICE", false);
+    request.electric = true;
+    audit(makeStudioDisplay(request), "design-A-EV", false);
+    request.designCurve = DesignCurve::B;
+    audit(makeStudioDisplay(request), "design-B-EV", false);
+    request.electric = false;
+    request.presentation = DisplayPresentation::Native;
+    request.designCurve = DesignCurve::A;
+    audit(makeStudioDisplay(request), "native-A-ICE", true);
+    write(root / "design-well-view.csv", report.str());
+    write(root / "design-well-bumper.csv", bumperReport.str());
+    require(failures.str().empty(), "wheel-view occlusion failed\n" + failures.str());
+}
+
 struct ClosedSolid {
     double aboutCenter = 0, aboutOrigin = 0;
 };
@@ -1461,20 +1638,10 @@ void auditWheelRound(const DisplayPacket& packet, const std::filesystem::path& r
     require(std::abs(capSeatGap) < 2e-4, "cap to seat still floats by " + std::to_string(capSeatGap));
     require(std::abs(seatHeadGap) < 2e-4, "seat to head still floats by " + std::to_string(seatHeadGap));
     const auto scene = roundTriangles(packet, [](const DisplayBatch&) { return true; });
-    const auto pixelRay = [](Vec eye, Vec target, double px, double py) {
-        const Vec up{0, 0, 1};
-        const Vec zhat = unit(eye - target);
-        const Vec xhat = unit(cross(up, zhat));
-        const Vec yhat = cross(zhat, xhat);
-        const double ndcX = ((px + .5) / 1280.) * 2. - 1.;
-        const double ndcY = 1. - ((py + .5) / 720.) * 2.;
-        const double tany = std::tan(28. * pi / 180. / 2.), tanx = tany * (1280. / 720.);
-        return unit(xhat * (ndcX * tanx) + yhat * (ndcY * tany) - zhat);
-    };
     int hoodLeaks = 0, mirrorShell = 0, oppositeDisc = 0;
     std::string rayReport;
     const auto cast = [&](const char* name, Vec eye, Vec target, double px, double py) {
-        const Vec dir = pixelRay(eye, target, px, py);
+        const Vec dir = archPixelRay(eye, target, px, py);
         double best = 1e9;
         const RoundTri* hit = nullptr;
         for (const auto& tri : scene) {
@@ -5297,6 +5464,7 @@ int main(int argc, char** argv) {
         auditLampAndTail(root);
         auditSideSkirtContinuity(root);
         auditFrontPillarSplit(root);
+        auditDesignWellView(designBody, comparison, designRequest, root);
         write(root / "receipt.json", "{\"passed\":true,\"deterministic\":true,\"paintOnly\":true,\"paintBatches\":13,\"groups\":8,\"wheelInstances\":4,\"engineKeyframes\":20,\"hoodKeyframes\":3,\"rejectedCases\":26,\"productionCurve\":\"A\",\"scientificStatus\":\"UNKNOWN\"}");
         std::cout << "PASS studio.display; artifacts=" << root.string() << " batches=" << a.size() << " paint=" << paint << " fixed=" << fixed << " scientificStatus=UNKNOWN\n";
         return 0;

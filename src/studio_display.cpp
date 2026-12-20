@@ -1638,6 +1638,24 @@ class StudioDraw final : public Recorder {
             edge.reserve(best.size());
             for (const auto& item : best)
                 edge.push_back(item.second);
+            if (edge.size() >= 2) {
+                // The circular run ends above the rocker and bumper. Continue
+                // both returns to the adjacent stations of the same shell.
+                const auto low = std::lower_bound(xs.begin(), xs.end(), edge.front().x);
+                const auto high = std::upper_bound(xs.begin(), xs.end(), edge.back().x);
+                if (low == xs.begin() || high == xs.end())
+                    throw std::logic_error("design wheel opening has no lower shell station");
+                edge.insert(edge.begin(), designSide(designCurve, *std::prev(low), 0, sign));
+                edge.push_back(designSide(designCurve, *high, 0, sign));
+                if (axle < 0) {
+                    // The rear rocker has a transition station at wheel-center
+                    // height before the lower sill. Follow the same shell cut.
+                    const auto rearSill = std::next(high);
+                    if (rearSill == xs.end())
+                        throw std::logic_error("design rear wheel opening has no sill station");
+                    edge.push_back(designSide(designCurve, *rearSill, 0, sign));
+                }
+            }
             return edge;
         }
         return nativeArchOpening(axle, sign);
@@ -1648,6 +1666,8 @@ class StudioDraw final : public Recorder {
         const auto edge = archEdge(axle, sign);
         if (edge.size() < 2)
             return;
+        const bool emptyWell = presentation == DisplayPresentation::Design;
+        const bool front = axle > 0;
         struct P2 {
             double u, v;
         };
@@ -1679,20 +1699,20 @@ class StudioDraw final : public Recorder {
         // Design rolls inboard across an empty well. Native keeps that roll on the
         // outer wall: +Y on the left, -Y on the right, so it does not enter the roof.
         const Vec lateral{0, presentation == DisplayPresentation::Design ? -sign : sign, 0};
-        const auto place = [&](Vec origin, Vec into, P2 p) { return origin + into * p.u + lateral * p.v; };
         std::vector<Vec> into(edge.size());
         for (std::size_t i = 0; i < edge.size(); ++i) {
             Vec toward{axle - edge[i].x, 0, 0.35 - edge[i].z};
             into[i] = unit(toward);
         }
+        const auto place = [&](std::size_t i, P2 p) { return edge[i] + into[i] * p.u + lateral * p.v; };
         const auto skin = [&](const std::vector<P2>& profile, bool outerSkin) {
             std::vector<std::vector<Vec>> ring(edge.size(), std::vector<Vec>(profile.size()));
             for (std::size_t i = 0; i < edge.size(); ++i)
                 for (std::size_t k = 0; k < profile.size(); ++k)
-                    ring[i][k] = place(edge[i], into[i], profile[k]);
+                    ring[i][k] = place(i, profile[k]);
             for (std::size_t i = 0; i + 1 < edge.size(); ++i)
                 for (std::size_t k = 0; k + 1 < profile.size(); ++k) {
-                    const Vec hint = outerSkin ? ring[i][k] - place(edge[i], into[i], inner[k]) : place(edge[i], into[i], outer[k]) - ring[i][k];
+                    const Vec hint = outerSkin ? ring[i][k] - place(i, inner[k]) : place(i, outer[k]) - ring[i][k];
                     quadFacing(ring[i][k], ring[i + 1][k], ring[i + 1][k + 1], ring[i][k + 1], hint);
                 }
             return ring;
@@ -1727,7 +1747,6 @@ class StudioDraw final : public Recorder {
         material(Color{.042f, .046f, .050f}, 6);
         glBegin(DisplayPrimitive::Triangles);
         const double linerWall = 0.0035;
-        const bool emptyWell = presentation == DisplayPresentation::Design;
         const std::vector<P2> linerOuter = emptyWell ? std::vector<P2>{{0.010, 0.022}, {0.014, 0.055}, {0.020, 0.110}, {0.028, 0.175}}
                                                      : std::vector<P2>{{0.010, 0.022}, {0.014, 0.040}};
         std::vector<P2> linerIn(linerOuter.size());
@@ -1741,9 +1760,19 @@ class StudioDraw final : public Recorder {
         }
         const auto linerRing = [&](const std::vector<P2>& profile) {
             std::vector<std::vector<Vec>> ring(edge.size(), std::vector<Vec>(profile.size()));
-            for (std::size_t i = 0; i < edge.size(); ++i)
-                for (std::size_t k = 0; k < profile.size(); ++k)
-                    ring[i][k] = place(edge[i], into[i], profile[k]);
+            for (std::size_t i = 0; i < edge.size(); ++i) {
+                const std::size_t fromRocker = front ? i : edge.size() - 1 - i;
+                const std::size_t fromBumper = edge.size() - 1 - fromRocker;
+                for (std::size_t k = 0; k < profile.size(); ++k) {
+                    // Behind the shared lip seat, turn both liner ends away
+                    // from the tyre into the rocker and bumper.
+                    const std::size_t rockerStations = front ? 2 : 3;
+                    const double endReturn = fromRocker < rockerStations ? -0.050 : fromBumper < 2 ? 0.050
+                                                                                                   : 0.;
+                    const double setback = emptyWell && k > 0 ? endReturn * (front ? 1. : -1.) : 0.;
+                    ring[i][k] = place(i, profile[k]) + Vec{setback, 0, 0};
+                }
+            }
             return ring;
         };
         const auto outR = linerRing(linerOuter);
@@ -1767,16 +1796,19 @@ class StudioDraw final : public Recorder {
                 quadFacing(outR[i][lastK], outR[i + 1][lastK], inR[i + 1][lastK], inR[i][lastK], outR[i][lastK] - outR[i][lastK - 1]);
         } else {
             // The inner sheet is the outer sheet translated by the real thickness, so the
-            // back-wall corner cannot cross itself. The lower edge follows the opening
-            // down to 0.34 m; 0.40 m left a slot onto the opposite disc. 0.655 m still
-            // clears a 0.25 rad steer.
+            // back-wall corner cannot cross itself. The 0.34 m lower edge
+            // follows the opening and turns down at the bumper before meeting
+            // the end cap. The inboard wall clears 0.25 rad of front steer.
             const double wallY = sign * 0.655;
+            const double taperStart = edge[front ? lastE - 4 : 4].x;
+            const double taperEnd = edge[front ? lastE - 1 : 1].x;
             std::vector<Vec> topO(edge.size()), topI(edge.size()), botO(edge.size()), botI(edge.size());
             for (std::size_t i = 0; i < edge.size(); ++i) {
                 const Vec outerEnd = outR[i][lastK];
                 const Vec thick = inR[i][lastK] - outerEnd;
                 const double zTop = outerEnd.z;
-                const double zBot = std::min(0.34, zTop - 0.012);
+                const double bumperTaper = std::clamp((edge[i].x - taperStart) / (taperEnd - taperStart), 0., 1.);
+                const double zBot = std::min(0.34 - 0.035 * bumperTaper, zTop - 0.012);
                 topO[i] = {edge[i].x, wallY, zTop};
                 botO[i] = {edge[i].x, wallY, zBot};
                 topI[i] = topO[i] + thick;
