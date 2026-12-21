@@ -582,6 +582,7 @@ function attachDesign(pose: StudioPose, shownPacket: NativeDisplayPacket): void 
 
 async function pump(): Promise<void> {
   if (loading) { dirty = true; return; }
+  let changedPackage = false;
   loading = true;
   paint();
   try {
@@ -591,6 +592,7 @@ async function pump(): Promise<void> {
       const signal = abort.current.signal;
       const structural = structuralKey(pose);
       if (!packet || structural !== loadedStructural) {
+        changedPackage = true;
         notice = '';
         status.textContent = '正在向原生显示导出器请求姿态…';
         const base = pose.object === 'body' ? {...pose, hoodDeg: 0} : pose;
@@ -647,7 +649,11 @@ async function pump(): Promise<void> {
     notice = '上一幅有效画面仍保留。';
   } finally {
     loading = false;
-    paint();
+    if (!disposed) {
+      paint();
+      // A wrapped status message can shrink the host before ResizeObserver runs in a background tab.
+      if (changedPackage) view.resize();
+    }
   }
 }
 
@@ -728,9 +734,21 @@ window.addEventListener('keydown', event => {
     act(session.playing ? {type: 'pause'} : {type: 'play'});
   }
 });
-window.addEventListener('resize', () => view.resize());
-new ResizeObserver(() => view.resize()).observe(viewHost);
-window.addEventListener('pagehide', () => { disposed = true; abort.current.abort(); studio.dispose(); view.dispose(); }, {once: true});
+const resizeView = () => view.resize();
+const onVisibility = () => { if (!document.hidden) view.resize(); };
+const viewObserver = new ResizeObserver(resizeView);
+viewObserver.observe(viewHost);
+window.addEventListener('resize', resizeView);
+document.addEventListener('visibilitychange', onVisibility);
+window.addEventListener('pagehide', () => {
+  disposed = true;
+  viewObserver.disconnect();
+  window.removeEventListener('resize', resizeView);
+  document.removeEventListener('visibilitychange', onVisibility);
+  abort.current.abort();
+  studio.dispose();
+  view.dispose();
+}, {once: true});
 editor.subscribeVersion(() => { if (!disposed) paintDesign(); });
 editor.subscribeSelection(() => { if (!disposed) paintDesign(); });
 let last = performance.now();

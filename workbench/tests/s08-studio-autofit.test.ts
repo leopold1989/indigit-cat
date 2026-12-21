@@ -55,6 +55,7 @@ function headlessView(reducedMotion = false) {
   const dom = Object.assign(new EventTarget(), {
     parentElement: size,
     clientHeight: size.clientHeight,
+    width: 0, height: 0,
     style: {},
     getRootNode: () => eventRoot,
     setPointerCapture() {},
@@ -64,11 +65,22 @@ function headlessView(reducedMotion = false) {
   controls.enableDamping = navigationDamping(reducedMotion);
   // Skip WebGL construction and wire the canvas navigation start as the constructor does.
   const view = Object.create(StudioView.prototype) as StudioView;
+  let pixelRatio = 1;
+  let sizeWrites = 0;
   controls.addEventListener('start', () => { Object.assign(view, {autoFit: false}); });
   Object.assign(view, {
     camera, controls, scene: new Scene(), designRoot: new Group(),
     dom,
-    renderer: {setPixelRatio() {}, setSize() {}, render() {}},
+    renderer: {
+      getPixelRatio: () => pixelRatio,
+      setPixelRatio(value: number) { pixelRatio = value; },
+      setSize(width: number, height: number) {
+        sizeWrites++;
+        dom.width = Math.floor(width * pixelRatio);
+        dom.height = Math.floor(height * pixelRatio);
+      },
+      render() {},
+    },
     book: emptyAdmission(), paintReview: new PaintReview(), inspectionSaved: [],
     hiddenOwners: new Set(), hiddenWheels: new Set(), contact: [],
     hoodDeg: 0, wheelPose: {kind: 'unavailable', reason: 'test'}, detailNear: true,
@@ -91,7 +103,7 @@ function headlessView(reducedMotion = false) {
   }
 
   resize(wide);
-  return {view, camera, controls, resize, drag};
+  return {view, camera, controls, resize, drag, dom, sizeWrites: () => sizeWrites};
 }
 
 function assertFramed(camera: PerspectiveCamera, input: NativeDisplayPacket, step: string): void {
@@ -106,6 +118,47 @@ function assertFramed(camera: PerspectiveCamera, input: NativeDisplayPacket, ste
     }
   }
 }
+
+test('a wrapped status row resizes the buffer once even when activation and the observer follow', () => {
+  const {view, camera, resize, dom, sizeWrites} = headlessView();
+  resize([626, 446]);
+  view.show(assembled);
+  const before = sizeWrites();
+  resize([626, 420]);
+  const settled = view.cameraSnapshot();
+  view.resize();
+  view.resize();
+  assert.equal(sizeWrites(), before + 1);
+  assert.deepEqual([dom.width, dom.height], [626, 420]);
+  assert.equal(camera.aspect, 626 / 420);
+  assert.deepEqual(view.cameraSnapshot(), settled);
+  assertFramed(camera, assembled, 'after status wrap');
+
+  // A review capture can change the buffer even when the host has not moved.
+  dom.width = 1280;
+  dom.height = 720;
+  view.resize();
+  assert.deepEqual([dom.width, dom.height], [626, 420]);
+  assert.equal(sizeWrites(), before + 2);
+});
+
+test('sizing tracks fractional pixel density even at a fixed aspect ratio', () => {
+  const {view, camera, resize, dom, sizeWrites} = headlessView();
+  try {
+    Object.assign(window, {devicePixelRatio: 1.25});
+    resize([501, 334]);
+    const before = sizeWrites();
+    view.resize();
+    assert.equal(sizeWrites(), before);
+    assert.deepEqual([dom.width, dom.height], [626, 417]);
+    Object.assign(window, {devicePixelRatio: 2});
+    view.resize();
+    assert.equal(camera.aspect, 501 / 334);
+    assert.deepEqual([dom.width, dom.height], [1002, 668]);
+  } finally {
+    Object.assign(window, {devicePixelRatio: 1});
+  }
+});
 
 test('automatic I4 framing follows assembly to exploded and back', () => {
   const {view, camera} = headlessView();

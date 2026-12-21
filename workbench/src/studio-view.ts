@@ -896,12 +896,16 @@ export class StudioView implements DesignViewport {
   }
 
   resize(): void {
-    if (this.disposed) return;
+    if (this.disposed || this.reviewCapturing) return;
     const width = Math.max(1, this.dom.parentElement?.clientWidth ?? 1);
     const height = Math.max(1, this.dom.parentElement?.clientHeight ?? 1);
+    const ratio = pixelRatioFor(window.devicePixelRatio || 1);
+    // Reassigning canvas dimensions clears the buffer even when its size is unchanged.
+    if (this.dom.width === Math.floor(width * ratio) && this.dom.height === Math.floor(height * ratio)
+      && this.renderer.getPixelRatio() === ratio && this.camera.aspect === width / height) return;
     this.camera.aspect = width / height;
     this.camera.updateProjectionMatrix();
-    this.renderer.setPixelRatio(pixelRatioFor(window.devicePixelRatio || 1));
+    if (this.renderer.getPixelRatio() !== ratio) this.renderer.setPixelRatio(ratio);
     this.renderer.setSize(width, height, false);
     this.detailDirty = true;
     if (this.autoFit && this.fitBounds) this.applyFit(this.fitBounds, this.fitPoints);
