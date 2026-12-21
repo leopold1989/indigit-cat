@@ -29,6 +29,9 @@ class PipeFixture:
     def check(self) -> None:
         self.checks += 1
 
+    def check_export_progress(self) -> None:
+        self.check()
+
     def call(self, operation: str, fields: dict[str, Json] | None = None) -> dict[str, Json]:  # noqa: DICT_OK — pipe fake
         fields = fields or {}
         self.calls.append({'op': operation, 'fields': fields})
@@ -234,3 +237,34 @@ class BridgeTests(unittest.TestCase):
         self.assertEqual(len(pipe.calls), 2)
         (self.directory / 'completed-before-close.json').write_bytes(encode({'operations':pipe.calls,
             'laterExport':result,'solverRelaunched':False,'scope':'real actor finalization/real stores, software-only pipe'}))
+
+    def test_finalizer_only_services_head_status_before_the_package_is_sealed(self) -> None:
+        from concurrent.futures import Future
+        from tools.workbench_service.application import Call
+        app, capture = actor_fixture(self.directory)
+        first = Call('status', capture.run, b'', Future())
+        foreign = Call('status', 'another-run', b'', Future())
+        reset = Call('command', capture.run, b'{}', Future())
+        last = Call('status', capture.run, b'', Future())
+        for call in (foreign, first, reset, last):
+            app.calls.put(call)
+        finalizing = app._job(capture.run)
+        finalizing['replay'] = {'result': 'pass'}
+        app._answer_finalizing_status(finalizing)
+        self.assertFalse(first.future.done())
+        self.assertFalse(foreign.future.done())
+        self.assertIs(app.calls.get_nowait(), foreign)
+        app._finish(finalizing, 'completed')
+        interim = first.future.result(timeout=0)
+        self.assertEqual((interim['state'], interim['status']['status'], interim['status']['recordingStatus']),
+                         ('running', 'running', 'recording'))
+        self.assertEqual((interim['status']['acceptedStep'], interim['status']['committedStep']), (1, 1))
+        self.assertIsNone(interim['status']['seal'])
+        self.assertIsNone(interim['replay'])
+        self.assertEqual(interim['artifacts'], [])
+        self.assertEqual([app.calls.get_nowait(), app.calls.get_nowait()], [reset, last])
+        self.assertFalse(last.future.done())
+        completed = app._job(capture.run)
+        self.assertEqual((completed['state'], completed['status']['recordingStatus']), ('completed', 'sealed'))
+        self.assertTrue((app.directory / completed['packageName']).is_file())
+        (self.directory / 'status-publication.json').write_bytes(encode({'interim': interim, 'completed': completed}))

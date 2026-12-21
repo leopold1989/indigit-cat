@@ -7,6 +7,7 @@ messages. HTTP callers select these identities; they cannot supply launch paths.
 from __future__ import annotations
 
 from concurrent.futures import Future
+from copy import deepcopy
 from dataclasses import dataclass
 from enum import StrEnum
 import json
@@ -27,7 +28,7 @@ import win32file
 import win32job
 
 from tools.mcp_lab.errors import LabError
-from tools.mcp_lab.native_process import stored_bytes
+from tools.mcp_lab.native_process import observe, stored_bytes
 from tools.mcp_lab.native_rpc import NativeRpc
 from tools.mcp_lab.guard_wire import strict as native_json
 from tools.mcp_lab.windows_security import ServiceMutex, protect_directory
@@ -42,6 +43,9 @@ from .recording_v2.wire import Scope as RecordingScope, Rejected as RecordingRej
 API: Final = 'workbench-api-v1'
 PROTOCOL: Final = 'workbench-worker-v1'
 TERMINAL: Final = {'completed', 'cancelled', 'failed', 'unknown'}
+COMMAND_ADVANCE_SAMPLES: Final = 8
+BACKGROUND_ADVANCE_SAMPLES: Final = 24
+BACKGROUND_FRAME_TARGET_BYTES: Final = 512 * 1024
 FROZEN: Final = ('identity', 'timing', 'domain', 'seed', 'sources', 'units', 'coordinates', 'resources', 'profile')
 DDL: Final = '''
 CREATE TABLE IF NOT EXISTS application_jobs(
@@ -202,6 +206,7 @@ class Worker(NativeRpc):
         self.accepted_sequence: int | None = None
         self.closed = False
         self.peak_pending = 0
+        self.background_samples = COMMAND_ADVANCE_SAMPLES
         self.run_deadline = time.monotonic() + resources['solverWallS']
         runtime_path = ';'.join(dict.fromkeys(str(Path(entry['path']).parent) for entry in registry.runtime_dlls))
         environment = dict(os.environ, PYTHONNOUSERSITE='1')
@@ -231,8 +236,20 @@ class Worker(NativeRpc):
         if time.monotonic() >= self.run_deadline:
             raise LabError('deadline_exceeded', 'Native job wall budget exceeded')
 
+    def check_export_progress(self) -> None:
+        """Check process and time while assembling bytes without writing to disk."""
+        if time.monotonic() >= self.run_deadline:
+            raise LabError('deadline_exceeded', 'Native job wall budget exceeded')
+        observe(self.job, self.identities)
+        if time.monotonic() >= self.deadline:
+            raise LabError('deadline_exceeded', 'native RPC wall deadline reached')
+
     def drain(self, handle):
-        data = super().drain(handle)
+        if handle == self.stdout:
+            # Match the pipe capacity while bounding an incomplete stdout frame.
+            data = super().drain(handle, max_bytes=min(262144, 1048577 - len(self.pending)))
+        else:
+            data = super().drain(handle)
         if data:
             if stored_bytes(self.directory.parent) + len(data) > self.resources['packageBytes']:
                 raise LabError('resource_exhausted', 'Owned job storage budget exceeded by native journal')
@@ -394,6 +411,18 @@ class Application:
             raise ContractError('MissingValue', '/runId', 'Unknown run')
         return json.loads(row[0])
 
+    def _answer_finalizing_status(self, job: Record) -> None:
+        with self.calls.mutex:
+            if not self.calls.queue:
+                return
+            next_call = self.calls.queue[0]
+            if next_call.operation != 'status' or next_call.run_id != job['runId']:
+                return
+        # The owner is the sole consumer. Producers only append to this queue.
+        call = self.calls.get_nowait()
+        status = job['status'] | {'status': 'running', 'recordingStatus': 'recording', 'seal': None}
+        call.future.set_result(deepcopy(job | {'state': 'running', 'status': status, 'replay': None}))
+
     def _save(self, job: Record) -> None:
         with self.store.connect(transaction=True) as db:
             db.execute('UPDATE application_jobs SET state=?,observation=? WHERE id=?',
@@ -468,6 +497,7 @@ class Application:
 
     def _batch(self, job: Record, response: Record, reason: str, *, publish: bool = True) -> None:
         worker = self.worker
+        native_frame_bytes = len(worker.last_raw)
         payload = response['samplesJson'].encode('utf-8')
         if digest(payload) != response['payloadSha256']:
             raise ContractError('HashMismatch', '/payload', 'Native payload bytes differ from native hash')
@@ -501,6 +531,11 @@ class Application:
                 'nativePayloadSha256': digest(payload), 'batchSha256': digest(parse(encoded(batch)).canonical)}))
         job['status'] = self._status(job, response, json.loads(payload)[-1])
         job['state'] = response['status']
+        if len(job['status']['sides']) == 2:
+            # Size the next automatic request from the last confirmed paired
+            # frame. Native time, sample and wire limits still apply.
+            projected = BACKGROUND_FRAME_TARGET_BYTES * batch['sampleCount'] // native_frame_bytes
+            worker.background_samples = max(COMMAND_ADVANCE_SAMPLES, min(BACKGROUND_ADVANCE_SAMPLES, projected))
         if publish:
             self._save(job)
 
@@ -570,7 +605,7 @@ class Application:
         job['status']['seal'] = ref if state == 'completed' else None
         self._save(job)
 
-    def _advance(self, job: Record, maximum: int = 8, reason: str = 'capacity') -> None:
+    def _advance(self, job: Record, maximum: int = COMMAND_ADVANCE_SAMPLES, reason: str = 'capacity') -> None:
         source = self._job(job['replayOf']) if job['replayOf'] else None
         if source is not None:
             remaining = source['status']['acceptedStep'] - self.worker.step
@@ -822,7 +857,7 @@ class Application:
                 if self.active is not None:
                     self.worker.check()
                     if self.automatic:
-                        self._advance(self._job(self.active))
+                        self._advance(self._job(self.active), maximum=self.worker.background_samples)
                 elif not self.stopping:
                     with self.store.connect() as db:
                         row = db.execute("SELECT id FROM application_jobs WHERE state='queued' ORDER BY rowid LIMIT 1").fetchone()
