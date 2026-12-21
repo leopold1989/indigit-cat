@@ -4,6 +4,7 @@ import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {applyLampDisplay, applySelectionHighlight, assembleStudio, captureSelectionLook, createInspectionHold, disposeAssembly, lampDisplayPart, PaintReview, restoreSelectionLook} from './studio-assemble.ts';
 import type {InspectionHold, InspectionKind, ReviewSurfaceMode, StripePosition, StudioAssembly} from './studio-assemble.ts';
 import {STRIPE_POSITIONS} from './studio-assemble.ts';
+import {releaseSceneBindings} from './scene-tools.ts';
 import type {DisplayGroupId, NativeDisplayPacket} from './display-loader.ts';
 import {FASTBACK_STUDIO_ANCHORS, hoodMatrix, hoodSupportAnchor, hoodSupportLiveTop, retargetHoodStrutPoint, wheelAboutCenter, wheelCenterFor} from './studio-motion.ts';
 import type {WheelPose} from './studio-motion.ts';
@@ -788,7 +789,7 @@ export class StudioView implements DesignViewport {
   private furnitureHidden = false;
   private environment: THREE.Texture | null = null;
   private environmentTarget: THREE.WebGLRenderTarget | null = null;
-  private readonly pmrem: THREE.PMREMGenerator;
+  private pmrem: THREE.PMREMGenerator;
   private readonly contact: THREE.Mesh[] = [];
   private contactsEnabled = false;
   private revealBay = false;
@@ -801,6 +802,9 @@ export class StudioView implements DesignViewport {
   private fitPoints: Float64Array | null = null;
   private frame = 0;
   private sampling = false;
+  private contextUnavailable = false;
+  private contextEpoch = 0;
+  private reviewCapturing = false;
   private detailDirty = true;
   private detailScanCalls = 0;
   private detailScanSkips = 0;
@@ -812,7 +816,25 @@ export class StudioView implements DesignViewport {
   private reducedMotion: MediaQueryList | null = null;
   private readonly onContextLost = (event: Event): void => {
     event.preventDefault();
+    if (this.disposed || !this.renderer.getContext().isContextLost()) return;
+    this.contextUnavailable = true;
+    this.contextEpoch++;
     this.dom.dataset.webgl = 'lost';
+    this.renderer.setAnimationLoop(null);
+    // Inspection can hold the ordinary materials off the scene; contacts can be detached.
+    releaseSceneBindings([this.scene, ...this.contact], this.inspectionSaved.flatMap(({material}) => material));
+    (this.contact[0]?.material as THREE.MeshBasicMaterial | undefined)?.map?.dispose();
+    this.releaseEnvironment();
+    this.pmrem.dispose();
+  };
+  private readonly onContextRestored = (): void => {
+    if (this.disposed || !this.contextUnavailable || this.renderer.getContext().isContextLost()) return;
+    this.pmrem = new THREE.PMREMGenerator(this.renderer);
+    this.installEnvironment();
+    if (this.renderer.getContext().isContextLost()) return;
+    this.contextUnavailable = false;
+    delete this.dom.dataset.webgl;
+    if (!this.sampling && !this.reviewCapturing) this.renderer.setAnimationLoop(() => this.frameOnce());
   };
   private readonly designRoot = new THREE.Group();
   private readonly onReducedMotion = (): void => {
@@ -852,11 +874,7 @@ export class StudioView implements DesignViewport {
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1;
     this.pmrem = new THREE.PMREMGenerator(this.renderer);
-    const room = new RoomEnvironment();
-    this.environmentTarget = this.pmrem.fromScene(room, 0.04);
-    this.environment = this.environmentTarget.texture;
-    room.dispose();
-    this.scene.environment = this.environment;
+    this.installEnvironment();
     this.dom = this.renderer.domElement;
     this.dom.tabIndex = 0;
     this.dom.setAttribute('aria-label', '造型视图。拖动空白处旋转，滚轮缩放，点击尾唇或零件。版本条可用方向键。');
@@ -873,6 +891,7 @@ export class StudioView implements DesignViewport {
     this.controls.update();
     this.renderer.setAnimationLoop(() => this.frameOnce());
     this.renderer.domElement.addEventListener('webglcontextlost', this.onContextLost, {passive: false});
+    this.renderer.domElement.addEventListener('webglcontextrestored', this.onContextRestored);
     this.resize();
   }
 
@@ -1036,12 +1055,14 @@ export class StudioView implements DesignViewport {
     }
   }
 
-  /** Rigid hood motion. The producer vertices stay put; only the hinge matrix and bay visibility change. */
+  /** Move the hood about its hinge and keep the struts on their joints. */
   setHood(degrees: number, revealBay: boolean): void {
+    const angleChanged = Math.min(65, Math.max(0, degrees)) !== Math.min(65, Math.max(0, this.hoodDeg));
+    const visibilityChanged = revealBay !== this.revealBay || (revealBay && (degrees > 0.1) !== (this.hoodDeg > 0.1));
     this.hoodDeg = degrees;
     this.revealBay = revealBay;
-    this.applyHood();
-    this.detailDirty = true;
+    // Tire detail depends on camera and wheel visibility. The hood changes neither.
+    if (angleChanged || visibilityChanged) this.applyHood(angleChanged, visibilityChanged);
   }
 
   /** Swap one producer component. Used for hood struts and the teaching engine, not a full car rebuild. */
@@ -1182,7 +1203,7 @@ export class StudioView implements DesignViewport {
 
   endSampling(): void {
     this.sampling = false;
-    if (!this.disposed) this.renderer.setAnimationLoop(() => this.frameOnce());
+    if (!this.disposed && !this.contextUnavailable && !this.reviewCapturing) this.renderer.setAnimationLoop(() => this.frameOnce());
   }
 
   samplingActive(): boolean {
@@ -1190,11 +1211,12 @@ export class StudioView implements DesignViewport {
   }
 
   animationLoopActive(): boolean {
-    return !this.disposed && !this.sampling;
+    return !this.disposed && !this.sampling && !this.contextUnavailable && !this.reviewCapturing;
   }
 
   /** One product frame, including LOD, then read ordinary-frame counts. */
   renderSampleFrame(): {calls: number; triangles: number; geometries: number; textures: number; programs: number; drawingBufferWidth: number; drawingBufferHeight: number; hoodDeg: number; revealBay: boolean; visibleSupports: number; supportDeg: number | null; camera: StudioCameraSnapshot; detailNear: boolean} {
+    if (this.contextUnavailable) throw new Error('WebGL 上下文已丢失。');
     this.frameOnce();
     const canvas = this.sampleCanvas();
     return {
@@ -1265,15 +1287,31 @@ export class StudioView implements DesignViewport {
     this.scene.remove(this.axes);
     this.grid.dispose();
     this.axes.dispose();
+    this.releaseEnvironment();
+    this.pmrem.dispose();
+    this.controls.dispose();
+    this.dom.removeEventListener('webglcontextlost', this.onContextLost);
+    this.dom.removeEventListener('webglcontextrestored', this.onContextRestored);
+    this.renderer.dispose();
+    this.dom.remove();
+  }
+
+  private installEnvironment(): void {
+    const room = new RoomEnvironment();
+    try {
+      this.environmentTarget = this.pmrem.fromScene(room, 0.04);
+      this.environment = this.environmentTarget.texture;
+      this.scene.environment = this.environment;
+    } finally {
+      room.dispose();
+    }
+  }
+
+  private releaseEnvironment(): void {
     this.scene.environment = null;
     this.environmentTarget?.dispose();
     this.environmentTarget = null;
     this.environment = null;
-    this.pmrem.dispose();
-    this.controls.dispose();
-    this.dom.removeEventListener('webglcontextlost', this.onContextLost);
-    this.renderer.dispose();
-    this.dom.remove();
   }
 
   private visibleChain(object: THREE.Object3D): boolean {
@@ -1315,20 +1353,23 @@ export class StudioView implements DesignViewport {
     }
   }
 
-  private applyHood(): void {
+  private applyHood(updateAngle = true, updateVisibility = true): void {
     if (!this.assembly) return;
-    const matrix = hoodMatrix(Math.min(65, Math.max(0, this.hoodDeg)));
+    const degrees = Math.min(65, Math.max(0, this.hoodDeg));
+    const matrix = updateAngle ? hoodMatrix(degrees) : null;
     const bay = new Set(['engine-bay', 'engine-moving', 'electric-bay', 'hood-inner']);
     for (const owner of this.assembly.root.children) for (const child of owner.children) {
       const component = String(child.userData.component ?? '');
-      if (component === 'hood' || component === 'hood-inner') {
+      if (matrix && (component === 'hood' || component === 'hood-inner')) {
         child.matrix.fromArray(matrix);
         child.matrixWorldNeedsUpdate = true;
       }
-      if (this.manageBay && bay.has(component)) child.visible = this.revealBay;
-      if (component === 'hood-supports') child.visible = this.revealBay && this.hoodDeg > 0.1;
+      if (updateVisibility) {
+        if (this.manageBay && bay.has(component)) child.visible = this.revealBay;
+        if (component === 'hood-supports') child.visible = this.revealBay && this.hoodDeg > 0.1;
+      }
     }
-    retargetHoodSupports(this.assembly.root, Math.min(65, Math.max(0, this.hoodDeg)));
+    if (updateAngle) retargetHoodSupports(this.assembly.root, degrees);
   }
 
   private applyWheels(): void {
@@ -1400,7 +1441,8 @@ export class StudioView implements DesignViewport {
       status, kind: 'diagnostic', camera: shot.id, reason, requestId: this.book.vehicle?.requestId ?? null,
       assetHash: this.book.vehicle?.assetHash ?? null, imageSha256: null,
     });
-    const contextLost = () => this.dom.dataset.webgl === 'lost' || this.renderer.getContext().isContextLost();
+    const contextEpoch = this.contextEpoch;
+    const contextLost = () => this.contextEpoch !== contextEpoch || this.dom.dataset.webgl === 'lost' || this.renderer.getContext().isContextLost();
     const shell = this.bodyShellState();
     const generation = this.book.generation;
     const boundId = this.book.vehicle?.requestId ?? null;
@@ -1409,6 +1451,7 @@ export class StudioView implements DesignViewport {
       stage: 'scene', rendered: false, triangles: 0, pixelBytes: 0, subjectPixels: 0,
     });
     if (!before.read) return diagnostic(before.status, before.reason);
+    if (this.reviewCapturing) return diagnostic('missing', '上一帧取证仍在结束。');
     if (!/^[0-9a-f]{40}$/.test(options.gitSha)) return diagnostic('missing', '没有完整提交标识。');
     const live = readLivePerspective(this.camera, this.controls.target);
     const savedReview = this.paintReview.surface();
@@ -1420,6 +1463,7 @@ export class StudioView implements DesignViewport {
     const savedDetail = this.detailNear;
     const savedSelection = this.selected;
     const controlsEnabled = this.controls.enabled;
+    this.reviewCapturing = true;
     this.renderer.setAnimationLoop(null);
     try {
       this.releaseInspection();
@@ -1468,6 +1512,8 @@ export class StudioView implements DesignViewport {
       const imageSha256 = await sha256Hex(image.pixels);
       const png = encodeRgbaPng(image.pixels, image.width, image.height);
       const pngSha256 = await sha256Hex(png);
+      if (contextLost()) return diagnostic('missing', 'WebGL 上下文已丢失。');
+      if (this.disposed) return diagnostic('missing', '视图已关闭。');
       if (this.book.generation !== generation || this.book.phase !== 'shown' || this.book.vehicle?.requestId !== boundId) {
         return diagnostic('missing', '失败残帧不能冒充新的请求。');
       }
@@ -1481,23 +1527,26 @@ export class StudioView implements DesignViewport {
       };
       return {record, rgba: image.pixels, png};
     } finally {
-      this.releaseInspection();
-      this.setFurnitureHidden(false);
-      this.setReviewSurface(savedReview);
-      this.wireframe = savedWireframe;
-      this.applyWireframe();
-      this.detailNear = savedDetail;
-      this.detailDirty = true;
-      this.setHidden(savedHiddenOwners, savedHiddenWheels);
-      this.applyDetail();
-      this.setHood(savedHood, savedReveal);
-      this.highlight(savedSelection);
-      this.active = this.camera;
-      restoreLivePerspective(this.camera, this.controls.target, live);
-      this.controls.enabled = controlsEnabled;
-      this.controls.update();
-      this.resize();
-      if (!this.disposed && !this.sampling) this.renderer.setAnimationLoop(() => this.frameOnce());
+      this.reviewCapturing = false;
+      if (!this.disposed) {
+        this.releaseInspection();
+        this.setFurnitureHidden(false);
+        this.setReviewSurface(savedReview);
+        this.wireframe = savedWireframe;
+        this.applyWireframe();
+        this.detailNear = savedDetail;
+        this.detailDirty = true;
+        this.setHidden(savedHiddenOwners, savedHiddenWheels);
+        this.applyDetail();
+        this.setHood(savedHood, savedReveal);
+        this.highlight(savedSelection);
+        this.active = this.camera;
+        restoreLivePerspective(this.camera, this.controls.target, live);
+        this.controls.enabled = controlsEnabled;
+        this.controls.update();
+        this.resize();
+        if (!this.sampling && !this.contextUnavailable) this.renderer.setAnimationLoop(() => this.frameOnce());
+      }
     }
   }
 
