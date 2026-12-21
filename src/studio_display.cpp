@@ -864,20 +864,25 @@ class StudioDraw final : public Recorder {
     // Replaces the engineering shell, glass and hood. It does not also draw them.
     // The shell's exposed nose, tail and shoulder are a radius of designExposedEdgeRadius,
     // generated with the boundary rather than chamfered from every triangle afterwards.
-    inline static std::vector<std::array<Vec, 3>> designShellCache;
-    inline static DesignCurve designShellCacheCurve = DesignCurve::A;
-    void rememberDesignShell() {
-        designShellCache.clear();
-        designShellCacheCurve = designCurve;
+    inline static thread_local std::vector<std::array<Vec, 3>> designShellCache;
+    inline static thread_local DesignCurve designShellCacheCurve = DesignCurve::A;
+    void rememberDesignShell(std::vector<std::array<Vec, 3>>* localShell) {
+        std::vector<std::array<Vec, 3>> shell;
         for (const auto& batch : packet) {
             if (batch.component != "body-shell" || batch.vertices.empty())
                 continue;
             const auto ids = studioDisplayIndices(batch);
             for (std::size_t i = 0; i + 2 < ids.size(); i += 3) {
-                designShellCache.push_back({displayPoint(batch.matrix, batch.vertices[ids[i]].position),
-                                            displayPoint(batch.matrix, batch.vertices[ids[i + 1]].position),
-                                            displayPoint(batch.matrix, batch.vertices[ids[i + 2]].position)});
+                shell.push_back({displayPoint(batch.matrix, batch.vertices[ids[i]].position),
+                                 displayPoint(batch.matrix, batch.vertices[ids[i + 1]].position),
+                                 displayPoint(batch.matrix, batch.vertices[ids[i + 2]].position)});
             }
+        }
+        if (localShell)
+            localShell->swap(shell);
+        else {
+            designShellCache.swap(shell);
+            designShellCacheCurve = designCurve;
         }
     }
     double aPillarSmooth(double u) const {
@@ -991,7 +996,7 @@ class StudioDraw final : public Recorder {
         return hoodAt(x, t) ? 2 : designGlassAt(x, t) ? 1
                                                       : 0;
     }
-    void designSkin(int skin) {
+    void designSkin(int skin, std::vector<std::array<Vec, 3>>* localShell = nullptr) {
         if (skin == 1) {
             designGlassPane();
             return;
@@ -1441,7 +1446,7 @@ class StudioDraw final : public Recorder {
             packet.pop_back();
         if (skin == 0) {
             emitLampRims();
-            rememberDesignShell();
+            rememberDesignShell(localShell);
             emitInnerWindowProfile(xs, ts);
         }
         if (skin == 0) {
@@ -3226,13 +3231,9 @@ class StudioDraw final : public Recorder {
         chamferedCylinder(start1, at(.026, 0, .008), .0032, graphite, 10, false, true);
         chamferedCylinder(at(-.032, 0, .008), at(.032, 0, .008), .0042, paint, 12, true, true);
     }
-    void mirrorAssembly(double s) {
-        const double xMount = .40, uMount = .93;
-        const Vec eyePoint{0, .38, 1.16};
-        Vec skinNormal = designSideNormal(xMount, uMount, s, 0, 0);
-        if (skinNormal.y * s < 0)
-            skinNormal = skinNormal * -1;
-        Vec glassCenter{0.50, s * 1.055, 1.055};
+    void mirrorAssembly(double s, std::vector<std::array<Vec, 3>>& localShell) {
+        constexpr double xMount = .40, uMount = .93;
+        const Vec eyePoint{0, .38, 1.16}, glassCenter{.50, s * 1.055, 1.055};
         Vec gn = unit(eyePoint - glassCenter);
         if (gn.x > -.2)
             gn = unit(gn + Vec{-.55, 0, 0});
@@ -3241,138 +3242,378 @@ class StudioDraw final : public Recorder {
         gn = unit(gn);
         const Vec lx = gn * -1;
         Vec ly = unit(cross(Vec{0, 0, 1}, lx));
-        if (dot(ly, skinNormal) < 0)
+        const Vec outboard{0, s, 0};
+        if (dot(ly, outboard) < 0)
             ly = ly * -1;
-        const Vec lz = unit(cross(lx, ly));
-        constexpr int na = 20, ns = 8;
-        const Vec openingC = glassCenter + gn * .004;
-        std::vector<std::vector<Vec>> ring(ns + 1);
-        for (int i = 0; i <= ns; ++i) {
-            const double u = double(i) / ns;
-            const double grow = std::sin(u * pi / 2);
-            const Vec center = openingC + lx * (.094 * (1 - u));
-            const double ry = .010 + .040 * grow, rz = .008 + .027 * grow;
-            ring[i].resize(na);
-            for (int k = 0; k < na; ++k) {
-                const double a = 2 * pi * k / na;
-                ring[i][k] = center + ly * (std::cos(a) * ry) + lz * (std::sin(a) * rz);
+        Vec lz = unit(cross(lx, ly));
+        if (lz.z < 0)
+            lz = lz * -1;
+
+        constexpr int baseSamples = 40, outerBegin = 15, outerEnd = 25;
+        constexpr int outerIntervals = outerEnd - outerBegin;
+        constexpr int na = baseSamples + outerIntervals;
+        constexpr double shellHalfWidth = .0935, shellHalfHeight = .0525;
+        constexpr double lipRadius = .002;
+        constexpr double grooveStart = 1.424, grooveEnd = 1.456;
+        const Vec opening = glassCenter + gn * .004;
+        // Sweep the backshell outboard while holding the optical point and its
+        // tangent plane. Equal movement of both lateral extrema keeps the span.
+        constexpr double lensHalfWidth = .072;
+        constexpr double sweep = .011 / (lensHalfWidth * lensHalfWidth);
+        const auto sweepPoint = [&](Vec p, Vec n) {
+            const double u = dot(p - glassCenter, ly);
+            const double jacobian = 1. + 2. * sweep * u;
+            return WindowPoint{p + ly * (sweep * u * u), unit(n + ly * (dot(n, ly) * (1. / jacobian - 1.)))};
+        };
+        const auto azimuth = [](int j) {
+            // Subdivide only the exposed outboard sector. The inner stations
+            // around the housing-to-wing joint keep their original angles.
+            const double station = j <= outerBegin                  ? j
+                                   : j <= outerEnd + outerIntervals ? outerBegin + .5 * (j - outerBegin)
+                                                                    : j - outerIntervals;
+            return -pi + 2 * pi * station / baseSamples;
+        };
+        const auto radial = [&](double a) {
+            return unit(ly * (std::cos(a) / shellHalfWidth) + lz * (std::sin(a) / shellHalfHeight));
+        };
+        const auto shellPoint = [&](double t, double a) {
+            const double st = std::sin(t), ct = std::cos(t);
+            const double belly = 8. * std::pow(st, 6) * ct * ct * std::pow(std::max(0., -std::sin(a)), 4);
+            const Vec chin{.010, -s * .051, -.026};
+            const double groove = t > grooveStart && t < grooveEnd
+                                      ? .00040 * std::pow(std::sin(pi * (t - grooveStart) / (grooveEnd - grooveStart)), 2)
+                                      : 0.;
+            return opening + lx * (lipRadius + .118 * ct) + chin * belly +
+                   ly * (std::cos(a) * shellHalfWidth * st * (1. + .18 * ct * ct)) +
+                   lz * (std::sin(a) * shellHalfHeight * st) - radial(a) * groove;
+        };
+        const auto shellAt = [&](double t, double a) {
+            constexpr double h = 1e-5;
+            const Vec p = shellPoint(t, a);
+            if (t == 0.)
+                return sweepPoint(p, lx);
+            const Vec along = (shellPoint(t + h, a) - shellPoint(t - h, a)) * (.5 / h);
+            const Vec around = (shellPoint(t, a + h) - shellPoint(t, a - h)) * (.5 / h);
+            Vec n = unit(cross(along, around));
+            if (dot(cross(ly, lz), lx) < 0)
+                n = n * -1;
+            return sweepPoint(p, n);
+        };
+        const auto face = [&](WindowPoint a, WindowPoint b, WindowPoint c, WindowPoint d) {
+            emitDesignTriangle(a.p, b.p, c.p, a.n, b.n, c.n);
+            emitDesignTriangle(a.p, c.p, d.p, a.n, c.n, d.n);
+        };
+        const auto beginMirror = [&](const char* id, Color color, int shine) {
+            markVisual(id);
+            material(color, shine);
+            glBegin(DisplayPrimitive::Triangles);
+        };
+        const auto endMirror = [&] {
+            glEnd();
+            clearVisual();
+        };
+
+        // The smooth housing chart has an oval opening in the lower inboard
+        // quadrant. The wing and housing use the same positions and normals there.
+        constexpr std::array stations{0., .055, .115, .19, .27, .36, .46, .57, .68, .79, .90, 1.00, 1.08,
+                                      1.16, 1.24, 1.32, 1.39, grooveStart, 1.432, 1.44, 1.448, grooveEnd, 1.49, 1.53, pi / 2};
+        constexpr int t0 = 10, t1 = 16, a0 = 4, a1 = 14;
+        constexpr int sectionCount = 2 * (t1 - t0 + a1 - a0);
+        using Section = std::array<Vec, sectionCount>;
+        struct BellyPoint {
+            double t, a, dt, da;
+        };
+        std::array<BellyPoint, sectionCount> belly{};
+        int boundaryIndex = 0;
+        const auto addBellyPoint = [&](int i, int j) {
+            const double t = stations[i], a = azimuth(j);
+            const double tc = (stations[t0] + stations[t1]) * .5, ac = (azimuth(a0) + azimuth(a1)) * .5;
+            const double ht = (stations[t1] - stations[t0]) * .5, ha = (azimuth(a1) - azimuth(a0)) * .5;
+            const double r = .68 / std::hypot((t - tc) / ht, (a - ac) / ha);
+            const double it = tc + (t - tc) * r, ia = ac + (a - ac) * r;
+            belly[boundaryIndex++] = {it, ia, t - it, a - ia};
+        };
+        for (int j = a0; j < a1; ++j)
+            addBellyPoint(t0, j);
+        for (int i = t0; i < t1; ++i)
+            addBellyPoint(i, a1);
+        for (int j = a1; j > a0; --j)
+            addBellyPoint(t1, j);
+        for (int i = t1; i > t0; --i)
+            addBellyPoint(i, a0);
+        const auto atBelly = [&](int k, double u) {
+            const auto& b = belly[k];
+            return shellAt(b.t + b.dt * u, b.a + b.da * u);
+        };
+
+        const auto lip = [&](double u, double a) {
+            const double angle = u * pi / 2;
+            const Vec r = radial(a);
+            return sweepPoint(shellPoint(pi / 2, a) + gn * (lipRadius * std::sin(angle)) - r * (lipRadius * (1. - std::cos(angle))),
+                              unit(r * std::cos(angle) + gn * std::sin(angle)));
+        };
+        const auto lensAt = [&](double r, double a) {
+            constexpr double halfHeight = .040, sag = .0007;
+            return sweepPoint(glassCenter + ly * (r * std::cos(a) * lensHalfWidth) + lz * (r * std::sin(a) * halfHeight) + gn * (sag * r * r),
+                              unit(gn - ly * (2 * sag * r * std::cos(a) / lensHalfWidth) - lz * (2 * sag * r * std::sin(a) / halfHeight)));
+        };
+        const auto returnPoint = [&](double u, double a) {
+            const Vec lensEdge = lensAt(1., a).p;
+            const Vec start = lip(1., a).p;
+            const Vec straight = start + (lensEdge - start) * u;
+            const double inset = dot(lensEdge - start, lx);
+            return straight + lx * (inset * (u * u * (3. - 2. * u) - u));
+        };
+        const auto rimReturn = [&](double u, double a) {
+            constexpr double h = 1e-5;
+            const Vec inward = (returnPoint(u + h, a) - returnPoint(u - h, a)) * (.5 / h);
+            const Vec around = (returnPoint(u, a + h) - returnPoint(u, a - h)) * (.5 / h);
+            Vec n = unit(cross(inward, around));
+            if (dot(n, gn) < 0)
+                n = n * -1;
+            return WindowPoint{returnPoint(u, a), n};
+        };
+        const auto band = [&](const auto& at, double u0, double u1) {
+            for (int j = 0; j < na; ++j) {
+                const auto a = azimuth(j), b = azimuth((j + 1) % na);
+                face(at(u0, a), at(u1, a), at(u1, b), at(u0, b));
             }
+        };
+
+        beginMirror("mirror-shell", paint, 64);
+        for (int j = 0; j < na; ++j) {
+            const auto a = shellAt(stations[1], azimuth(j)), b = shellAt(stations[1], azimuth((j + 1) % na));
+            const auto pole = shellAt(0., 0.);
+            emitDesignTriangle(pole.p, a.p, b.p, pole.n, a.n, b.n);
         }
-        const Vec noseTip = openingC + lx * .102;
-        markVisual("mirror-shell");
-        material(paint, 64);
-        glBegin(DisplayPrimitive::Triangles);
-        for (int k = 0; k < na; ++k)
-            triFacing(noseTip, ring[0][k], ring[0][(k + 1) % na], lx);
-        for (int i = 0; i < ns; ++i) {
-            if (i == 5)
+        for (int i = 1; i + 1 < static_cast<int>(stations.size()); ++i) {
+            if (stations[i] >= grooveStart && stations[i + 1] <= grooveEnd)
                 continue;
-            const double u = double(i) / ns;
-            const Vec axis = openingC + lx * (.094 * (1. - u));
-            for (int k = 0; k < na; ++k)
-                quadFacing(ring[i][k], ring[i + 1][k], ring[i + 1][(k + 1) % na], ring[i][(k + 1) % na], ring[i][k] - axis);
-        }
-        glEnd();
-        clearVisual();
-        markVisual("mirror-split");
-        material(graphite, 18);
-        glBegin(DisplayPrimitive::Triangles);
-        const double splitU = 5.5 / ns;
-        const Vec splitAxis = openingC + lx * (.094 * (1. - splitU));
-        for (int k = 0; k < na; ++k) {
-            const int k2 = (k + 1) % na;
-            const auto pull = [&](Vec p) { return splitAxis + (p - splitAxis) * .84; };
-            const Vec a = ring[5][k], b = pull((ring[5][k] + ring[6][k]) * .5), c = ring[6][k];
-            const Vec a2 = ring[5][k2], b2 = pull((ring[5][k2] + ring[6][k2]) * .5), c2 = ring[6][k2];
-            quadFacing(a, b, b2, a2, a - splitAxis);
-            quadFacing(b, c, c2, b2, c - splitAxis);
-        }
-        glEnd();
-        clearVisual();
-        const double gry = .040 * .74, grz = .027 * .74;
-        std::vector<Vec> glassRing;
-        glassRing.reserve(na);
-        for (int k = 0; k < na; ++k) {
-            const double a = 2 * pi * k / na;
-            glassRing.push_back(glassCenter + ly * (std::cos(a) * gry) + lz * (std::sin(a) * grz));
-        }
-        markVisual("mirror-cavity");
-        material(Color{.03f, .035f, .04f}, 8);
-        glBegin(DisplayPrimitive::Triangles);
-        for (int k = 0; k < na; ++k)
-            quadFacing(ring[ns][k], ring[ns][(k + 1) % na], glassRing[(k + 1) % na], glassRing[k], gn);
-        glEnd();
-        clearVisual();
-        markVisual("mirror-lens");
-        style.blend = true;
-        material(Color{.10f, .14f, .16f, .70f}, 96);
-        glBegin(DisplayPrimitive::Triangles);
-        for (int k = 0; k < na; ++k)
-            triFacing(glassCenter, glassRing[k], glassRing[(k + 1) % na], gn);
-        glEnd();
-        style.blend = false;
-        clearVisual();
-        constexpr int nf = 16;
-        std::vector<Vec> foot(nf), lip(nf), collar(nf);
-        const Vec footCenter = closestOnShell(designSide(designCurve, xMount, uMount, s));
-        // Collar is a closed ring on the inboard shell, same order as the foot.
-        // Station 0.28 stays below the split at 5.5/8.
-        const double collarU = .28;
-        const Vec collarAxis = openingC + lx * (.094 * (1. - collarU));
-        const Vec stalkAxis = collarAxis - footCenter;
-        Vec stalkU = cross(stalkAxis, skinNormal);
-        if (dot(stalkU, stalkU) < 1e-10)
-            stalkU = cross(stalkAxis, Vec{1, 0, 0});
-        stalkU = unit(stalkU);
-        const Vec stalkV = unit(cross(unit(stalkAxis), stalkU));
-        Vec collarCenter = collarAxis;
-        for (int k = 0; k < nf; ++k) {
-            const double a = 2 * pi * k / nf;
-            const Vec radial = stalkU * std::cos(a) + stalkV * std::sin(a);
-            const Vec guess = footCenter + radial * .011;
-            double best = 1e9;
-            foot[k] = footCenter;
-            for (int ix = -4; ix <= 4; ++ix)
-                for (int iu = -4; iu <= 4; ++iu) {
-                    const Vec sample = designSide(designCurve, xMount + ix * .003, std::clamp(uMount + iu * .003, .2, .96), s);
-                    const double d = dot(sample - guess, sample - guess);
-                    if (d < best) {
-                        best = d;
-                        foot[k] = sample;
-                    }
-                }
-            foot[k] = closestOnShell(foot[k]);
-            lip[k] = foot[k] + skinNormal * .0008;
-            collar[k] = collarAxis + radial * .012;
-        }
-        markVisual("mirror-stalk");
-        material(paint, 40);
-        glBegin(DisplayPrimitive::Triangles);
-        constexpr int stations = 6;
-        std::vector<std::vector<Vec>> tube(stations + 1, std::vector<Vec>(nf));
-        tube[0] = foot;
-        tube[stations] = collar;
-        for (int station = 1; station < stations; ++station) {
-            const double u = double(station) / stations;
-            const double ease = u * u * (3. - 2. * u);
-            const Vec lift = skinNormal * (.006 * std::sin(u * pi));
-            for (int k = 0; k < nf; ++k)
-                tube[station][k] = lip[k] * (1. - ease) + collar[k] * ease + lift;
-        }
-        for (int station = 0; station < stations; ++station) {
-            const Vec axis = (footCenter * (1. - double(station) / stations) + collarCenter * (double(station) / stations) +
-                              footCenter * (1. - double(station + 1) / stations) + collarCenter * (double(station + 1) / stations)) *
-                             .5;
-            for (int k = 0; k < nf; ++k) {
-                const int k2 = (k + 1) % nf;
-                const Vec a = tube[station][k], b = tube[station][k2], c = tube[station + 1][k2], d = tube[station + 1][k];
-                const Vec outward = (a + b + c + d) * .25 - axis;
-                quadFacing(a, b, c, d, outward);
+            for (int j = 0; j < na; ++j) {
+                if (i >= t0 && i < t1 && j >= a0 && j < a1)
+                    continue;
+                const auto a = azimuth(j), b = azimuth((j + 1) % na);
+                face(shellAt(stations[i], a), shellAt(stations[i + 1], a),
+                     shellAt(stations[i + 1], b), shellAt(stations[i], b));
             }
         }
-        orientTriangleBatch();
-        glEnd();
-        clearVisual();
+        constexpr std::array bellyRows{0., .12, .30, .58, 1.};
+        for (std::size_t i = 0; i + 1 < bellyRows.size(); ++i)
+            for (int k = 0; k < sectionCount; ++k) {
+                const int next = (k + 1) % sectionCount;
+                face(atBelly(k, bellyRows[i]), atBelly(k, bellyRows[i + 1]),
+                     atBelly(next, bellyRows[i + 1]), atBelly(next, bellyRows[i]));
+            }
+        for (int i = 0; i < 4; ++i)
+            band(lip, i / 4., (i + 1) / 4.);
+        band(rimReturn, 0., .06);
+        endMirror();
+
+        beginMirror("mirror-split", graphite, 18);
+        for (int i = 17; i < 21; ++i)
+            band(shellAt, stations[i], stations[i + 1]);
+        endMirror();
+
+        beginMirror("mirror-cavity", Color{.03f, .035f, .04f}, 8);
+        band(rimReturn, .06, .34);
+        band(rimReturn, .34, .67);
+        band(rimReturn, .67, 1.);
+        endMirror();
+        style.blend = true;
+        beginMirror("mirror-lens", Color{.10f, .14f, .16f, .70f}, 96);
+        for (int j = 0; j < na; ++j) {
+            const auto c = lensAt(0., 0.), a = lensAt(.55, azimuth(j)), b = lensAt(.55, azimuth((j + 1) % na));
+            emitDesignTriangle(c.p, a.p, b.p, c.n, a.n, b.n);
+        }
+        band(lensAt, .55, 1.);
+        endMirror();
+        style.blend = false;
+
+        // Project the entire skirt against the actual door/shoulder triangles
+        // in the lateral direction. The tapered toe covers the original mount.
+        const Vec mount = designSide(designCurve, xMount, uMount, s);
+        const double rootZ = mount.z + .050;
+        if (localShell.empty() && (designShellCache.empty() || designShellCacheCurve != designCurve)) {
+            StudioDraw body;
+            body.component = "body-shell";
+            body.designCurve = designCurve;
+            body.designSkin(0, &localShell);
+        }
+        const auto& shell = localShell.empty() ? designShellCache : localShell;
+        std::vector<std::array<Vec, 3>> doorSkin;
+        for (const auto& tri : shell) {
+            if (std::min({tri[0].y * s, tri[1].y * s, tri[2].y * s}) >= .70 &&
+                std::min({tri[0].x, tri[1].x, tri[2].x}) < xMount + .13 &&
+                std::max({tri[0].x, tri[1].x, tri[2].x}) > xMount - .04 &&
+                std::min({tri[0].z, tri[1].z, tri[2].z}) < rootZ + .045 &&
+                std::max({tri[0].z, tri[1].z, tri[2].z}) > rootZ - .045)
+                doorSkin.push_back(tri);
+        }
+        const auto xzCross = [](Vec a, Vec b) { return a.x * b.z - a.z * b.x; };
+        const auto seat = [&](Vec p) {
+            double y = 0.;
+            for (const auto& tri : doorSkin) {
+                const Vec a = tri[0], u = tri[1] - a, v = tri[2] - a;
+                const double denominator = xzCross(u, v);
+                if (std::abs(denominator) < 1e-12)
+                    continue;
+                const double f = xzCross(p - a, v) / denominator;
+                const double g = xzCross(u, p - a) / denominator;
+                if (f >= -1e-9 && g >= -1e-9 && f + g <= 1. + 1e-9)
+                    y = std::max(y, (a.y + f * u.y + g * v.y) * s);
+            }
+            if (y == 0.)
+                throw std::invalid_argument("mirror foot misses outer door skin");
+            // Keep the touching meshes distinct at sub-mesh precision.
+            constexpr double seatClearance = .000002;
+            return Vec{p.x, s * (y + seatClearance), p.z};
+        };
+        const Vec rootCenter = seat({xMount + .043, 0., rootZ});
+        const auto foot = [&](int k) {
+            const double a = 2 * pi * k / sectionCount, v = std::sin(a);
+            return Vec{rootCenter.x + .036 * v + .058 * (1. + .25 * v) * std::cos(a), 0., rootZ + .035 * v};
+        };
+        std::array<WindowPoint, sectionCount> joint{};
+        Section alongShell;
+        Vec jointCenter{};
+        for (int k = 0; k < sectionCount; ++k) {
+            joint[k] = atBelly(k, 0.);
+            alongShell[k] = unit(atBelly(k, .001).p - joint[k].p);
+            jointCenter = jointCenter + joint[k].p * (1. / sectionCount);
+        }
+        const Vec axis = unit(jointCenter - rootCenter);
+        const Vec span = unit(Vec{1, 0, 0} - axis * axis.x), height = unit(cross(span, axis)) * s;
+        const auto projected = [&](Vec p) { return p - axis * dot(p, axis); };
+
+        // Find the order-preserving correspondence of the two loops in the
+        // plane normal to the sweep. The optical axes differ on left and right.
+        int shift = 0, order = 1;
+        double best = 1e300;
+        Section seated, jointDirection, footDirection;
+        for (int k = 0; k < sectionCount; ++k) {
+            seated[k] = seat(foot(k));
+            jointDirection[k] = unit(projected(joint[k].p - jointCenter));
+            footDirection[k] = unit(projected(seated[k] - rootCenter));
+        }
+        for (int step : {-1, 1})
+            for (int offset = 0; offset < sectionCount; ++offset) {
+                double score = 0.;
+                for (int k = 0; k < sectionCount; ++k) {
+                    const Vec delta = jointDirection[k] - footDirection[(offset + sectionCount + step * k) % sectionCount];
+                    score += dot(delta, delta);
+                }
+                if (score < best) {
+                    best = score;
+                    order = step;
+                    shift = offset;
+                }
+            }
+
+        constexpr double seatRise = .0014, rollRise = .0038, rollInset = .0018;
+        constexpr int rollSteps = 5, sweepSteps = 8, blendSteps = 8;
+        constexpr int last = rollSteps + sweepSteps + blendSteps;
+        std::array<Section, last + 1> wing;
+        const Vec neckCenter = jointCenter - axis * .048;
+        const auto hermite = [](Vec a, Vec b, Vec da, Vec db, double u) {
+            const double u2 = u * u, u3 = u2 * u;
+            return a * (2 * u3 - 3 * u2 + 1) + da * (u3 - 2 * u2 + u) +
+                   b * (-2 * u3 + 3 * u2) + db * (u3 - u2);
+        };
+        for (int k = 0; k < sectionCount; ++k) {
+            const int index = (shift + sectionCount + order * k) % sectionCount;
+            const Vec root = foot(index);
+            const Vec inset = unit(Vec{rootCenter.x - root.x, 0., rootCenter.z - root.z});
+            wing[0][k] = seated[index];
+            wing[1][k] = seated[index] + outboard * seatRise;
+            for (int i = 2; i <= rollSteps; ++i) {
+                const double u = double(i - 1) / (rollSteps - 1);
+                const double insetEase = u * u * (3. - 2. * u);
+                wing[i][k] = seat(root + inset * (rollInset * insetEase)) + outboard * (seatRise + rollRise * u);
+            }
+            const Vec jointPoint = joint[k].p;
+            const Vec delta = jointPoint - jointCenter;
+            const double a = std::atan2(dot(delta, height), dot(delta, span));
+            const Vec neck = neckCenter + span * (.032 * std::cos(a)) + height * (.014 * std::sin(a));
+            for (int i = 1; i <= sweepSteps; ++i)
+                wing[rollSteps + i][k] = hermite(wing[rollSteps][k], neck, outboard * .035, axis * .080, double(i) / sweepSteps);
+            for (int i = 1; i <= blendSteps; ++i) {
+                const double u = 1. - std::pow(1. - double(i) / blendSteps, 1.7);
+                wing[rollSteps + sweepSteps + i][k] = hermite(neck, jointPoint, axis * .045, alongShell[k] * .040, u);
+            }
+        }
+        const double orientation = -s * order;
+        const auto wingAt = [&](int i, int k) {
+            if (i == last)
+                return joint[k];
+            const Vec along = wing[i + 1][k] - wing[std::max(0, i - 1)][k];
+            const Vec around = wing[i][(k + 1) % sectionCount] - wing[i][(k + sectionCount - 1) % sectionCount];
+            return WindowPoint{wing[i][k], unit(cross(around, i <= 1 ? outboard : along)) * orientation};
+        };
+        const auto wingTriangle = [&](WindowPoint a, WindowPoint b, WindowPoint c) {
+            if (orientation > 0.)
+                std::swap(b, c);
+            for (const auto& p : {a, b, c}) {
+                normal(p.n);
+                vertex(p.p);
+            }
+        };
+        beginMirror("mirror-stalk", paint, 40);
+        for (int k = 0; k < sectionCount; ++k) {
+            const int next = (k + 1) % sectionCount;
+            const Vec a = wing[0][k], edge = wing[0][next] - a;
+            std::vector<double> breaks;
+            for (const auto& tri : doorSkin)
+                for (int i = 0; i < 3; ++i) {
+                    const Vec v = tri[(i + 1) % 3] - tri[i], from = tri[i] - a;
+                    const double denominator = xzCross(edge, v);
+                    if (std::abs(denominator) < 1e-12)
+                        continue;
+                    const double t = xzCross(from, v) / denominator, q = xzCross(from, edge) / denominator;
+                    if (t > 1e-5 && t < 1. - 1e-5 && q >= 0. && q <= 1.)
+                        breaks.push_back(t);
+                }
+            // Once the seat is split at all skin edges, each piece lies on its
+            // supporting triangle. The roll rises from it without a shared face.
+            std::sort(breaks.begin(), breaks.end());
+            breaks.erase(std::unique(breaks.begin(), breaks.end(), [](double x, double y) { return y - x < 1e-5; }), breaks.end());
+            // Apply the same subdivision through the rounded seat so that its
+            // narrow sections follow the supporting skin across the entire edge.
+            const auto seatAt = [&](int row, double t) {
+                const auto first = wingAt(row, k), lastPoint = wingAt(row, next);
+                if (t == 0.)
+                    return first;
+                if (t == 1.)
+                    return lastPoint;
+                const Vec root = a + edge * t;
+                const Vec inset = unit(Vec{rootCenter.x - root.x, 0., rootCenter.z - root.z});
+                const double u = double(std::max(0, row - 1)) / (rollSteps - 1);
+                const double retreat = rollInset * u * u * (3. - 2. * u);
+                const double rise = row == 0 ? 0. : seatRise + rollRise * u;
+                return WindowPoint{seat(root + inset * retreat) + outboard * rise, unit(first.n * (1. - t) + lastPoint.n * t)};
+            };
+            breaks.push_back(1.);
+            double prev = 0.;
+            const auto c = wingAt(rollSteps + 1, next), d = wingAt(rollSteps + 1, k);
+            wingTriangle(seatAt(rollSteps, 0.), d, c);
+            for (const double t : breaks) {
+                for (int row = 0; row < rollSteps; ++row) {
+                    const auto p = seatAt(row, prev), q = seatAt(row + 1, prev);
+                    const auto r = seatAt(row + 1, t), end = seatAt(row, t);
+                    wingTriangle(p, q, r);
+                    wingTriangle(p, r, end);
+                }
+                wingTriangle(seatAt(rollSteps, prev), c, seatAt(rollSteps, t));
+                prev = t;
+            }
+        }
+        for (int i = rollSteps + 1; i < last; ++i)
+            for (int k = 0; k < sectionCount; ++k) {
+                const int next = (k + 1) % sectionCount;
+                const auto a = wingAt(i, k), b = wingAt(i + 1, k), c = wingAt(i + 1, next), d = wingAt(i, next);
+                wingTriangle(a, b, c);
+                wingTriangle(a, c, d);
+            }
+        endMirror();
     }
     void emitSolidQuad(Vec a, Vec b, Vec c, Vec d, Vec hint) {
         quadFacing(a, b, c, d, hint);
@@ -4237,6 +4478,7 @@ class StudioDraw final : public Recorder {
         const auto flank = [&](double x, double u, double sign) {
             return presentation == DisplayPresentation::Design ? designSide(designCurve, x, u, sign) : side(x, u, sign);
         };
+        std::vector<std::array<Vec, 3>> mirrorSkin;
         for (double s : {-1., 1.}) {
             // Rolled lip on the shell opening: outer skin, 4.5 mm radius, inboard return.
             // The liner sits deeper in the well so the two skins do not share a plane.
@@ -4247,7 +4489,7 @@ class StudioDraw final : public Recorder {
                 emitDoorSlots(s);
                 doorHandle(.42, .42, s);
                 doorHandle(-.62, .42, s);
-                mirrorAssembly(s);
+                mirrorAssembly(s, mirrorSkin);
             } else
             // 3.5 mm visual sample grooves follow the side surface. They are not a measured production gap.
             for (double x : {-.25, .88, -1.12}) {

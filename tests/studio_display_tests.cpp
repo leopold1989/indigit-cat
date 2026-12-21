@@ -2173,6 +2173,56 @@ bool segmentHits(Vec p, Vec q, Vec a, Vec b, Vec c, double& tHit) {
     tHit = dot(e2, qv) * inv;
     return tHit > eps && tHit < 1 - eps;
 }
+void auditStandaloneMirrorTrim(DesignCurve curve) {
+    StudioDisplayRequest request;
+    request.surface = DisplaySurface::ModelStudio;
+    request.presentation = DisplayPresentation::Design;
+    request.designCurve = curve;
+    request.crankRadians = 0;
+    request.effects = false;
+    const auto trim = makeStudioDisplayComponent(DisplayComponent::Trim, request);
+    const auto assembled = makeStudioDisplay(request);
+    validateStudioDisplay(trim);
+    for (const std::string_view part : {"/mirror-shell", "/mirror-lens", "/mirror-stalk", "/mirror-split", "/mirror-cavity"}) {
+        const auto mirrorBatches = [&](const DisplayPacket& packet) {
+            std::vector<const DisplayBatch*> out;
+            for (const auto& batch : packet)
+                if (batch.component == "trim" && batch.materialPart.ends_with(part))
+                    out.push_back(&batch);
+            return out;
+        };
+        const auto standalone = mirrorBatches(trim), whole = mirrorBatches(assembled);
+        const std::string label = "standalone trim " + std::string(part);
+        require(!standalone.empty() && standalone.size() == whole.size(), label + " batch count differs from the body");
+        bool left = false, right = false;
+        std::size_t vertices = 0;
+        for (std::size_t j = 0; j < standalone.size(); ++j) {
+            const auto& a = *standalone[j];
+            const auto& b = *whole[j];
+            require(a.materialPart == b.materialPart && a.canonicalPart == b.canonicalPart && a.owner == b.owner && a.instance == b.instance &&
+                        a.assemblyRole == b.assemblyRole && a.visible == b.visible,
+                    label + " identity differs from the body");
+            require(a.primitive == b.primitive && a.vertices.size() == b.vertices.size() && studioDisplayIndices(a) == studioDisplayIndices(b),
+                    label + " topology differs from the body");
+            const bool leftBatch = displayPoint(a.matrix, a.vertices.front().position).y > 0;
+            for (std::size_t i = 0; i < a.vertices.size(); ++i) {
+                const Vec p = displayPoint(a.matrix, a.vertices[i].position);
+                const Vec q = displayPoint(b.matrix, b.vertices[i].position);
+                const Vec na = inverseTransposeNormal(a.matrix, a.vertices[i].normal);
+                const Vec nb = inverseTransposeNormal(b.matrix, b.vertices[i].normal);
+                require(distance(p, q) < 1e-10 && distance(na, nb) < 1e-10, label + " world geometry differs from the body");
+                require(leftBatch ? p.y > 0 : p.y < 0, label + " batch crosses the body centerline");
+            }
+            left |= leftBatch;
+            right |= !leftBatch;
+            vertices += a.vertices.size();
+        }
+        require(left && right, label + " is missing a side");
+        std::cout << label << " curve=" << (request.designCurve == DesignCurve::A ? 'A' : 'B') << " batches=" << standalone.size()
+                  << " vertices=" << vertices << " left=1 right=1\n";
+    }
+}
+
 void auditWindowCloseout(const std::filesystem::path& root, const DisplayPacket& packet, const StudioDisplayRequest& request) {
     const auto glass = roundTriangles(packet, [](const DisplayBatch& b) { return b.component == "glass"; });
     const auto shell = roundTriangles(packet, [](const DisplayBatch& b) { return b.component == "body-shell"; });
@@ -2257,7 +2307,7 @@ void auditWindowCloseout(const std::filesystem::path& root, const DisplayPacket&
     struct LensSample {
         Vec point, normal, center;
         double ySpan = 0;
-        int unobstructed = 0, samples = 0;
+        int unobstructed = 0, samples = 0, rimClear = 0, rimSamples = 0;
         std::map<std::string, int> blocked;
         std::string example;
     };
@@ -2331,6 +2381,30 @@ void auditWindowCloseout(const std::filesystem::path& root, const DisplayPacket&
                 line << std::setprecision(6) << part << " t=" << nearest << " hit=[" << hit.x << ',' << hit.y << ',' << hit.z << "] target=[" << point.x << ',' << point.y << ',' << point.z << ']';
                 out.example = line.str();
             }
+        }
+        // Probe every welded boundary edge slightly inside its lens triangle.
+        // Boundary coverage is independent of the face order and the 256-ray audit.
+        std::map<std::pair<WeldKey, WeldKey>, std::pair<int, Vec>> edges;
+        for (const auto& tri : lens) {
+            const Vec points[]{tri.a, tri.b, tri.c};
+            for (int i = 0; i < 3; ++i) {
+                const Vec a = points[i], b = points[(i + 1) % 3];
+                auto& [uses, target] = edges[std::minmax(weldKey(a), weldKey(b))];
+                ++uses;
+                target = (a + b) * .485 + points[(i + 2) % 3] * .03;
+            }
+        }
+        for (const auto& [key, use] : edges) {
+            const auto& [uses, target] = use;
+            require(uses <= 2, "mirror lens rim has a non-manifold edge");
+            if (uses != 1)
+                continue;
+            ++out.rimSamples;
+            const bool occluded = std::any_of(blockers.begin(), blockers.end(), [&](const RoundTri& tri) {
+                double hit = 0;
+                return !tri.degen && segmentHits(eye, target, tri.a, tri.b, tri.c, hit);
+            });
+            out.rimClear += !occluded;
         }
         return out;
     };
@@ -3106,6 +3180,10 @@ void auditWindowCloseout(const std::filesystem::path& root, const DisplayPacket&
     require(sealOuter == 0 && sealOther == 0, "outer-wall or unnamed seal-shell crossing remains");
     require(sealGlass == 0 && fritGlass == 0 && sealFrit == 0, "cross-part strict pair is not a named buried join");
     require(left.unobstructed >= 200 && right.unobstructed >= 200, "driver eye still cannot see the mirror glass");
+    std::cout << "mirror boundary eye rays left=" << left.rimClear << '/' << left.rimSamples
+              << " right=" << right.rimClear << '/' << right.rimSamples << '\n';
+    require(left.rimSamples > 0 && right.rimSamples > 0 && left.rimClear == left.rimSamples && right.rimClear == right.rimSamples,
+            "driver eye cannot see the full mirror lens rim");
   }
 bool segmentHits(Vec orig, Vec dest, Vec a, Vec b, Vec c) {
     const Vec dir = dest - orig;
@@ -4674,6 +4752,217 @@ double pointWindowTriangleDistance(Vec p, const RoundTri& face) {
     return inside ? std::abs(dot(p - face.a, n)) : edgeDistance;
 }
 
+std::vector<std::vector<WindowEdge>> mirrorEndLoops(const std::vector<RoundTri>& stalk) {
+    std::map<WeldKey, WindowEdge> outgoing;
+    for (const auto& edge : exteriorWindowRim(stalk))
+        if (!outgoing.emplace(weldKey(edge[0]), edge).second)
+            return {};
+    std::vector<std::vector<WindowEdge>> loops;
+    while (!outgoing.empty()) {
+        const auto start = outgoing.begin()->first;
+        auto key = start;
+        auto& loop = loops.emplace_back();
+        do {
+            const auto next = outgoing.find(key);
+            if (next == outgoing.end())
+                return {};
+            loop.push_back(next->second);
+            key = weldKey(next->second[1]);
+            outgoing.erase(next);
+        } while (!(key == start));
+    }
+    return loops;
+}
+
+double mirrorSectionArea(const std::vector<RoundTri>& stalk, Vec center, Vec axis) {
+    double twiceArea = 0;
+    for (const auto& face : stalk) {
+        const Vec points[]{face.a, face.b, face.c};
+        Vec enter{}, exit{};
+        int cuts = 0;
+        for (int i = 0; i < 3; ++i) {
+            const Vec a = points[i] - center, b = points[(i + 1) % 3] - center;
+            const double da = dot(a, axis), db = dot(b, axis);
+            if ((da <= 0) == (db <= 0))
+                continue;
+            (da <= 0 ? exit : enter) = a + (b - a) * (da / (da - db));
+            ++cuts;
+        }
+        if (cuts == 2)
+            twiceArea += dot(axis, cross(enter, exit));
+    }
+    return std::abs(twiceArea) * .5;
+}
+
+void auditMirrorFit(const std::filesystem::path& root, const DisplayPacket& packet) {
+    const auto exterior = windowShellLayers(packet, DesignCurve::A).first;
+    std::ostringstream report, failures;
+    report << std::setprecision(8);
+    const auto check = [&](bool pass, std::string_view side, std::string_view label) {
+        if (!pass)
+            failures << side << ": " << label << '\n';
+    };
+    for (const double sign : {1., -1.}) {
+        const std::string_view side = sign > 0 ? "left" : "right";
+        const auto facesOf = [&](std::string_view part) {
+            auto faces = roundTriangles(packet, [&](const DisplayBatch& b) { return b.visible && b.materialPart.ends_with(part); });
+            std::erase_if(faces, [&](const RoundTri& f) { return f.degen || (f.a.y + f.b.y + f.c.y) * sign <= 0; });
+            return faces;
+        };
+        const auto stalk = facesOf("/mirror-stalk"), housing = facesOf("/mirror-shell");
+        auto loops = mirrorEndLoops(stalk);
+        report << side << " endLoops=" << loops.size() << '\n';
+        check(loops.size() == 2 && meshComponents(stalk) == 1, side, "mirror support must connect two closed end loops");
+        if (loops.size() == 2) {
+            const auto centerOf = [](const auto& loop) {
+                Vec center{};
+                double perimeter = 0;
+                for (const auto& [a, b] : loop) {
+                    const double length = distance(a, b);
+                    center = center + (a + b) * (.5 * length);
+                    perimeter += length;
+                }
+                return center * (1. / perimeter);
+            };
+            if ((centerOf(loops[0]).y - centerOf(loops[1]).y) * sign > 0)
+                std::swap(loops[0], loops[1]);
+            const auto& foot = loops[0];
+            const auto& collar = loops[1];
+            const Vec from = centerOf(foot), to = centerOf(collar), axis = unit(to - from);
+            const double length = distance(from, to);
+            const auto areaOf = [&](const auto& loop, Vec center) {
+                Vec twiceArea{};
+                for (const auto& [a, b] : loop)
+                    twiceArea = twiceArea + cross(a - center, b - center);
+                return .5 * distance(twiceArea, Vec{});
+            };
+            const double footArea = areaOf(foot, from), collarArea = areaOf(collar, to);
+            const double early = mirrorSectionArea(stalk, from + axis * (.25 * length), axis);
+            const double middle = mirrorSectionArea(stalk, from + axis * (.50 * length), axis);
+            const double late = mirrorSectionArea(stalk, from + axis * (.75 * length), axis);
+            const double waist = std::min({early, middle, late});
+            report << side << " supportLengthM=" << length << " rootAreaM2=" << footArea << " quarterAreaM2=" << early
+                   << " midAreaM2=" << middle << " threeQuarterAreaM2=" << late << " collarAreaM2=" << collarArea << '\n';
+            // A thickened version of the former 0.36 m rod still fails the length gate.
+            check(length > .04 && length < .30, side, "mirror support still spans a long stretch of the door");
+            check(footArea > .0008 && footArea > 1.35 * collarArea && early > waist * 1.10 && waist > .0001,
+                  side, "mirror support lacks a broad root and a narrower waist");
+
+            // Measure contact against the installed exterior triangles. The rim's
+            // segments can bridge shallow chords between points on the skin.
+            const auto footContact = [&](Vec offset) {
+                double worst = 0;
+                std::array<bool, 4> seatedQuarters{};
+                const double perimeter = std::accumulate(foot.begin(), foot.end(), 0., [](double length, const WindowEdge& edge) {
+                    return length + distance(edge[0], edge[1]);
+                });
+                double walked = 0;
+                for (const auto& [a, b] : foot) {
+                    const int quarter = std::min(3, static_cast<int>(4 * walked / perimeter));
+                    for (const double t : {0., .25, .5, .75}) {
+                        const Vec p = a + (b - a) * t + offset;
+                        double nearest = std::numeric_limits<double>::infinity();
+                        for (const auto& face : exterior)
+                            nearest = std::min(nearest, pointWindowTriangleDistance(p, face));
+                        worst = std::max(worst, nearest);
+                        if (t == 0. && nearest < .00005)
+                            seatedQuarters[quarter] = true;
+                    }
+                    walked += distance(a, b);
+                }
+                return std::pair{worst, std::count(seatedQuarters.begin(), seatedQuarters.end(), true)};
+            };
+            const auto housingEdges = windowEdges(housing);
+            int unseatedCollarEdges = 0;
+            for (const auto& [a, b] : collar) {
+                const auto found = housingEdges.find(std::minmax(weldKey(a), weldKey(b)));
+                unseatedCollarEdges += found == housingEdges.end() || found->second.count() != 1;
+            }
+            const auto [gap, seatedQuarters] = footContact(Vec{});
+            const int bodyCrossings = strictPairsBetween(stalk, exterior, .08);
+            const int housingCrossings = strictPairsBetween(stalk, housing, .12);
+            report << side << " rootSkinGapM=" << gap << " rootSeatedQuarters=" << seatedQuarters << " collarUnseatedEdges=" << unseatedCollarEdges << " bodyCrossings="
+                   << bodyCrossings << " housingCrossings=" << housingCrossings << '\n';
+            constexpr double seatingTolerance = .0005;
+            check(gap < seatingTolerance && seatedQuarters == 4, side, "mirror root is detached from the outer door skin");
+            check(unseatedCollarEdges == 0, side, "mirror collar does not share its rim with the housing");
+            check(bodyCrossings == 0 && housingCrossings == 0, side, "mirror support crosses the door skin or the housing");
+
+            const Vec shift{0., .020 * sign, 0.};
+            auto throughSkin = stalk;
+            for (auto& face : throughSkin)
+                for (Vec* p : {&face.a, &face.b, &face.c})
+                    *p = *p - shift;
+            const auto [liftedGap, liftedQuarters] = footContact(Vec{0., .001 * sign, 0.});
+            const int piercing = strictPairsBetween(throughSkin, exterior, .08);
+            report << side << " liftedRootGapM=" << liftedGap << " liftedRootSeatedQuarters=" << liftedQuarters << " pressedRootCrossings=" << piercing << '\n';
+            check(liftedGap >= seatingTolerance && liftedQuarters == 0, side, "detached-root mutation escaped the seating check");
+            check(piercing > 0, side, "pressed-root mutation escaped the strict intersection check");
+        }
+
+        const Vec datum{.50, sign * 1.055, 1.055};
+        const Vec glassNormal = unit(Vec{0, .38, 1.16} - datum);
+        const Vec noseAxis = glassNormal * -1.;
+        const auto depth = [&](Vec p) { return dot(p - datum, noseAxis); };
+        double tip = -1.;
+        for (const auto& face : housing)
+            tip = std::max({tip, depth(face.a), depth(face.b), depth(face.c)});
+        double tipFaceDot = 1., sharedNormalDot = 1., lensCenterNormalDot = 1.;
+        int shared = 0, lensCenterSamples = 0;
+        std::map<WeldKey, Vec> noseNormals;
+        for (const auto& face : housing)
+            if (std::max({depth(face.a), depth(face.b), depth(face.c)}) >= tip - 1e-8)
+                tipFaceDot = std::min(tipFaceDot, dot(unit(cross(face.b - face.a, face.c - face.a)), noseAxis));
+        for (const auto& batch : packet) {
+            const bool lens = batch.materialPart.ends_with("/mirror-lens");
+            if (!batch.visible || (!lens && !batch.materialPart.ends_with("/mirror-shell")))
+                continue;
+            for (const auto id : studioDisplayIndices(batch)) {
+                const auto& vertex = batch.vertices[id];
+                const Vec p = displayPoint(batch.matrix, vertex.position);
+                if (p.y * sign <= 0)
+                    continue;
+                const Vec n = unit(inverseTransposeNormal(batch.matrix, vertex.normal));
+                if (lens && distance(p, datum) < 1e-7) {
+                    ++lensCenterSamples;
+                    lensCenterNormalDot = std::min(lensCenterNormalDot, dot(n, glassNormal));
+                }
+                if (!lens && depth(p) >= tip - .015) {
+                    const auto [it, inserted] = noseNormals.emplace(weldKey(p), n);
+                    if (!inserted) {
+                        ++shared;
+                        sharedNormalDot = std::min(sharedNormalDot, dot(it->second, n));
+                    }
+                }
+            }
+        }
+        const int windingConflicts = sameDirectionSharedEdges(housing);
+        const auto reversedFaces = std::count_if(housing.begin(), housing.end(), [](const RoundTri& face) { return face.wound; });
+        auto flippedNose = housing;
+        const auto noseFace = std::max_element(flippedNose.begin(), flippedNose.end(), [&](const RoundTri& a, const RoundTri& b) {
+            return depth((a.a + a.b + a.c) * (1. / 3.)) < depth((b.a + b.b + b.c) * (1. / 3.));
+        });
+        int flippedConflicts = 0;
+        if (noseFace != flippedNose.end()) {
+            std::swap(noseFace->b, noseFace->c);
+            flippedConflicts = sameDirectionSharedEdges(flippedNose);
+        }
+        report << side << " housingWindingConflicts=" << windingConflicts << " housingReversedFaces=" << reversedFaces
+               << " flippedNoseConflicts=" << flippedConflicts << '\n';
+        check(windingConflicts == 0 && reversedFaces == 0, side, "mirror housing has reversed winding");
+        check(flippedConflicts > windingConflicts, side, "flipped-nose mutation escaped the shared-edge winding check");
+        report << side << " noseDepthM=" << tip << " tipFaceDot=" << tipFaceDot << " sharedNoseSamples=" << shared
+               << " sharedNoseNormalDot=" << sharedNormalDot << " lensCenterSamples=" << lensCenterSamples << " lensCenterNormalDot=" << lensCenterNormalDot << '\n';
+        check(tip > .04 && tipFaceDot > .90 && shared > 0 && sharedNormalDot > .999,
+              side, "mirror nose still has a conical tip or discontinuous display normals");
+        check(lensCenterSamples > 0 && lensCenterNormalDot > .999, side, "mirror lens center or optical axis moved");
+    }
+    report << failures.str();
+    write(root / "mirror-fit.log", report.str());
+    std::cout << report.str();
+    require(failures.str().empty(), "mirror fit regression; see mirror-fit.log");
+}
+
 double maxSampledSealGap(const std::vector<WindowEdge>& rim, const std::vector<RoundTri>& seal, double sign) {
     // Keep the old quarter-point proximity measurement alongside exact seating.
     double worst = 0;
@@ -5354,6 +5643,9 @@ int main(int argc, char** argv) {
         const auto root = std::filesystem::path(argc > 1 ? argv[1] : "studio-display-qa");
         std::filesystem::create_directories(root);
         requireDetectorCases();
+        // Exercise independent Trim before a complete vehicle can warm the design skin cache.
+        auditStandaloneMirrorTrim(DesignCurve::A);
+        auditStandaloneMirrorTrim(DesignCurve::B);
         // Given: the actual default sculpted Scene with all available structural groups shown.
         StudioDisplayRequest request;
         request.showStructure = true;
@@ -5720,6 +6012,7 @@ int main(int argc, char** argv) {
         write(root / "design-surface.json", sections.str());
         save(root / "design-A", designBody, designRequest);
         auditWindowCloseout(root, designBody, designRequest);
+        auditMirrorFit(root, designBody);
         save(root / "design-B", comparison, curveB);
         save(root / "native-body", nativeBody, StudioDisplayRequest{});
         requireFacing(nativeBody, "native");
