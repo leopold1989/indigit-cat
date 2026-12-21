@@ -666,7 +666,9 @@ struct WeldKey {
     bool operator<(const WeldKey& other) const { return std::tie(x, y, z) < std::tie(other.x, other.y, other.z); }
     bool operator==(const WeldKey& other) const { return x == other.x && y == other.y && z == other.z; }
 };
-WeldKey weldKey(Vec p) { return {std::llround(p.x * 1e9), std::llround(p.y * 1e9), std::llround(p.z * 1e9)}; }
+WeldKey weldKey(Vec p) {
+    return {std::llround(p.x * 1e9), std::llround(p.y * 1e9), std::llround(p.z * 1e9)};
+}
 int meshComponents(const std::vector<RoundTri>& tris) {
     const int n = static_cast<int>(tris.size());
     if (n == 0)
@@ -1765,7 +1767,8 @@ double coplanarOverlapArea(const RoundTri& A, const RoundTri& B) {
         const auto& b = poly[(i + 1) % poly.size()];
         acc += a.first * b.second - b.first * a.second;
     }
-    const double axisN = axis == 0 ? std::abs(n.x) : axis == 1 ? std::abs(n.y) : std::abs(n.z);
+    const double axisN = axis == 0 ? std::abs(n.x) : axis == 1 ? std::abs(n.y)
+                                                               : std::abs(n.z);
     return axisN < 1e-12 ? 0 : std::abs(acc) * 0.5 / axisN;
 }
 int coplanarPairs(const std::vector<RoundTri>& tris, double reach) {
@@ -1836,7 +1839,8 @@ int openingFolds(const std::vector<Vec>& edge, double axle) {
             turn -= 2 * pi;
         if (turn < -pi)
             turn += 2 * pi;
-        const int sign = turn > 1e-9 ? 1 : turn < -1e-9 ? -1 : 0;
+        const int sign = turn > 1e-9 ? 1 : turn < -1e-9 ? -1
+                                                        : 0;
         if (sign && prev && sign != prev)
             ++folds;
         if (sign)
@@ -2956,7 +2960,8 @@ void auditWindowCloseout(const std::filesystem::path& root, const DisplayPacket&
                     hiP = {std::max(hiP.x, p.x), std::max(hiP.y, p.y), std::max(hiP.z, p.z)};
                 }
                 const Vec ext = hiP - loP;
-                barSeed = ext.x >= ext.y && ext.x >= ext.z ? Vec{1, 0, 0} : ext.y >= ext.z ? Vec{0, 1, 0} : Vec{0, 0, 1};
+                barSeed = ext.x >= ext.y && ext.x >= ext.z ? Vec{1, 0, 0} : ext.y >= ext.z ? Vec{0, 1, 0}
+                                                                                           : Vec{0, 0, 1};
             }
             const auto barFrame = principalAxis(barPts, barSeed);
             const double gripChamfer = endChamfer(barPts, barFrame.first, barFrame.second, true);
@@ -3184,7 +3189,7 @@ void auditWindowCloseout(const std::filesystem::path& root, const DisplayPacket&
               << " right=" << right.rimClear << '/' << right.rimSamples << '\n';
     require(left.rimSamples > 0 && right.rimSamples > 0 && left.rimClear == left.rimSamples && right.rimClear == right.rimSamples,
             "driver eye cannot see the full mirror lens rim");
-  }
+}
 bool segmentHits(Vec orig, Vec dest, Vec a, Vec b, Vec c) {
     const Vec dir = dest - orig;
     const Vec e1 = b - a, e2 = c - a;
@@ -3591,10 +3596,14 @@ void auditLampAndTail(const std::filesystem::path& root) {
         first = false;
         report << "{\"part\":\"" << batch.materialPart << "\",\"end\":\"" << (front ? "front" : "rear") << "\",\"side\":\"" << (left ? "left" : "right")
                << "\",\"axial\":" << visibleAxial << ",\"oblique\":" << visibleOblique << ",\"checked\":" << checked << '}';
-        if (front && left) seen[0] = true;
-        if (front && !left) seen[1] = true;
-        if (!front && left) seen[2] = true;
-        if (!front && !left) seen[3] = true;
+        if (front && left)
+            seen[0] = true;
+        if (front && !left)
+            seen[1] = true;
+        if (!front && left)
+            seen[2] = true;
+        if (!front && !left)
+            seen[3] = true;
         ++cavityCount;
     }
     require(seen[0] && seen[1] && seen[2] && seen[3], "a front or rear lamp cavity is missing");
@@ -3603,9 +3612,7 @@ void auditLampAndTail(const std::filesystem::path& root) {
     bool tipLeft = false, tipRight = false;
     first = true;
     std::vector<std::array<Vec, 3>> mounts;
-    collectTriangles(icePacket, [](const DisplayBatch& batch) {
-        return batch.materialPart.find("exhaust-seat") != std::string::npos || batch.materialPart.find("rear-diffuser") != std::string::npos;
-    }, mounts);
+    collectTriangles(icePacket, [](const DisplayBatch& batch) { return batch.materialPart.find("exhaust-seat") != std::string::npos || batch.materialPart.find("rear-diffuser") != std::string::npos; }, mounts);
     double sideNearest[2] = {1e9, 1e9};
     for (const auto& batch : icePacket) {
         if (batch.materialPart.find("exhaust-tip") == std::string::npos)
@@ -3682,9 +3689,7 @@ void auditLampAndTail(const std::filesystem::path& root) {
     };
     const auto groupGap = [&](const DisplayPacket& packet, double side) {
         std::vector<std::array<Vec, 3>> mountTris;
-        collectTriangles(packet, [](const DisplayBatch& batch) {
-            return batch.materialPart.find("exhaust-seat") != std::string::npos || batch.materialPart.find("rear-diffuser") != std::string::npos;
-        }, mountTris);
+        collectTriangles(packet, [](const DisplayBatch& batch) { return batch.materialPart.find("exhaust-seat") != std::string::npos || batch.materialPart.find("rear-diffuser") != std::string::npos; }, mountTris);
         std::vector<std::vector<std::array<Vec, 3>>> parts;
         std::vector<double> radial;
         Vec axis{};
@@ -3987,17 +3992,17 @@ void auditLampAndTail(const std::filesystem::path& root) {
         {
             auto missing = icePacket;
             missing.erase(std::remove_if(missing.begin(), missing.end(), [](const DisplayBatch& batch) {
-                               if (batch.materialPart.find("lamp-wrap") == std::string::npos)
-                                   return false;
-                               Vec c{};
-                               if (batch.vertices.empty())
-                                   return false;
-                               for (const auto& vertex : batch.vertices)
-                                   c = c + displayPoint(batch.matrix, vertex.position);
-                               c = c * (1. / batch.vertices.size());
-                               return c.x < 0 && c.y < 0;
-                           }),
-                           missing.end());
+                              if (batch.materialPart.find("lamp-wrap") == std::string::npos)
+                                  return false;
+                              Vec c{};
+                              if (batch.vertices.empty())
+                                  return false;
+                              for (const auto& vertex : batch.vertices)
+                                  c = c + displayPoint(batch.matrix, vertex.position);
+                              c = c * (1. / batch.vertices.size());
+                              return c.x < 0 && c.y < 0;
+                          }),
+                          missing.end());
             bool failed = false;
             try {
                 auditCorners(missing, true);
@@ -4022,10 +4027,8 @@ void auditLampAndTail(const std::filesystem::path& root) {
             require(iceNear > 0.040, "ICE diffuser closed the exhaust seat");
             const Vec eye{-3.44, seat.y + sign * 0.18, seat.z + 0.02};
             std::vector<std::array<Vec, 3>> liner;
-            collectTriangles(icePacket, [](const DisplayBatch& batch) {
-                return batch.materialPart.find("exhaust-liner") != std::string::npos || batch.materialPart.find("exhaust-tip") != std::string::npos ||
-                       batch.materialPart.find("exhaust-seat") != std::string::npos;
-            }, liner);
+            collectTriangles(icePacket, [](const DisplayBatch& batch) { return batch.materialPart.find("exhaust-liner") != std::string::npos || batch.materialPart.find("exhaust-tip") != std::string::npos ||
+                                                                               batch.materialPart.find("exhaust-seat") != std::string::npos; }, liner);
             int paintFirst = 0, checkedMouth = 0;
             for (int i = 0; i < 16; ++i) {
                 const double a = 2 * 3.141592653589793 * i / 16;

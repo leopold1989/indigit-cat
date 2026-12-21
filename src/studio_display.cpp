@@ -1574,7 +1574,9 @@ class StudioDraw final : public Recorder {
             bool operator<(const Key& o) const { return x < o.x || (x == o.x && (y < o.y || (y == o.y && z < o.z))); }
         };
         const auto keyOf = [](Vec p) { return Key{std::llround(p.x * 1e9), std::llround(p.y * 1e9), std::llround(p.z * 1e9)}; };
-        struct Use { int tri, sign; };
+        struct Use {
+            int tri, sign;
+        };
         std::map<std::pair<Key, Key>, std::vector<Use>> edges;
         for (int t = 0; t < nTri; ++t) {
             for (int e = 0; e < 3; ++e) {
@@ -1836,7 +1838,7 @@ class StudioDraw final : public Recorder {
         std::vector<P2> inward(outer.size());
         for (std::size_t i = 0; i < outer.size(); ++i) {
             const P2 d = i == 0 ? span(outer[0], outer[1]) : i + 1 == outer.size() ? span(outer[i - 1], outer[i])
-                                                                                     : span(outer[i - 1], outer[i + 1]);
+                                                                                   : span(outer[i - 1], outer[i + 1]);
             const double n = std::max(1e-12, plen(d));
             inward[i] = {-d.v / n, d.u / n};
         }
@@ -1899,7 +1901,8 @@ class StudioDraw final : public Recorder {
                                                      : std::vector<P2>{{0.010, 0.022}, {0.014, 0.040}};
         std::vector<P2> linerIn(linerOuter.size());
         for (std::size_t i = 0; i < linerOuter.size(); ++i) {
-            const P2 d = i == 0 ? span(linerOuter[0], linerOuter[1]) : i + 1 == linerOuter.size() ? span(linerOuter[i - 1], linerOuter[i]) : span(linerOuter[i - 1], linerOuter[i + 1]);
+            const P2 d = i == 0 ? span(linerOuter[0], linerOuter[1]) : i + 1 == linerOuter.size() ? span(linerOuter[i - 1], linerOuter[i])
+                                                                                                  : span(linerOuter[i - 1], linerOuter[i + 1]);
             const double nrm = std::max(1e-12, plen(d));
             P2 off{-d.v / nrm, d.u / nrm};
             if (off.v < 0)
@@ -4232,7 +4235,8 @@ class StudioDraw final : public Recorder {
             auto p = designEnd(designCurve, 2.35, .145 + .15 * u, -.52 + 1.04 * v);
             p.x -= .022;
             return p;
-        }, 6, 20);
+        },
+              6, 20);
         glBegin(DisplayPrimitive::Triangles);
         {
             const auto rim = [&](double u, double t, double along) {
@@ -4689,13 +4693,13 @@ class StudioDraw final : public Recorder {
                 doorHandle(-.62, .42, s);
                 mirrorAssembly(s);
             } else
-            // 3.5 mm visual sample grooves follow the side surface. They are not a measured production gap.
-            for (double x : {-.25, .88, -1.12}) {
-                std::vector<Vec> gap;
-                for (int k = 1; k <= 16; ++k)
-                    gap.push_back(flank(x, .08 + .72 * k / 16., s));
-                channel(gap, .002, .0035, graphite, "panel-gap");
-            }
+                // 3.5 mm visual sample grooves follow the side surface. They are not a measured production gap.
+                for (double x : {-.25, .88, -1.12}) {
+                    std::vector<Vec> gap;
+                    for (int k = 1; k <= 16; ++k)
+                        gap.push_back(flank(x, .08 + .72 * k / 16., s));
+                    channel(gap, .002, .0035, graphite, "panel-gap");
+                }
             // The shoulder is a surface highlight. A graphite belt is not drawn on the design skin.
             if (presentation != DisplayPresentation::Design) {
                 std::vector<Vec> belt;
@@ -4715,50 +4719,50 @@ class StudioDraw final : public Recorder {
                 flushBelt();
             }
             if (presentation != DisplayPresentation::Design) {
-            for (double x : {.15, -.75})
-                housing({x, s * (width(x) + .007), .80}, {.065, .012, .012}, graphite);
-            pipe({{.65, s * .80, .99}, {.56, s * 1.02, 1.03}}, .016, graphite);
-            housing({.49, s * 1.04, 1.04}, {.105, .065, .036}, paint);
-            markVisual("mirror-lens");
-            style.blend = true;
-            material(Color{.04f, .05f, .06f, .62f}, 80);
-            {
-                const double y = s * (1.04 + .065 + .003);
-                glBegin(DisplayPrimitive::Quads);
-                quad({.40, y, 1.02}, {.58, y, 1.02}, {.58, y, 1.06}, {.40, y, 1.06});
-                glEnd();
-            }
-            style.blend = false;
-            clearVisual();
+                for (double x : {.15, -.75})
+                    housing({x, s * (width(x) + .007), .80}, {.065, .012, .012}, graphite);
+                pipe({{.65, s * .80, .99}, {.56, s * 1.02, 1.03}}, .016, graphite);
+                housing({.49, s * 1.04, 1.04}, {.105, .065, .036}, paint);
+                markVisual("mirror-lens");
+                style.blend = true;
+                material(Color{.04f, .05f, .06f, .62f}, 80);
+                {
+                    const double y = s * (1.04 + .065 + .003);
+                    glBegin(DisplayPrimitive::Quads);
+                    quad({.40, y, 1.02}, {.58, y, 1.02}, {.58, y, 1.06}, {.40, y, 1.06});
+                    glEnd();
+                }
+                style.blend = false;
+                clearVisual();
             }
             if (presentation == DisplayPresentation::Design) {
                 designLamp(true, s);
                 designLamp(false, s);
             } else {
-            // Head lamp: cavity, gasket, lens and two optics. No unlit light-strip.
-            markVisual("head-lamp");
-            material(graphite, 10);
-            patch([=](double u, double v) {auto p=face(2.35,.66+.18*u,s*(.34+.56*v));p.x-=.012;return p; }, 4, 12, s > 0);
-            material(Color{.07f, .08f, .09f}, 18);
-            patch([=](double u, double v) {auto p=face(2.35,.70+.10*u,s*(.42+.42*v));p.x-=.004;return p; }, 3, 8, s > 0);
-            style.blend = true;
-            material(Color{.68f, .74f, .78f, .40f}, 96);
-            patch([=](double u, double v) {auto p=face(2.35,.67+.16*u,s*(.36+.54*v));p.x+=.009;return p; }, 4, 12, s > 0);
-            style.blend = false;
-            for (int i = 0; i < 2; ++i) {
-                auto p = face(2.35, .74, s * (.50 + i * .16));
-                p.x += .001;
-                cylinder(p, p + Vec{.005, 0, 0}, .016, aluminium, 12);
-            }
-            clearVisual();
-            markVisual("tail-lamp");
-            material(graphite, 10);
-            patch([=](double u, double v) {auto p=face(-2.35,.70+.14*u,s*(.24+.64*v));p.x+=.010;return p; }, 4, 12, s < 0);
-            style.blend = true;
-            material(Color{.18f, .025f, .018f, .76f}, 36);
-            patch([=](double u, double v) {auto p=face(-2.35,.73+.10*u,s*(.28+.58*v));p.x-=.008;return p; }, 3, 12, s < 0);
-            style.blend = false;
-            clearVisual();
+                // Head lamp: cavity, gasket, lens and two optics. No unlit light-strip.
+                markVisual("head-lamp");
+                material(graphite, 10);
+                patch([=](double u, double v) {auto p=face(2.35,.66+.18*u,s*(.34+.56*v));p.x-=.012;return p; }, 4, 12, s > 0);
+                material(Color{.07f, .08f, .09f}, 18);
+                patch([=](double u, double v) {auto p=face(2.35,.70+.10*u,s*(.42+.42*v));p.x-=.004;return p; }, 3, 8, s > 0);
+                style.blend = true;
+                material(Color{.68f, .74f, .78f, .40f}, 96);
+                patch([=](double u, double v) {auto p=face(2.35,.67+.16*u,s*(.36+.54*v));p.x+=.009;return p; }, 4, 12, s > 0);
+                style.blend = false;
+                for (int i = 0; i < 2; ++i) {
+                    auto p = face(2.35, .74, s * (.50 + i * .16));
+                    p.x += .001;
+                    cylinder(p, p + Vec{.005, 0, 0}, .016, aluminium, 12);
+                }
+                clearVisual();
+                markVisual("tail-lamp");
+                material(graphite, 10);
+                patch([=](double u, double v) {auto p=face(-2.35,.70+.14*u,s*(.24+.64*v));p.x+=.010;return p; }, 4, 12, s < 0);
+                style.blend = true;
+                material(Color{.18f, .025f, .018f, .76f}, 36);
+                patch([=](double u, double v) {auto p=face(-2.35,.73+.10*u,s*(.28+.58*v));p.x-=.008;return p; }, 3, 12, s < 0);
+                style.blend = false;
+                clearVisual();
             }
             if (presentation != DisplayPresentation::Design)
                 box({0, s * .88, .27}, {.91, .025, .025}, graphite);
@@ -4783,55 +4787,55 @@ class StudioDraw final : public Recorder {
         if (presentation == DisplayPresentation::Design)
             windowCloseout();
         else
-        // Ceramic frit and seal follow the same openings as the glazing, offset off the glass.
-        for (const auto bounds : {std::array<double, 4>{.36, .94, -.78, .78}, std::array<double, 4>{-1.65, -.82, -.73, .73}}) {
-            for (int e = 0; e < 4; ++e) {
-                std::vector<Vec> edge;
-                for (int i = 0; i <= 10; ++i) {
-                    const double t = i / 10.;
-                    double x = 0, y = 0;
-                    if (e == 0) {
-                        x = bounds[0] + t * (bounds[1] - bounds[0]);
-                        y = bounds[2];
+            // Ceramic frit and seal follow the same openings as the glazing, offset off the glass.
+            for (const auto bounds : {std::array<double, 4>{.36, .94, -.78, .78}, std::array<double, 4>{-1.65, -.82, -.73, .73}}) {
+                for (int e = 0; e < 4; ++e) {
+                    std::vector<Vec> edge;
+                    for (int i = 0; i <= 10; ++i) {
+                        const double t = i / 10.;
+                        double x = 0, y = 0;
+                        if (e == 0) {
+                            x = bounds[0] + t * (bounds[1] - bounds[0]);
+                            y = bounds[2];
+                        }
+                        if (e == 1) {
+                            x = bounds[1];
+                            y = bounds[2] + t * (bounds[3] - bounds[2]);
+                        }
+                        if (e == 2) {
+                            x = bounds[1] - t * (bounds[1] - bounds[0]);
+                            y = bounds[3];
+                        }
+                        if (e == 3) {
+                            x = bounds[0];
+                            y = bounds[3] - t * (bounds[3] - bounds[2]);
+                        }
+                        auto p = deck(x, y);
+                        p.z += .004;
+                        edge.push_back(p);
                     }
-                    if (e == 1) {
-                        x = bounds[1];
-                        y = bounds[2] + t * (bounds[3] - bounds[2]);
-                    }
-                    if (e == 2) {
-                        x = bounds[1] - t * (bounds[1] - bounds[0]);
-                        y = bounds[3];
-                    }
-                    if (e == 3) {
-                        x = bounds[0];
-                        y = bounds[3] - t * (bounds[3] - bounds[2]);
-                    }
-                    auto p = deck(x, y);
-                    p.z += .004;
-                    edge.push_back(p);
+                    channel(edge, .006, .001, graphite, "glass-frit");
                 }
-                channel(edge, .006, .001, graphite, "glass-frit");
             }
-        }
         if (presentation == DisplayPresentation::Design) {
             designBumperAndTail(electric);
         } else {
-        material(graphite);
-        patch([=](double u, double v) {auto p=face(2.35,.13+(electric?.19:.32)*u,-.73+1.46*v);p.x+=.005;return p; }, 12, 48, true);
-        if (!electric)
-            for (int i = -12; i <= 12; ++i) {
-                auto a = face(2.35, .16, i * .053), b = face(2.35, .42, i * .053);
-                a.x += .009;
-                b.x += .009;
-                cylinder(a, b, .0035, aluminium, 8);
-            }
-        material(graphite);
-        patch([&](double u, double v) {auto p=face(-2.35,.03+.20*u,-.84+1.68*v);p.x-=.006;return p; }, 8, 40);
-        for (int i = -3; i <= 3; ++i)
-            box({-2.30, i * .18, .27}, {.13, .009, .05}, graphite);
-        if (!electric)
-            for (double s : {-1., 1.})
-                cylinder({-2.27, s * .65, .31}, {-2.44, s * .65, .31}, .047, steel);
+            material(graphite);
+            patch([=](double u, double v) {auto p=face(2.35,.13+(electric?.19:.32)*u,-.73+1.46*v);p.x+=.005;return p; }, 12, 48, true);
+            if (!electric)
+                for (int i = -12; i <= 12; ++i) {
+                    auto a = face(2.35, .16, i * .053), b = face(2.35, .42, i * .053);
+                    a.x += .009;
+                    b.x += .009;
+                    cylinder(a, b, .0035, aluminium, 8);
+                }
+            material(graphite);
+            patch([&](double u, double v) {auto p=face(-2.35,.03+.20*u,-.84+1.68*v);p.x-=.006;return p; }, 8, 40);
+            for (int i = -3; i <= 3; ++i)
+                box({-2.30, i * .18, .27}, {.13, .009, .05}, graphite);
+            if (!electric)
+                for (double s : {-1., 1.})
+                    cylinder({-2.27, s * .65, .31}, {-2.44, s * .65, .31}, .047, steel);
         }
         if (presentation != DisplayPresentation::Design) {
             // Rear lower return gives the native bumper a visible edge thickness.
@@ -5289,11 +5293,9 @@ class StudioDraw final : public Recorder {
         // The groove sits where the engineering torus has already fallen away, so the
         // channel is outside that surface. The crown between the grooves stays the tyre.
         const std::vector<std::pair<double, double>> sideIn{
-            {-.083, .248}, {-.077, .272}, {-.074, .300}, {-.068, .326}, {-.062, .336},
-            {-.056, .340}, {-.052, .333}, {-.048, .333}, {-.044, .342}};
+            {-.083, .248}, {-.077, .272}, {-.074, .300}, {-.068, .326}, {-.062, .336}, {-.056, .340}, {-.052, .333}, {-.048, .333}, {-.044, .342}};
         const std::vector<std::pair<double, double>> sideOut{
-            {.044, .342}, {.048, .333}, {.052, .333}, {.056, .340}, {.062, .336},
-            {.068, .326}, {.074, .300}, {.078, .272}, {.084, .248}};
+            {.044, .342}, {.048, .333}, {.052, .333}, {.056, .340}, {.062, .336}, {.068, .326}, {.074, .300}, {.078, .272}, {.084, .248}};
         markVisual("tire-bead", "wheel-tread");
         material(Color{.048f, .050f, .052f}, 10);
         revolve({sideIn[0], sideIn[1], sideIn[2]}, true, false);
@@ -5414,7 +5416,9 @@ class StudioDraw final : public Recorder {
                 }
             };
             constexpr int rimN = 40;
-            struct RimSta { double axial, outerR, innerR; };
+            struct RimSta {
+                double axial, outerR, innerR;
+            };
             // Hole corners stay on the original inner edge. The lip after that edge is an
             // 0.8 mm arc so the exposed rim corner is not a square polyline.
             const RimSta rimSta[]{
@@ -5459,8 +5463,18 @@ class StudioDraw final : public Recorder {
                 };
                 const auto p = [&](double ss, double z) { return at(radius, angle + ss / radius, z); };
                 return std::vector<Vec>{
-                    p(0, zc(0)), p(hw * .5, zc(hw * .5)), p(span, zT), p(hw, zT - spokeRad), p(hw, zB + spokeRad), p(span, zB),
-                    p(0, zB), p(-span, zB), p(-hw, zB + spokeRad), p(-hw, zT - spokeRad), p(-span, zT), p(-hw * .5, zc(hw * .5)),
+                    p(0, zc(0)),
+                    p(hw * .5, zc(hw * .5)),
+                    p(span, zT),
+                    p(hw, zT - spokeRad),
+                    p(hw, zB + spokeRad),
+                    p(span, zB),
+                    p(0, zB),
+                    p(-span, zB),
+                    p(-hw, zB + spokeRad),
+                    p(-hw, zT - spokeRad),
+                    p(-span, zT),
+                    p(-hw * .5, zc(hw * .5)),
                 };
             };
             const auto fanToEdge = [&](const std::vector<Vec>& P, Vec A, Vec B, Vec hint) {
@@ -5533,8 +5547,8 @@ class StudioDraw final : public Recorder {
                     const double tipFree = rimAngle(iFree, base), tipShare = rimAngle(iShare, base);
                     const auto& fork = forkLoops[sp];
                     const std::vector<Vec> start = sideBranch == 0
-                        ? std::vector<Vec>{fork[0], fork[11], fork[10], fork[9], fork[8], fork[7], fork[6]}
-                        : std::vector<Vec>{fork[0], fork[1], fork[2], fork[3], fork[4], fork[5], fork[6]};
+                                                       ? std::vector<Vec>{fork[0], fork[11], fork[10], fork[9], fork[8], fork[7], fork[6]}
+                                                       : std::vector<Vec>{fork[0], fork[1], fork[2], fork[3], fork[4], fork[5], fork[6]};
                     const auto bladeSection = [&](double u) {
                         const double radius = forkR + (.21 - forkR) * u;
                         const double aFree = aFree0 + (tipFree - aFree0) * u;
