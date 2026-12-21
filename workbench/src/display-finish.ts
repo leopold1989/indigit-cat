@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type {DisplayBatch} from './display-loader.ts';
+import {DESIGN_SURFACE_MOUNT, type DisplayBatch} from './display-loader.ts';
 
 /** Display packets store producer float channels already in the working colour space. */
 export function producerColor(r: number, g: number, b: number): THREE.Color {
@@ -37,6 +37,18 @@ export function finishKind(batch: DisplayBatch): FinishKind {
   if (role === 'wheel-rotor' && (name === 'rim' || name === 'wheel-spoke' || name === 'hub-support' || name === 'center-cap' || name === 'bolt-seat' || name === 'bolt-head'))
     return 'rim';
   return 'fixed';
+}
+
+/** The design producer emits two matching triangle batches; legacy glass with this part used quads. */
+export function isDesignGlassWall(batch: DisplayBatch): boolean {
+  return batch.component === 'glass' && batch.materialClass === 'native-fixed'
+    && batch.primitive === 'triangles' && batch.lighting && batch.blend
+    && batch.nativeMaterial?.materialPart === `${DESIGN_SURFACE_MOUNT}/glass` && batch.nativeMaterial.materialSolid === 1;
+}
+
+/** Two source-over passes at 0.18 leave 0.6724 of the color behind the pane. */
+export function applyDoubleWallGlassOpacity(material: THREE.Material): void {
+  material.opacity = 0.18;
 }
 
 function phong(batch: DisplayBatch, specular: THREE.Color, shininess: number): THREE.MeshPhongMaterial {

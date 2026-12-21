@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type {DisplayBatch, DisplayGroupId, NativeDisplayPacket} from './display-loader.ts';
-import {finishKind, makeFaithfulMaterial, makeStudioMaterial} from './display-finish.ts';
+import {applyDoubleWallGlassOpacity, finishKind, isDesignGlassWall, makeFaithfulMaterial, makeStudioMaterial} from './display-finish.ts';
 
 export type StudioPart = Readonly<{
   owner: DisplayGroupId;
@@ -31,7 +31,9 @@ function matrixKey(matrix: readonly number[]): string {
 
 function materialKey(batch: DisplayBatch, design: boolean): string {
   const size = batch.primitive === 'points' ? batch.pointSize : batch.primitive === 'lines' || batch.primitive === 'line-strip' ? batch.lineWidth : '';
-  return [batch.primitive, batch.rgba.join(','), batch.specular.join(','), batch.shininess, batch.lighting, batch.blend, batch.materialClass, design ? finishKind(batch) : 'faithful', size].join('|');
+  let finish: string = design ? finishKind(batch) : 'faithful';
+  if (design && isDesignGlassWall(batch)) finish = 'design-glass-wall';
+  return [batch.primitive, batch.rgba.join(','), batch.specular.join(','), batch.shininess, batch.lighting, batch.blend, batch.materialClass, finish, size].join('|');
 }
 
 /** Wheel roles stay separate. An omitted role on a wheel instance does not collapse to the empty key. */
@@ -317,12 +319,14 @@ function failInspection(): never { throw new Error('检查材质缺失。'); }
 
 /** Merge admitted batches that share a component, instance, matrix and material. Vertices stay the producer values. */
 export function assembleStudio(packet: NativeDisplayPacket): StudioAssembly {
-  const groups = new Map<string, {batch: DisplayBatch; positions: number[]; normals: number[]; indices: number[]}>();
+  const design = packet.presentation === 'design';
+  const groups = new Map<string, {batch: DisplayBatch; batchCount: number; positions: number[]; normals: number[]; indices: number[]}>();
   for (const [batchIndex, batch] of packet.batches.entries()) {
     // Hidden batches stay in the scene so hood and phase changes can reveal them without a full export.
-    const key = displayBatchMergeKey(batch, batchIndex, packet.presentation === 'design');
+    const key = displayBatchMergeKey(batch, batchIndex, design);
     let group = groups.get(key);
-    if (!group) { group = {batch, positions: [], normals: [], indices: []}; groups.set(key, group); }
+    if (!group) { group = {batch, batchCount: 0, positions: [], normals: [], indices: []}; groups.set(key, group); }
+    group.batchCount++;
     const offset = group.positions.length / 3;
     append(group.positions, batch.positions);
     append(group.normals, batch.normals);
@@ -343,7 +347,11 @@ export function assembleStudio(packet: NativeDisplayPacket): StudioAssembly {
     geometry.setAttribute('normal', new THREE.Float32BufferAttribute(group.normals, 3));
     geometry.setIndex(group.indices);
     geometry.computeBoundingSphere();
-    const material = makeMaterial(group.batch, packet.presentation !== 'design');
+    const material = makeMaterial(group.batch, !design);
+    if (design && group.batch.visible && group.batchCount === 2 && group.indices.length === 2 * group.batch.indexCount
+      && isDesignGlassWall(group.batch)) {
+      applyDoubleWallGlassOpacity(material);
+    }
     if (packet.appearance === 'A' || packet.appearance === 'B') material.userData.appearance = packet.appearance;
     materials.push(material);
     let object: THREE.Object3D;

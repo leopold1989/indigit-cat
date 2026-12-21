@@ -132,3 +132,184 @@ test('paint isolation, clay review and repeated assemble do not leak', () => {
   }
   assert.deepEqual(loads, [3, 3, 3]);
 });
+
+const designGlassPart = 'original-sculpted-fastback-design-surface-v1/glass';
+const designGlassIdentity = {
+  assemblyRole: '', materialPart: designGlassPart, materialSolid: 1,
+  constructionInstance: '', constructionCell: '',
+};
+const producerGlass = batch({
+  component: 'glass', canonicalPart: 'cabin', owner: 'cabin', source: 'src/model_studio.cpp#glass',
+  materialClass: 'native-fixed', rgba: [0.09, 0.16, 0.21, 0.9].map(Math.fround),
+  specular: [0.55, 0.57, 0.60, 1].map(Math.fround), shininess: 80, blend: true,
+  nativeMaterial: designGlassIdentity,
+});
+const innerGlass = batch({
+  ...producerGlass,
+  positions: [0, 0, 0.004, 0, 1, 0.004, 1, 0, 0.004],
+  normals: [0, 0, -1, 0, 0, -1, 0, 0, -1],
+});
+const mirrorLens = batch({
+  materialClass: 'native-fixed', rgba: [0.10, 0.14, 0.16, 0.70].map(Math.fround),
+  specular: producerGlass.specular, shininess: 96, blend: true,
+  nativeMaterial: {
+    assemblyRole: 'visual-surface', materialPart: 'original-sculpted-fastback-visual-v1/mirror-lens',
+    materialSolid: 6, constructionInstance: '', constructionCell: '',
+  },
+  positions: [0, 0, -0.25, 1, 0, -0.25, 0, 1, -0.25],
+});
+
+function glassPacket(batches: readonly DisplayBatch[], presentation: NativeDisplayPacket['presentation'], appearance: NativeDisplayPacket['appearance'] = 'A'): NativeDisplayPacket {
+  return {batches, presentation, appearance} as NativeDisplayPacket;
+}
+
+function assertPhong(
+  material: THREE.Material | undefined, authored: DisplayBatch,
+  opacity = authored.rgba[3], specular = authored.specular, shininess = authored.shininess,
+): asserts material is THREE.MeshPhongMaterial {
+  assert.ok(material instanceof THREE.MeshPhongMaterial);
+  assert.deepEqual(material.color.toArray(), authored.rgba.slice(0, 3));
+  assert.deepEqual(material.specular.toArray(), specular.slice(0, 3));
+  assert.equal(material.shininess, shininess);
+  assert.equal(material.opacity, opacity);
+  assert.equal(material.transparent, true);
+  assert.equal(material.depthWrite, false);
+  assert.equal(material.depthTest, true);
+  assert.equal(material.side, THREE.DoubleSide);
+  assert.equal(material.blending, THREE.NormalBlending);
+}
+
+test('marked design glazing preserves two walls and the mirror behind them', () => {
+  const assembly = assembleStudio(glassPacket([producerGlass, innerGlass, mirrorLens], 'design'));
+  try {
+    assert.deepEqual(assembly.geometries.map(geometry => geometry.index?.count), [6, 3]);
+    const glass = assembly.materials[0];
+    assert.ok(glass instanceof THREE.MeshPhongMaterial);
+    assertPhong(glass, producerGlass, glass.opacity, [0.18, 0.22, 0.24], 72);
+    assertPhong(assembly.materials[1], mirrorLens);
+
+    assembly.root.updateMatrixWorld(true);
+    const ray = new THREE.Raycaster(new THREE.Vector3(0.2, 0.2, 1), new THREE.Vector3(0, 0, -1));
+    const hits = ray.intersectObject(assembly.root);
+    assert.deepEqual(hits.map(hit => hit.object.userData.materialPart), [
+      designGlassPart, designGlassPart, mirrorLens.nativeMaterial?.materialPart,
+    ]);
+    near(hits.map(hit => hit.distance), [0.996, 1, 1.25]);
+    const contribution = (1 - glass.opacity) ** 2;
+    assert.ok(Math.abs(contribution - 0.6724) < 1e-12,
+      `two glass walls leave ${contribution} of the background contribution, expected 0.6724 (alpha ${glass.opacity})`);
+  } finally {
+    disposeAssembly(assembly);
+  }
+});
+
+test('single, hidden, mismatched and historical glass keep the old design finish', async (t) => {
+  const singleWall = batch({
+    ...producerGlass, primitive: 'quads', glPrimitive: 7, vertexCount: 4, indexCount: 6,
+    positions: [0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0],
+    normals: [0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1], indices: [0, 1, 2, 0, 2, 3],
+  });
+  const noMatchingWalls = [
+    ['one marked triangle batch', [producerGlass]],
+    ['one wall hidden', [producerGlass, batch({...innerGlass, visible: false})]],
+    ['second marker absent', [producerGlass, batch({...innerGlass, nativeMaterial: null})]],
+    ['second solid differs', [producerGlass, batch({...innerGlass, nativeMaterial: {...designGlassIdentity, materialSolid: 2}})]],
+    ['second part differs', [producerGlass, batch({...innerGlass, nativeMaterial: {
+      ...designGlassIdentity, materialPart: 'original-sculpted-fastback-visual-v1/glass',
+    }})]],
+    ['second material differs', [producerGlass, batch({...innerGlass, specular: [0.44, 0.46, 0.48, 1]})]],
+    ['second topology count differs', [producerGlass, batch({
+      ...innerGlass, vertexCount: 6, indexCount: 6,
+      positions: [...innerGlass.positions, ...producerGlass.positions],
+      normals: [...innerGlass.normals, ...producerGlass.normals], indices: [0, 1, 2, 3, 4, 5],
+    })]],
+    ['historical quadrangle wall', [singleWall]],
+  ] as const;
+  for (const [name, batches] of noMatchingWalls) {
+    await t.test(name, () => {
+      const assembly = assembleStudio(glassPacket(batches, 'design'));
+      try {
+        assert.equal(assembly.geometries.reduce((sum, geometry) => sum + (geometry.index?.count ?? 0), 0),
+          batches.reduce((sum, authored) => sum + authored.indexCount, 0));
+        for (const material of assembly.materials) {
+          assertPhong(material, producerGlass, producerGlass.rgba[3], [0.18, 0.22, 0.24], 72);
+        }
+      } finally {
+        disposeAssembly(assembly);
+      }
+    });
+  }});
+
+test('paired design glazing and equal-valued unmarked glass keep distinct materials', () => {
+  const unmarked = batch({...innerGlass, nativeMaterial: null});
+  const walls = [producerGlass, innerGlass];
+  for (const [ordered, pairedIndex] of [[walls.concat(unmarked), 0], [[unmarked, ...walls], 1]] as const) {
+    const assembly = assembleStudio(glassPacket(ordered, 'design'));
+    try {
+      assert.equal(assembly.materials.length, 2, 'different glazing treatments must assemble separately');
+      assert.equal(assembly.geometries[pairedIndex]?.index?.count, 6);
+      assert.equal(assembly.geometries[1 - pairedIndex]?.index?.count, 3);
+      assertPhong(assembly.materials[pairedIndex], producerGlass, 0.18, [0.18, 0.22, 0.24], 72);
+      assertPhong(assembly.materials[1 - pairedIndex], unmarked, unmarked.rgba[3], [0.18, 0.22, 0.24], 72);
+    } finally {
+      disposeAssembly(assembly);
+    }
+  }
+});
+test('20 design and faithful round trips restore producer glazing, mirror and body paint', () => {
+  const paintA = batch({
+    component: 'body-shell', canonicalPart: 'body', owner: 'body', source: 'src/model_studio.cpp#body-shell',
+    materialClass: 'body-paint', rgba: [0.08, 0.4, 0.48, 1], specular: [0.49, 0.54, 0.60, 1], shininess: 56,
+  });
+  const paintB = batch({...paintA, rgba: [0.52, 0.22, 0.08, 1]});
+  const unlitGlass = batch({...producerGlass, lighting: false});
+  for (let cycle = 0; cycle < 20; cycle++) {
+    const appearance = cycle % 2 === 0 ? 'A' : 'B';
+    const paint = appearance === 'A' ? paintA : paintB;
+    const batches = [producerGlass, innerGlass, mirrorLens, unlitGlass, paint];
+    for (const presentation of ['design', undefined] as const) {
+      const assembly = assembleStudio(glassPacket(batches, presentation, appearance));
+      const scene = new THREE.Scene();
+      scene.add(assembly.root);
+      let disposals = 0;
+      for (const resource of [...assembly.geometries, ...assembly.materials]) {
+        resource.addEventListener('dispose', () => disposals++);
+      }
+      try {
+        assert.deepEqual(assembly.geometries.map(geometry => geometry.index?.count), [6, 3, 3, 3]);
+        const glazing = assembly.geometries[0];
+        assert.deepEqual(Array.from(glazing?.index?.array ?? []), [0, 1, 2, 3, 4, 5]);
+        assert.deepEqual(Array.from(glazing?.getAttribute('position').array ?? []),
+          [...producerGlass.positions, ...innerGlass.positions].map(Math.fround));
+
+        const [glass, mirror, unlit, body] = assembly.materials;
+        assert.ok(glass instanceof THREE.MeshPhongMaterial);
+        assertPhong(mirror, mirrorLens);
+        assert.ok(unlit instanceof THREE.MeshBasicMaterial);
+        assert.equal(unlit.opacity, unlitGlass.rgba[3]);
+        assert.deepEqual(unlit.color.toArray(), unlitGlass.rgba.slice(0, 3));
+        assert.ok(body instanceof THREE.MeshPhysicalMaterial || body instanceof THREE.MeshPhongMaterial);
+        for (const mode of ['clay', 'paint'] as const) {
+          for (const material of assembly.materials) applyReviewFinish(material, mode);
+          assert.deepEqual(body.color.toArray(), mode === 'clay' ? new THREE.Color(0xb7b8b4).toArray() : paint.rgba.slice(0, 3));
+          if (presentation === undefined) assertPhong(glass, producerGlass);
+          else assertPhong(glass, producerGlass, 0.18, [0.18, 0.22, 0.24], 72);
+          assertPhong(mirror, mirrorLens);
+        }
+        if (presentation === undefined) {
+          assert.ok(body instanceof THREE.MeshPhongMaterial);
+          assert.deepEqual(body.specular.toArray(), paint.specular.slice(0, 3));
+          assert.equal(body.shininess, paint.shininess);
+          assert.equal(body.opacity, 1);
+        } else {
+          assert.ok(body instanceof THREE.MeshPhysicalMaterial);
+        }
+      } finally {
+        disposeAssembly(assembly);
+      }
+      assert.equal(disposals, 8);
+      assert.equal(scene.children.length, 0);
+      assert.equal(assembly.root.children.length, 0);
+    }
+  }
+});
