@@ -1,6 +1,6 @@
 """Exact actor seam for the opt-in v2 worker. No network transport or solver code."""
 from __future__ import annotations
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from dataclasses import replace
 from typing import Protocol
 import re
@@ -18,7 +18,7 @@ from . import ExportStore
 from .manifest import RecordedAdmission, recorded_admission
 
 if TYPE_CHECKING:
-    from ..application import Application
+    from ..application import Application, Worker
 
 
 class WorkerPort(Protocol):
@@ -63,7 +63,8 @@ class RecordingBridge:
         self.ledger.confirm(capture, worker.last_raw)
         worker.check()
 
-    def export(self, worker: WorkerPort, request_raw: bytes, export_id: str | None = None) -> str:
+    def export(self, worker: WorkerPort, request_raw: bytes, export_id: str | None = None, *,
+               progress: Callable[[], None] | None = None) -> str:
         if len(request_raw) > 1048576:
             raise Rejected('http-body-limit')
         request = closed(decode(request_raw), 'apiVersion kind runId generation sideId expectedAcceptedStep expectedCommandSequence expectedJournalSha256 idempotencyKey')
@@ -73,7 +74,8 @@ class RecordingBridge:
             raise Rejected('export-idempotency-key')
         expected = Expected(integer(request['generation']), integer(request['expectedAcceptedStep']),
                             integer(request['expectedCommandSequence']), text(request['expectedJournalSha256']))
-        selected = stage(self.ledger, Intent(text(request['runId']), text(request['sideId']), expected, export_id), worker.check)
+        selected = stage(self.ledger, Intent(text(request['runId']), text(request['sideId']), expected, export_id),
+                         worker.check, progress=progress)
         scope = ManifestScope(worker.session_id, selected.generation, expected.accepted,
                               selected.side, selected.csv_sha256, selected.csv_bytes)
         def pages() -> Iterator[bytes]:
@@ -94,8 +96,9 @@ class RecordingBridge:
 
 class CheckedPort:
     """An owned pipe plus actor cancellation/queue/storage checks at every page."""
-    def __init__(self, owner: PublicExports, worker: WorkerPort, automatic: bool):
+    def __init__(self, owner: PublicExports, worker: Worker, automatic: bool, job: Record):
         self.owner, self.worker, self.automatic = owner, worker, automatic
+        self.job = job
     @property
     def session_id(self) -> str:
         return self.worker.session_id
@@ -107,6 +110,12 @@ class CheckedPort:
     def check(self) -> None:
         self.worker.check()
         self.owner.guard(self.automatic)
+
+    def check_progress(self) -> None:
+        self.worker.check_export_progress()
+        self.owner.guard(self.automatic)
+        if self.automatic:
+            self.owner.app._answer_finalizing_status(self.job)
 
 
 class PublicExports:
@@ -188,9 +197,9 @@ class PublicExports:
         if self.app.active != run or self.app.worker is None:
             raise ContractError('UnsupportedCombination', '', 'No retained native finalizer/export; never rerun an old record')
         export_id = self.storage.reserve(value, boundary)
-        port = CheckedPort(self, self.app.worker, automatic)
+        port = CheckedPort(self, self.app.worker, automatic, job)
         try:
-            RecordingBridge(ledger).export(port, raw, export_id)
+            RecordingBridge(ledger).export(port, raw, export_id, progress=port.check_progress)
         except Rejected as error:
             raise ContractError('RecordingFailed', '/nativeExport', error.field) from error
         port.check()
@@ -229,12 +238,14 @@ class PublicExports:
     def finalize_before_close(self, job: Record) -> None:
         ledger = self.ledger(job['runId'])
         state = json.loads(self.observe(job, ledger))
+        self.app._answer_finalizing_status(job)
         for side in job['status']['sides']:
             value = {'apiVersion': 'workbench-export-v1', 'kind': 'nativeExport', 'runId': job['runId'],
                 'generation': state['generation'], 'sideId': side['id'], 'expectedAcceptedStep': state['acceptedStep'],
                 'expectedCommandSequence': state['lastCommandSequence'], 'expectedJournalSha256': state['journalSha256'],
                 'idempotencyKey': 'native-final-' + str(state['generation']) + '-' + side['id']}
             self.request(job['runId'], encoded(value), True)
+            self.app._answer_finalizing_status(job)
 
     def recover(self, selected_run: str | None = None) -> Record:
         """Reconcile only durable original ACK evidence; never resend an uncertain ACK."""

@@ -9,7 +9,7 @@ import unittest
 from tools.workbench_service.recording_v2.export import Expected, Intent, boundary, publish, stage
 from tools.workbench_service.recording_v2.ledger import Ledger
 from tools.workbench_service.recording_v2.supplement import parse
-from tools.workbench_service.recording_v2.wire import Rejected, decode, digest, encode
+from tools.workbench_service.recording_v2.wire import Rejected, decode, digest, encode, storage_bytes
 from tests.workbench_service.recording_v2.fixtures import BASE, fixture, initialize, prefix_fixture, rehash
 
 
@@ -170,3 +170,35 @@ class ExportTests(unittest.TestCase):
         # Then the staged evidence exists but no published CSV receipt authorizes download.
         self.assertTrue((prepared.directory / 'A.csv.partial').is_file())
         self.assertEqual(list(self.directory.rglob('export-receipt.json')), [])
+
+    def test_csv_refuses_external_growth_before_writing_the_complete_batch(self) -> None:
+        budget = 2 * 1048576
+        capture, raw_input, native_ack = fixture()
+        request = decode(raw_input)
+        request['resources']['packageBytes'] = budget
+        raw_input = encode(request)
+        capture = rehash(capture, raw_input, capture.payload, capture.supplement)
+        public = self.directory / 'public.sqlite3'
+        ledger = Ledger(self.directory / 'run', public_store=public)
+        ledger.initialize(capture.run, 1, raw_input)
+        ledger.capture(capture)
+        ledger.confirm(capture, native_ack)
+        ledger.observe_from_actor(capture.run, 1, {'generation': 1, 'acceptedStep': 1, 'committedStep': 1,
+            'confirmedStep': 1, 'lastCommandSequence': 1, 'journalSha256': decode(capture.public_ack)['journalSha256'],
+            'status': 'completed', 'error': None, 'pending': None, 'resetPending': False})
+        count = 0
+        with public.open('xb', buffering=0) as external:
+            def grow_before_append() -> None:
+                nonlocal count
+                count += 1
+                if count == 5:  # After the item, header and two rows, just before append.
+                    external.write(bytes(budget - storage_bytes(ledger.budget_root, public) - 1))
+
+            with self.assertRaisesRegex(Rejected, 'package-budget'):
+                stage(ledger, Intent(capture.run, 'A', self.expected(ledger)), progress=grow_before_append)
+        self.assertEqual(count, 5)
+        self.assertGreater(public.stat().st_size, 0)
+        self.assertEqual(list(self.directory.rglob('A.csv*')), [])
+        self.assertEqual(list(self.directory.rglob('export-receipt.json')), [])
+        (self.directory / 'budget-rejection.json').write_bytes(encode({'remainingBytesOnAppend': 1,
+            'externalBytes': public.stat().st_size, 'nativeRows': 2, 'published': False}))

@@ -11,7 +11,7 @@ import sqlite3
 from uuid import uuid4
 from .ledger import Ledger
 from .manifest import closed_manifest
-from .wire import Json, Rejected, closed, decode, digest, encode, integer, text, storage_bytes
+from .wire import Json, PAGE, Rejected, closed, decode, digest, encode, integer, text, storage_bytes
 
 
 @dataclass(frozen=True, slots=True)
@@ -42,6 +42,7 @@ class Staged:
     csv_bytes: int
     rows: int
     check: Callable[[], None]
+    progress: Callable[[], None]
 
 
 def offline_check() -> None:
@@ -56,8 +57,10 @@ def boundary(ledger: Ledger, run: str, generation: int) -> tuple[bytes, dict[str
     return row[0], closed(decode(row[0]), 'generation acceptedStep committedStep confirmedStep lastCommandSequence journalSha256 status error pending resetPending')
 
 
-def stage(ledger: Ledger, intent: Intent, check: Callable[[], None] = offline_check) -> Staged:
+def stage(ledger: Ledger, intent: Intent, check: Callable[[], None] = offline_check, *,
+          progress: Callable[[], None] | None = None) -> Staged:
     check()
+    check_progress = check if progress is None else progress
     run, side, expected = intent.run, intent.side, intent.expected
     if side not in ('A', 'B'):
         raise Rejected('unsupported-side')
@@ -93,7 +96,6 @@ def stage(ledger: Ledger, intent: Intent, check: Callable[[], None] = offline_ch
     budget = integer(request['resources']['packageBytes'])
     if not 0 < budget <= 2147483648:
         raise Rejected('frozen-package-budget')
-    used = storage_bytes(ledger.budget_root, ledger.public_store)
     export_id = intent.export_id or uuid4().hex
     if len(export_id) != 32 or any(c not in '0123456789abcdef' for c in export_id):
         raise Rejected('export-id')
@@ -101,10 +103,23 @@ def stage(ledger: Ledger, intent: Intent, check: Callable[[], None] = offline_ch
     directory.mkdir(parents=True)
     target = directory / (side + '.csv.partial')
     count, size, sha, reference, last_item = 0, 0, hashlib.sha256(), None, None
+    pending = bytearray()
     try:
-        with target.open('xb') as stream, closing(ledger.originals(run, expected.generation)) as items:
+        with target.open('xb', buffering=0) as stream, closing(ledger.originals(run, expected.generation)) as items:
+            def append_pending() -> None:
+                nonlocal size
+                check_progress()
+                # Include previous unbuffered appends and outside writes in this charge.
+                if storage_bytes(ledger.budget_root, ledger.public_store) + len(pending) > budget:
+                    raise Rejected('package-budget')
+                if stream.write(pending) != len(pending):
+                    raise Rejected('short-csv-write')
+                size += len(pending)
+                sha.update(pending)
+                pending.clear()
+
             for item in items:
-                check()
+                check_progress()
                 actual = next((s for s in item.sides if s.side_id == side), None)
                 if actual is None:
                     raise Rejected('unsupported-side')
@@ -122,14 +137,14 @@ def stage(ledger: Ledger, intent: Intent, check: Callable[[], None] = offline_ch
                 elif actual.header != reference.header or actual.columns != reference.columns or actual.metadata != reference.metadata:
                     raise Rejected('header-schema-source-unit-frame-point-drift')
                 for chunk in chunks:
-                    check()
-                    size += len(chunk)
-                    if used + size > budget:
-                        raise Rejected('package-budget')
-                    stream.write(chunk)
-                    sha.update(chunk)
+                    check_progress()
+                    pending.extend(chunk)
+                    if len(pending) >= PAGE:
+                        append_pending()
                 count += item.count
                 last_item = actual
+            if pending:
+                append_pending()
             stream.flush()
             os.fsync(stream.fileno())
             if count != expected.accepted + 1 or last_item is None:
@@ -138,7 +153,8 @@ def stage(ledger: Ledger, intent: Intent, check: Callable[[], None] = offline_ch
         target.unlink(missing_ok=True)
         directory.rmdir()
         raise
-    return Staged(run, expected.generation, side, directory, raw, last_item.manifest, sha.hexdigest(), size, count, check)
+    return Staged(run, expected.generation, side, directory, raw, last_item.manifest, sha.hexdigest(), size, count,
+                  check, check_progress)
 
 
 def publish(ledger: Ledger, staged: Staged, native_manifest: bytes) -> Path:
@@ -149,7 +165,7 @@ def publish(ledger: Ledger, staged: Staged, native_manifest: bytes) -> Path:
         raise Rejected('state-drift-during-finalization')
     with closing(ledger.originals(staged.run, staged.generation)) as items:
         for _ in items:
-            staged.check()
+            staged.progress()
     value, template = decode(native_manifest), decode(staged.template)
     if not isinstance(value, dict) or not isinstance(template, dict):
         raise Rejected('native-manifest')
@@ -170,8 +186,8 @@ def publish(ledger: Ledger, staged: Staged, native_manifest: bytes) -> Path:
     source = staged.directory / (staged.side + '.csv.partial')
     sha = hashlib.sha256()
     with source.open('rb') as stream:
-        while chunk := stream.read(65536):
-            staged.check()
+        while chunk := stream.read(PAGE):
+            staged.progress()
             sha.update(chunk)
     if source.stat().st_size != staged.csv_bytes or sha.hexdigest() != staged.csv_sha256:
         raise Rejected('staged-byte-tamper')
@@ -188,11 +204,13 @@ def publish(ledger: Ledger, staged: Staged, native_manifest: bytes) -> Path:
     with closing(sqlite3.connect(ledger.path)) as db:
         request = decode(db.execute('SELECT raw FROM inputs WHERE run=? AND generation=?', (staged.run, staged.generation)).fetchone()[0])
     budget = integer(request['resources']['packageBytes'])
-    used = storage_bytes(ledger.budget_root, ledger.public_store)
-    if used + 2 * len(native_manifest) + len(encode(receipt)) > budget:
-        raise Rejected('publication-package-budget')
+    receipt_raw = encode(receipt)
     if origin.exists() and origin.read_bytes() != native_manifest:
         raise Rejected('native-manifest-origin-drift')
+    staged.progress()
+    used = storage_bytes(ledger.budget_root, ledger.public_store)
+    if used + 2 * len(native_manifest) + len(receipt_raw) > budget:
+        raise Rejected('publication-package-budget')
     with origin.open('xb') as stream:
         stream.write(native_manifest)
         stream.flush()
@@ -206,7 +224,7 @@ def publish(ledger: Ledger, staged: Staged, native_manifest: bytes) -> Path:
     os.rename(manifest_partial, manifest_path)
     target = staged.directory / 'export-receipt.json'
     with target.open('xb') as stream:
-        stream.write(encode(receipt))
+        stream.write(receipt_raw)
         stream.flush()
         os.fsync(stream.fileno())
     staged.check()

@@ -177,6 +177,49 @@ class ConfigurationTests(unittest.TestCase):
         capabilities = self.http.request('GET', '/api/v1/capabilities')
         self.http.check(len(parse(encoded(capabilities)).data()['nativeModels']), 21, 'original plus all twenty admitted model/domain configurations remain discoverable')
 
+    def test_automatic_paired_batches_preserve_the_public_grid_and_replay(self) -> None:
+        def accepted(run: h.Record) -> list[Json]:
+            journal = self.http.service.store / run['runId'] / 'native'
+            requests = [json.loads(line) for line in (journal / 'stdin.ndjson').read_bytes().splitlines()]
+            limits = [value['maxSamples'] for value in requests if value['op'] == 'advance']
+            self.assertTrue(any(limit > 8 for limit in limits))
+            self.assertTrue(all(1 <= limit <= 24 for limit in limits))
+            replies = (journal / 'stdout.ndjson').read_bytes().splitlines(keepends=True)
+            self.assertTrue(all(len(line) <= 1048576 for line in replies))
+            parsed = [json.loads(line) for line in replies]
+            batches = [record for record in parsed if record['kind'] == 'batch']
+            acks = [record['acknowledgedBatch'] for record in parsed if record['kind'] == 'ack']
+            self.assertEqual(acks, [batch['batchSequence'] for batch in batches])
+            self.assertTrue(all(batch['sampleCount'] <= 24 and 0 <= batch['elapsedMs'] <= 20 for batch in batches))
+            samples = [sample for batch in batches for sample in json.loads(batch['samplesJson'])]
+            self.assertEqual([sample['acceptedStep'] for sample in samples], list(range(74)))
+            self.assertTrue(all([side['id'] for side in sample['sides']] == ['A', 'B'] for sample in samples))
+            return samples
+
+        for model in ('legacy', 'extended'):
+            for power in ('combustion', 'electric'):
+                with self.subTest(model=model, powertrain=power):
+                    request = draft(self.template_id, model, power)
+                    request['paired'] = {key: {'value': number, 'unit': 'm^2', 'sourceId': 'assumed-input', 'selection': 'explicit'}
+                        for key, number in [('dragAreaAM2', .4), ('dragAreaBM2', .9)]}
+                    change(request, durationS=.073, initialSpeedMps=10)
+                    admitted = self.configure(request)
+                    run = dict(admitted['run'], requestId=uuid4().hex, idempotencyKey=uuid4().hex)
+                    job = self.http.request('POST', '/api/v1/runs', run)
+                    ready = self.http.wait(job['runId'], {'ready', 'unknown', 'failed'})
+                    self.assertEqual(ready['state'], 'ready')
+                    started = self.http.command(ready, 'start', 1)
+                    self.assertGreater(started['status']['acceptedStep'], 0)
+                    self.assertLessEqual(started['status']['acceptedStep'], 8)
+                    completed = self.http.wait(job['runId'], {'completed', 'unknown', 'failed'})
+                    self.assertEqual(completed['state'], 'completed')
+                    replay = self.http.request('POST', '/api/v1/runs/' + job['runId'] + '/replay',
+                                               {'idempotencyKey': 'paired-batch-replay'})
+                    replayed = self.http.wait(replay['runId'], {'completed', 'unknown', 'failed'})
+                    self.assertEqual(replayed['state'], 'completed')
+                    self.assertEqual((replayed['replay']['result'], replayed['replay']['sampleCount']), ('pass', 74))
+                    self.assertEqual(accepted(completed), accepted(replayed))
+
     def test_happy_thermal_shift_when_native_demo_runs_through_shift_dwell(self) -> None:
         # Given the native assumed combustion demo at an upshift speed. A 10 ms
         # public grid reaches the existing 0.8 s dwell and 0.18 s torque cut
