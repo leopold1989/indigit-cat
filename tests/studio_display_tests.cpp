@@ -5638,6 +5638,461 @@ void auditFrontPillarSplit(const std::filesystem::path& root) {
     require(countOpaquePillarHits(thin, DesignCurve::A, 1, false, false, false) < 15, "low-alpha A-pillar shell still counted as opaque");
     report << "negative opaque-band-side-deleted=REJECTED opaque-band-middle-deleted=REJECTED invisible-or-transparent-band=REJECTED\n";
 }
+namespace {
+enum class DoorPart { Other,
+                      Paint,
+                      Slot,
+                      Window,
+                      Skirt,
+                      Arch,
+                      Mirror };
+struct DoorFace {
+    const RoundTri* tri;
+    DoorPart part;
+    Vec lo, hi;
+    Vec normal;
+};
+DoorFace doorFace(const RoundTri& face) {
+    DoorPart part = DoorPart::Other;
+    if (face.part.ends_with("/panel-gap"))
+        part = DoorPart::Slot;
+    else if (face.part.ends_with("/glass-seal") || face.part.ends_with("/pillar"))
+        part = DoorPart::Window;
+    else if (face.part.ends_with("/side-skirt"))
+        part = DoorPart::Skirt;
+    else if (face.part.ends_with("/arch-lip"))
+        part = DoorPart::Arch;
+    else if (face.part.find("/mirror-") != std::string::npos)
+        part = DoorPart::Mirror;
+    else if (face.component == "body-shell")
+        part = DoorPart::Paint;
+    return {&face, part, {std::min({face.a.x, face.b.x, face.c.x}), std::min({face.a.y, face.b.y, face.c.y}), std::min({face.a.z, face.b.z, face.c.z})}, {std::max({face.a.x, face.b.x, face.c.x}), std::max({face.a.y, face.b.y, face.c.y}), std::max({face.a.z, face.b.z, face.c.z})}, unit(cross(face.b - face.a, face.c - face.a))};
+}
+
+struct DoorBranch {
+    std::string_view name;
+    double minX, maxX;
+    DoorPart lowerNeighbor;
+};
+constexpr DoorBranch doorBranches[]{
+    {"front", .18, 1.03, DoorPart::Skirt}, {"middle", -.55, .03, DoorPart::Skirt}, {"rear", -1.40, -.81, DoorPart::Arch}};
+
+struct DoorHit {
+    DoorPart part = DoorPart::Other;
+    double y = 0;
+};
+DoorHit doorSideHit(const std::vector<DoorFace>& scene, const std::vector<DoorFace>& slot, Vec target, double sign,
+                    double slope = 0, std::optional<DoorPart> support = std::nullopt, bool behindMirror = false) {
+    const Vec direction{0, -sign, -slope};
+    const Vec eye = target - direction * (2 - sign * target.y);
+    double nearest = std::numeric_limits<double>::infinity();
+    DoorHit hit;
+    for (const auto* faces : {&scene, &slot})
+        for (const auto& face : *faces) {
+            if (target.x < face.lo.x || target.x > face.hi.x || dot(face.normal, direction) >= -1e-8 ||
+                (support && face.part != DoorPart::Paint && face.part != *support) || (behindMirror && face.part == DoorPart::Mirror))
+                continue;
+            const double zLo = target.z + slope * sign * (face.lo.y - target.y);
+            const double zHi = target.z + slope * sign * (face.hi.y - target.y);
+            if (std::max(zLo, zHi) < face.lo.z || std::min(zLo, zHi) > face.hi.z)
+                continue;
+            const auto& t = *face.tri;
+            double depth;
+            if (rayTriangle(eye, direction, t.a, t.b, t.c, depth) && depth < nearest) {
+                nearest = depth;
+                hit = {face.part, eye.y + direction.y * depth};
+            }
+        }
+    return hit;
+}
+
+struct DoorSection {
+    bool connected = false, intersects = false;
+    Vec bankA{}, bankB{};
+    double depth = 0;
+};
+DoorSection doorSection(const std::vector<DoorFace>& slot, double z, double sign) {
+    // Use the intersection with every actual face. A clean section is a
+    // single chain with two outer banks and an inset, even if tessellation varies.
+    using Key = std::pair<long long, long long>;
+    const auto key = [](Vec p) {
+        return Key{std::llround(p.x * 1e8), std::llround(p.y * 1e8)};
+    };
+    std::map<Key, Vec> points;
+    std::map<Key, std::vector<Key>> graph;
+    for (const auto& face : slot) {
+        if (z <= face.lo.z || z >= face.hi.z)
+            continue;
+        std::array<Vec, 2> hits;
+        std::size_t count = 0;
+        const auto& t = *face.tri;
+        const Vec p[]{t.a, t.b, t.c};
+        for (int e = 0; e < 3; ++e) {
+            const Vec a = p[e], b = p[(e + 1) % 3];
+            if ((a.z < z) != (b.z < z))
+                hits[count++] = a + (b - a) * ((z - a.z) / (b.z - a.z));
+        }
+        if (count != 2)
+            continue;
+        const auto a = key(hits[0]), b = key(hits[1]);
+        if (a == b)
+            continue;
+        points[a] = hits[0];
+        points[b] = hits[1];
+        graph[a].push_back(b);
+        graph[b].push_back(a);
+    }
+    DoorSection section;
+    if (points.empty())
+        return section;
+    section.intersects = true;
+    section.bankA = points.begin()->second;
+    section.bankB = points.rbegin()->second;
+    std::vector<Key> ends;
+    for (const auto& [at, next] : graph) {
+        if (next.size() == 1)
+            ends.push_back(at);
+        else if (next.size() != 2)
+            return section;
+    }
+    if (ends.size() != 2)
+        return section;
+    std::set<Key> seen;
+    auto at = ends[0];
+    while (seen.insert(at).second) {
+        const auto& next = graph.at(at);
+        const auto unvisited = std::find_if(next.begin(), next.end(), [&](const auto& p) { return !seen.contains(p); });
+        if (unvisited == next.end())
+            break;
+        at = *unvisited;
+    }
+    if (seen.size() != graph.size())
+        return section;
+    section.connected = true;
+    section.bankA = points.at(ends[0]);
+    section.bankB = points.at(ends[1]);
+    const Vec span = section.bankB - section.bankA;
+    if (span.x < .001)
+        return section;
+    for (const auto& [_, p] : points) {
+        const double nominalY = section.bankA.y + span.y * ((p.x - section.bankA.x) / span.x);
+        const double depth = sign * (nominalY - p.y);
+        section.depth = std::max(section.depth, depth);
+    }
+    return section;
+}
+
+double doorLandingDistance(Vec p, const std::vector<DoorFace>& scene, DoorPart neighbor) {
+    double result = std::numeric_limits<double>::infinity();
+    for (const auto& face : scene) {
+        if (face.part != neighbor || p.x < face.lo.x - .10 || p.x > face.hi.x + .10 ||
+            (neighbor == DoorPart::Skirt && face.normal.z < .35))
+            continue;
+        result = std::min(result, pointWindowTriangleDistance(p, *face.tri));
+    }
+    return result;
+}
+struct DoorEnd {
+    double z = 0;
+    double distance = std::numeric_limits<double>::infinity();
+    Vec rim{};
+};
+DoorEnd doorEnd(const std::vector<DoorFace>& slot, const std::vector<DoorFace>& scene, DoorPart neighbor, bool top) {
+    if (slot.empty())
+        return {};
+    const auto extreme = [&](double a, double b) { return top ? std::max(a, b) : std::min(a, b); };
+    DoorEnd end;
+    end.z = top ? slot[0].hi.z : slot[0].lo.z;
+    for (const auto& face : slot)
+        end.z = extreme(end.z, top ? face.hi.z : face.lo.z);
+    // A cap is millimeters wide. Check the whole terminal row's mouth,
+    // including its far side; one stray near vertex is insufficient.
+    double outer = 0;
+    const double sign = (slot[0].lo.y > 0) ? 1. : -1.;
+    for (const auto& face : slot)
+        for (const auto p : {face.tri->a, face.tri->b, face.tri->c})
+            if (std::abs(p.z - end.z) < .005)
+                outer = std::max(outer, sign * p.y);
+    end.distance = 0;
+    for (const auto& face : slot)
+        for (const auto p : {face.tri->a, face.tri->b, face.tri->c}) {
+            if (std::abs(p.z - end.z) > .005 || outer - sign * p.y > .004)
+                continue;
+            const double gap = doorLandingDistance(p, scene, neighbor);
+            if (gap >= end.distance) {
+                end.distance = gap;
+                end.rim = p;
+            }
+        }
+    return end;
+}
+
+// Combined tolerance for a terminal sample within the last 5 mm and its
+// running clearance to the adjacent trim or wheel-arch opening.
+constexpr double doorLandingTolerance = .009;
+struct DoorAudit {
+    DoorEnd upper, lower;
+    int checked = 0, broken = 0, buried = 0, windowSeatedSections = 0, capLeaks = 0;
+    std::array<int, 2> capProbes{};
+    double firstBrokenZ = 0, firstBuriedZ = 0;
+    Vec firstCapLeak{};
+    double firstCapSlope = 0;
+    DoorHit firstCenter, firstBankA, firstBankB;
+    double firstCenterDepth = 0, firstBankDeltaA = 0, firstBankDeltaB = 0;
+    double shallowest = std::numeric_limits<double>::infinity();
+    double deepest = 0;
+    bool passed() const { return upper.distance < doorLandingTolerance && lower.distance < doorLandingTolerance && checked > 12 && broken == 0 && buried == 0 && capProbes[0] >= 12 && capProbes[1] >= 12 && capLeaks == 0; }
+};
+DoorAudit measureDoorBranch(const std::vector<DoorFace>& slot, const std::vector<DoorFace>& scene, const DoorBranch& branch, double sign) {
+    DoorAudit audit;
+    audit.upper = doorEnd(slot, scene, DoorPart::Window, true);
+    audit.lower = doorEnd(slot, scene, branch.lowerNeighbor, false);
+    // Section between each pair of nearby face stations, with further samples
+    // every 4 mm on long triangles. A deleted strip cannot fall between samples.
+    constexpr double endMargin = .006;
+    const double lo = audit.lower.z + endMargin, hi = audit.upper.z - endMargin;
+    if (lo >= hi)
+        return audit;
+    // The cap can leak in a narrow wedge which the regular bank-to-bank
+    // sections intentionally skip. Probe the actual cut just inside each end
+    // from the side and at a grazing angle. A local adjacent panel can be the
+    // first hit, but the cabin and far side are well behind the cut.
+    for (bool upper : {true, false})
+        for (int i = 0; i < 8; ++i) {
+            const double offset = .00025 + .00075 * i;
+            const double z = upper ? audit.upper.z - offset : audit.lower.z + offset;
+            const auto cap = doorSection(slot, z, sign);
+            if (!cap.intersects)
+                continue;
+            const Vec center = (cap.bankA + cap.bankB) * .5;
+            for (const double bias : {-.00065, 0., .00065})
+                for (const double slope : {0., .65}) {
+                    // The lower rear cut enters an open wheel well. A downward
+                    // grazing ray may legitimately travel behind the arch lip.
+                    if (!upper && branch.lowerNeighbor == DoorPart::Arch && slope > 0)
+                        continue;
+                    const Vec target = center + Vec{bias, 0, 0};
+                    const auto hit = doorSideHit(scene, slot, target, sign, slope);
+                    ++audit.capProbes[upper ? 1 : 0];
+                    if (sign * (target.y - hit.y) > .018 && audit.capLeaks++ == 0) {
+                        audit.firstCapLeak = target;
+                        audit.firstCapSlope = slope;
+                    }
+                }
+        }
+    std::vector<double> stations{lo, hi};
+    for (const auto& face : slot)
+        for (const auto p : {face.tri->a, face.tri->b, face.tri->c})
+            if (p.z > lo && p.z < hi)
+                stations.push_back(p.z);
+    std::sort(stations.begin(), stations.end());
+    for (std::size_t i = 1; i < stations.size(); ++i) {
+        const double dz = stations[i] - stations[i - 1];
+        if (dz < 1e-6)
+            continue;
+        const auto samples = static_cast<int>(std::ceil(dz / .004));
+        for (int sample = 0; sample < samples; ++sample) {
+            const double z = stations[i - 1] + dz * (sample + .5) / samples;
+            const auto section = doorSection(slot, z, sign);
+            const auto [a, b] = std::pair{section.bankA, section.bankB};
+            ++audit.checked;
+            if (!section.connected || b.x - a.x > .016 || section.depth < .0015 || section.depth > .012) {
+                if (audit.broken++ == 0)
+                    audit.firstBrokenZ = z;
+                continue;
+            }
+            audit.shallowest = std::min(audit.shallowest, section.depth);
+            audit.deepest = std::max(audit.deepest, section.depth);
+            const Vec centerPoint = (a + b) * .5;
+            auto center = doorSideHit(scene, slot, centerPoint, sign);
+            if (branch.name == "front" && center.part == DoorPart::Mirror)
+                center = doorSideHit(scene, slot, centerPoint, sign, 0, std::nullopt, true);
+            // The projected center must see the slot. For the shoulders of
+            // the section, measure seating on the actual paint (or the local
+            // arch lip) even when the mirror obscures the search ray.
+            const DoorPart support = branch.lowerNeighbor == DoorPart::Arch && z - audit.lower.z < .020 ? DoorPart::Arch : DoorPart::Paint;
+            const auto bankA = doorSideHit(scene, slot, a - Vec{.00065, 0, 0}, sign, 0, support);
+            const auto bankB = doorSideHit(scene, slot, b + Vec{.00065, 0, 0}, sign, 0, support);
+            const double depth = sign * ((a.y + b.y) * .5 - center.y);
+            const bool seatedAtWindow = center.part == DoorPart::Window && depth <= 0 &&
+                                        audit.upper.z - z < 2 * doorLandingTolerance && audit.upper.distance < doorLandingTolerance && doorLandingDistance(centerPoint, scene, DoorPart::Window) < doorLandingTolerance;
+            audit.windowSeatedSections += seatedAtWindow;
+            if ((!seatedAtWindow && (center.part != DoorPart::Slot || depth < .0005)) ||
+                std::abs(a.y - bankA.y) > .0013 || std::abs(b.y - bankB.y) > .0013) {
+                if (audit.buried++ == 0) {
+                    audit.firstBuriedZ = z;
+                    audit.firstCenter = center;
+                    audit.firstBankA = bankA;
+                    audit.firstBankB = bankB;
+                    audit.firstCenterDepth = depth;
+                    audit.firstBankDeltaA = a.y - bankA.y;
+                    audit.firstBankDeltaB = b.y - bankB.y;
+                }
+            }
+        }
+    }
+    return audit;
+}
+
+bool auditDoorCrossings(const std::vector<DoorFace>& slot, const std::vector<RoundTri>& opaque, const std::vector<RoundTri>& translucent,
+                        const DoorBranch& branch, const DoorEnd& lower, char curve, double sign, std::ostream& out) {
+    if (slot.empty())
+        return false;
+    std::vector<RoundTri> groove;
+    // Keep the immediate mating faces even when a clearance separates their boxes.
+    constexpr double margin = .010;
+    const Vec pad{margin, margin, margin};
+    TriBox bounds{slot.front().lo, slot.front().hi};
+    for (const auto& face : slot) {
+        groove.push_back(*face.tri);
+        bounds.lo = {std::min(bounds.lo.x, face.lo.x), std::min(bounds.lo.y, face.lo.y), std::min(bounds.lo.z, face.lo.z)};
+        bounds.hi = {std::max(bounds.hi.x, face.hi.x), std::max(bounds.hi.y, face.hi.y), std::max(bounds.hi.z, face.hi.z)};
+    }
+    bounds.lo = bounds.lo - pad;
+    bounds.hi = bounds.hi + pad;
+    std::map<std::string_view, std::vector<RoundTri>> neighbors;
+    for (const auto* meshes : {&opaque, &translucent})
+        for (const auto& tri : *meshes) {
+            const std::string_view part = tri.part;
+            if (!tri.degen && !part.ends_with("/panel-gap") && boxesOverlap(bounds, triBox(tri)))
+                neighbors[part.substr(part.find_last_of('/') + 1)].push_back(tri);
+        }
+    bool passed = true;
+    const auto record = [&](std::string_view name, std::string_view run, int crossings, bool observable) {
+        out << curve << ',' << sign << ',' << branch.name << ',' << name << ',' << run << ',' << groove.size() << ','
+            << neighbors.at(name).size() << ',' << crossings << ',' << (observable ? "PASS" : "FAIL") << '\n';
+    };
+    const std::string_view lowerPart = branch.lowerNeighbor == DoorPart::Arch ? "arch-lip" : "side-skirt";
+    for (auto& [name, faces] : neighbors) {
+        const int crossings = strictPairsBetween(groove, faces, .08);
+        record(name, "installed", crossings, crossings == 0);
+        passed &= crossings == 0;
+        if (name != lowerPart || crossings != 0)
+            continue;
+        const auto nearest = [](auto& mesh, Vec point) {
+            return std::min_element(mesh.begin(), mesh.end(), [&](const RoundTri& a, const RoundTri& b) {
+                return pointWindowTriangleDistance(point, a) < pointWindowTriangleDistance(point, b);
+            });
+        };
+        // Press the real mating face at the lower termination through the
+        // nearest groove face. Deform only that local neighbor triangle.
+        const auto mate = nearest(faces, lower.rim);
+        const auto target = nearest(groove, (mate->a + mate->b + mate->c) * (1. / 3.));
+        const Vec centroidDelta = (target->a + target->b + target->c - mate->a - mate->b - mate->c) * (1. / 3.);
+        const Vec tilt = unit(cross(target->b - target->a, target->c - target->a)) * .001;
+        const RoundTri installed = *mate;
+        mate->a = mate->a + centroidDelta + tilt;
+        mate->b = mate->b + centroidDelta - tilt;
+        mate->c = mate->c + centroidDelta;
+        const int deformedCrossings = strictPairsBetween(groove, faces, .08);
+        *mate = installed;
+        record(name, "locally-deformed", deformedCrossings, deformedCrossings > 0);
+        passed &= deformedCrossings > 0;
+    }
+    return passed && neighbors.contains(lowerPart);
+}
+
+void auditDoorSeams(const std::filesystem::path& root, const DisplayPacket& designA, const DisplayPacket& designB) {
+    std::ostringstream out;
+    out << std::setprecision(9) << "curve,side,branch,case,upper_x_m,upper_y_m,upper_z_m,upper_gap_m,lower_x_m,lower_y_m,lower_z_m,lower_gap_m,"
+                                   "sections,broken,first_broken_z_m,projection_failures,first_projection_failure_z_m,first_center_hit,first_center_depth_m,first_bank_a,first_bank_b,first_bank_a_delta_y_m,first_bank_b_delta_y_m,min_depth_m,max_depth_m,window_seated_sections,lower_cap_probes,upper_cap_probes,cap_leaks,first_cap_leak_x_m,first_cap_leak_y_m,first_cap_leak_z_m,first_cap_leak_slope,observable\n";
+    std::ostringstream crossings;
+    crossings << "curve,side,branch,neighbor,case,slot_faces,neighbor_faces,strict_crossings,observable\n";
+    bool contactPassed = true;
+    bool passed = true;
+    for (const auto& [curve, packet] : {std::pair{'A', &designA}, std::pair{'B', &designB}}) {
+        const auto triangles = roundTriangles(*packet, [](const DisplayBatch& batch) {
+            return batch.visible && !batch.style.blend && batch.style.rgba.a > .99f;
+        });
+        const auto translucent = roundTriangles(*packet, [](const DisplayBatch& batch) {
+            return batch.visible && batch.style.rgba.a > 0 && (batch.style.blend || batch.style.rgba.a <= .99f);
+        });
+        for (double sign : {-1., 1.}) {
+            std::vector<DoorFace> side;
+            std::vector<RoundTri> allSlots;
+            for (const auto& tri : triangles) {
+                if (tri.degen || std::max({tri.a.y * sign, tri.b.y * sign, tri.c.y * sign}) < .55)
+                    continue;
+                auto face = doorFace(tri);
+                if (face.hi.z < .23 || face.lo.z > 1.26 || face.hi.x < -1.49 || face.lo.x > 1.15)
+                    continue;
+                side.push_back(face);
+                if (face.part == DoorPart::Slot)
+                    allSlots.push_back(tri);
+            }
+            const int pieces = meshComponents(allSlots);
+            out << "# " << curve << ' ' << sign << " groove_components=" << pieces << '\n';
+            passed &= pieces == 3;
+            for (const auto& branch : doorBranches) {
+                std::vector<DoorFace> scene, slot;
+                for (const auto& face : side) {
+                    if (face.part != DoorPart::Slot && face.hi.x >= branch.minX - .10 && face.lo.x <= branch.maxX + .10)
+                        scene.push_back(face);
+                    const double x = (face.lo.x + face.hi.x) * .5;
+                    if (face.part == DoorPart::Slot && x >= branch.minX && x <= branch.maxX)
+                        slot.push_back(face);
+                }
+                const auto record = [&](std::string_view run, const DoorAudit& audit, bool observable) {
+                    constexpr std::array names{"other", "paint", "slot", "window", "skirt", "arch", "mirror"};
+                    const auto name = [&](DoorHit hit) { return names[static_cast<std::size_t>(hit.part)]; };
+                    out << curve << ',' << sign << ',' << branch.name << ',' << run << ','
+                        << audit.upper.rim.x << ',' << audit.upper.rim.y << ',' << audit.upper.rim.z << ',' << audit.upper.distance << ','
+                        << audit.lower.rim.x << ',' << audit.lower.rim.y << ',' << audit.lower.rim.z << ',' << audit.lower.distance << ','
+                        << audit.checked << ',' << audit.broken << ',' << audit.firstBrokenZ << ',' << audit.buried << ',' << audit.firstBuriedZ << ','
+                        << name(audit.firstCenter) << ',' << audit.firstCenterDepth << ',' << name(audit.firstBankA) << ',' << name(audit.firstBankB) << ','
+                        << audit.firstBankDeltaA << ',' << audit.firstBankDeltaB << ','
+                        << audit.shallowest << ',' << audit.deepest << ',' << audit.windowSeatedSections << ',' << audit.capProbes[0] << ',' << audit.capProbes[1] << ',' << audit.capLeaks << ','
+                        << audit.firstCapLeak.x << ',' << audit.firstCapLeak.y << ',' << audit.firstCapLeak.z << ',' << audit.firstCapSlope << ','
+                        << (observable ? "PASS" : "FAIL") << '\n';
+                };
+                const auto nominal = measureDoorBranch(slot, scene, branch, sign);
+                contactPassed &= auditDoorCrossings(slot, triangles, translucent, branch, nominal.lower, curve, sign, crossings);
+                passed &= nominal.passed();
+                record("installed", nominal, nominal.passed());
+                if (!nominal.passed())
+                    continue;
+                const double middle = (nominal.upper.z + nominal.lower.z) * .5;
+                auto missingWall = slot;
+                std::erase_if(missingWall, [&](const DoorFace& face) {
+                    const double center = (face.lo.z + face.hi.z) * .5;
+                    return face.normal.x > .55 && std::abs(center - middle) < .045;
+                });
+                const auto opened = measureDoorBranch(missingWall, scene, branch, sign);
+                const bool rejectedWall = missingWall.size() < slot.size() && (opened.broken > nominal.broken || opened.buried > nominal.buried);
+                record("wall-removed", opened, rejectedWall);
+                passed &= rejectedWall;
+                for (bool top : {true, false}) {
+                    auto copies = std::vector<RoundTri>{};
+                    copies.reserve(slot.size());
+                    for (const auto& face : slot) {
+                        auto moved = *face.tri;
+                        for (auto* p : {&moved.a, &moved.b, &moved.c}) {
+                            const double fromEnd = top ? nominal.upper.z - p->z : p->z - nominal.lower.z;
+                            const double retreat = .025 * std::clamp(1. - fromEnd / .060, 0., 1.);
+                            p->z += top ? -retreat : retreat;
+                        }
+                        copies.push_back(std::move(moved));
+                    }
+                    std::vector<DoorFace> moved;
+                    for (const auto& tri : copies)
+                        moved.push_back(doorFace(tri));
+                    const auto detached = measureDoorBranch(moved, scene, branch, sign);
+                    const bool rejected = top ? detached.upper.distance >= doorLandingTolerance : detached.lower.distance >= doorLandingTolerance;
+                    record(top ? "window-detached" : branch.lowerNeighbor == DoorPart::Arch ? "arch-detached"
+                                                                                            : "skirt-detached",
+                           detached, rejected);
+                    passed &= rejected;
+                }
+            }
+        }
+    }
+    write(root / "door-seams.csv", out.str());
+    write(root / "door-crossings.csv", crossings.str());
+    require(passed, "door seam branch, landing or cut-section regression; see door-seams.csv");
+    require(contactPassed, "door seam strict crossing regression; see door-crossings.csv");
+}
+} // namespace
+
 int main(int argc, char** argv) {
     try {
         const auto root = std::filesystem::path(argc > 1 ? argv[1] : "studio-display-qa");
@@ -6011,6 +6466,7 @@ int main(int argc, char** argv) {
                  << "],\"replay\":{\"presentation\":[\"native\",\"design\"],\"curve\":[\"A\",\"B\"],\"hoodDeg\":[0,32,65],\"electric\":[false,true],\"cameras\":[\"ortho-front\",\"ortho-rear\",\"ortho-side\",\"ortho-top\",\"hero\",\"rear\",\"side\"],\"stripes\":[0,1,2],\"frames\":\"NOT_RUN\"}}";
         write(root / "design-surface.json", sections.str());
         save(root / "design-A", designBody, designRequest);
+        auditDoorSeams(root, designBody, comparison);
         auditWindowCloseout(root, designBody, designRequest);
         auditMirrorFit(root, designBody);
         save(root / "design-B", comparison, curveB);

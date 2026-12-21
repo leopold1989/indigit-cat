@@ -864,9 +864,12 @@ class StudioDraw final : public Recorder {
     // Replaces the engineering shell, glass and hood. It does not also draw them.
     // The shell's exposed nose, tail and shoulder are a radius of designExposedEdgeRadius,
     // generated with the boundary rather than chamfered from every triangle afterwards.
+    using DoorTriangle = std::array<DisplayVertex, 3>;
+    using DoorFaces = std::array<std::vector<DoorTriangle>, 2>;
+    inline static thread_local DoorFaces doorGapCache;
     inline static thread_local std::vector<std::array<Vec, 3>> designShellCache;
     inline static thread_local DesignCurve designShellCacheCurve = DesignCurve::A;
-    void rememberDesignShell(std::vector<std::array<Vec, 3>>* localShell) {
+    void rememberDesignShell(DoorFaces& doorGaps) {
         std::vector<std::array<Vec, 3>> shell;
         for (const auto& batch : packet) {
             if (batch.component != "body-shell" || batch.vertices.empty())
@@ -878,12 +881,9 @@ class StudioDraw final : public Recorder {
                                  displayPoint(batch.matrix, batch.vertices[ids[i + 2]].position)});
             }
         }
-        if (localShell)
-            localShell->swap(shell);
-        else {
-            designShellCache.swap(shell);
-            designShellCacheCurve = designCurve;
-        }
+        designShellCache.swap(shell);
+        doorGapCache.swap(doorGaps);
+        designShellCacheCurve = designCurve;
     }
     double aPillarSmooth(double u) const {
         u = std::clamp(u, 0., 1.);
@@ -996,7 +996,7 @@ class StudioDraw final : public Recorder {
         return hoodAt(x, t) ? 2 : designGlassAt(x, t) ? 1
                                                       : 0;
     }
-    void designSkin(int skin, std::vector<std::array<Vec, 3>>* localShell = nullptr) {
+    void designSkin(int skin) {
         if (skin == 1) {
             designGlassPane();
             return;
@@ -1103,6 +1103,14 @@ class StudioDraw final : public Recorder {
             return stationNormal(x, t);
         };
         std::vector<std::vector<WindowPoint>> splitTop;
+        std::vector<DoorTriangle> doorPaint;
+        DoorFaces doorGaps;
+        const auto cutDoor = [&](double sign, std::size_t i, double r0, double r1,
+                                 Vec a, Vec b, Vec c, Vec d, Vec na, Vec nb, Vec nc, Vec nd, bool reverseRows = false, bool atPillar = false) {
+            const double x0 = xs[i], x1 = xs[i + 1];
+            return cutDoorCell({{{x0, r0, a, na}, {x1, r0, b, nb}, {x1, r1, c, nc}, {x0, r1, d, nd}}},
+                               doorPaint, doorGaps[slot(sign)], reverseRows, atPillar);
+        };
         glBegin(DisplayPrimitive::Quads);
         for (std::size_t i = 0; i + 1 < xs.size(); ++i)
             for (std::size_t j = 0; j + 1 < ts.size(); ++j) {
@@ -1114,6 +1122,17 @@ class StudioDraw final : public Recorder {
                         splitTop.push_back(windowPanel(xs, ts, cell, false));
                         continue;
                     }
+                }
+                if (shell && (std::abs(ts[j]) >= .78 && std::abs(ts[j + 1]) >= .78)) {
+                    const bool left = ts[j] > 0;
+                    const std::size_t a = left ? j + 1 : j, b = left ? j : j + 1;
+                    const auto r = [&](std::size_t k) { return 2. + (1. - std::abs(ts[k])) / .04; };
+                    if (cutDoor(left ? 1. : -1., i, r(a), r(b),
+                                topP(i, a), topP(i + 1, a), topP(i + 1, b), topP(i, b),
+                                topNv(i, a), topNv(i + 1, a), topNv(i + 1, b), topNv(i, b),
+                                left,
+                                i > 0 && designTopRegion(xs, ts, static_cast<int>(i - 1), static_cast<int>(j)) == 1))
+                        continue;
                 }
                 emitDesignQuad(topP(i, j), topP(i + 1, j), topP(i + 1, j + 1), topP(i, j + 1), topNv(i, j), topNv(i + 1, j), topNv(i + 1, j + 1), topNv(i, j + 1));
             }
@@ -1144,30 +1163,43 @@ class StudioDraw final : public Recorder {
                 for (std::size_t i = 0; i + 1 < xs.size(); ++i)
                     for (std::size_t k = 0; k + 1 < us.size(); ++k) {
                         const double x0 = xs[i], x1 = xs[i + 1], u0 = us[k], u1 = us[k + 1];
-                        const bool plain = !isEnd(x0) && !isEnd(x1) && u1 < .999;
-                        std::vector<double> sx{x0, x1}, su{u0, u1};
-                        if (plain)
-                            doorGapSplits(x0, x1, u0, u1, sx, su);
-                        if (sx.size() == 2 && su.size() == 2) {
-                            if (lampWrapSideTouches(x0, x1, u0, u1, sign))
+                        if (u1 < .999 && !isEnd(x0) && !isEnd(x1) && (x1 < -1.17 || x0 > .78)) {
+                            // Keep the original side-skin sampling and lamp
+                            // clipping outside the three rebuilt door cuts.
+                            std::vector<double> sx{x0}, su{u0};
+                            for (double x : {.88 - gapHalfX, .88 + gapHalfX})
+                                if (x > x0 + 1e-7 && x < x1 - 1e-7)
+                                    sx.push_back(x);
+                            for (double u : {.04, .757, .763})
+                                if (u > u0 + 1e-7 && u < u1 - 1e-7)
+                                    su.push_back(u);
+                            sx.push_back(x1);
+                            su.push_back(u1);
+                            if (sx.size() > 2 || su.size() > 2) {
+                                for (std::size_t a = 0; a + 1 < sx.size(); ++a)
+                                    for (std::size_t b = 0; b + 1 < su.size(); ++b) {
+                                        const double x = sx[a], nextX = sx[a + 1], u = su[b], nextU = su[b + 1];
+                                        if (lampWrapSideTouches(x, nextX, u, nextU, sign))
+                                            continue;
+                                        emitDesignQuad(designSide(designCurve, x, u, sign), designSide(designCurve, nextX, u, sign),
+                                                       designSide(designCurve, nextX, nextU, sign), designSide(designCurve, x, nextU, sign),
+                                                       designSideNormal(x, u, sign, 1, 1), designSideNormal(nextX, u, sign, -1, 1),
+                                                       designSideNormal(nextX, nextU, sign, -1, -1), designSideNormal(x, nextU, sign, 1, -1));
+                                    }
                                 continue;
-                            emitDesignQuad(sideP(i, k, sign), sideP(i + 1, k, sign), sideP(i + 1, k + 1, sign), sideP(i, k + 1, sign),
-                                           sideNv(i, k, sign, 1, 1), sideNv(i + 1, k, sign, -1, 1), sideNv(i + 1, k + 1, sign, -1, -1), sideNv(i, k + 1, sign, 1, -1));
-                            continue;
-                        }
-                        for (std::size_t a = 0; a + 1 < sx.size(); ++a)
-                            for (std::size_t b = 0; b + 1 < su.size(); ++b) {
-                                if (doorSlot(sx[a], sx[a + 1], su[b], su[b + 1]))
-                                    continue;
-                                if (lampWrapSideTouches(sx[a], sx[a + 1], su[b], su[b + 1], sign))
-                                    continue;
-                                const auto corner = [&](double x, double u, double xSide, double uSide) {
-                                    return std::pair{designSide(designCurve, x, u, sign), designSideNormal(x, u, sign, xSide, uSide)};
-                                };
-                                const auto p00 = corner(sx[a], su[b], 1, 1), p10 = corner(sx[a + 1], su[b], -1, 1);
-                                const auto p11 = corner(sx[a + 1], su[b + 1], -1, -1), p01 = corner(sx[a], su[b + 1], 1, -1);
-                                emitDesignQuad(p00.first, p10.first, p11.first, p01.first, p00.second, p10.second, p11.second, p01.second);
                             }
+                        }
+                        if (lampWrapSideTouches(x0, x1, u0, u1, sign))
+                            continue;
+                        const Vec a = sideP(i, k, sign), b = sideP(i + 1, k, sign), c = sideP(i + 1, k + 1, sign), d = sideP(i, k + 1, sign);
+                        const auto normalAt = [&](std::size_t xi, std::size_t ui) {
+                            return us[ui] == 1. ? sideNv(xi, ui, sign, 0, -1) : designSideNormal(xs[xi], us[ui], sign);
+                        };
+                        if (x1 >= -1.15 && x0 <= .76 &&
+                            cutDoor(sign, i, u0, u1, a, b, c, d, normalAt(i, k), normalAt(i + 1, k), normalAt(i + 1, k + 1), normalAt(i, k + 1)))
+                            continue;
+                        emitDesignQuad(a, b, c, d, sideNv(i, k, sign, 1, 1), sideNv(i + 1, k, sign, -1, 1),
+                                       sideNv(i + 1, k + 1, sign, -1, -1), sideNv(i, k + 1, sign, 1, -1));
                     }
             // Recess the side pocket on the same tapering stations as the lamp wrap.
             for (const bool front : {true, false})
@@ -1422,8 +1454,23 @@ class StudioDraw final : public Recorder {
                 }
             }
             for (int s = 0; s < 2; ++s)
-                for (std::size_t i = 0; i + 1 < xs.size(); ++i)
-                    emitJoinStrip(shoulder[s][i], shoulder[s][i + 1]);
+                for (std::size_t i = 0; i + 1 < xs.size(); ++i) {
+                    const auto& a = shoulder[s][i];
+                    const auto& b = shoulder[s][i + 1];
+                    if (xs[i + 1] < -1.13 || xs[i] > .58) {
+                        emitJoinStrip(a, b);
+                        continue;
+                    }
+                    constexpr int arcSteps = 4;
+                    for (int j = 0; j < arcSteps; ++j) {
+                        const double lo = double(j) / arcSteps, hi = double(j + 1) / arcSteps;
+                        const Vec a0 = arcOn(a.center, a.onSecond, a.onFirst, lo, a.radius), a1 = arcOn(a.center, a.onSecond, a.onFirst, hi, a.radius);
+                        const Vec b0 = arcOn(b.center, b.onSecond, b.onFirst, lo, b.radius), b1 = arcOn(b.center, b.onSecond, b.onFirst, hi, b.radius);
+                        const Vec na0 = unit(a0 - a.center), na1 = unit(a1 - a.center), nb0 = unit(b0 - b.center), nb1 = unit(b1 - b.center);
+                        if (!cutDoor(s ? 1. : -1., i, 1. + lo, 1. + hi, a0, b0, b1, a1, na0, nb0, nb1, na1, true))
+                            emitDesignQuad(a1, b1, b0, a0, na1, nb1, nb0, na0);
+                    }
+                }
             for (int e = 0; e < 2; ++e) {
                 for (std::size_t j = 0; j + 1 < ts.size(); ++j)
                     emitJoinStrip(endTop[e][j], endTop[e][j + 1]);
@@ -1438,6 +1485,11 @@ class StudioDraw final : public Recorder {
             for (int e = 0; e < 2; ++e)
                 for (int s = 0; s < 2; ++s)
                     emitCornerPatch(corners[e][s], true);
+            for (const auto& tri : doorPaint)
+                for (const auto& v : tri) {
+                    normal(v.normal);
+                    vertex(v.position);
+                }
             emitOuterWindowProfile(xs, ts, splitTop);
             glBegin(DisplayPrimitive::Quads);
         }
@@ -1446,7 +1498,7 @@ class StudioDraw final : public Recorder {
             packet.pop_back();
         if (skin == 0) {
             emitLampRims();
-            rememberDesignShell(localShell);
+            rememberDesignShell(doorGaps);
             emitInnerWindowProfile(xs, ts);
         }
         if (skin == 0) {
@@ -2865,87 +2917,219 @@ class StudioDraw final : public Recorder {
         }
     }
     static constexpr double gapHalfX = .0018;
-    void doorGapSplits(double x0, double x1, double u0, double u1, std::vector<double>& xs, std::vector<double>& us) const {
-        const auto add = [](std::vector<double>& v, double a, double b, double p) {
-            if (p > std::min(a, b) + 1e-7 && p < std::max(a, b) - 1e-7)
-                v.push_back(p);
-        };
-        for (double c : {.88, -.25, -1.10}) {
-            add(xs, x0, x1, c - gapHalfX);
-            add(xs, x0, x1, c + gapHalfX);
-        }
-        for (double u : {.04, .757, .763})
-            add(us, u0, u1, u);
-        std::sort(xs.begin(), xs.end());
-        std::sort(us.begin(), us.end());
-        xs.erase(std::unique(xs.begin(), xs.end(), [](double a, double b) { return std::abs(a - b) < 1e-7; }), xs.end());
-        us.erase(std::unique(us.begin(), us.end(), [](double a, double b) { return std::abs(a - b) < 1e-7; }), us.end());
+    static constexpr double doorSillRow = .1610;
+    static constexpr double archReturnRow = .026;
+
+    // The row traverses the flank [0,1], the shoulder radius [1,2] and
+    // the outer window sill [2,3]. The three shutlines end independently.
+    static double centerDoorX(double row) {
+        const double u = std::min(1., row);
+        return -.25 + .033 * u * u * (3. - 2. * u) + .012 * std::max(0., row - 2.);
     }
-    bool doorSlot(double x0, double x1, double u0, double u1) const {
-        const double cx = (x0 + x1) * .5, cu = (u0 + u1) * .5;
-        const bool thinX = std::abs(x1 - x0) < .005;
-        const bool thinU = std::abs(u1 - u0) < .012;
-        const auto xBand = [&](double c) { return thinX && std::abs(cx - c) <= gapHalfX + 1e-4; };
-        const bool belt = thinU && cu > .756 && cu < .764;
-        if ((xBand(.88) || xBand(-.25)) && cu >= .04 && cu <= .764)
-            return true;
-        if (xBand(-1.10) && cu >= .05 && cu <= .764) {
-            const double d = cx + wheelX;
-            double archZ = .245;
-            if (std::abs(d) < .425)
-                archZ = .35 + std::sqrt(.425 * .425 - d * d);
-            if (designSide(designCurve, cx, cu, 1).z <= archZ + .022)
-                return false;
+    // The front cut is a plane through the cowl, outside the mirror foot.
+    // The rear cut advances round the arch's leading slope in projected XYZ.
+    static double doorAcross(int door, double x, double z) {
+        if (door == 0)
+            return x + .375 * z - .88;
+        const double q = std::clamp((z - .598) / .30, 0., 1.);
+        return x + 1.055 + .080 * q * (2. - q);
+    }
+    struct DoorPoint {
+        double x, row;
+        Vec p, n;
+    };
+    static DoorPoint interpolateDoorPoint(const DoorPoint& a, const DoorPoint& b, double f) {
+        return {std::lerp(a.x, b.x, f), std::lerp(a.row, b.row, f), a.p + (b.p - a.p) * f, a.n + (b.n - a.n) * f};
+    }
+    template <class Distance>
+    static std::vector<DoorPoint> clipDoorPolygon(const std::vector<DoorPoint>& polygon, Distance distance, bool curved = false) {
+        std::vector<DoorPoint> clipped;
+        for (std::size_t i = 0; i < polygon.size(); ++i) {
+            const auto& a = polygon[i];
+            const auto& b = polygon[(i + 1) % polygon.size()];
+            const double da = distance(a), db = distance(b);
+            if (da >= 0)
+                clipped.push_back(a);
+            if ((da > 0 && db < 0) || (da < 0 && db > 0)) {
+                if (!curved) {
+                    clipped.push_back(interpolateDoorPoint(a, b, da / (da - db)));
+                    continue;
+                }
+                double lo = 0., hi = 1.;
+                for (int step = 0; step < 38; ++step) {
+                    const double mid = .5 * (lo + hi);
+                    if ((distance(interpolateDoorPoint(a, b, mid)) < 0) == (da < 0))
+                        lo = mid;
+                    else
+                        hi = mid;
+                }
+                clipped.push_back(interpolateDoorPoint(a, b, .5 * (lo + hi)));
+            }
+        }
+        return clipped;
+    }
+    static void addDoorFace(std::vector<DoorTriangle>& faces, DisplayVertex a, DisplayVertex b, DisplayVertex c, Vec facing, bool smooth) {
+        const Vec n = cross(b.position - a.position, c.position - a.position);
+        if (dot(n, n) < 1e-18)
+            return;
+        const bool flip = dot(n, facing) < 0;
+        if (flip)
+            std::swap(b, c);
+        if (!smooth)
+            a.normal = b.normal = c.normal = unit(n) * (flip ? -1. : 1.);
+        faces.push_back({a, b, c});
+    }
+    // Clip the original display triangles, keeping the surrounding paint on its
+    // original planes. Both the paint and all five lands use the same cut.
+    static bool cutDoorCell(const std::array<DoorPoint, 4>& cell, std::vector<DoorTriangle>& paintFaces, std::vector<DoorTriangle>& groove, bool reverseRows, bool atPillar) {
+        const auto [x0, x1] = std::pair{cell[0].x, cell[1].x};
+        const auto [r0, r1] = std::pair{cell[0].row, cell[2].row};
+        for (int door = 0; door < 3; ++door) {
+            const double start = door == 2 ? 0. : doorSillRow;
+            if ((door != 0 && r0 >= 3. - 1e-10) || r1 <= start)
+                continue;
+            if (door == 1) {
+                const double a = centerDoorX(r0), b = centerDoorX(r1);
+                if (x0 >= std::max(a, b) + gapHalfX || x1 <= std::min(a, b) - gapHalfX)
+                    continue;
+            } else {
+                double low = 1., high = -1.;
+                for (const auto& p : cell) {
+                    const double across = doorAcross(door, p.x, p.p.z);
+                    low = std::min(low, across);
+                    high = std::max(high, across);
+                }
+                if (low >= gapHalfX || high <= -gapHalfX)
+                    continue;
+            }
+            const double bevelEnd = door == 2 ? .00102 : .00112;
+            const double offsets[]{-gapHalfX, -bevelEnd, -.00086, .00086, bevelEnd, gapHalfX};
+            constexpr double bevelDepth = .00068;
+            constexpr double depths[]{0., bevelDepth, .0035, .0035, bevelDepth, 0.};
+            constexpr double pathStations[]{.22, .32, .52, .66, .82, .95, 4., 5., 6., 7.};
+            std::vector<double> rows{r0, r1};
+            if (start > r0)
+                rows.push_back(start);
+            if (door == 2 && r0 < archReturnRow && r1 > archReturnRow) {
+                constexpr int returnSteps = 6;
+                for (int step = 1; step <= returnSteps; ++step)
+                    rows.push_back(archReturnRow * step / returnSteps);
+            }
+            for (double r : pathStations)
+                if (r > r0 && r < r1)
+                    rows.push_back(r);
+            std::sort(rows.begin(), rows.end());
+            // Keep the source diagonal when the cut's row order runs
+            // opposite to the original quad's row order.
+            const std::array<std::array<DoorPoint, 3>, 2> facets = reverseRows
+                                                                       ? std::array<std::array<DoorPoint, 3>, 2>{{{cell[3], cell[2], cell[1]}, {cell[3], cell[1], cell[0]}}}
+                                                                       : std::array<std::array<DoorPoint, 3>, 2>{{{cell[0], cell[1], cell[2]}, {cell[0], cell[2], cell[3]}}};
+            for (const auto& facet : facets) {
+                const std::vector<DoorPoint> triangle(facet.begin(), facet.end());
+                for (std::size_t k = 1; k < rows.size(); ++k) {
+                    const double lo = rows[k - 1], hi = rows[k];
+                    auto band = clipDoorPolygon(triangle, [&](const DoorPoint& p) { return p.row - lo; });
+                    band = clipDoorPolygon(band, [&](const DoorPoint& p) { return hi - p.row; });
+                    const auto across = [&](const DoorPoint& p) {
+                        if (door == 1)
+                            return p.x - std::lerp(centerDoorX(lo), centerDoorX(hi), (p.row - lo) / (hi - lo));
+                        return doorAcross(door, p.x, p.p.z);
+                    };
+                    const auto emit = [&](const std::vector<DoorPoint>& polygon, double d0, double d1, double off0, double off1,
+                                          std::vector<DoorTriangle>& faces, bool smooth) {
+                        const auto vertexAt = [&](const DoorPoint& p) {
+                            const Vec n = unit(p.n);
+                            const double inJamb = atPillar && door == 0 ? std::max(0., 1. - (p.x - x0) / .018) : 0.;
+                            Vec recess = n - Vec{inJamb * (n.x + .20), 0., 0.};
+                            if (door == 2 && p.row < .15) {
+                                // Match the direction of the rolled lip's
+                                // mounting face at the opening. Carry the
+                                // whole bevel to the lip on that shallow return.
+                                const double u = p.row / .15;
+                                const double blend = u * u * (3. - 2. * u);
+                                const Vec radius = unit(Vec{p.x + wheelX, 0., p.p.z - .35});
+                                const Vec archLand = Vec{0., std::copysign(1., p.p.y), 0.} - radius * .102;
+                                recess = archLand + (recess - archLand) * blend;
+                            }
+                            double depth = std::lerp(d0, d1, std::clamp((across(p) - off0) / (off1 - off0), 0., 1.));
+                            if (door == 0 && p.row > 2.) {
+                                // The front opening crosses the backed pillar
+                                // rail. Bring the floor up within the liner
+                                // while retaining the original outer facets.
+                                const double u = std::min(1., p.row - 2.);
+                                depth = std::lerp(depth, std::min(depth, .0021), u);
+                            }
+                            if (door == 2 && p.row < archReturnRow) {
+                                // Only the floor rises to the lip. The
+                                // visible bevel keeps its full lands.
+                                const double u = p.row / archReturnRow;
+                                depth = std::min(depth, bevelDepth) + std::max(0., depth - bevelDepth) * (u * u * (3. - 2. * u));
+                            }
+                            return DisplayVertex{p.p - recess * depth, n};
+                        };
+                        for (std::size_t i = 2; i < polygon.size(); ++i) {
+                            const auto p = vertexAt(polygon[0]), q = vertexAt(polygon[i - 1]), r = vertexAt(polygon[i]);
+                            // The shallower neighbour lies on the solid side of
+                            // a wall. Point its face into the gap, across the cut.
+                            const Vec wallFacing{(d1 - d0) * 1000., 0., 0.};
+                            addDoorFace(faces, p, q, r, p.normal + q.normal + r.normal + wallFacing, smooth);
+                        }
+                        if (smooth)
+                            return;
+                        // End returns meet the existing skirt and window trim.
+                        // At the wheel opening the rolled arch lip owns the end.
+                        for (std::size_t i = 0; i < polygon.size(); ++i) {
+                            const auto& p = polygon[i];
+                            const auto& q = polygon[(i + 1) % polygon.size()];
+                            const auto same = [](double a, double b, double at) { return std::abs(a - at) < 1e-9 && std::abs(b - at) < 1e-9; };
+                            Vec facing{};
+                            if (lo == doorSillRow && same(p.row, q.row, lo))
+                                facing = {0, 0, 1};
+                            else if (door != 0 && std::abs(hi - 3.) < 1e-9 && same(p.row, q.row, hi))
+                                facing = {0, p.p.y, -1};
+                            else if (door == 0 && atPillar && same(p.x, q.x, x0))
+                                facing = {1, 0, 0};
+                            else
+                                continue;
+                            const auto innerP = vertexAt(p), innerQ = vertexAt(q);
+                            const DisplayVertex outerP{p.p, unit(p.n)}, outerQ{q.p, unit(q.n)};
+                            addDoorFace(faces, outerP, outerQ, innerQ, facing, false);
+                            addDoorFace(faces, outerP, innerQ, innerP, facing, false);
+                        }
+                    };
+                    if (hi <= start) {
+                        emit(band, 0, 0, 0, 1, paintFaces, true);
+                        continue;
+                    }
+                    emit(clipDoorPolygon(band, [&](const DoorPoint& p) { return offsets[0] - across(p); }, door == 2), 0, 0, 0, 1, paintFaces, true);
+                    emit(clipDoorPolygon(band, [&](const DoorPoint& p) { return across(p) - offsets[5]; }, door == 2), 0, 0, 0, 1, paintFaces, true);
+                    for (int j = 0; j < 5; ++j) {
+                        auto part = clipDoorPolygon(band, [&](const DoorPoint& p) { return across(p) - offsets[j]; }, door == 2);
+                        part = clipDoorPolygon(part, [&](const DoorPoint& p) { return offsets[j + 1] - across(p); }, door == 2);
+                        emit(part, depths[j], depths[j + 1], offsets[j], offsets[j + 1], groove, false);
+                    }
+                }
+            }
             return true;
         }
-        if (belt && cx < .8782 && cx > -1.0982 && !xBand(-.25))
-            return true;
         return false;
     }
-    void emitDoorSlots(double s) {
-        std::vector<double> xs, ts;
-        designSamples(xs, ts);
-        const std::vector<double> us{0, .08, .15, .25, .42, .58, .76, .9, 1};
+    void ensureDesignDoorSkin() {
+        if (designShellCache.empty() || designShellCacheCurve != designCurve) {
+            StudioDraw body;
+            body.component = "body-shell";
+            body.designCurve = designCurve;
+            body.designSkin(0);
+        }
+    }
+    void emitDoorSlots(double sign) {
         markVisual("panel-gap");
         material(graphite, 12);
         glBegin(DisplayPrimitive::Triangles);
-        for (std::size_t i = 0; i + 1 < xs.size(); ++i)
-            for (std::size_t k = 0; k + 1 < us.size(); ++k) {
-                if (std::abs(std::abs(xs[i]) - 2.35) < 1e-9 || std::abs(std::abs(xs[i + 1]) - 2.35) < 1e-9 || us[k + 1] > .999)
-                    continue;
-                std::vector<double> sx{xs[i], xs[i + 1]}, su{us[k], us[k + 1]};
-                doorGapSplits(xs[i], xs[i + 1], us[k], us[k + 1], sx, su);
-                for (std::size_t a = 0; a + 1 < sx.size(); ++a)
-                    for (std::size_t b = 0; b + 1 < su.size(); ++b) {
-                        if (!doorSlot(sx[a], sx[a + 1], su[b], su[b + 1]))
-                            continue;
-                        const double x0 = sx[a], x1 = sx[a + 1], u0 = su[b], u1 = su[b + 1];
-                        const auto at = [&](double x, double u) {
-                            Vec n = designSideNormal(x, u, s, 0, 0);
-                            if (n.y * s < 0)
-                                n = n * -1;
-                            return std::pair{designSide(designCurve, x, u, s), n};
-                        };
-                        const auto p00 = at(x0, u0), p10 = at(x1, u0), p11 = at(x1, u1), p01 = at(x0, u1);
-                        constexpr double depth = .0035;
-                        const Vec i00 = p00.first - p00.second * depth, i10 = p10.first - p10.second * depth;
-                        const Vec i11 = p11.first - p11.second * depth, i01 = p01.first - p01.second * depth;
-                        const Vec hint = (p00.second + p10.second + p11.second + p01.second) * .25;
-                        quadFacing(i00, i10, i11, i01, hint);
-                        const Vec slotCenter = (p00.first + p10.first + p11.first + p01.first + i00 + i10 + i11 + i01) * .125;
-                        const auto wall = [&](bool open, Vec outerA, Vec outerB, Vec innerA, Vec innerB) {
-                            if (open)
-                                return;
-                            // Depth lies in the wall plane, so it cannot choose a side.
-                            // The hint points from the wall into the slot.
-                            const Vec wallMid = (outerA + outerB + innerA + innerB) * .25;
-                            quadFacing(outerA, outerB, innerB, innerA, slotCenter - wallMid);
-                        };
-                        wall(doorSlot(x0 - .0012, x0 - .0002, u0, u1), p00.first, p01.first, i00, i01);
-                        wall(doorSlot(x1 + .0002, x1 + .0012, u0, u1), p10.first, p11.first, i10, i11);
-                        wall(doorSlot(x0, x1, u0 - .002, u0 - .0003), p00.first, p10.first, i00, i10);
-                        wall(doorSlot(x0, x1, u1 + .0003, u1 + .002), p01.first, p11.first, i01, i11);
-                    }
+        for (const auto& tri : doorGapCache[sign > 0])
+            for (const auto& v : tri) {
+                normal(v.normal);
+                vertex(v.position);
             }
         orientTriangleBatch();
         glEnd();
@@ -3067,14 +3251,17 @@ class StudioDraw final : public Recorder {
         // 0.6 mm chamfer on that seated section, not a production tolerance.
         constexpr double chamfer = .0006;
         constexpr double seat = .00004;
-        const double ha = .038, hc = .009, rise = .0022;
+        const double ha = .045, hc = .0105, rise = .0022, padCornerRadius = .004;
         constexpr int na = 24, nc = 8;
         const auto gid = [nc](int i, int j) { return i * (nc + 1) + j; };
         std::vector<Vec> grid(static_cast<std::size_t>((na + 1) * (nc + 1)));
         std::vector<Vec> gridN(grid.size());
         for (int i = 0; i <= na; ++i)
             for (int j = 0; j <= nc; ++j) {
-                const double a = -ha + 2. * ha * i / na, c = -hc + 2. * hc * j / nc;
+                const double c = -hc + 2. * hc * j / nc;
+                const double cornerRow = std::max(0., std::abs(c) - (hc - padCornerRadius));
+                const double halfLength = ha - padCornerRadius + std::sqrt(std::max(0., padCornerRadius * padCornerRadius - cornerRow * cornerRow));
+                const double a = halfLength * (2. * i / na - 1.);
                 grid[gid(i, j)] = skinAt(a, c, gridN[gid(i, j)]);
                 grid[gid(i, j)] = grid[gid(i, j)] + gridN[gid(i, j)] * seat;
             }
@@ -3169,8 +3356,8 @@ class StudioDraw final : public Recorder {
             }
             return hit;
         };
-        const Vec start0 = onPadTop(at(-.026, 0, rise));
-        const Vec start1 = onPadTop(at(.026, 0, rise));
+        const Vec start0 = onPadTop(at(-.032, 0, rise));
+        const Vec start1 = onPadTop(at(.032, 0, rise));
         markVisual("door-handle");
         // Local to the display handle. The shared cylinder stays a square tube.
         // Grip ends wrap the posts; exposed ends keep a 0.6 mm chamfer and a cap.
@@ -3227,11 +3414,11 @@ class StudioDraw final : public Recorder {
                 vertex(b + radial(i) * capB);
             glEnd();
         };
-        chamferedCylinder(start0, at(-.026, 0, .008), .0032, graphite, 10, false, true);
-        chamferedCylinder(start1, at(.026, 0, .008), .0032, graphite, 10, false, true);
-        chamferedCylinder(at(-.032, 0, .008), at(.032, 0, .008), .0042, paint, 12, true, true);
+        chamferedCylinder(start0, at(-.032, 0, .009), .0035, graphite, 10, false, true);
+        chamferedCylinder(start1, at(.032, 0, .009), .0035, graphite, 10, false, true);
+        chamferedCylinder(at(-.038, 0, .009), at(.038, 0, .009), .0048, paint, 12, true, true);
     }
-    void mirrorAssembly(double s, std::vector<std::array<Vec, 3>>& localShell) {
+    void mirrorAssembly(double s) {
         constexpr double xMount = .40, uMount = .93;
         const Vec eyePoint{0, .38, 1.16}, glassCenter{.50, s * 1.055, 1.055};
         Vec gn = unit(eyePoint - glassCenter);
@@ -3433,15 +3620,8 @@ class StudioDraw final : public Recorder {
         // in the lateral direction. The tapered toe covers the original mount.
         const Vec mount = designSide(designCurve, xMount, uMount, s);
         const double rootZ = mount.z + .050;
-        if (localShell.empty() && (designShellCache.empty() || designShellCacheCurve != designCurve)) {
-            StudioDraw body;
-            body.component = "body-shell";
-            body.designCurve = designCurve;
-            body.designSkin(0, &localShell);
-        }
-        const auto& shell = localShell.empty() ? designShellCache : localShell;
         std::vector<std::array<Vec, 3>> doorSkin;
-        for (const auto& tri : shell) {
+        for (const auto& tri : designShellCache) {
             if (std::min({tri[0].y * s, tri[1].y * s, tri[2].y * s}) >= .70 &&
                 std::min({tri[0].x, tri[1].x, tri[2].x}) < xMount + .13 &&
                 std::max({tri[0].x, tri[1].x, tri[2].x}) > xMount - .04 &&
@@ -4478,7 +4658,8 @@ class StudioDraw final : public Recorder {
         const auto flank = [&](double x, double u, double sign) {
             return presentation == DisplayPresentation::Design ? designSide(designCurve, x, u, sign) : side(x, u, sign);
         };
-        std::vector<std::array<Vec, 3>> mirrorSkin;
+        if (presentation == DisplayPresentation::Design)
+            ensureDesignDoorSkin();
         for (double s : {-1., 1.}) {
             // Rolled lip on the shell opening: outer skin, 4.5 mm radius, inboard return.
             // The liner sits deeper in the well so the two skins do not share a plane.
@@ -4489,7 +4670,7 @@ class StudioDraw final : public Recorder {
                 emitDoorSlots(s);
                 doorHandle(.42, .42, s);
                 doorHandle(-.62, .42, s);
-                mirrorAssembly(s, mirrorSkin);
+                mirrorAssembly(s);
             } else
             // 3.5 mm visual sample grooves follow the side surface. They are not a measured production gap.
             for (double x : {-.25, .88, -1.12}) {
