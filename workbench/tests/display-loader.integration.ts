@@ -47,7 +47,7 @@ try {
     const batch=packet.batches[i],object=a.objects[i],native=record(nativeBatches[i]);assert.ok(batch&&object);
     let effectiveVisible=true;for(let parent:Object3D|null=object;parent;parent=parent.parent)effectiveVisible&&=parent.visible;
     assert.deepEqual(object.matrix.elements,native.matrix);assert.equal(effectiveVisible,native.visible);
-    assert.deepEqual(object.userData,{component:batch.component,canonicalPart:batch.canonicalPart,owner:batch.owner,instance:batch.instance,source:batch.source,primitive:batch.primitive,glPrimitive:batch.glPrimitive,materialClass:batch.materialClass});
+    assert.deepEqual(object.userData,{component:batch.component,canonicalPart:batch.canonicalPart,owner:batch.owner,instance:batch.instance,source:batch.source,primitive:batch.primitive,glPrimitive:batch.glPrimitive,materialClass:batch.materialClass,assemblyRole:batch.nativeMaterial?.assemblyRole??'',motion:batch.nativeMaterial?.assemblyRole==='wheel-caliper'?'knuckle':''});
     const position=object.geometry.getAttribute('position'),normal=object.geometry.getAttribute('normal'),index=object.geometry.index;assert.ok(index);
     for(let k=0;k<batch.vertexCount*3;k++){
       const offset=(batch.vertexStart+Math.floor(k/3))*48+(k%3)*8,p=data.getFloat64(offset,true),n=data.getFloat64(offset+24,true);

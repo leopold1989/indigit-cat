@@ -1,6 +1,6 @@
 import {test, before, after} from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdir, mkdtemp, readFile, writeFile} from 'node:fs/promises';
+import {mkdir, mkdtemp, readdir, realpath, rm, writeFile} from 'node:fs/promises';
 import {spawn, spawnSync} from 'node:child_process';
 import {once} from 'node:events';
 import {createInterface} from 'node:readline';
@@ -15,42 +15,112 @@ import {SessionStore} from '../src/session-store.ts';
 
 const root=fileURLToPath(new URL('../../',import.meta.url));
 const python=process.env.WORKBENCH_PYTHON ?? (process.platform==='win32'?'python':'python3');
-const rtk=spawnSync('rtk',['--version'],{windowsHide:true});
+const runtimeSite=process.env.WORKBENCH_RUNTIME_SITE;
+const workerBinary=process.env.VEHICLE_WORKER_BINARY;
+const mingw=process.env.WORKBENCH_MINGW_BIN;
 const nativeSkip=process.platform!=='win32'
-  ? 'Windows native fixture requires pywin32, MinGW DLLs and taskkill; '+(rtk.error?.code==='ENOENT'?'rtk is also missing':'use the Windows QA host')
-  : rtk.error?.code==='ENOENT'?'rtk is missing from PATH':false;
+  ? 'Windows native fixture requires pywin32 and MinGW DLLs'
+  : [runtimeSite,workerBinary,mingw].every(value=>value===undefined)
+    ? 'Native runtime is unconfigured; set WORKBENCH_RUNTIME_SITE and VEHICLE_WORKER_BINARY' : false;
 const output=process.env.TASK13_EVIDENCE ?? await mkdtemp(path.join(tmpdir(),'native-client-test-'));
-const env={...process.env,PYTHONNOUSERSITE:'1',PYTHONDONTWRITEBYTECODE:'1',
-  WORKBENCH_RUNTIME_SITE:process.env.WORKBENCH_RUNTIME_SITE,
-  VEHICLE_WORKER_BINARY:process.env.VEHICLE_WORKER_BINARY};
+const env:NodeJS.ProcessEnv={...process.env,PYTHONNOUSERSITE:'1',PYTHONDONTWRITEBYTECODE:'1',PYTHONOPTIMIZE:'0',
+  WORKBENCH_SERVICE_SESSION:undefined,WORKBENCH_PROXY_SESSION:undefined,
+  WORKBENCH_GEOMETRY_ADMISSION:undefined,WORKBENCH_GEOMETRY_ADMISSION_SHA256:undefined,
+  WORKBENCH_DISPLAY_ADMISSION:undefined,WORKBENCH_DISPLAY_ADMISSION_SHA256:undefined,WORKBENCH_STUDIO_EXPORT:undefined};
+const fixtureModule='tests.workbench_service.native_client_qa_fixture';
 const assertions: {scenario:string;passed:boolean;actual:unknown;expected:unknown}[]=[];
 function check(actual:unknown,expected:unknown,scenario:string):void {assertions.push({scenario,actual,expected,passed:JSON.stringify(actual)===JSON.stringify(expected)});assert.deepEqual(actual,expected,scenario);}
 const children: {close:()=>Promise<void>}[]=[];
+type ProcessBinding={pid:number;creationFileTime:string;executable:string;executableHash:string;ownership:string};
+let serviceRoot:ProcessBinding;
 let client:NativeClient, url:string, complete:NativeRun;
-async function launch(label:string,args:readonly string[],environment=env):Promise<{url:string;sessionFile:string}> {
-  const child=spawn('rtk',args,{cwd:root,env:environment,windowsHide:true,stdio:['pipe','pipe','pipe']});
+async function launch(label:string,executable:string,args:readonly string[],environment=env) {
+  const child=spawn(executable,args,{cwd:root,env:environment,windowsHide:true,stdio:['pipe','pipe','pipe']});
+  let spawnError:Error|undefined;
+  let stdinError:NodeJS.ErrnoException|undefined;
+  child.on('error',error=>{spawnError=error;});
+  child.stdin.on('error',error=>{stdinError=error;});
+  const closed=new Promise<{exitCode:number|null;signal:NodeJS.Signals|null}>(resolve=>{
+    child.once('close',(exitCode,signal)=>resolve({exitCode,signal}));
+  });
   let stdout='',stderr=''; child.stdout.on('data',b=>stdout+=b); child.stderr.on('data',b=>stderr+=b);
+  let ready:{url:string;sessionFile:string|null}|undefined;
   children.unshift({async close(){
-    const exited=once(child,'exit');child.stdin.end('shutdown\n');const result=await exited;
+    if(!child.stdin.destroyed)child.stdin.end('shutdown\n');
+    let result=await Promise.race([closed,delay(12000,null,{ref:false})]);
+    const forced=result===null;
+    if(forced){
+      child.kill();
+      result=await Promise.race([closed,delay(5000,null,{ref:false})]);
+    }
     await writeFile(path.join(output,label+'.stdout.txt'),stdout);await writeFile(path.join(output,label+'.stderr.txt'),stderr);
-    await writeFile(path.join(output,label+'.cleanup.json'),JSON.stringify({pid:child.pid,exitCode:result[0]}));check(result[0],0,label+' orderly shutdown');
+    await writeFile(path.join(output,label+'.cleanup.json'),JSON.stringify({pid:child.pid,forced,closed:result!==null,
+      stdinError:stdinError&&{code:stdinError.code,message:stdinError.message},...result}));
+    if(!result){child.stdout.destroy();child.stderr.destroy();child.unref();}
+    check(result?.exitCode??null,0,label+' orderly shutdown');
+    if(stdinError&&stdinError.code!=='EPIPE')throw stdinError;
   }});
   const reader=createInterface({input:child.stdout});
-  const [line]=await once(reader,'line');const ready=JSON.parse(line);
-  await writeFile(path.join(output,label+'.command.json'),JSON.stringify({cwd:root,argv:['rtk',...args],pid:child.pid,ready},null,2));return ready;
+  try {
+    const [line]=await Promise.race([
+      once(reader,'line',{signal:AbortSignal.timeout(10000)}),
+      closed.then(result=>{throw spawnError??new Error(`${label} closed before readiness (${result.exitCode}): ${stderr}`);}),
+    ]);
+    const parsed=JSON.parse(line);
+    const origin=new URL(parsed.url);
+    assert.equal(origin.origin,parsed.url);
+    assert.equal(origin.protocol,'http:');assert.equal(origin.hostname,'127.0.0.1');assert.ok(origin.port);
+    ready={url:parsed.url,sessionFile:parsed.sessionFile};
+    assert.ok(child.pid);
+    return {...ready,pid:child.pid};
+  } finally {
+    reader.close();
+    child.stdout.resume();
+    await writeFile(path.join(output,label+'.command.json'),JSON.stringify({cwd:root,argv:[executable,...args],pid:child.pid,ready},null,2));
+  }
 }
+async function runPython(label:string,args:readonly string[]):Promise<string>{
+  const argv=['-X','utf8','-B','-m',...args];
+  const result=spawnSync(python,argv,{cwd:root,env,windowsHide:true,encoding:'utf8',timeout:10000});
+  await writeFile(path.join(output,label+'.json'),JSON.stringify({argv:[python,...argv],cwd:root,exitCode:result.status,
+    stdout:result.stdout,stderr:result.stderr,error:result.error?.message},null,2));
+  assert.ifError(result.error);assert.equal(result.status,0,result.stderr);
+  return result.stdout;
+}
+let outputClaimed=false;
+let privateStore:string|undefined;
 before(async()=>{
-  if(nativeSkip)return;
   await mkdir(output,{recursive:true});
-  const fixture=spawnSync('rtk',[python,'-X','utf8','-B','-m','tests.workbench_service.test_http_api','--fixture',output],{cwd:root,env,windowsHide:true,encoding:'utf8'});
-  await writeFile(path.join(output,'fixture.json'),JSON.stringify({exitCode:fixture.status,stdout:fixture.stdout,stderr:fixture.stderr}));assert.equal(fixture.status,0,fixture.stderr);
-  const paths=JSON.parse(fixture.stdout);
-  const service=await launch('python',[python,'-X','utf8','-B','-m','tools.workbench_service','--registry',paths.registry,'--store',path.join(output,'store')]);
-  const proxy=await launch('node',[process.execPath,path.join(root,'workbench/server.mjs')],{...env,PORT:'0',WORKBENCH_PYTHON:python,
-    WORKBENCH_SERVICE_SESSION:service.sessionFile,WORKBENCH_PROXY_SESSION:path.join(output,'proxy-session.json'),WORKBENCH_CONTROL_STDIN:'1'});
+  const relative=path.relative(await realpath(root),await realpath(output));
+  assert.ok(relative==='..'||relative.startsWith('..'+path.sep)||path.isAbsolute(relative),'TASK13_EVIDENCE must be outside the repository');
+  assert.equal((await readdir(output)).length,0,'TASK13_EVIDENCE must be empty');
+  await writeFile(path.join(output,'.native-client-claim'),'',{flag:'wx'});
+  outputClaimed=true;
+  if(nativeSkip)return;
+  assert.ok(runtimeSite?.trim()&&workerBinary?.trim(),'Set both WORKBENCH_RUNTIME_SITE and VEHICLE_WORKER_BINARY');
+  assert.ok(mingw===undefined||mingw.trim(),'WORKBENCH_MINGW_BIN must name a runtime directory');
+  const paths=JSON.parse(await runPython('fixture',['tests.workbench_service.test_http_api','--fixture',output]));
+  const store=path.join(output,'store');
+  await mkdir(store);
+  privateStore=store;
+  const service=await launch('python',python,['-X','utf8','-B','-m','tools.workbench_service','--registry',paths.registry,'--store',store]);
+  assert.equal(service.sessionFile,path.join(await realpath(store),'session.json'));
+  const inventory:ProcessBinding[]=JSON.parse(await runPython('service-identity',[fixtureModule,'--inventory',String(service.pid)]));
+  const owner=inventory.find(row=>row.pid===service.pid&&row.ownership==='root');
+  assert.ok(owner&&/^\d+$/.test(owner.creationFileTime),'Fixture service process generation is available');
+  serviceRoot=owner;
+  const proxy=await launch('node',process.execPath,[path.join(root,'workbench/server.mjs')],{...env,PORT:'0',WORKBENCH_PYTHON:python,
+    WORKBENCH_SERVICE_SESSION:service.sessionFile,WORKBENCH_CONTROL_STDIN:'1'});
   url=proxy.url;client=new NativeClient(url);await client.connect();
 });
-after(async()=>{try{for(const child of children)await child.close();}finally{await writeFile(path.join(output,'assertions.json'),JSON.stringify(assertions,null,2));}});
+after(async()=>{
+  if(!outputClaimed)return;
+  const errors:unknown[]=[];
+  for(const child of children){try{await child.close();}catch(error){errors.push(error);}}
+  if(privateStore){try{await rm(path.join(privateStore,'session.json'),{force:true});}catch(error){errors.push(error);}}
+  await writeFile(path.join(output,'assertions.json'),JSON.stringify(assertions,null,2));
+  if(errors.length)throw new AggregateError(errors,'Fixture process cleanup failed');
+});
 async function wait(id:string,states:readonly string[],previous:NativeRun|null=null):Promise<NativeRun>{
   const deadline=Date.now()+15000;let current=previous;
   while(Date.now()<deadline){current=await client.read(id,current);if(states.includes(current.job.state))return current;await delay(20);}
@@ -111,10 +181,19 @@ test('actual native process failure remains unknown with its original committed 
   // Given a new registered native worker held at Ready.
   const identities=await client.connect();assert.ok(identities[0]);const job=await client.submit(await client.template(identities[0].configId),crypto.randomUUID());
   const ready=await wait(job.runId,['ready','unknown']);assert.equal(ready.job.state,'ready');
-  const pid=ready.job.process?.pid;assert.equal(typeof pid,'number');
-  // When only that owned native PID is terminated.
-  const killed=spawnSync('rtk',['taskkill','/PID',String(pid),'/F'],{cwd:root,env,encoding:'utf8',windowsHide:true});
-  await writeFile(path.join(output,'worker-kill.json'),JSON.stringify({argv:['rtk','taskkill','/PID',String(pid),'/F'],cwd:root,exitCode:killed.status,stdout:killed.stdout,stderr:killed.stderr}));assert.equal(killed.status,0);
+  const receipt=ready.job.process,pid=receipt?.pid;
+  assert.ok(typeof pid==='number'&&Number.isSafeInteger(pid)&&pid>0);
+  // Bind the service-owned descendant's exact Windows FILETIME before requesting handle-based termination.
+  const inventory:ProcessBinding[]=JSON.parse(await runPython('worker-identity',
+    [fixtureModule,'--inventory',String(serviceRoot.pid),serviceRoot.creationFileTime]));
+  const worker=inventory.find(row=>row.pid===pid&&row.ownership==='verified_descendant');
+  assert.ok(worker&&/^\d+$/.test(worker.creationFileTime),'Run PID is a verified fixture service descendant');
+  assert.equal(Number(worker.creationFileTime),receipt?.creationFileTime);
+  assert.equal(worker.executableHash,receipt?.executableHash);
+  const binding=path.join(output,'worker-before-kill.json');
+  await writeFile(binding,JSON.stringify(worker));
+  const killed=JSON.parse(await runPython('worker-kill',[fixtureModule,'--kill',binding]));
+  check(killed.ownedHandleExited,true,'exact approved live native worker exited');
   await assert.rejects(()=>client.command(ready.job,'singleStep'));
   const unknown=await wait(job.runId,['unknown'],ready);
   // Then there is no fake completion or replacement sample, and the PID stays bound to this run.

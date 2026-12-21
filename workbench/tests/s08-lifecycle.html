@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>GT405-S08 资源自检</title>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+</head>
+<body>
+<p id="status">等待会话。</p>
+<div id="host" style="width:1280px;height:720px"></div>
+<script type="module">
+import {StudioView} from '/dist/studio-view.js';
+import {loadNativeDisplay} from '/dist/display-loader.js';
+const params = new URLSearchParams(location.search);
+const session = params.get('session') || '';
+const status = document.querySelector('#status');
+const host = document.querySelector('#host');
+window.__s08life = {done: false, error: '', rounds: []};
+
+async function post(body) {
+  const response = await fetch('/__life', {method: 'POST', headers: {'content-type': 'application/json', 'x-sample-session': session}, body: JSON.stringify({...body, session})});
+  if (!response.ok) throw new Error(await response.text());
+}
+
+try {
+  const info = await (await fetch('/session.json?session=' + session, {cache: 'no-store'})).json();
+  const pack = info.packages['design-A'];
+  const packet = await loadNativeDisplay({baseUrl: new URL(pack.baseUrl, location.origin).href, trust: pack.trust});
+  for (let round = 1; round <= 20; round++) {
+    const view = new StudioView(host);
+    view.show(packet, {requestId: info.requestId + '/life/' + round});
+    view.setHood(round % 2 ? 65 : 0, round % 2 === 1);
+    const frame = view.sampleFrame();
+    view.dispose();
+    window.__s08life.rounds.push({round, calls: frame.calls, triangles: frame.triangles, geometries: frame.geometries});
+    status.textContent = '第 ' + round + ' 轮已释放。';
+  }
+  await post({kind: 'complete', gitSha: info.gitSha, requestId: info.requestId, rounds: window.__s08life.rounds, listeners: 'page-owned', raf: 'disposed with StudioView'});
+  window.__s08life.done = true;
+  status.textContent = '20 轮完成。';
+} catch (error) {
+  window.__s08life.error = error instanceof Error ? error.message : String(error);
+  status.textContent = window.__s08life.error;
+}
+</script>
+</body>
+</html>

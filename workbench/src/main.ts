@@ -14,7 +14,8 @@ import {commandAvailability, NativeRunControls} from './ui/run-controls.ts';
 import {renderTelemetry,reading,displayValue,TelemetryHistories,sourcePowerSample,NO_SOURCE_POWER,wheelMotionSample,NO_WHEEL_MOTION} from './ui/telemetry.ts';
 import {parsePhysicsCatalog, QT_ROWS, renderPhysicsPanel} from './ui/physics-panel.ts';
 import type {PhysicsCatalog, NativePointSelection} from './ui/physics-panel.ts';
-import type {NativeForce} from './scene-tools.ts';
+import {NATIVE_FORCE_DISPLAY, nativeDisplayOffsetM, nativeForceFrameIdentity, nativeForceOverlay} from './native-force-overlay.ts';
+import type {NativeForceOverlay} from './native-force-overlay.ts';
 import {NativeExportPanel} from './ui/native-export.ts';
 
 declare global {
@@ -250,8 +251,30 @@ async function nativeMain(): Promise<void> {
   const scene = new VehicleScene(element('scene'));
   const geometryAbort=new AbortController();
   let canonicalReady=false;
+  let geometryError:string|undefined,forceReadbackError:string|undefined;
+  let forceFrame:{identity:string;overlay:NativeForceOverlay}|null=null;
+  let appliedForces:{tools:ReturnType<VehicleScene['inspection']>;overlay:NativeForceOverlay|null}|null=null;
   const displayHost=document.createElement('section');element('replay-bar').before(displayHost);
   const displayPanel=new NativeScenePanel(displayHost,scene,element('scene'));
+  const forceControls=document.createElement('fieldset');
+  forceControls.className='native-display-actions';
+  const forceLegend=document.createElement('legend');
+  forceLegend.textContent='原生力箭头 · 各类独立比例';
+  forceControls.append(forceLegend);
+  const forceToggles=Object.entries(NATIVE_FORCE_DISPLAY).map(([name,style])=>{
+    const input=document.createElement('input');
+    input.type='checkbox';input.id='native-force-'+style.category;input.checked=true;input.disabled=true;
+    const label=document.createElement('label');
+    label.append(input,document.createTextNode(' '+style.label+' '+style.scaleMPerN+' m/N'));
+    forceControls.append(label);
+    input.addEventListener('change',()=>{
+      if(!canonicalReady)return;
+      for(const id of ['A','B'] as const)scene.inspection(id).setNativeForceVisible(name,input.checked);
+      displayPanel.refreshNativeState();
+    },{signal:geometryAbort.signal});
+    return {name,input};
+  });
+  element('scene').parentElement?.after(forceControls);
   const timing=globalThis.nativeQaTimingEnabled?(globalThis.nativeQaTiming=new NativeTiming()):undefined;
   const client = new NativeClient('',fetch,timing);
   let store: SessionStore | null = null, panel: ConfigurationPanel | null = null, view: NativeRun | null = null;
@@ -309,7 +332,7 @@ async function nativeMain(): Promise<void> {
     view=next;
     if (old?.job.runId!==next.job.runId || old?.job.status?.generation!==next.job.status?.generation) { selectedGeneration=null;cursor=0; }
     if (follow) cursor=Math.max(0,next.samples.length-1);
-    connection='connected';error='';missingRunId=null; render();schedule();
+    connection='connected';error='';missingRunId=null;forceReadbackError=undefined;render();schedule();
     }finally{if(timing)timing.record('render.accepted',started,timing.scope('product-refresh',next.job.runId,
       next.job.runId,next.job.status?.generation,next.job.status?.lastCommandSequence));}
   },timing);
@@ -324,10 +347,31 @@ async function nativeMain(): Promise<void> {
   function setAvailability(value: ConfigurationAvailability): void {
     const key=JSON.stringify(value);if(panel&&key!==availability){availability=key;panel.setAvailability(value);}
   }
+  function syncNativeForces(overlay:NativeForceOverlay|null):void {
+    for(const {name,input} of forceToggles)
+      input.disabled=!overlay||![...overlay.A,...overlay.B].some(force=>force.name===name&&force.kind==='available');
+    if(!canonicalReady)return;
+    const tools=scene.inspection('A');
+    if(appliedForces?.tools===tools&&appliedForces.overlay===overlay)return;
+    for(const id of ['A','B'] as const){
+      scene.setNativeForces(id,overlay?.[id]??[]);
+      for(const {name,input} of forceToggles)scene.inspection(id).setNativeForceVisible(name,input.checked);
+    }
+    appliedForces={tools,overlay};
+    displayPanel.refreshNativeState();
+  }
+  function forceSceneUnavailableReason():string|undefined {
+    const readbackError=forceReadbackError??(controls.outcomeUncertain?controls.error:undefined);
+    if(readbackError)return '等待确认原生运行读回 · '+readbackError;
+    if(!canonicalReady)return geometryError??'等待工程几何准入。';
+  }
   function selectPoint(selection: NativePointSelection | null): void {
-    scene.setNativePoint(selection&&canonicalReady?{side:selection.side,worldPointM:selection.pointM,name:selection.quantity,sourceIdentity:selection.runId+'/g'+selection.generation+'/step'+selection.acceptedStep}:null);
-    pointStatus.textContent=selection?'原生参考点 '+selection.point+' · '+selection.frame+' · world '+JSON.stringify(selection.pointM)+' m；A/B 车道偏移仅显示。':'选择原生力条目查看 frame、作用点与不可用原因。';
-    pointStatus.dataset.sceneHighlight=selection&&canonicalReady?'native-world-point':'unavailable';
+    const unavailable=forceSceneUnavailableReason();
+    const highlight=selection&&!unavailable;
+    scene.setNativePoint(highlight?{side:selection.side,worldPointM:selection.pointM,name:selection.quantity,sourceIdentity:selection.runId+'/g'+selection.generation+'/step'+selection.acceptedStep}:null);
+    pointStatus.textContent=selection?'原生参考点 '+selection.point+' · '+selection.frame+' · world '+JSON.stringify(selection.pointM)+' m；A/B 车道偏移仅显示。':
+      unavailable?'场景力箭头和参考点高亮不可用 · '+unavailable:'选择原生力条目查看 frame、作用点与不可用原因。';
+    pointStatus.dataset.sceneHighlight=highlight?'native-world-point':'unavailable';
     pointStatus.dataset.pointM=selection?JSON.stringify(selection.pointM):'null';
     displayPanel.refreshNativeState();
   }
@@ -341,13 +385,12 @@ async function nativeMain(): Promise<void> {
       await scene.loadCanonicalBody({baseUrl:new URL(bootstrap.baseUrl,location.origin).href,
         trust:{packageHash:text(trust.packageHash),scientificGeometryHash:text(trust.scientificGeometryHash),sourceInputSha256:text(trust.sourceInputSha256)},signal:geometryAbort.signal});
       if(disposed)return;
-      canonicalReady=true;scene.setNativeForces('A',[]);scene.setNativeForces('B',[]);
-      scene.setBodyPose('A',{positionM:[0,2.2,0],quaternionWxyz:[1,0,0,0]});
-      scene.setBodyPose('B',{positionM:[0,-2.2,0],quaternionWxyz:[1,0,0,0]});
+      canonicalReady=true;
       scene.setInspectionView('perspective');
       document.body.dataset.nativeGeometry=text(trust.packageHash);
       element('scene-mode').textContent='原生工程几何 · native 样本姿态 / 检查';
-      element('scene-note').textContent='A/B 为同一准入几何，比较车道仅显示偏移 Y ±2.2 m；有样本时姿态取已接受 native 减缩模型的路径和朝向，缺少姿态的一侧仅为中性静态展示，不代表车辆状态；不表示悬架/俯仰/侧倾解。力选择只高亮 native 数值参考点；不从网格推断 CG/接触点。';
+      element('scene-note').textContent='A/B 为同一准入几何，比较车道仅显示偏移 Y ±2.2 m；有样本时姿态取已接受 native 减缩模型的路径和朝向，缺少姿态的一侧仅为中性静态展示，不代表车辆状态；不表示悬架/俯仰/侧倾解。力箭头取当前帧原生世界矢量。点选高亮集总模型参考点。';
+      render();
       await displayPanel.loadDisplay({packageHash:text(trust.packageHash),scientificGeometryHash:text(trust.scientificGeometryHash),sourceInputSha256:text(trust.sourceInputSha256)});
       const assembly=await fetch(mechanism.url,{cache:'no-store',signal:AbortSignal.any([geometryAbort.signal,AbortSignal.timeout(15000)])});
       if(!assembly.ok)throw new NativeError('MissingValue','机构元数据 HTTP '+assembly.status);
@@ -358,6 +401,7 @@ async function nativeMain(): Promise<void> {
       if(disposed)return;
       element('scene-mode').textContent=canonicalReady?'原生工程几何 · 机构数据不可用':'原生工程几何 unavailable';
       element('scene-note').textContent=message(value)+'；保留已确认数据，不替换为 TS 车体或物理。';
+      if(!canonicalReady){geometryError=message(value);render();}
     }
   }
   function refreshQtPresentation(shown:NativeRun):void {
@@ -418,7 +462,8 @@ async function nativeMain(): Promise<void> {
     const notice=element('notice');notice.className='notice '+(error||controls.error||job?.error?'error':'');
     notice.textContent=error||controls.error||job?.error||'配置核验后，显式创建并启动原生运行。刷新与恢复只读；重置须匹配持久 ACK，历代记录保留。';
     if(controls.outcomeUncertain)notice.textContent+='；已确认前缀保持只读。可只读核对原运行，或显式新实验并保留历史；不会重发命令。';
-    const signature=(job?.runId??'')+'/'+sample?.generation+'/'+sample?.acceptedStep+'/'+samples.length+'/'+job?.state+'/'+catalogError;
+    const sceneUnavailableReason=forceSceneUnavailableReason();
+    const signature=(job?.runId??'')+'/'+sample?.generation+'/'+sample?.acceptedStep+'/'+samples.length+'/'+job?.state+'/'+catalogError+'/'+canonicalReady+'/'+sceneUnavailableReason;
     if(signature!==painted){
       painted=signature;
       if(shown&&sample){
@@ -428,16 +473,18 @@ async function nativeMain(): Promise<void> {
         renderTelemetry(telemetryHost,shown,sample.acceptedStep,observed);
         if(canonicalReady)renderNativePoses(scene,sample);
         const nativeFocus=sample.sides.find(side=>side.spatial)?.spatial?.positionM;if(canonicalReady)scene.followNativePosition(nativeFocus??[0,0,0]);
-        for(const id of ['A','B'] as const){
-          const side=sample.sides.find(side=>side.id===id);
-          const forces:readonly NativeForce[]=(side?.quantities??[]).filter(q=>q.unit==='N'&&!side?.spatial?.forces.some(f=>f.name===q.name)).map(q=>({kind:'unavailable',name:q.name,
-            sourceIdentity:shown.job.runId+'/g'+sample.generation+'/step'+sample.acceptedStep,
-            reason:q.unavailableReason||q.pointUnavailableReason||'原生仅提供标量或语义参考点；没有已准入的数值作用点和矢量绑定。'}));
-          if(canonicalReady)scene.setNativeForces(id,forces);
-        }
-        if(catalog)renderPhysicsPanel(physicsHost,shown,catalog,selectPoint,sample.acceptedStep,observed);
-        else physicsHost.textContent='物理公式 unavailable · '+(catalogError||'等待已发布 catalog');
-      }else{displayPanel.setPowerSample({A:NO_SOURCE_POWER,B:NO_SOURCE_POWER});displayPanel.setWheelSamples({A:NO_WHEEL_MOTION,B:NO_WHEEL_MOTION});if(canonicalReady)clearNativeScene(scene);telemetryHost.textContent='尚无已提交原生样本；物理量 unavailable。';physicsHost.textContent='创建原生运行后显示实际量、公式与有效域。';selectPoint(null);}
+        const identity=nativeForceFrameIdentity(shown,sample);
+        if(forceFrame?.identity!==identity)forceFrame={identity,overlay:nativeForceOverlay(shown,sample)};
+        const overlay=forceFrame.overlay;
+        syncNativeForces(sceneUnavailableReason?null:overlay);
+        if(catalog)renderPhysicsPanel(physicsHost,shown,catalog,selectPoint,sample.acceptedStep,observed,overlay,sceneUnavailableReason);
+        else {physicsHost.textContent='物理公式 unavailable · '+(catalogError||'等待已发布 catalog');selectPoint(null);}
+      }else{
+        forceFrame=null;syncNativeForces(null);
+        displayPanel.setPowerSample({A:NO_SOURCE_POWER,B:NO_SOURCE_POWER});displayPanel.setWheelSamples({A:NO_WHEEL_MOTION,B:NO_WHEEL_MOTION});
+        if(canonicalReady)clearNativeScene(scene);
+        telemetryHost.textContent='尚无已提交原生样本；物理量 unavailable。';physicsHost.textContent='创建原生运行后显示实际量、公式与有效域。';selectPoint(null);
+      }
     }
     if(shown){const reset=commandAvailability(shown.job.state,'reset',controls.commandPending!==null,controls.outcomeUncertain);
       for(const row of QT_ROWS.filter(row=>row.kind==='reset')){
@@ -461,7 +508,7 @@ async function nativeMain(): Promise<void> {
     clearTimeout(timer);
     if(!disposed&&connection==='connected'&&view&&['queued','running'].includes(view.job.state))timer=setTimeout(()=>void refresh(),250);
   }
-  function failure(value: unknown): void {connection='error';error=message(value);clearTimeout(timer);}
+  function failure(value: unknown): void {connection='error';error=message(value);forceReadbackError=error;clearTimeout(timer);}
   async function refresh(): Promise<void> {
     if(busy||disposed||controls.commandPending!==null)return;
     const id=store?.activeRunId,token=epoch;if(!id){render();return;}
@@ -514,7 +561,7 @@ async function nativeMain(): Promise<void> {
   reconnect.onclick=()=>void connect();
   newExperiment.onclick=()=>{
     if(busy||controls.commandPending!==null||(live()&&missingRunId===null&&!controls.outcomeUncertain))return;
-    clearTimeout(timer);++epoch;store?.clearSelection();view=null;selectedGeneration=null;cursor=0;missingRunId=null;error='';painted='';
+    clearTimeout(timer);++epoch;store?.clearSelection();view=null;selectedGeneration=null;cursor=0;missingRunId=null;error='';forceReadbackError=undefined;painted='';
     controls.clearSelection();render();
   };
 
@@ -575,7 +622,7 @@ function renderNativePoses(scene:VehicleScene,sample?:NativeSample):void {
   for(const id of ['A','B'] as const){
     const spatial=sample?.sides.find(side=>side.id===id)?.spatial;
     const position=spatial?.positionM??[0,0,0];
-    scene.setBodyPose(id,{positionM:[position[0],position[1]+(id==='A'?2.2:-2.2),position[2]],
+    scene.setBodyPose(id,{positionM:[position[0],position[1]+nativeDisplayOffsetM(id)[1],position[2]],
       quaternionWxyz:spatial?.quaternionWxyz??[1,0,0,0]});
   }
 }
@@ -583,5 +630,5 @@ function renderNativePoses(scene:VehicleScene,sample?:NativeSample):void {
 function clearNativeScene(scene:VehicleScene):void {
   renderNativePoses(scene);
   scene.followNativePosition([0,0,0]);
-  for(const id of ['A','B'] as const)scene.setNativeForces(id,[]);
+
 }

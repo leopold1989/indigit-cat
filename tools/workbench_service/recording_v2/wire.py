@@ -5,6 +5,7 @@ from dataclasses import dataclass
 import hashlib
 import json
 import math
+import stat
 from typing import Final
 from typing import assert_never
 from pathlib import Path
@@ -17,11 +18,20 @@ SUPPLEMENT: Final = 16777216
 
 def storage_bytes(root: Path, public_store: Path | None = None) -> int:
     """Charge the whole shared public DB conservatively, including WAL/SHM."""
-    used = sum(p.stat().st_size for p in root.rglob('*') if p.is_file())
+    used = 0
+    for path in root.rglob('*'):
+        try:
+            info = path.stat()
+        except FileNotFoundError:
+            continue
+        if stat.S_ISREG(info.st_mode):
+            used += info.st_size
     if public_store is not None:
         for path in (public_store, Path(str(public_store) + '-wal'), Path(str(public_store) + '-shm')):
-            if path.exists():
+            try:
                 used += path.stat().st_size
+            except FileNotFoundError:
+                continue
     return used
 
 

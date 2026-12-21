@@ -41,7 +41,7 @@ function argNumber(value) {
 /** Server-side gate. Matches the model-studio producer: hood belongs to the body, the four modes belong to the standalone I4. */
 export function validateStudioPose(input) {
   if (!input || typeof input !== 'object' || Array.isArray(input)) throw fail('format', '姿态必须是对象。');
-  const allowed = ['object', 'mode', 'phaseDeg', 'hoodDeg', 'electric', 'effects'];
+  const allowed = ['object', 'mode', 'phaseDeg', 'hoodDeg', 'electric', 'effects', 'presentation'];
   for (const key of Object.keys(input)) if (!allowed.includes(key)) throw fail('format', '不接受的姿态字段：' + key);
   if (input.object !== 'body' && input.object !== 'engine') throw fail('object', '视图只接受整车 body 或独立 I4 engine。');
   if (input.mode !== 0 && input.mode !== 1 && input.mode !== 2 && input.mode !== 3) throw fail('mode', '显示模式只接受 0、1、2、3。');
@@ -53,11 +53,22 @@ export function validateStudioPose(input) {
   if (input.object === 'engine' && hoodDeg !== 0) throw fail('hood-on-engine', '机盖角度只属于整车视图；独立 I4 的机盖必须为 0。');
   if (input.object === 'body' && input.effects) throw fail('effects-on-body', '整车机舱运动件由生产者以 effects=false 绘制；教学流程提示请使用独立 I4。');
   if (input.object === 'engine' && input.electric) throw fail('electric-on-engine', '电机舱示意只属于整车视图，不改变独立 I4。');
-  return {object: input.object, mode: input.mode, phaseDeg, hoodDeg, electric: input.electric, effects: input.effects};
+  const pose = {object: input.object, mode: input.mode, phaseDeg, hoodDeg, electric: input.electric, effects: input.effects};
+  if (Object.prototype.hasOwnProperty.call(input, 'presentation')) {
+    if (input.presentation !== 'native' && input.presentation !== 'design') throw fail('presentation', '展示只接受 native 或 design。');
+    pose.presentation = input.presentation;
+  }
+  return pose;
+}
+
+/** Explicit design stays curve A. An omitted presentation is the historical engineering packet. */
+export function resolvedPresentation(pose) {
+  return pose.presentation === 'design' ? 'design' : 'native';
 }
 
 export function poseId(pose, component = '') {
-  const canonical = JSON.stringify({component, effects: pose.effects, electric: pose.electric, hoodDeg: pose.hoodDeg, mode: pose.mode, object: pose.object, phaseDeg: pose.phaseDeg});
+  const presentation = resolvedPresentation(pose);
+  const canonical = JSON.stringify({component, presentation, effects: pose.effects, electric: pose.electric, hoodDeg: pose.hoodDeg, mode: pose.mode, object: pose.object, phaseDeg: pose.phaseDeg});
   return createHash('sha256').update(canonical).digest('hex');
 }
 
@@ -155,7 +166,8 @@ export async function createStudioService(options = {}) {
     if (cached) return {...cached, cache: 'hit'};
     const parent = await mkdtemp(path.join(tmpdir(), 'indigit-studio-'));
     const output = path.join(parent, 'out');
-    const args = ['--output', output, '--surface', 'model-studio', '--object', pose.object, '--mode', String(pose.mode), '--phase-deg', argNumber(pose.phaseDeg), '--hood-deg', argNumber(pose.hoodDeg), '--electric', String(pose.electric), '--awd', 'false', '--neutral-track', 'true', '--structure', 'false', '--effects', String(pose.effects), '--appearance', 'A', ...(component ? ['--component', component] : [])];
+    const presentation = resolvedPresentation(pose);
+    const args = ['--output', output, '--surface', 'model-studio', '--object', pose.object, '--mode', String(pose.mode), '--phase-deg', argNumber(pose.phaseDeg), '--hood-deg', argNumber(pose.hoodDeg), '--electric', String(pose.electric), '--awd', 'false', '--neutral-track', 'true', '--structure', 'false', '--effects', String(pose.effects), '--appearance', 'A', '--presentation', presentation, ...(presentation === 'design' ? ['--curve', 'A'] : []), ...(component ? ['--component', component] : [])];
     const started = Date.now();
     let stdout = '', stderr = '';
     const child = spawn(executable, args, {stdio: ['ignore', 'pipe', 'pipe']});

@@ -1,5 +1,7 @@
 import {NativeError, object, text} from '../native-client.ts';
 import type {NativeRun, NativePoint} from '../native-client.ts';
+import {NATIVE_FORCE_DISPLAY, nativeForceOverlay} from '../native-force-overlay.ts';
+import type {NativeForceOverlay} from '../native-force-overlay.ts';
 import {element, reading, readingNode, selectedSample, displayValue} from './telemetry.ts';
 import type {ObservedHistory} from './telemetry.ts';
 import {RESET_UNAVAILABLE} from './run-controls.ts';
@@ -230,33 +232,49 @@ export function observeQtRow(row:QtRow,run:NativeRun,side:'A'|'B',step?:number,h
 
 /** Selected points are native semantic references only, never invented coordinates. */
 export function renderPhysicsPanel(host:HTMLElement,run:NativeRun,catalog:PhysicsCatalog,
-  onPoint:(selection:NativePointSelection|null)=>void=()=>{},step?:number,histories:readonly ObservedHistory[]=[]):void {
+  onPoint:(selection:NativePointSelection|null)=>void=()=>{},step?:number,histories:readonly ObservedHistory[]=[],overlay?:NativeForceOverlay,sceneUnavailableReason?:string):void {
   const previousSelection=host.querySelector<HTMLSelectElement>('select[aria-label="选择力或力矩"]')?.value;
   const panel=element('section','','method');panel.setAttribute('aria-label','物理解释');
   panel.append(element('h3','物理解释 · native 样本 / catalog'),element('p',catalog.domain),element('p',run.job.configuration?'执行完成不等于科学验证。当前记录冻结配置为准：演示参数 assumed；动态配置保留原始逐源账本。native 不等于 measured。':'执行完成不等于科学验证。此历史记录未导出冻结配置来源；不从当前草稿补值。'));
   const label=element('label','选择力 / 力矩 '),select=element('select');select.setAttribute('aria-label','选择力或力矩');
   const placeholder=element('option','选择原生条目');placeholder.value='';select.append(placeholder);
   const sample=selectedSample(run,step);
+  const forces=overlay??(sample?nativeForceOverlay(run,sample):null);
+  const legend=element('p',Object.values(NATIVE_FORCE_DISPLAY).map(force=>force.label+' '+force.scaleMPerN+' m/N').join(' · ')+'。两类箭头各用独立线性比例。空间矢量使用世界坐标，A/B 车道偏移仅作用于显示位置。');
+  legend.dataset.nativeForceLegend='';
+  panel.append(legend);
   for(const side of sample?.sides??[])for(const q of side.quantities.filter(q=>q.unit==='N'||q.unit==='N*m')){const o=element('option',side.id+' '+q.name);o.value=side.id+':'+q.name;select.append(o);}
   if(previousSelection && Array.from(select.options).some(o=>o.value===previousSelection))select.value=previousSelection;
   label.append(select);const selected=element('div');selected.setAttribute('aria-live','polite');
   const choose=()=>{
     const [sideId,name]=select.value.split(':'); const side=sample?.sides.find(s=>s.id===sideId),q=side?.quantities.find(q=>q.name===name);
-    selected.replaceChildren();delete selected.dataset.highlightPoint;
+    selected.replaceChildren();
+    delete selected.dataset.highlightPoint;
+    delete selected.dataset.nativeForceName;
     if(!side||!q){onPoint(null);return;}
+    selected.dataset.nativeForceName=q.name;
     const output=readingNode(reading(run,side.id,'quantity.'+q.name,q.unit,step));
     selected.append(output,element('p','含义：'+q.meaning),element('p','力分量 frame：'+q.frame+' · 作用点：'+(q.point??'unavailable · '+q.pointUnavailableReason)),element('p','来源：native '+run.job.runId+' / generation '+sample?.generation+' / step '+sample?.acceptedStep));
-    const projection=side.spatial?.forces.find(f=>f.name===q.name);
+    const force=forces?.[side.id].find(f=>f.name===q.name);
+    const reference=force?.kind==='available'?force:force?.reference;
     const formulaIds=q.name.startsWith('aero')?['aero.direction']:q.name.startsWith('gravity')||q.name==='normalForceN'?['mechanics.identity']:q.name.includes('Contact')||q.name.includes('TorqueOverRadius')?['axle.identity']:['mechanics.identity','axle.identity'];
     for(const formula of catalog.formulas.filter(f=>formulaIds.includes(f.id)&&f.models.includes(sample?.model??'')))
       selected.append(element('code',formula.formula),element('p','公式源：'+formula.sourceRefs.join(' · ')+' · '+formula.id));
     selected.append(element('p','原生公式源：src/workbench_session.cpp:explain / spatial；已接受载荷及坐标投影，不在浏览器施力。'));
     if(q.name.startsWith('gravity'))selected.append(element('code','Fg_world = (0, 0, -m g); Fg_t = -m g sin(atan(grade))；同一个重力的投影，不重复施加。'));
-    if(projection)selected.append(element('p','native world point / m '+JSON.stringify(projection.pointM)+' · vector / N '+JSON.stringify(projection.vectorN)));
-    if(q.value!==null&&q.point!==null&&q.point!=='not applicable'&&sample&&projection){
-      selected.dataset.highlightPoint=q.point;onPoint({runId:run.job.runId,generation:sample.generation,acceptedStep:sample.acceptedStep,side:side.id,quantity:q.name,frame:q.frame,point:q.point,pointM:projection.pointM,vectorN:projection.vectorN});
-      selected.append(element('p','已高亮 native 数值参考点 '+q.point+'；车道偏移仅显示，不推断真实质心或接触力臂。'));
-    }else{delete selected.dataset.highlightPoint;onPoint(null);selected.append(element('p','未高亮空间点：'+(q.unavailableReason||q.pointUnavailableReason||'此历史样本未提供 native 数值点；保留语义参考，不推断坐标。')));}
+    if(reference)selected.append(element('p','native world point / m '+JSON.stringify(reference.pointM)+' · vector / N '+JSON.stringify(reference.vectorN)));
+    if(force?.kind==='available'){
+      const style=Object.values(NATIVE_FORCE_DISPLAY).find(item=>item.category===force.category);
+      const lengthM=Math.hypot(...force.vectorN)*force.scaleMPerN;
+      selected.append(element('p',(style?.label??q.name)+' · 显示比例 '+force.scaleMPerN+' m/N · 参考长度 '+lengthM+' m'));
+      if(force.category==='aero')selected.append(element('p','纵向气动力采用集总模型参考点。真实三维压力中心未解析。'));
+    }else selected.append(element('p','力箭头 unavailable · '+(force?.reason??'当前记录缺少已准入的同帧力条目。')));
+    if(sceneUnavailableReason)selected.append(element('p','场景力箭头和参考点高亮不可用 · '+sceneUnavailableReason));
+    if(sample&&reference&&q.point&&!sceneUnavailableReason){
+      selected.dataset.highlightPoint=q.point;
+      onPoint({runId:run.job.runId,generation:sample.generation,acceptedStep:sample.acceptedStep,side:side.id,quantity:q.name,frame:q.frame,point:q.point,pointM:reference.pointM,vectorN:reference.vectorN});
+      selected.append(element('p','场景高亮 native 数值参考点 '+q.point+'。'));
+    }else onPoint(null);
   };
   select.addEventListener('change',choose);panel.append(label,selected);choose();
   const formulaList=element('details');formulaList.open=true;formulaList.append(element('summary','公式、来源与有效域（仅解释，不在浏览器求解）'));

@@ -165,6 +165,52 @@ class RuntimeTests(h.HttpTests):
         with closing(sqlite3.connect(self.service.store / 'workbench-records-v1.sqlite3')) as db:
             self.check(db.execute('SELECT count(*) FROM runs').fetchone()[0], 2, 'GET and reset retry create no replacement generation')
 
+    def test_restart_requires_an_actual_seal_before_reporting_completion(self) -> None:
+        self.service.close()
+        self.registry, self.run = h.make_registry(self.directory, duration=.025, wall=35)
+        store = self.directory / 'sealing-store'
+        fault_directory = self.directory / 'before-package-rename'
+        fault_directory.mkdir()
+        with patch.dict(os.environ, {'WB_RUNTIME_FAULT': 'before-package-rename'}):
+            self.service = h.Process(fault_directory, self.registry, store, launcher=__name__)
+        self.processes.append(self.service)
+        ready = self.wait(self.submit('interrupted-seal')['runId'], {'ready'})
+        self.command(ready, 'start', 1)
+        self.check(self.service.child.wait(timeout=20), 79, 'service exited at real package rename boundary')
+        self.check(self.service.close()['rootExitConfirmed'], True, 'interrupted service process exited')
+        interrupted_run = ready['runId']
+        self.check(list((store / 'packages').glob('*.wbpkg')), [], 'crash precedes package publication')
+        self.check(len(list((store / 'packages').glob('*.partial'))), 1, 'staged package reached the rename boundary')
+        journal = store / interrupted_run / 'native/stdout.ndjson'
+        original = journal.read_bytes()
+        with closing(sqlite3.connect(store / 'workbench-records-v1.sqlite3')) as db:
+            state, observation = db.execute('SELECT state,observation FROM application_jobs WHERE id=?',
+                                            (interrupted_run,)).fetchone()
+        self.check((state, json.loads(observation)['status']['recordingStatus']), ('completed', 'recording'),
+                   'interruption occurs after final native ACK but before sealing')
+
+        self.service = self.start(store)
+        restored = self.request('GET', '/api/v1/runs/' + interrupted_run)
+        self.check(restored['state'], 'unknown', 'restart cannot claim completion without the seal')
+        self.check((restored['status']['acceptedStep'], restored['status']['committedStep']), (25, 25),
+                   'restart retains the actual fully acknowledged native prefix')
+        self.check(restored['status']['seal'], None, 'there is no published seal after interruption')
+        self.check(journal.read_bytes(), original, 'interrupted original native journal remains exact')
+        self.proof(restored)
+
+        ready = self.wait(self.submit('sealed-before-restart')['runId'], {'ready'})
+        self.command(ready, 'start', 1)
+        sealed = self.wait(ready['runId'], {'completed'})
+        self.service.close()
+        self.service = self.start(store)
+        reopened = self.request('GET', '/api/v1/runs/' + ready['runId'])
+        self.check(reopened, sealed, 'normal sealed observation survives restart exactly')
+        package = store / reopened['packageName']
+        self.check((reopened['status']['recordingStatus'], digest(package.read_bytes())),
+                   ('sealed', reopened['status']['seal']['sha256']), 'normal sealed package identity remains exact')
+        self.check(Records.read_package(package)['confirmedStep'], 25, 'reopened package retains its full verified prefix')
+        self.check(journal.read_bytes(), original, 'subsequent service restart did not relaunch interrupted run')
+
     def test_invalid_transition_future_snapshot_sequence_and_malformed_commands_do_not_mutate_native(self) -> None:
         ready = self.wait(self.submit()['runId'], {'ready', 'unknown'})
         rejected = self.command(ready, 'resume', 1, expected=409)
@@ -190,7 +236,9 @@ class RuntimeTests(h.HttpTests):
     def test_small_frozen_storage_budget_stops_streaming_without_suppressing_failure(self) -> None:
         self.service.close()
         registry = json.loads(self.registry.read_bytes())
-        registry['entries'][0]['run']['resources']['packageBytes'] = 262144
+        # The v2 reservation includes 1 MiB plus the original frames before an ACK.
+        # This budget admits a sample prefix and exercises exhaustion during streaming.
+        registry['entries'][0]['run']['resources']['packageBytes'] = 2 * 1048576
         self.run = registry['entries'][0]['run']
         self.registry.write_bytes(encoded(registry))
         self.service = self.start(self.directory / 'budget-store')
@@ -202,6 +250,41 @@ class RuntimeTests(h.HttpTests):
         self.check('budget' in unknown['error'], True, 'storage exhaustion remains explicit')
         self.check(unknown['status']['acceptedStep'] < 2000, True, 'stream stops before exceeding frozen workload')
         self.check(unknown['cleanup']['activeAfterCleanup'], 0, 'exhausted native Job cleaned')
+        native = self.service.store / ready['runId'] / 'native'
+        replies = [json.loads(line) for line in (native / 'stdout.ndjson').read_bytes().splitlines()]
+        acknowledged = [reply['acceptedStep'] for reply in replies if reply['kind'] == 'ack']
+        with closing(sqlite3.connect(self.service.store / 'workbench-records-v1.sqlite3')) as db:
+            confirmed, = db.execute('SELECT confirmed FROM runs WHERE run=?', (ready['runId'],)).fetchone()
+        self.check(bool(acknowledged and acknowledged[-1] > 0), True, 'stream retained a nonempty native ACK prefix')
+        self.check((confirmed, unknown['status']['acceptedStep']), (acknowledged[-1], acknowledged[-1]),
+                   'frozen exhaustion retains the actual confirmed prefix')
+        self.check(list((self.service.store / 'packages').glob('*.wbpkg')), [], 'exhausted run leaves no sealed package')
+
+    def test_frozen_storage_budget_refuses_the_initial_v2_reservation(self) -> None:
+        self.service.close()
+        registry = json.loads(self.registry.read_bytes())
+        registry['entries'][0]['run']['resources']['packageBytes'] = 262144
+        self.run = registry['entries'][0]['run']
+        self.registry.write_bytes(encoded(registry))
+        self.service = self.start(self.directory / 'initial-budget-store')
+        run_id = self.submit()['runId']
+        unknown = self.wait(run_id, {'ready', 'unknown', 'completed'})
+        self.check(unknown['state'], 'unknown', 'v2 storage reservation cannot admit first batch')
+        self.check('recording-disk-reservation-budget' in unknown['error'], True, 'first reservation refused explicitly')
+        native = self.service.store / run_id / 'native'
+        sent = [json.loads(line) for line in (native / 'stdin.ndjson').read_bytes().splitlines()]
+        replies = [json.loads(line) for line in (native / 'stdout.ndjson').read_bytes().splitlines()]
+        self.check([reply['acceptedStep'] for reply in replies if reply['kind'] == 'batch'], [0],
+                   'original native prepare batch retained at the initial boundary')
+        self.check(any(command['op'] == 'ack' for command in sent), False, 'failed initial reservation sends no ACK')
+        self.check(any(reply['kind'] == 'ack' for reply in replies), False, 'failed initial reservation receives no ACK')
+        with closing(sqlite3.connect(self.service.store / 'workbench-records-v1.sqlite3')) as db:
+            confirmed, = db.execute('SELECT confirmed FROM runs WHERE run=?', (run_id,)).fetchone()
+        self.check(confirmed, None, 'no false confirmation persisted')
+        self.check(unknown['artifacts'], [], 'no artifact advertised for failed initial reservation')
+        self.check(list((self.service.store / 'packages').glob('*.wbpkg')), [], 'initial refusal leaves no sealed package')
+        self.check(unknown['cleanup']['rootExitConfirmed'], True, 'refused native root exit confirmed')
+        self.check(unknown['cleanup']['activeAfterCleanup'], 0, 'refused native Job empty')
 
     def test_dirty_native_binary_is_refused_before_http_admission_or_job_creation(self) -> None:
         registry = json.loads(self.registry.read_bytes())
@@ -290,6 +373,8 @@ def fault_service() -> None:
             super().__init__(directory, checkpoint=self.barrier)
 
         def barrier(self, stage):
+            if os.environ['WB_RUNTIME_FAULT'] == 'before-package-rename' and stage == 'before_rename':
+                os._exit(79)
             if os.environ['WB_RUNTIME_FAULT'] == 'before-reset-ack' and stage == 'before_ack':
                 with self.connect() as db:
                     reset = db.execute('SELECT 1 FROM runs WHERE generation=2 AND committed=0').fetchone()

@@ -113,7 +113,7 @@ class NativeRpc:
             raise LabError('recording_failed', 'native RPC bounded pipe write failed')
         self.records.append({'direction': 'sent', 'message': message})
 
-    def drain(self, handle):
+    def drain(self, handle, *, max_bytes=65536):
         kernel = ctypes.WinDLL('kernel32', use_last_error=True)
         kernel.PeekNamedPipe.argtypes = [wintypes.HANDLE, ctypes.c_void_p, wintypes.DWORD,
             ctypes.c_void_p, ctypes.POINTER(wintypes.DWORD), ctypes.c_void_p]
@@ -122,7 +122,7 @@ class NativeRpc:
             if ctypes.get_last_error() == 109:
                 return b''
             raise ctypes.WinError(ctypes.get_last_error())
-        return win32file.ReadFile(handle, min(available.value, 65536))[1] if available.value else b''
+        return win32file.ReadFile(handle, min(available.value, max_bytes))[1] if available.value else b''
 
     def message(self):
         while True:

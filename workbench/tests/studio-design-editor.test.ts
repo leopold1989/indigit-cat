@@ -84,6 +84,45 @@ test('layout keeps a three-quarter canvas, a right rail, a version strip, and na
   assert.match(EDITOR_INTERFACE_NOTES.join('\n'), /0\.20/);
 });
 
+const [desktop = '', ...mediaQueries] = readFileSync(new URL('../studio.css', import.meta.url), 'utf8')
+  .replace(/\/\*[\s\S]*?\*\//g, '')
+  .split(/(?=@media\b)/);
+
+const desktopHost = desktop.match(/(?:^|})\s*#studio-view\s*\{([^{}]*)\}/)?.[1] ?? '';
+
+test('desktop canvas takes its layout size from the host', () => {
+  const canvas = desktop.match(/(?:^|})\s*#studio-view(?:\s*>\s*|\s+)canvas\s*\{([^{}]*)\}/)?.[1] ?? '';
+  assert.match(canvas, /(?:^|;)\s*position\s*:\s*absolute\s*(?:;|$)/,
+    'drawing-buffer size must not contribute to the desktop grid');
+  assert.match(desktopHost, /(?:^|;)\s*position\s*:\s*relative\s*(?:;|$)/);
+  assert.match(desktopHost, /(?:^|;)\s*aspect-ratio\s*:\s*2(?:\.0+)?(?:\s*\/\s*1(?:\.0+)?)?\s*(?:;|$)/,
+    'the desktop host supplies its preferred 2:1 ratio');
+  assert.match(canvas, /(?:^|;)\s*inset\s*:\s*0(?:px)?(?:\s+0(?:px)?){0,3}\s*(?:;|$)/);
+  assert.match(canvas, /(?:^|;)\s*width\s*:\s*100%\s*(?:;|$)/);
+  assert.match(canvas, /(?:^|;)\s*height\s*:\s*100%\s*(?:;|$)/);
+});
+
+test('desktop stage keeps the viewport inside its assigned column', () => {
+  const stage = desktop.match(/(?:^|})\s*\.studio-stage\s*\{([^{}]*)\}/)?.[1] ?? '';
+  assert.match(stage, /(?:^|;)\s*grid-template-columns\s*:\s*minmax\(\s*0(?:px)?\s*,\s*1fr\s*\)\s*(?:;|$)/,
+    'the stage column can shrink to the width assigned by the outer grid');
+  assert.match(desktopHost, /(?:^|;)\s*min-width\s*:\s*0(?:px)?\s*(?:;|$)/,
+    'the preferred aspect ratio cannot set a minimum host width');
+});
+
+test('narrow stage reserves the canvas minimum before following content', () => {
+  const narrow = mediaQueries.find(query => /^@media\s*\(\s*max-width\s*:\s*860px\s*\)/.test(query)) ?? '';
+  const stage = narrow.match(/(?:^|[{}])\s*\.studio-stage\s*\{([^{}]*)\}/)?.[1] ?? '';
+  const host = narrow.match(/(?:^|[{}])\s*#studio-view\s*\{([^{}]*)\}/)?.[1] ?? '';
+  const minHeight = desktopHost.match(/(?:^|;)\s*min-height\s*:\s*([^;]+)/)?.[1]?.replace(/\s/g, '');
+  const rows = stage.match(/(?:^|;)\s*grid-template-rows\s*:\s*([^;]+)/)?.[1]?.replace(/\s/g, '');
+  assert.ok(minHeight, 'the host defines a minimum height');
+  assert.ok(rows?.startsWith(`max(${minHeight},68vh)`) || rows?.startsWith(`max(68vh,${minHeight})`) ||
+    rows?.startsWith(`minmax(${minHeight},68vh)`), 'the first narrow track respects the host minimum when 68vh is shorter');
+  assert.match(host, /(?:^|;)\s*aspect-ratio\s*:\s*auto\s*(?:;|$)/,
+    'the narrow stage controls height independently of the desktop aspect ratio');
+});
+
 test('25 mm and 40 mm share one transaction with drag and typed span and angle, then undo, redo, save, and reopen', () => {
   const {editor, store} = editorWith();
   editor.openSyntheticFixture();

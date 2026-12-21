@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GT405-S02 采集</title>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+</head>
+<body>
+<p id="capture-status">正在准备采集。</p>
+<div id="host" style="width:1280px;height:720px"></div>
+<script type="module">
+const params = new URLSearchParams(location.search);
+const session = params.get('session') || '';
+const stage = params.get('stage') || '';
+const baselineOn = params.get('baseline') === '1';
+const baselineSha = params.get('baselineSha') || '';
+const status = document.querySelector('#capture-status');
+const host = document.querySelector('#host');
+const requestBody = {object: 'body', mode: 0, phaseDeg: 0, hoodDeg: 0, electric: false, effects: false};
+window.__capture = {done: false, error: '', stage, baselineOn, lod: null};
+
+function bytesToBase64(bytes) {
+  let text = '';
+  const chunk = 0x8000;
+  for (let index = 0; index < bytes.length; index += chunk) {
+    text += String.fromCharCode(...bytes.subarray(index, index + chunk));
+  }
+  return btoa(text);
+}
+
+async function postCapture(body) {
+  const response = await fetch('/__capture', {
+    method: 'POST',
+    headers: {'content-type': 'application/json', 'x-capture-session': session},
+    body: JSON.stringify({...body, session}),
+  });
+  if (!response.ok) throw new Error(await response.text());
+}
+
+function renderedFrom(packet, requestId) {
+  return {
+    surface: packet.surface,
+    object: packet.object,
+    displayAssetHash: packet.identity.displayAssetHash,
+    sourceInputSha256: packet.identity.sourceInputSha256,
+    requestId,
+  };
+}
+
+async function postFrame(record, rgba, png, role, rendered) {
+  await postCapture({
+    kind: 'frame', role, record, rendered,
+    rgbaBase64: bytesToBase64(rgba), pngBase64: bytesToBase64(png),
+  });
+}
+
+async function postDiagnostic(gitSha, camera, surface, stripePosition, reason) {
+  await postCapture({kind: 'diagnostic', role: 'shot', gitSha, camera, surface, stripePosition, reason});
+}
+
+function candidateHasCaptureEntry(viewModule) {
+  return typeof viewModule?.StudioView === 'function'
+    && typeof viewModule.StudioView.prototype?.captureReviewFrame === 'function';
+}
+
+let finishError = '';
+let finishNotes = [];
+try {
+  if (!/^[0-9a-f]{32}$/.test(session)) throw new Error('没有本次采集会话。');
+  if (!/^[0-9a-f]{40}$/.test(stage)) throw new Error('没有完整提交标识。');
+  if (baselineOn) {
+    status.textContent = '正在读取原始四帧。';
+    const adapter = await import('/tests/studio-review-baseline-adapter.mjs');
+    const outcome = await adapter.captureOriginalFrames({moduleBase: '/baseline-dist/', gitSha: baselineSha, host});
+    finishNotes = outcome.notes || [];
+    if (!outcome.ok) {
+      const reason = outcome.reason || '原始四帧未完成。';
+      for (const camera of ['hero', 'wheel', 'roof', 'hidden']) {
+        await postDiagnostic(baselineSha, camera, 'product-paint', null, reason);
+      }
+    } else {
+      for (const frame of outcome.frames) {
+        await postFrame(frame.record, frame.rgba, frame.png, 'shot', outcome.rendered);
+      }
+    }
+    host.replaceChildren();
+  }
+  status.textContent = '正在读取候选帧。';
+  const viewModule = await import('/dist/studio-view.js');
+  const loaderModule = await import('/dist/display-loader.js');
+  if (!candidateHasCaptureEntry(viewModule)) {
+    throw new Error('候选编译产物没有采集入口。');
+  }
+  const view = new viewModule.StudioView(host);
+  const candidateRequest = {...requestBody, presentation: 'design'};
+  const response = await fetch('/api/studio/display', {
+    method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify(candidateRequest),
+  });
+  if (!response.ok) throw new Error('显示请求失败。');
+  const admission = await response.json();
+  const packet = await loaderModule.loadNativeDisplay({
+    baseUrl: new URL(admission.baseUrl, location.origin).href,
+    trust: admission.trust,
+  });
+  if (packet.surface !== 'model-studio' || packet.object !== 'body') throw new Error('页面渲染的不是 model-studio 整车。');
+  view.show(packet, {requestId: admission.id});
+  const rendered = renderedFrom(packet, admission.id);
+  const shotOptions = {
+    expectedRequestId: admission.id,
+    expectedAssetHash: packet.identity.displayAssetHash,
+    gitSha: stage,
+    surface: 'product-paint',
+  };
+  view.setReviewUserDistance(9);
+  const far = await view.captureReviewFrame({...shotOptions, cameraId: 'hero'});
+  if (!('record' in far)) throw new Error(far.reason || 'hero 复拍失败。');
+  await postFrame(far.record, far.rgba, far.png, 'lod-far', rendered);
+  view.setReviewUserDistance(5);
+  const near = await view.captureReviewFrame({...shotOptions, cameraId: 'hero'});
+  if (!('record' in near)) throw new Error(near.reason || 'hero 复拍失败。');
+  await postFrame(near.record, near.rgba, near.png, 'lod-near', rendered);
+  if (far.record.drawCalls !== near.record.drawCalls || far.record.triangles !== near.record.triangles) {
+    throw new Error(`同一 hero 绘制不一致：${far.record.drawCalls}/${far.record.triangles} 与 ${near.record.drawCalls}/${near.record.triangles}。`);
+  }
+  window.__capture.lod = {drawCalls: far.record.drawCalls, triangles: far.record.triangles, imageSha256: [far.record.imageSha256, near.record.imageSha256]};
+  const shots = viewModule.requiredReviewShots(stage).filter(shot => shot.commit === stage);
+  for (const shot of shots) {
+    const captured = await view.captureReviewFrame({
+      cameraId: shot.camera,
+      expectedRequestId: admission.id,
+      expectedAssetHash: packet.identity.displayAssetHash,
+      gitSha: stage,
+      surface: shot.surface,
+      stripePosition: shot.stripePosition ?? 0,
+    });
+    if (!('record' in captured)) throw new Error(captured.reason);
+    await postFrame(captured.record, captured.rgba, captured.png, 'shot', rendered);
+  }
+  status.textContent = '采集完成';
+} catch (error) {
+  finishError = error instanceof Error ? error.message : String(error);
+  status.textContent = finishError;
+  window.__capture.error = finishError;
+} finally {
+  try { await postCapture({kind: 'complete', error: finishError, notes: finishNotes}); }
+  catch (error) {
+    if (!finishError) finishError = error instanceof Error ? error.message : String(error);
+    window.__capture.error = finishError;
+  }
+  window.__capture.done = true;
+}
+</script>
+</body>
+</html>

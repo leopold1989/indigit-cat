@@ -24,7 +24,14 @@ a { color: var(--cyan); }
 }
 .studio-modes { grid-area: modes; display: flex; gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--line); background: #0e1722; }
 .studio-modes button[aria-selected="true"] { border-color: var(--cyan); }
-.studio-stage { grid-area: stage; min-width: 0; display: grid; grid-template-rows: minmax(420px, 1fr) auto auto auto; }
+.studio-stage {
+  --studio-view-min-height: 420px;
+  grid-area: stage;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(var(--studio-view-min-height), 1fr) auto auto auto;
+}
 #studio-rail {
   grid-area: rail;
   min-width: 0;
@@ -47,12 +54,26 @@ a { color: var(--cyan); }
   background: #0e1722;
 }
 #studio-version-strip button[aria-pressed="true"] { border-color: var(--cyan); }
-#studio-view { position: relative; min-height: 420px; background: #0b1119; }
-#studio-view canvas { width: 100%; height: 100%; display: block; }
+#studio-view {
+  position: relative;
+  align-self: stretch;
+  width: 100%;
+  min-width: 0;
+  min-height: var(--studio-view-min-height);
+  aspect-ratio: 2 / 1;
+  background: #0b1119;
+}
+/* Keep the drawing buffer dimensions out of grid track sizing. */
+#studio-view canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 #studio-mount-compare { padding: 8px 14px; background: #1a2836; color: var(--amber); }
 #studio-mount-compare[hidden] { display: none; }
-#studio-session, #studio-editor, #studio-mount-requirements, #studio-mount-candidates, #studio-mount-checks, #studio-mount-packet { display: grid; gap: 8px; }
-.studio-toolbar, .studio-controls, #studio-groups, .studio-wheels, .studio-editor-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+#studio-session, #studio-editor, #studio-test-tools, #studio-mount-requirements, #studio-mount-candidates, #studio-mount-checks, #studio-mount-packet { display: grid; gap: 8px; }
+#studio-test-tools { margin-top: 4px; padding-top: 10px; border-top: 1px dashed var(--line); }
+#studio-test-tools h2 { margin: 0; font-size: 16px; }
+#studio-test-tools select { width: 100%; background: #0e1722; border: 1px solid #3c5166; border-radius: 6px; padding: 6px 8px; }
+.studio-toolbar, .studio-controls, #studio-groups, .studio-wheels, .studio-editor-actions, .studio-surface { display: flex; flex-wrap: wrap; gap: 8px; }
+.studio-surface { align-items: center; }
+.studio-surface [aria-checked="true"] { border-color: var(--cyan); }
 .studio-controls label, #studio-editor label { display: grid; gap: 4px; min-width: 140px; flex: 1 1 140px; color: var(--muted); font-size: 13px; }
 .studio-controls select, .studio-controls input[type="range"], #studio-editor input[type="number"] { width: 100%; background: #0e1722; border: 1px solid #3c5166; border-radius: 6px; padding: 6px 8px; }
 #studio-groups { display: grid; }
@@ -72,7 +93,8 @@ a { color: var(--cyan); }
     grid-template-areas: "modes" "stage" "rail" "versions";
   }
   #studio-rail { max-height: none; border-left: 0; border-top: 1px solid var(--line); }
-  .studio-stage { grid-template-rows: 68vh auto auto auto; }
+  .studio-stage { grid-template-rows: max(var(--studio-view-min-height), 68vh) auto auto auto; }
+  #studio-view { aspect-ratio: auto; }
   .studio-top { align-items: flex-start; flex-direction: column; }
 }
 @media (prefers-reduced-motion: reduce) {

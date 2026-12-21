@@ -27,7 +27,7 @@ npm start
 
 主服务默认只监听本机。打开 <http://127.0.0.1:4173/> 进入实验，或访问 <http://127.0.0.1:4173/studio> 查看造型。用 `PORT` 更改端口。运行前核对 `WORKBENCH_PYTHON` 路径，主服务在解释器不符合要求时会拒绝启动。也可从仓库根目录执行 `.\workbench\start.ps1`。用 Ctrl+C 停止该服务。
 
-在另一个终端进入 `workbench`。使用相同的解释器设置，再按需执行以下检查。
+完整检查需要本次 `studio.display` 生成的车窗、灯腔和设计 A 原件。在另一个终端从仓库根目录[生成并绑定原生展示证据](../workbench/tests/README.md#native-evidence)，使用相同的解释器设置，再进入 `workbench`。仅运行网页和 HTTP 检查时无需准备这些检查原件。
 
 ```powershell
 npm run check
@@ -57,6 +57,84 @@ npm run studio
 - **整车**　选择燃油或电动示意，机盖范围为 0–65°。整车只支持装配模式。没有车门开闭或悬架运动，座椅和方向盘是静态件。
 - **独立直四**　切换装配、检视、剖切、爆炸四种模式，改变教学曲轴相位。渲染帧间隔、首次整车导出和单次姿态计算需要分别计时。
 - **几何身份**　原创展示几何为 `original-sculpted-fastback-display-v1`。闭合工程几何 `original-sculpted-fastback-engineering-v2` 只含壳体和四条轮胎。展示姿态不改工程几何，不生成 CdA 或 CFD 数据。显示包的 `solverReady` 与 `mapEligible` 都是 `false`。
+- **展示家具**　`original-sculpted-fastback-visual-v1` 只加在展示生成里：轮拱唇、3.5 mm 视觉缝、玻璃立柱与遮蔽边、灯腔/透镜、五辐轮与制动盘。`materialPart` 带这个前缀的批次不能当测量、剖切、载荷或流场依据。工作室锚点只属于这辆 Fastback：轮心 X=±1.4 m、Y=±0.86 m、Z=0.35 m，轴距 2.80 m，轮距 1.72 m，轮胎半径 0.35 m。车身壳体 x 测得 -2.35 m 到 2.35 m，长度 4.70 m。不要把这组数套到别的车。
+
+### 展示边界（GT405-S03）
+
+`upperBody` / `drawSharedGeometry` / `bodyShell` 画的是 `studioGeometry()` 的工程主面。玻璃和机盖是同一网格的另外两块。主工作台的工程测量读 sculpted-scene 里 `materialPart` 为空、`materialSolid` 为 0 的壳体、玻璃、机盖和轮胎。`/studio` 通过 `studio-service` 请求的是 model-studio。造型展示不再叠一层旧壳。
+
+| 层 | 身份 | 谁在画 | 能不能当测量依据 |
+|---|---|---|---|
+| 工程轮廓 | `original-sculpted-fastback-engineering-v2` | `presentation=native` 时的 `drawSharedGeometry` | 能。测量、载荷、剖切、流场仍只认这层 |
+| 可变展示面 | `original-sculpted-fastback-design-surface-v1` | `presentation=design` 时替换壳体、玻璃和机盖 | 不能。`materialPart` 非空，测量拒绝 |
+| 装配硬点 | 轮心 X=±1.4、Y=±0.86、Z=0.35 m；铰链 x=1.02 m；壳体 x 约 ±2.35 m；轮拱半径 0.425 m | 两条曲线共用，不随造型移动 | 硬点本身不是一张可替换的壳 |
+
+产品默认 `--presentation design --curve A`。界面和导出写「造型展示」。`原生忠实` 或 `--presentation native` 恢复工程壳，清单里不写「造型展示」。两条曲线的几何哈希不同，也和工程壳不同。曲线 B 的身份是 `original-sculpted-fastback-design-curve-b-v1`，只供复拍，加载器拒绝把它绑成生产挂点。尾唇仍挂在工程轮廓上，造型面绑上去会被拒绝。
+
+生产曲线 A 是更长的顶弧和缓降的尾部。曲线 B 后肩更高、座舱尾部更陡，不作为生产方案。机盖中线在剪口内抬高 46 mm，剪口和铰链仍落在工程面上。下门只有一处 8 mm 浅凹，肩线不是黑色装饰条。曲率来自五次埃尔米特和有限差分；铰链过渡和机盖鼓包是 C1，不是已证明的 G2。本阶段不做最终车漆、轮毂、灯腔和镜壳。
+
+复拍仍走 S02 的 Vessel 入口 `node tests/studio-review-capture.mjs --serve`。服务在姿态没有写 `presentation` 时按 design 导出，所以采集页拿到的 model-studio 整车是造型面。正交镜头是已有的 `ortho-front`、`ortho-rear`、`ortho-side`、`ortho-top`。灰模用 hero、rear、side。条纹位置 0、1、2。机盖 0/32/65，ICE 与 EV 各导出一次。没有显示器时这些帧记 `NOT_RUN`。
+
+```sh
+"$WORKBENCH_STUDIO_EXPORT" --output <树外目录>/design-A --surface model-studio --object body --mode 0 --phase-deg 0 --hood-deg 0 --electric false --effects false --appearance A --presentation design --curve A
+"$WORKBENCH_STUDIO_EXPORT" --output <树外目录>/design-B --surface model-studio --object body --mode 0 --phase-deg 0 --hood-deg 0 --electric false --effects false --appearance A --presentation design --curve B
+"$WORKBENCH_STUDIO_EXPORT" --output <树外目录>/native --surface model-studio --object body --mode 0 --phase-deg 0 --hood-deg 0 --electric false --effects false --appearance A --presentation native
+```
+- **运动**　机盖仍绕既有铰链，角度来自姿态，不来自渲染时钟。轮毂和制动盘吃已提交的轮角；`wheel-caliper` 只跟随转向，不随盘转。没有轮角时保持静止，并保留说明。A/B 换色只改 `body-paint`。侧栏「原漆 / 灰模」可键盘切换，默认原漆；灰模只把这些车漆换成中性浅灰，玻璃、灯、橡胶和金属不动，切回后颜色、透明、清漆、线框和选中态回来。摄影棚环境贴图在创建视图时生成一次。重载、燃油/电机舱、开盖、换镜头和独立 I4 不把原始载荷涂灰。
+
+### 复拍
+
+复核镜头不是用户默认镜头。产品镜头仍是视野 40°、位置 (5.2, −3.4, 2.2)、目标 (0.4, 0, 0.7)。复核画布固定 1280×720、设备像素比 1、透视垂直视野 28°，默认目标 (0, 0, 0.71)。镜头清单是 `REVIEW_CAMERAS`：hero、side、rear、front、wheel、lamp、roof、hidden（隐藏 wheels），以及 θ 从 0° 到 350° 每 10° 的环绕。前、后、侧、顶和机盖 0/32/65° 在正交组，不拿透视图冒充正交图。本阶段没有改灯光，光照模式只有 `studio-default`，所以不另拍一套旧灯光。
+
+日常控件只有「原漆 / 灰模」。纯黑剪影和反射条纹在侧栏「测试检查」里，不在这组控件中。剪影把真实网格涂黑，并在读取时藏起地面网格、坐标轴和接触阴影，读完再恢复。条纹用视线和法向的反射方向，三个位置是 0、1、2；坐标跨面共用，法向断开时条纹会折断。这些材质在读完后释放。灰模仍然只改车漆。
+
+页面上的「读取复核帧」从 WebGL 画布读像素，不是页面截图，也不把隐藏页面的帧间隔当成帧率。它要求当前画面是已显示的整车、车身壳体可见、并且地址栏或 `gt405-git-sha` 带有 40 位提交 SHA。没有整车、只剩其他部件、独立 I4、正在加载、请求对不上、残帧、没有实际三角形或主体像素为空时返回诊断，不写图片。成功时下载 PNG、原始 RGBA 和逐帧 JSON。`imageSha256` 是 `readPixels` 的原始 RGBA8（宽×高×4，左下原点，无文件头）。`pngSha256` 是 PNG 文件字节。PNG 从上到下存行，每行多一个过滤字节，并带有签名、IHDR 和 zlib 包装，所以两个哈希不相等。复算时分别对 `.rgba` 和 `.png` 做 SHA-256。
+
+离线检查不读画布。从 `workbench/` 执行：
+
+```sh
+npm ci --ignore-scripts --no-audit --no-fund
+npm run build
+node --test tests/studio-review-entry.test.ts
+```
+
+要读画布，用两次检出。没有 Chrome 或 `DISPLAY` 时，下面这条不带 `--serve` 的命令仍把 15 张镜头记为 `NOT_RUN`，不写图片：
+
+```sh
+npm ci --ignore-scripts --no-audit --no-fund
+npm run build
+node tests/studio-review-capture.mjs --no-export --evidence <树外目录>
+```
+
+Vessel 里不要靠这条命令。它在打开服务之前会找 Chrome 和 `DISPLAY`。改用 `--serve`。这个模式只监听环回地址，打印一个 URL，等页面自己把帧 POST 回来，校验后写入文件和汇总再退出。它不启动浏览器，不开调试端口，也不关闭沙箱。
+
+两次检出、构建、导出、服务和访问：
+
+1. 检出本阶段。在这份 `workbench/` 执行 `npm ci --ignore-scripts --no-audit --no-fund` 和 `npm run build`。候选目录就是这次得到的 `workbench/dist`。
+2. 另一次检出固定在 `792af392595c990ed01a33997a928387ee027de6`。在那份 `workbench/` 执行同样的 `npm ci` 和 `npm run build`。原始目录是那份 `workbench/dist`。不要把本阶段的 `dist` 当作原始产物。
+3. 如需单独识别导出包，在导出器可用时执行。`WORKBENCH_STUDIO_EXPORT` 或标准相对路径上的 `vehicle_studio_display_export`：
+
+```sh
+"$WORKBENCH_STUDIO_EXPORT" --output <树外目录>/sculpted-scene --surface sculpted-scene --object body --mode 0 --phase-deg 0 --hood-deg 0 --electric false --effects false --appearance A
+```
+
+这一步得到的是 sculpted-scene。页面通过 `/api/studio/display` 实际渲染的是 model-studio。报告把两者分开。没有被页面加载的包不是画面来源。
+
+4. 回到本阶段的 `workbench/`，只启动本地服务：
+
+```sh
+node tests/studio-review-capture.mjs --serve \
+  --baseline-dist <792af392 工作树>/workbench/dist \
+  --candidate-dist ./dist \
+  --evidence <树外目录> \
+  --package <树外目录>/sculpted-scene
+```
+
+5. 用 Vessel 打开标准输出第一行的 `http://127.0.0.1:<端口>/tests/studio-review-capture.html?session=...`。页面会先用 `tests/studio-review-baseline-adapter.mjs` 读取原始 4 张，再读取候选 11 张和 2 张 hero 远近帧。Node 写完 RGBA、PNG、JSON 和 `review-capture.json` 后退出。
+
+`--candidate-dist` 是 HTTP `/dist/` 实际返回的目录。`--baseline-dist` 是 `/baseline-dist/` 实际返回的目录。服务只接受本次 URL 里的会话、`http://127.0.0.1:<端口>` 同源 POST，单次 POST 不超过 16 MiB，帧数不超过 17。原始适配器只导入那份产物自己的 `StudioView` 和 `loadNativeDisplay`，用同一显示请求、hero / wheel / roof / hidden、设备像素比 1 和既有工作室灯光设置原版 renderer 与 camera，再 `render` / `readPixels`。它不调用本阶段才有的采集接口。缺的原始文件或灯光会写明未完成，不补图。
+
+原始提交与本阶段提交都要拍 hero、wheel、roof、hidden，再拍一组灰模和 hero 上的三个条纹位置。同一 hero 会在用户视距大于 8.5 m 和小于 6.5 m 之后各读一次；两次的绘制数和三角形数必须相同。没有这些帧时不要补缺陷清单。导出器不在标准相对路径时，设置 `WORKBENCH_STUDIO_EXPORT`。报告里用 `native-display` 和 `base-body` 这两个名字，不要求复核机复用构建机的绝对路径或某一平台的几何哈希。
 
 源码见 [Studio 服务](../workbench/studio-service.mjs)和[姿态约束](../workbench/src/studio-session.ts)。桌面参考入口见 [Qt 造型工作室](MODEL_STUDIO.md)。
 

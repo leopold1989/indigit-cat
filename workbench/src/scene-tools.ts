@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import {bodyPoint, componentId, GeometryError} from './geometry-loader.ts';
 import type {BodyComponent, CanonicalBody, ComponentId, PointM, QuaternionWxyz} from './geometry-loader.ts';
 import type {NativeDisplaySlot} from './native-display.ts';
+import {FASTBACK_STUDIO_ANCHORS, hubQuaternionWxyz, knuckleCounterMatrix} from './studio-motion.ts';
 import type {DisplayBatch, DisplayGroupId} from './display-loader.ts';
 
 export type SurfaceAnchor = Readonly<{componentId: ComponentId; localM: PointM; nativeBatch?: number; displayAssetHash?: string}>;
@@ -15,13 +16,32 @@ export type CameraState = Readonly<{positionM: PointM; targetM: PointM; up: Poin
 /** Schematic annotation of supplied native power; endpoints do not resolve drivetrain/contact topology. */
 export type PowerFlow = Readonly<{from: SurfaceAnchor; to: SurfaceAnchor; watts: number; sourceIdentity: string}>;
 export type Measurement = Readonly<{a: SurfaceAnchor; b: SurfaceAnchor; distanceM: number; frame: 'body'; geometryHash: string; authority: 'canonical-binary64' | 'native-display-binary64' | 'mixed-binary64'}>;
-export type AvailableNativeForce = Readonly<{kind:'available'; name:string; sourceIdentity:string; pointM:PointM; vectorN:PointM}> &
+/** Shown when a selectable display-furniture point is refused as an engineering measurement. */
+export const DISPLAY_FURNITURE_MEASUREMENT = '展示件不可用于工程测量';
+/** Native batch id and display asset hash are one anchor. Either field alone is not a canonical point. */
+export const INCOMPLETE_NATIVE_ANCHOR = 'incomplete native surface anchor';
+export type AvailableNativeForce = Readonly<{kind:'available'; name:string; sourceIdentity:string; pointM:PointM; vectorN:PointM; scaleMPerN?:number}> &
   (Readonly<{frame:'body'}> | Readonly<{frame:'world'; displayOffsetM?:PointM}>);
 export type NativeForce = AvailableNativeForce | Readonly<{kind:'unavailable'; name:string; sourceIdentity:string; reason:string}>;
 export type NativeWheelMotion = Readonly<{kind:'available'; model:'legacy'|'extended'|'dynamic'; frontAngleRad:number; rearAngleRad:number; steerAngleRad:number; sourceIdentity:string}> |
   Readonly<{kind:'unavailable'; reason:string}>;
 export const FORCE_DISPLAY_SCALE_M_PER_N = .001;
+const forceDisplayScale = (force:AvailableNativeForce):number => force.scaleMPerN??FORCE_DISPLAY_SCALE_M_PER_N;
 const xyz = (v: THREE.Vector3): PointM => Object.freeze([v.x,v.y,v.z]);
+/** Authoritative visual-surface id, same prefix rule as the display producer. Not a component, color, or "rim" substring test. */
+function visualFurniture(batch: DisplayBatch): boolean {
+  const part=batch.nativeMaterial?.materialPart??'';
+  return part.startsWith(FASTBACK_STUDIO_ANCHORS.visualSurfaceId);
+}
+/** Shared engineering mesh copied into the display: shell, glass, hood, and wheel-tyre triangles.
+ *  materialSolid 0 with an empty materialPart is that mesh's unset display-solid identity.
+ *  Visual-v1 parts, unmarked trim, and every other batch stay selectable and are not sources. */
+function engineeringDisplaySource(batch: DisplayBatch): boolean {
+  const material=batch.nativeMaterial;
+  if(!material||visualFurniture(batch)||material.materialPart!==''||material.materialSolid!==0||batch.primitive!=='triangles')return false;
+  if(material.assemblyRole==='wheel-tyre')return batch.component==='wheel'&&batch.instance!=='';
+  return material.assemblyRole===''&&(batch.component==='body-shell'||batch.component==='glass'||batch.component==='hood');
+}
 export function finitePoint(p: PointM): void {
   if (!Array.isArray(p) || p.length !== 3 || !p.every(Number.isFinite)) throw new GeometryError('Transform','finite point');
 }
@@ -30,6 +50,21 @@ export function rigidPose(pose: BodyPose): void {
   if (pose.quaternionWxyz.length !== 4 || !pose.quaternionWxyz.every(Number.isFinite) || Math.abs(Math.hypot(...pose.quaternionWxyz)-1)>1e-12)
     throw new GeometryError('Transform','unit pose quaternion');
 }
+
+/** Release Three.js bindings while the context is lost. The same CPU geometry and materials can be uploaded again. */
+export function releaseSceneBindings(roots: readonly THREE.Object3D[], heldMaterials: readonly THREE.Material[] = []): void {
+  const geometries = new Set<THREE.BufferGeometry>();
+  const materials = new Set(heldMaterials);
+  for (const root of roots) root.traverse(object => {
+    if (object instanceof THREE.Mesh || object instanceof THREE.Line || object instanceof THREE.Points || object instanceof THREE.Sprite) {
+      geometries.add(object.geometry);
+      for (const material of Array.isArray(object.material) ? object.material : [object.material]) materials.add(material);
+    }
+  });
+  for (const geometry of geometries) geometry.dispose();
+  for (const material of materials) material.dispose();
+}
+
 /** Display-owned copies only. The input body remains deeply frozen, in binary64. */
 export class SceneTools {
   readonly body: CanonicalBody;
@@ -44,6 +79,7 @@ export class SceneTools {
   private readonly flows = new THREE.Group();
   private readonly forceRoot = new THREE.Group();
   private nativeForces: readonly NativeForce[] = [];
+  private readonly hiddenNativeForces = new Set<string>();
   private nativeGlyphs: readonly Readonly<{force:AvailableNativeForce; arrow:THREE.ArrowHelper}>[] = [];
   private readonly ruler = new THREE.Line(new THREE.BufferGeometry(),new THREE.LineBasicMaterial({color:0xe4c369,depthTest:false}));
   private section: Section | null = null;
@@ -52,12 +88,17 @@ export class SceneTools {
   private anchors: readonly SurfaceAnchor[] = [];
   private measurement: Measurement | null = null;
   private flow: readonly PowerFlow[] = [];
-  private annotationsDirty = true;
+  private lastWorldMatrix: THREE.Matrix4 | null = null;
+  private hotspotRootVisible = true;
   private disposed = false;
   private nativeSlot: NativeDisplaySlot | null = null;
-  private readonly nativeMarkers = new Map<string,THREE.Mesh>();
+  private readonly nativeMarkers = new Map<InspectionId,{marker:THREE.Mesh; anchor:SurfaceAnchor}>();
   private structure = false;
   private wheelMotion: NativeWheelMotion = Object.freeze({kind:'unavailable',reason:'尚无已提交原生样本'});
+  private wheelPoseKey = '';
+  private wheelTransformCalls = 0;
+  private wheelChildWrites = 0;
+  private wheelChildSkips = 0;
   constructor(body: CanonicalBody, paint: THREE.MeshPhysicalMaterial) {
     this.body=body;
     this.root.name = 'canonical-body';
@@ -99,13 +140,26 @@ export class SceneTools {
     if(this.nativeSlot===slot)return;
     this.clearMeasurement();this.clearFlows();this.flow=[];this.nativeSlot?.dispose();this.nativeSlot=slot;this.root.add(slot.root);
     for(const group of this.groups.values())for(const child of group.children)if(child instanceof THREE.Mesh)child.visible=false;
-    for(const marker of this.nativeMarkers.values())marker.removeFromParent();this.nativeMarkers.clear();
-    for(const h of this.hotspots()){const marker=new THREE.Mesh(this.markerGeometry,this.markerMaterial);marker.name=h.id+' native hotspot';marker.renderOrder=10;this.annotations.add(marker);this.nativeMarkers.set(h.id,marker);}
+    for(const {marker} of this.nativeMarkers.values())marker.removeFromParent();this.nativeMarkers.clear();
+    for(const {id,anchor} of this.hotspots()){
+      const marker=new THREE.Mesh(this.markerGeometry,this.markerMaterial);
+      marker.name=id+' native hotspot';marker.renderOrder=10;marker.visible=false;this.annotations.add(marker);
+      this.nativeMarkers.set(id,{marker,anchor});
+    }
+    this.wheelPoseKey='';
+    if(this.section)this.updateClipping();
     this.setStructure(this.structure);this.setExplode(this.explosion);this.setHotspots(this.hotspotsVisible);
   }
+  wheelTransformCounts(): Readonly<{calls:number; childWrites:number; childSkips:number}> {
+    return {calls:this.wheelTransformCalls, childWrites:this.wheelChildWrites, childSkips:this.wheelChildSkips};
+  }
   private nativeBatch(anchor: SurfaceAnchor): DisplayBatch | null {
-    if(anchor.nativeBatch===undefined)return null;
-    const display=this.nativeSlot?.display,batch=display?.packet.batches[anchor.nativeBatch];
+    const listed=anchor.nativeBatch!==undefined,named=anchor.displayAssetHash!==undefined;
+    if(!listed&&!named)return null;
+    if(!listed||!named)throw new GeometryError('Component',INCOMPLETE_NATIVE_ANCHOR);
+    const index=anchor.nativeBatch;
+    if(typeof index!=='number'||!Number.isSafeInteger(index)||index<0)throw new GeometryError('Component','stale native surface anchor');
+    const display=this.nativeSlot?.display,batch=display?.packet.batches[index];
     if(!batch||anchor.displayAssetHash!==display?.packet.identity.displayAssetHash||anchor.componentId!==nativeInspectionComponent(batch))throw new GeometryError('Component','stale native surface anchor');
     return batch;
   }
@@ -122,13 +176,18 @@ export class SceneTools {
   }
   private visible(object: THREE.Object3D): boolean {let p:THREE.Object3D|null=object;while(p){if(!p.visible)return false;p=p.parent;}return true;}
   private anchor(anchor: SurfaceAnchor): THREE.Vector3 {
-    finitePoint(anchor.localM); this.root.updateWorldMatrix(true,true);
+    finitePoint(anchor.localM);
     if(this.nativeBatch(anchor)){const object=this.nativeSlot?.display?.objects[anchor.nativeBatch??-1];if(!object)throw new GeometryError('Component','native anchor');return this.root.worldToLocal(object.localToWorld(new THREE.Vector3(...anchor.localM)));}
     return this.root.worldToLocal(this.group(anchor.componentId).localToWorld(new THREE.Vector3(...anchor.localM)));
   }
-  setVisibility(id: InspectionId, visible: boolean): void {if(typeof visible!=='boolean')throw new GeometryError('Format','visibility');if(this.nativeSlot)this.nativeGroup(id).visible=visible;else this.group(componentId(id)).visible=visible;this.refresh();}
+  setVisibility(id: InspectionId, visible: boolean): void {
+    if(typeof visible!=='boolean')throw new GeometryError('Format','visibility');
+    if(this.nativeSlot)this.nativeGroup(id).visible=visible;else this.group(componentId(id)).visible=visible;
+    this.refresh();
+    if(this.hotspotsVisible)this.updateHotspotMarkers();
+  }
   setStructure(enabled: boolean): void {this.structure=enabled;for(const m of this.materials)m.wireframe=enabled;
-    for(const object of this.nativeSlot?.display?.objects??[]){const m=object.material;if(m instanceof THREE.MeshPhongMaterial||m instanceof THREE.MeshBasicMaterial)m.wireframe=enabled;}}
+    for(const object of [...(this.nativeSlot?.display?.objects??[]),...(this.nativeSlot?.display?.draws??[])]){const m=object.material;if(m instanceof THREE.MeshPhongMaterial||m instanceof THREE.MeshPhysicalMaterial||m instanceof THREE.MeshBasicMaterial)m.wireframe=enabled;}}
   setColor(color: number): void {
     if(!Number.isInteger(color)||color<0||color>0xffffff)throw new GeometryError('Format','sRGB color');
     for(const m of this.materials)if(m.userData.patch!==1&&m.userData.patch!==7)m.color.setHex(color);
@@ -136,11 +195,14 @@ export class SceneTools {
   }
   setSection(section: Section | null): void {
     if(section && (![0,1,2].includes(section.axis)||!Number.isFinite(section.offsetM)||typeof section.retainPositive!=='boolean'))throw new GeometryError('Transform','section');
-    this.section=section ? Object.freeze({...section}) : null;this.refresh();
+    this.refresh();
+    this.section=section ? Object.freeze({...section}) : null;
+    this.updateClipping();
+    if(this.hotspotsVisible)this.updateHotspotMarkers();
   }
   setExplode(progress: number): void {
     if(!Number.isFinite(progress)||progress<0||progress>1)throw new GeometryError('Transform','explode [0,1]');
-    this.explosion=progress;this.annotationsDirty=true;
+    this.explosion=progress;
     for(const c of this.body.components){const group=this.group(c.id);group.position.fromArray(c.translationM);
       if(c.id==='closed_body')group.position.z+=.55*progress;else{group.position.y+=Math.sign(c.translationM[1])*.42*progress;if(this.nativeSlot)group.position.x+=Math.sign(c.translationM[0])*.10*progress;}}
     const display=this.nativeSlot?.display;
@@ -148,6 +210,10 @@ export class SceneTools {
     if(display)for(const owner of display.root.children)owner.position.set(owner.name==='interior'?-.30*progress:0,0,owner.name==='body'?.55*progress:owner.name==='interior'?1.05*progress:0);
     this.updateWheelTransforms();
     this.refresh();
+    this.root.updateWorldMatrix(false,true);
+    this.updateHotspotMarkers();
+    this.updateRuler();
+    this.updateFlows();
   }
   /** Accepted native wheel angles are display inputs; unavailable data leaves a labelled static pose. */
   setWheelMotion(motion: NativeWheelMotion): void {
@@ -157,29 +223,78 @@ export class SceneTools {
     }else if(motion.kind==='unavailable'){
       if(!motion.reason.trim())throw new GeometryError('Transform','native wheel unavailable reason');
     }else{const missing:never=motion;throw new GeometryError('Transform',String(missing));}
-    this.wheelMotion=Object.freeze({...motion});this.annotationsDirty=true;
-    this.updateWheelTransforms();this.refresh();
+    const previous=this.wheelMotion;
+    const anglesChanged=previous.kind!==motion.kind||(previous.kind==='available'&&motion.kind==='available'&&
+      (previous.frontAngleRad!==motion.frontAngleRad||previous.rearAngleRad!==motion.rearAngleRad||previous.steerAngleRad!==motion.steerAngleRad));
+    this.wheelMotion=Object.freeze({...motion});
+    const wheels=this.updateWheelTransforms();
+    this.refresh();
+    if(wheels){
+      wheels.updateWorldMatrix(true,true);
+      if(this.hotspotsVisible||anglesChanged)this.updateHotspotMarkers();
+      this.updateRuler();
+      this.updateFlows();
+    }
   }
-  private updateWheelTransforms(): void {
+  private updateWheelTransforms(): THREE.Object3D | undefined {
     const wheels=this.nativeSlot?.display?.root.getObjectByName('wheels');if(!wheels)return;
+    this.wheelTransformCalls+=1;
     const motion=this.wheelMotion,turn=2*Math.PI;
+    const poseKey=JSON.stringify({motion, explosion:this.explosion, display:this.nativeSlot?.display?.packet.identity.displayAssetHash??''});
+    const poseUnchanged=poseKey===this.wheelPoseKey;
     for(const instance of wheels.children){
       const c=this.component(componentId('tyre_'+instance.name)),front=instance.name.startsWith('F');
       let angle=motion.kind==='available'?(front?motion.frontAngleRad:motion.rearAngleRad)%turn:0;
       if(angle>Math.PI)angle-=turn;else if(angle< -Math.PI)angle+=turn;
       const steer=motion.kind==='available'&&front?motion.steerAngleRad:0;
-      const rotation=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,0,1),steer)
-        .multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),angle));
+      const [w, x, y, z]=hubQuaternionWxyz(steer, angle);
+      const rotation=new THREE.Quaternion(x, y, z, w);
       const pivot=new THREE.Vector3(...c.translationM),offset=new THREE.Vector3(
         Math.sign(c.translationM[0])*.10*this.explosion,Math.sign(c.translationM[1])*.42*this.explosion,0);
       instance.quaternion.copy(rotation);
       instance.position.copy(offset).add(pivot).sub(pivot.clone().applyQuaternion(rotation));
+      const pivotM = pivot.toArray() as [number, number, number];
+      for(const child of instance.children){
+        const data=child.userData as {bindMatrix?: THREE.Matrix4; motion?: string; appliedWheelKey?: string};
+        if(!data.bindMatrix)data.bindMatrix=child.matrix.clone();
+        if(poseUnchanged&&data.appliedWheelKey===poseKey){this.wheelChildSkips+=1;continue;}
+        if(data.motion==='knuckle'){
+          child.matrix.fromArray(knuckleCounterMatrix(pivotM, angle)).multiply(data.bindMatrix);
+          child.matrixWorldNeedsUpdate=true;
+          this.wheelChildWrites+=1;
+        }else this.wheelChildSkips+=1;
+        data.appliedWheelKey=poseKey;
+      }
+    }
+    this.wheelPoseKey=poseKey;
+    return wheels;
+  }
+  setHotspots(visible: boolean): void {
+    this.hotspotsVisible=visible;
+    for(const marker of this.markers.values())marker.visible=visible&&!this.nativeSlot;
+    if(visible)this.updateHotspotMarkers();
+    else for(const {marker} of this.nativeMarkers.values())marker.visible=false;
+  }
+  private updateHotspotMarkers(): void {
+    const display=this.nativeSlot?.display;if(!display)return;
+    if(!this.hotspotsVisible){
+      // Apply the same two transforms as hotspot queries to the installed anchors.
+      const inverse=this.root.matrixWorld.clone().invert();
+      for(const {marker,anchor} of this.nativeMarkers.values()){
+        const object=display.objects[anchor.nativeBatch??-1];if(!object?.visible)continue;
+        marker.position.fromArray(anchor.localM).applyMatrix4(object.matrixWorld).applyMatrix4(inverse);
+      }
+      return;
+    }
+    this.hotspotRootVisible=this.visible(this.root);
+    for(const h of this.hotspots()){
+      const marker=this.nativeMarkers.get(h.id)?.marker;
+      if(marker){marker.position.fromArray(h.displayM);marker.visible=h.visible;}
     }
   }
-  setHotspots(visible: boolean): void {this.hotspotsVisible=visible;for(const marker of this.markers.values())marker.visible=visible&&!this.nativeSlot;this.refresh();}
   hotspots(): readonly Readonly<{id: InspectionId; anchor: SurfaceAnchor; sourceM: PointM; displayM: PointM; visible: boolean}>[] {
     const display=this.nativeSlot?.display;
-    if(display){const entries=new Map<InspectionId,number>();display.packet.batches.forEach((batch,i)=>{if(display.objects[i]?.visible){const id=batch.instance?nativeInspectionComponent(batch):batch.canonicalPart;entries.set(id,entries.get(id)??i);}});
+    if(display){const entries=new Map<InspectionId,number>();display.packet.batches.forEach((batch,i)=>{if(display.objects[i]?.visible&&engineeringDisplaySource(batch)){const id=batch.instance?nativeInspectionComponent(batch):batch.canonicalPart;entries.set(id,entries.get(id)??i);}});
       return [...entries].map(([id,index])=>{const batch=display.packet.batches[index],object=display.objects[index];if(!batch||!object)throw new GeometryError('Component','native hotspot');
         const [x,y,z]=batch.positions;if(x===undefined||y===undefined||z===undefined)throw new GeometryError('Format','native hotspot vertex');
         const anchor:SurfaceAnchor=Object.freeze({componentId:nativeInspectionComponent(batch),nativeBatch:index,displayAssetHash:display.packet.identity.displayAssetHash,localM:Object.freeze([x,y,z] satisfies PointM)});
@@ -188,27 +303,41 @@ export class SceneTools {
     return this.body.components.map(c=>{const local:PointM=Object.freeze(c.id==='closed_body'?[0,0,.45]:[0,0,0]);const anchor=Object.freeze({componentId:c.id,localM:local});
       return Object.freeze({id:c.id,anchor,sourceM:bodyPoint(c,local),displayM:xyz(this.anchor(anchor)),visible:this.hotspotsVisible&&this.group(c.id).visible});});
   }
+  /** Selectable display furniture is not an engineering source. An incomplete or foreign native anchor fails closed. */
+  measurementAdmission(anchor: SurfaceAnchor): 'engineering' | 'display-furniture' {
+    const batch=this.nativeBatch(anchor);
+    return !batch||engineeringDisplaySource(batch)?'engineering':'display-furniture';
+  }
   measure(a: SurfaceAnchor,b: SurfaceAnchor): Measurement {
+    if(this.measurementAdmission(a)==='display-furniture'||this.measurementAdmission(b)==='display-furniture')
+      throw new GeometryError('Component',DISPLAY_FURNITURE_MEASUREMENT);
     const pa=this.sourcePoint(a),pb=this.sourcePoint(b);
     const copy=(p:SurfaceAnchor):SurfaceAnchor=>Object.freeze({...p,localM:Object.freeze([...p.localM] satisfies PointM)});
     const authority=a.nativeBatch===undefined&&b.nativeBatch===undefined?'canonical-binary64':a.nativeBatch!==undefined&&b.nativeBatch!==undefined?'native-display-binary64':'mixed-binary64';
     const result:Measurement=Object.freeze({a:copy(a),b:copy(b),distanceM:Math.hypot(pa[0]-pb[0],pa[1]-pb[1],pa[2]-pb[2]),frame:'body',geometryHash:this.body.identity.scientificGeometryHash,authority});
-    this.measurement=result;this.anchors=[result.a,result.b];this.annotationsDirty=true;this.refresh();return result;
+    this.measurement=result;this.anchors=[result.a,result.b];this.updateRuler();return result;
+  }
+  private updateRuler(): void {
+    if(this.anchors.length!==2)return;
+    this.ruler.geometry.dispose();
+    this.ruler.geometry=new THREE.BufferGeometry().setFromPoints(this.anchors.map(a=>this.anchor(a)));
+    this.ruler.visible=true;
   }
   clearMeasurement(): void {this.measurement=null;this.anchors=[];this.ruler.visible=false;}
   pick(ndc: readonly [number,number], camera: THREE.Camera): SurfaceAnchor | null {
     if(!ndc.every(Number.isFinite))throw new GeometryError('Transform','pick coordinates');
     this.root.updateWorldMatrix(true,true);camera.updateMatrixWorld();const ray=new THREE.Raycaster();ray.setFromCamera(new THREE.Vector2(...ndc),camera);
     const display=this.nativeSlot?.display;
-    if(display){ray.params.Line.threshold=.01;ray.params.Points.threshold=.01;const meshes=display.objects.filter(o=>this.visible(o));for(const hit of ray.intersectObjects(meshes,false)){
-      const index=display.objects.findIndex(o=>o===hit.object),batch=display.packet.batches[index];if(!batch)throw new GeometryError('Component','native pick');
+    if(display){ray.params.Line.threshold=.01;ray.params.Points.threshold=.01;const meshes=display.draws.filter(o=>this.visible(o));for(const hit of ray.intersectObjects(meshes,false)){
+      const vertexIndex=hit.face?.a,index=display.batchIndexAt(hit.object, vertexIndex, hit.index),batch=display.packet.batches[index];if(!batch)throw new GeometryError('Component','native pick');
+      const slot=display.batchSlot(index);
       const localRay=ray.ray.clone().applyMatrix4(hit.object.matrixWorld.clone().invert());let exact:THREE.Vector3|null=null;
       const vertex=(i:number)=>{const x=batch.positions[i*3],y=batch.positions[i*3+1],z=batch.positions[i*3+2];if(x===undefined||y===undefined||z===undefined)throw new GeometryError('Format','native pick vertex');return new THREE.Vector3(x,y,z);};
       if(hit.face){
-        exact=localRay.intersectTriangle(vertex(hit.face.a),vertex(hit.face.b),vertex(hit.face.c),false,new THREE.Vector3());
-      }else if(hit.index!==undefined&&hit.object instanceof THREE.LineSegments){const a=batch.indices[hit.index],b=batch.indices[hit.index+1];if(a===undefined||b===undefined)throw new GeometryError('Format','native line segment');
+        exact=localRay.intersectTriangle(vertex(hit.face.a-slot.vertexStart),vertex(hit.face.b-slot.vertexStart),vertex(hit.face.c-slot.vertexStart),false,new THREE.Vector3());
+      }else if(hit.index!==undefined&&hit.object instanceof THREE.LineSegments){const local=hit.index-slot.indexStart,a=batch.indices[local],b=batch.indices[local+1];if(a===undefined||b===undefined)throw new GeometryError('Format','native line segment');
         const point=new THREE.Vector3();ray.ray.distanceSqToSegment(hit.object.localToWorld(vertex(a)),hit.object.localToWorld(vertex(b)),new THREE.Vector3(),point);exact=hit.object.worldToLocal(point);
-      }else if(hit.index!==undefined&&hit.object instanceof THREE.Points)exact=vertex(hit.index);
+      }else if(hit.index!==undefined&&hit.object instanceof THREE.Points)exact=vertex(hit.index-slot.vertexStart);
       if(!exact)continue;const p=this.root.worldToLocal(hit.object.localToWorld(exact.clone()));if(this.section){const coordinate=p.getComponent(this.section.axis);if(this.section.retainPositive?coordinate<this.section.offsetM:coordinate>this.section.offsetM)continue;}
       return Object.freeze({componentId:nativeInspectionComponent(batch),nativeBatch:index,displayAssetHash:display.packet.identity.displayAssetHash,localM:xyz(exact)});
     }return null;}
@@ -230,7 +359,12 @@ export class SceneTools {
     this.clearFlows();this.flow=Object.freeze(accepted);
     for(const f of accepted){const arrow=new THREE.ArrowHelper(new THREE.Vector3(1,0,0),new THREE.Vector3(),1,0xe4c369,.12,.05);arrow.userData.watts=f.watts;arrow.userData.sourceIdentity=f.sourceIdentity;
       for(const glyph of [arrow.line,arrow.cone]){glyph.renderOrder=20;const materials=Array.isArray(glyph.material)?glyph.material:[glyph.material];for(const m of materials)m.depthTest=false;}
-      this.flows.add(arrow);}this.refresh();
+      this.flows.add(arrow);}this.updateFlows();
+  }
+  private updateFlows(): void {
+    this.flow.forEach((f,i)=>{const arrow=this.flows.children[i];if(!(arrow instanceof THREE.ArrowHelper))return;
+      const a=this.anchor(f.watts<0?f.to:f.from),b=this.anchor(f.watts<0?f.from:f.to),direction=b.sub(a),length=direction.length();arrow.position.copy(a);arrow.visible=length>0&&f.watts!==0;
+      if(length>0){arrow.setDirection(direction.normalize());arrow.setLength(length,Math.min(.12,length*.25),Math.min(.05,length*.15));}});
   }
   private clearFlows(): void {for(const object of [...this.flows.children]){if(object instanceof THREE.ArrowHelper)object.dispose();this.flows.remove(object);}}
   /** Presentation of supplied native wrenches only. Missing numeric points never become CG/origin defaults. */
@@ -242,7 +376,12 @@ export class SceneTools {
         case 'unavailable': if(!f.reason.trim())throw new GeometryError('Format','native force unavailable reason');return Object.freeze({...f});
         case 'available': {
           const pointM=copy(f.pointM),vectorN=copy(f.vectorN);
-          if(!Number.isFinite(Math.hypot(...vectorN)))throw new GeometryError('Transform','native force magnitude');
+          const magnitude=Math.hypot(...vectorN),scale=forceDisplayScale(f);
+          if(!Number.isFinite(magnitude))throw new GeometryError('Transform','native force magnitude');
+          if(!Number.isFinite(scale)||scale<=0)throw new GeometryError('Transform','native force scale');
+          const length=magnitude*scale;
+          if(!Number.isFinite(length)||(magnitude>0&&length===0))
+            throw new GeometryError('Transform','native force display length');
           switch(f.frame){
             case 'body': return Object.freeze({...f,pointM,vectorN});
             case 'world': return Object.freeze({...f,pointM,vectorN,...(f.displayOffsetM?{displayOffsetM:copy(f.displayOffsetM)}:{})});
@@ -252,31 +391,68 @@ export class SceneTools {
         default: {const unknownForce:never=f;throw new GeometryError('Format',String(unknownForce));}
       }
     });
-    this.nativeGlyphs.forEach(g=>g.arrow.dispose());this.forceRoot.clear();this.nativeForces=Object.freeze(accepted);
+    this.refresh();
+    const previous=[...this.nativeGlyphs];
+    this.nativeForces=Object.freeze(accepted);
     this.nativeGlyphs=accepted.filter((f):f is AvailableNativeForce=>f.kind==='available').map(force=>{
+      const index=previous.findIndex(g=>g.force.name===force.name);
+      const reusable=index<0?undefined:previous.splice(index,1)[0];
+      if(reusable)return {force,arrow:reusable.arrow};
       const arrow=new THREE.ArrowHelper(new THREE.Vector3(1,0,0),new THREE.Vector3(),0,0xe4c369);
+      arrow.name=force.name;
       for(const glyph of [arrow.line,arrow.cone]){glyph.renderOrder=21;const materials=Array.isArray(glyph.material)?glyph.material:[glyph.material];for(const m of materials)m.depthTest=false;}
-      this.forceRoot.add(arrow);return {force,arrow};});this.refresh();
+      this.forceRoot.add(arrow);return {force,arrow};
+    });
+    for(const {arrow} of previous){arrow.removeFromParent();arrow.dispose();}
+    this.updateNativeForces(false);
+  }
+  setNativeForceVisible(name:string,visible:boolean):void {
+    if(visible)this.hiddenNativeForces.delete(name);
+    else this.hiddenNativeForces.add(name);
+    for(const {force,arrow} of this.nativeGlyphs)if(force.name===name)
+      arrow.visible=visible&&force.vectorN.some(component=>component!==0);
+  }
+  /** Synchronize the inherited pose, including changes made by the road or car root. */
+  refresh(): void {
+    this.root.updateWorldMatrix(true,false);
+    const poseChanged=!this.lastWorldMatrix?.equals(this.root.matrixWorld);
+    if(poseChanged){
+      (this.lastWorldMatrix??=new THREE.Matrix4()).copy(this.root.matrixWorld);
+      this.root.updateWorldMatrix(false,true);
+      if(this.section)this.updateClipping();
+      this.updateNativeForces(true);
+    }
+    if(this.nativeSlot&&(poseChanged||(this.hotspotsVisible&&this.hotspotRootVisible!==this.visible(this.root))))this.updateHotspotMarkers();
   }
   /** Plane is defined in display body coordinates; engineering triangles are never cut or edited. */
-  refresh(): void {
-    this.root.updateWorldMatrix(true,true);
+  private updateClipping(): void {
     const normal=this.section ? new THREE.Vector3(...[0,1,2].map(i=>i===this.section?.axis?(this.section.retainPositive?1:-1):0)) : null;
     const planes=normal&&this.section?[new THREE.Plane(normal,-this.section.offsetM*(this.section.retainPositive?1:-1)).applyMatrix4(this.root.matrixWorld)]:[];
     for(const m of this.materials){if((m.clippingPlanes?.length??0)!==planes.length)m.needsUpdate=true;m.clippingPlanes=planes;}
-    for(const object of this.nativeSlot?.display?.objects??[])for(const m of Array.isArray(object.material)?object.material:[object.material]){if((m.clippingPlanes?.length??0)!==planes.length)m.needsUpdate=true;m.clippingPlanes=planes;}
-    for(const h of this.nativeSlot?this.hotspots():[]){const marker=this.nativeMarkers.get(h.id);if(marker){marker.position.fromArray(h.displayM);marker.visible=h.visible;}}
-    if(this.annotationsDirty&&this.anchors.length===2){this.ruler.geometry.dispose();this.ruler.geometry=new THREE.BufferGeometry().setFromPoints(this.anchors.map(a=>this.anchor(a)));this.ruler.visible=true;}
-    this.annotationsDirty=false;
-    this.flow.forEach((f,i)=>{const arrow=this.flows.children[i];if(!(arrow instanceof THREE.ArrowHelper))return;
-      const a=this.anchor(f.watts<0?f.to:f.from),b=this.anchor(f.watts<0?f.from:f.to),direction=b.sub(a),length=direction.length();arrow.position.copy(a);arrow.visible=length>0&&f.watts!==0;
-      if(length>0){arrow.setDirection(direction.normalize());arrow.setLength(length,Math.min(.12,length*.25),Math.min(.05,length*.15));}});
-    const inverse=this.root.matrixWorld.clone().invert();
-    for(const {force,arrow} of this.nativeGlyphs){const magnitude=Math.hypot(...force.vectorN);arrow.visible=magnitude>0;if(magnitude===0)continue;
-      const point=new THREE.Vector3(...force.pointM),direction=new THREE.Vector3(...force.vectorN).normalize();
-      switch(force.frame){case 'body':break;case 'world':if(force.displayOffsetM)point.add(new THREE.Vector3(...force.displayOffsetM));point.applyMatrix4(inverse);direction.transformDirection(inverse);break;
+    for(const object of [...(this.nativeSlot?.display?.objects??[]),...(this.nativeSlot?.display?.draws??[])])for(const m of Array.isArray(object.material)?object.material:[object.material]){if((m.clippingPlanes?.length??0)!==planes.length)m.needsUpdate=true;m.clippingPlanes=planes;}
+  }
+  private updateNativeForces(worldOnly: boolean): void {
+    let inverse: THREE.Matrix4 | undefined;
+    for(const {force,arrow} of this.nativeGlyphs){
+      if(worldOnly&&force.frame!=='world')continue;
+      const magnitude=Math.hypot(...force.vectorN);
+      arrow.visible=magnitude>0&&!this.hiddenNativeForces.has(force.name);
+      if(magnitude===0)continue;
+      const [x,y,z]=force.vectorN;
+      const point=new THREE.Vector3(...force.pointM),direction=new THREE.Vector3(x/magnitude,y/magnitude,z/magnitude);
+      switch(force.frame){case 'body':break;case 'world':if(force.displayOffsetM)point.add(new THREE.Vector3(...force.displayOffsetM));inverse??=this.root.matrixWorld.clone().invert();point.applyMatrix4(inverse);direction.transformDirection(inverse);break;
         default:{const unknownFrame:never=force;throw new GeometryError('Transform',String(unknownFrame));}}
-      arrow.position.copy(point);arrow.setDirection(direction);const length=magnitude*FORCE_DISPLAY_SCALE_M_PER_N;arrow.setLength(length,Math.min(.2,length*.28),Math.min(.09,length*.14));
+      arrow.position.copy(point);
+      // ArrowHelper.setDirection snaps near the Y axis. Keep the actual native direction.
+      const across=Math.hypot(direction.x,direction.z);
+      if(across===0)arrow.quaternion.set(direction.y<0?1:0,0,0,direction.y<0?0:1);
+      else arrow.quaternion.setFromAxisAngle(new THREE.Vector3(direction.z/across,0,-direction.x/across),Math.atan2(across,direction.y));
+      const length=magnitude*forceDisplayScale(force);
+      const headLength=Math.min(.2,length*.28);
+      arrow.setLength(length,headLength,Math.min(.09,length*.14));
+      // The default minimum shaft can extend beyond a very small arrow's native tip.
+      arrow.line.scale.y=length-headLength;
+      arrow.line.updateMatrix();
     }
   }
   sectionSegments(): readonly (readonly [PointM,PointM])[] {
@@ -302,10 +478,12 @@ export class SceneTools {
       paintColorsSrgb:[...new Set(display.objects.flatMap(o=>(Array.isArray(o.material)?o.material:[o.material]).flatMap(m=>m.userData.materialClass==='body-paint'&&'color' in m&&m.color instanceof THREE.Color?['#'+m.color.getHexString()]:[])))],wireframe:this.structure,
       transforms:display.root.children.flatMap(owner=>[owner,...owner.children.filter(child=>child instanceof THREE.Group)].map(group=>({owner:owner.name,instance:group===owner?'':group.name,translationM:xyz(group.position),
         quaternionWxyz:[group.quaternion.w,group.quaternion.x,group.quaternion.y,group.quaternion.z],visible:this.visible(group)})))}:null;
+    const forceScales=new Set(this.nativeGlyphs.filter(({force})=>force.vectorN.some(component=>component!==0)).map(({force})=>forceDisplayScale(force)));
+    const forceDisplayScaleMPerN=forceScales.size>1?null:forceScales.values().next().value??FORCE_DISPLAY_SCALE_M_PER_N;
     return {identity:this.body.identity,componentCount:this.body.components.length,canonicalSurfaceVisible:!display,nativeDisplay,section:this.section,explosion:this.explosion,hotspots:this.hotspots(),
       wheelMotion:this.wheelMotion,
       displayMaterials:this.materials.map(m=>({patch:Number(m.userData.patch),colorSrgb:'#'+m.color.getHexString(),metalness:m.metalness,roughness:m.roughness,clearcoat:m.clearcoat,clearcoatRoughness:m.clearcoatRoughness,envMapIntensity:m.envMapIntensity,wireframe:m.wireframe})),
-      nativeForces:this.nativeForces,forceDisplayScaleMPerN:FORCE_DISPLAY_SCALE_M_PER_N,
+      nativeForces:this.nativeForces,forceDisplayScaleMPerN,
       nativeForceDisplay:this.nativeGlyphs.map(g=>({name:g.force.name,pointDisplayM:xyz(g.arrow.position),visible:g.arrow.visible})),
       components:this.body.components.map(c=>({id:c.id,visible:this.nativeSlot?this.visible(this.nativeGroup(c.id)):this.group(c.id).visible,translationM:xyz(this.group(c.id).position),quaternionWxyz:c.quaternionWxyz})),
       measurement:this.measurement?{...this.measurement,label:'原始几何距离'}:null,powerFlow:this.flow,engineeringBoundaryChanged:false};

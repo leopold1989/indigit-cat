@@ -5,7 +5,7 @@ import { BODY, wingCoefficients } from './model.ts';
 import type { Config, PairSample, Sample, Vehicle } from './model.ts';
 import {loadCanonicalBody, readMechanismAssembly, GeometryError} from './geometry-loader.ts';
 import type {CanonicalBody, GeometryRequest, PointM, MechanismAssembly, MechanismTrust} from './geometry-loader.ts';
-import {SceneTools, rigidPose, finitePoint} from './scene-tools.ts';
+import {SceneTools, rigidPose, finitePoint, releaseSceneBindings} from './scene-tools.ts';
 import type {BodyPose, CameraState, NativeForce} from './scene-tools.ts';
 import {NativeDisplaySlot} from './native-display.ts';
 import type {DisplayRequest, NativeDisplayPacket} from './display-loader.ts';
@@ -59,12 +59,16 @@ export class VehicleScene {
   private readonly keyLight = new THREE.DirectionalLight(0xfff1dd, 1.95);
   private readonly keyTarget = new THREE.Object3D();
   private environmentTexture: THREE.Texture | null = null;
+  private environmentTarget: THREE.WebGLRenderTarget | null = null;
   private renderer: THREE.WebGLRenderer | null = null;
   private controls: OrbitControls | null = null;
   private resizeObserver: ResizeObserver | null = null;
   private frame = 0;
+  private sampling = false;
   private disposed = false;
   private failed = false;
+  private contextUnavailable = false;
+  private contextEpoch = 0;
   private hasFocus = false;
   private mode: ViewMode = 'compare';
   private pair: PairSample | null = null;
@@ -209,10 +213,7 @@ export class VehicleScene {
       this.renderer.shadowMap.enabled = true;
       this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
       // Studio image-based lighting: reflections and metal response without any external asset.
-      const pmrem = new THREE.PMREMGenerator(this.renderer);
-      this.environmentTexture = pmrem.fromScene(new RoomEnvironment(), .04).texture;
-      this.scene.environment = this.environmentTexture;
-      pmrem.dispose();
+      this.installEnvironment(this.renderer);
       const canvas = this.renderer.domElement;
       canvas.style.cssText = 'display:block;width:100%;height:100%;touch-action:none';
       canvas.setAttribute('role', 'img');
@@ -326,8 +327,8 @@ export class VehicleScene {
   private makeCar(id: 'A' | 'B'): Car {
     const root = new THREE.Group();
     const paint = new THREE.MeshPhysicalMaterial({
-      color: id === 'A' ? 0x23a8bd : 0xd5762a, metalness: .48, roughness: .38,
-      clearcoat: .78, clearcoatRoughness: .12, envMapIntensity: .85,
+      color: id === 'A' ? 0x23a8bd : 0xd5762a, metalness: .08, roughness: .46,
+      clearcoat: 1, clearcoatRoughness: .14, envMapIntensity: .62,
     });
     // No substitute body is drawn while the native canonical package is absent.
     root.visible=false;
@@ -442,6 +443,50 @@ export class VehicleScene {
     const rect=this.renderer.domElement.getBoundingClientRect();
     return this.inspection(id).pick([(client[0]-rect.left)/rect.width*2-1,1-(client[1]-rect.top)/rect.height*2],this.camera);
   }
+  sampleCanvas(): {width: number; height: number; drawingBufferWidth: number; drawingBufferHeight: number; pixelRatio: number} {
+    const canvas = this.renderer?.domElement;
+    const gl = this.renderer?.getContext();
+    return {width: canvas?.clientWidth ?? 0, height: canvas?.clientHeight ?? 0, drawingBufferWidth: gl?.drawingBufferWidth ?? 0, drawingBufferHeight: gl?.drawingBufferHeight ?? 0, pixelRatio: this.renderer?.getPixelRatio() ?? 0};
+  }
+  sampleFrame(): {calls: number; triangles: number; geometries: number; textures: number; programs: number} {
+    const info = this.renderer?.info;
+    return {calls: info?.render.calls ?? 0, triangles: info?.render.triangles ?? 0, geometries: info?.memory.geometries ?? 0, textures: info?.memory.textures ?? 0, programs: info?.programs?.length ?? 0};
+  }
+  beginSampling(): void {
+    if (this.disposed) return;
+    this.sampling = true;
+    cancelAnimationFrame(this.frame);
+    this.frame = 0;
+  }
+  endSampling(): void {
+    this.sampling = false;
+    if (!this.disposed && !this.failed && this.renderer && this.frame === 0) this.frame = requestAnimationFrame(this.draw);
+  }
+  samplingActive(): boolean { return this.sampling && !this.disposed; }
+  animationLoopActive(): boolean { return !this.disposed && !this.failed && !this.sampling && this.frame !== 0; }
+  renderSampleFrame(): {calls: number; triangles: number; geometries: number; textures: number; programs: number; drawingBufferWidth: number; drawingBufferHeight: number; camera: CameraState} {
+    if (!this.renderer) return {calls: 0, triangles: 0, geometries: 0, textures: 0, programs: 0, drawingBufferWidth: 0, drawingBufferHeight: 0, camera: this.cameraState()};
+    if (this.contextUnavailable) throw new GeometryError('Asset','WebGL context lost');
+    this.controls?.update();
+    this.cars.A.tools?.refresh(); this.cars.B.tools?.refresh();
+    this.renderer.render(this.scene, this.camera);
+    const canvas = this.sampleCanvas();
+    return {...this.sampleFrame(), drawingBufferWidth: canvas.drawingBufferWidth, drawingBufferHeight: canvas.drawingBufferHeight, camera: this.cameraState()};
+  }
+  sampleCarPose(id: 'A' | 'B'): {positionM: [number, number, number]; quaternionWxyz: [number, number, number, number]} {
+    const root = this.cars[id].root;
+    return {positionM: [root.position.x, root.position.y, root.position.z], quaternionWxyz: [root.quaternion.w, root.quaternion.x, root.quaternion.y, root.quaternion.z]};
+  }
+  sampleRender(): {calls: number; triangles: number; geometries: number; textures: number; programs: number; drawingBufferWidth: number; drawingBufferHeight: number; camera: CameraState} {
+    return this.renderSampleFrame();
+  }
+  sampleGpu(): string {
+    const gl = this.renderer?.getContext();
+    if (!gl) return 'unavailable';
+    const ext = gl.getExtension('WEBGL_debug_renderer_info');
+    const value = ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER);
+    return typeof value === 'string' && value.trim() ? value : 'unavailable';
+  }
   inspectionState() {
     this.scene.updateMatrixWorld(true);
     return {pointHighlight:this.nativePoint?{...this.nativePoint,displayOffsetM:[0,this.nativePoint.side==='A'?LANE:-LANE,0],displayPointM:this.nativePointMarker.position.toArray(),frame:'world'}:null,geometryHash:this.body?.identity.scientificGeometryHash??null,identity:this.body?.identity??null,camera:this.cameraState(),mode:this.mode,
@@ -451,10 +496,12 @@ export class VehicleScene {
       poses:{A:this.cars.A.root.matrixWorld.toArray(),B:this.cars.B.root.matrixWorld.toArray()},assetStatus:this.assetStatus.hidden?'ready':this.assetStatus.textContent};
   }
   async capturePng(): Promise<Readonly<{png: Blob; metadata: ReturnType<VehicleScene['inspectionState']>}>> {
-    if(!this.body||!this.renderer||this.failed||this.disposed)throw new GeometryError('Asset','valid rendered body required');
+    const renderer=this.renderer,epoch=this.contextEpoch;
+    if(!this.body||!renderer||this.failed||this.disposed||renderer.getContext().isContextLost())throw new GeometryError('Asset','valid rendered body required');
     this.cars.A.tools?.refresh();this.cars.B.tools?.refresh();
-    this.renderer.render(this.scene,this.camera);const metadata=this.inspectionState();
-    const png=await new Promise<Blob>((resolve,reject)=>this.renderer?.domElement.toBlob(blob=>blob?resolve(blob):reject(new GeometryError('Asset','PNG encoding')),'image/png'));
+    renderer.render(this.scene,this.camera);const metadata=this.inspectionState();
+    const png=await new Promise<Blob>((resolve,reject)=>renderer.domElement.toBlob(blob=>blob?resolve(blob):reject(new GeometryError('Asset','PNG encoding')),'image/png'));
+    if(this.disposed||this.failed||this.contextEpoch!==epoch||renderer.getContext().isContextLost())throw new GeometryError('Asset','WebGL context invalidated the captured frame');
     return {png,metadata};
   }
 
@@ -631,7 +678,7 @@ export class VehicleScene {
       this.controls?.update();
       this.cars.A.tools?.refresh();this.cars.B.tools?.refresh();
       this.renderer.render(this.scene, this.camera);
-      this.frame = requestAnimationFrame(this.draw);
+      this.frame = this.sampling ? 0 : requestAnimationFrame(this.draw);
     } catch (error) {
       this.fail(`三维渲染已停止：${error instanceof Error ? error.message : String(error)}`);
     }
@@ -639,17 +686,35 @@ export class VehicleScene {
 
   private readonly contextLost = (event: Event): void => {
     event.preventDefault();
+    if (this.disposed || !this.renderer?.getContext().isContextLost()) return;
+    this.contextUnavailable = true;
+    this.contextEpoch++;
     this.fail('WebGL 图形上下文丢失，三维显示已暂停。等待浏览器恢复；当前画面不代表继续计算。');
+    releaseSceneBindings([this.scene]);
+    this.dashes.dispose();
+    for (const texture of this.textures) texture.dispose();
+    this.releaseEnvironment();
+    this.keyLight.shadow.dispose();
+    this.keyLight.shadow.map = null;
+    this.keyLight.shadow.mapPass = null;
   };
 
   private readonly contextRestored = (): void => {
-    if (this.disposed) return;
+    if (this.disposed || !this.contextUnavailable || !this.renderer || this.renderer.getContext().isContextLost()) return;
+    try {
+      this.installEnvironment(this.renderer);
+      if (this.renderer.getContext().isContextLost()) return;
+    } catch (error) {
+      this.fail(`WebGL 图形资源恢复失败：${error instanceof Error ? error.message : String(error)}`);
+      return;
+    }
+    this.contextUnavailable = false;
     this.failed = false;
     this.warning?.remove();
     this.warning = null;
     this.fitButton.disabled = false;
     this.resize();
-    this.frame = requestAnimationFrame(this.draw);
+    this.frame = this.sampling ? 0 : requestAnimationFrame(this.draw);
   };
 
   private fail(message: string): void {
@@ -665,9 +730,29 @@ export class VehicleScene {
     this.warning.textContent = message;
   }
 
+  private installEnvironment(renderer: THREE.WebGLRenderer): void {
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    const room = new RoomEnvironment();
+    try {
+      this.environmentTarget = pmrem.fromScene(room, .04);
+      this.environmentTexture = this.environmentTarget.texture;
+      this.scene.environment = this.environmentTexture;
+    } finally {
+      room.dispose();
+      pmrem.dispose();
+    }
+  }
+
+  private releaseEnvironment(): void {
+    this.scene.environment = null;
+    this.environmentTarget?.dispose();
+    this.environmentTarget = null;
+    this.environmentTexture = null;
+  }
+
   dispose(): void {
     if (this.disposed) return;
-    this.disposed = true;this.loadEpoch++;this.loading?.abort();
+    this.disposed = true;this.sampling = false;this.loadEpoch++;this.loading?.abort();
     for(const car of Object.values(this.cars)){car.tools?.dispose();car.paint.dispose();}
     this.assetStatus.remove();this.illustrationLabel.remove();
     if(!this.nativePointMarker.parent){this.nativePointMarker.geometry.dispose();this.nativePointMarker.material.dispose();}
@@ -690,8 +775,10 @@ export class VehicleScene {
     geometries.forEach(geometry => geometry.dispose());
     materials.forEach(material => material.dispose());
     this.textures.forEach(texture => texture.dispose());
-    this.environmentTexture?.dispose();
-    this.environmentTexture = null;
+    this.releaseEnvironment();
+    this.keyLight.shadow.map?.dispose();
+    this.keyLight.shadow.map = null;
+    this.keyLight.dispose();
     if (this.renderer) {
       const canvas = this.renderer.domElement;
       canvas.removeEventListener('webglcontextlost', this.contextLost);

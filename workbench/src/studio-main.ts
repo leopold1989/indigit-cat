@@ -1,9 +1,10 @@
-import {loadNativeDisplay} from './display-loader.ts';
+import {designMountDiagnostic, loadNativeDisplay} from './display-loader.ts';
+import {applyPresentationMount, presentationMountStep} from './studio-presentation.ts';
 import type {DisplayGroup, NativeDisplayPacket} from './display-loader.ts';
 import {ENGINE_MODES, HOOD_SPEEDS, TEACHING_RPM, createSession, reduceSession, requestPose} from './studio-session.ts';
 import type {StudioAction, StudioPose, StudioSession} from './studio-session.ts';
-import {StudioView} from './studio-view.ts';
-import type {StudioSelection} from './studio-view.ts';
+import {REVIEW_CAMERAS, STRIPE_POSITIONS, StudioView, surfaceFromKey} from './studio-view.ts';
+import type {ReviewShotSurface, StudioSelection, StripePosition} from './studio-view.ts';
 import {adjacentVersion, STUDIO_MOUNTS} from './studio-design/editor-contract.ts';
 import type {StudioEditorHooks} from './studio-design/editor-contract.ts';
 import {connectManualStudio} from './studio-design/connect.ts';
@@ -33,6 +34,7 @@ let loadedStructural = '';
 let loadedPhase = Number.NaN;
 let loadedSupport = Number.NaN;
 let bodySelection: StudioSelection | null = null;
+let surface: 'paint' | 'clay' = 'paint';
 let versionSignature = '';
 let designNotice = '';
 const abort = {current: new AbortController()};
@@ -127,6 +129,16 @@ function numberField(id: string, label: string, min: number, max: number, step: 
   wrap.append(name, element);
   return wrap;
 }
+function setSurface(mode: 'paint' | 'clay'): void {
+  surface = mode;
+  view.setReviewSurface(mode);
+  paint();
+}
+let presentation: 'design' | 'native' = 'design';
+function setPresentation(next: 'design' | 'native'): void {
+  presentation = next;
+  void pump();
+}
 function act(action: StudioAction, reload = false): void {
   session = reduceSession(session, action);
   paint();
@@ -175,10 +187,91 @@ wireInput.type = 'checkbox';
 wireInput.id = 'studio-wireframe';
 wire.append(wireInput, document.createTextNode(' 线框'));
 wireInput.addEventListener('change', () => view.setWireframe(wireInput.checked));
-controls.append(electric, wire);
+const lamps = document.createElement('label');
+const lampsInput = document.createElement('input');
+lampsInput.type = 'checkbox';
+lampsInput.id = 'studio-lamps';
+lamps.append(lampsInput, document.createTextNode(' 开灯（展示状态，不计入电耗）'));
+lampsInput.addEventListener('change', () => {
+  if (lampsInput.checked && !view.lampDisplayAvailable()) {
+    lampsInput.checked = false;
+    view.setLampsLit(false);
+    notice = '原生忠实没有可单独点亮的灯件。请回到造型展示再开灯。';
+    paint();
+    return;
+  }
+  notice = '';
+  view.setLampsLit(lampsInput.checked);
+  bodySelection = view.snapshot().selected;
+  renderSelection();
+});
+const surfaceGroup = document.createElement('div');
+surfaceGroup.className = 'studio-surface';
+surfaceGroup.setAttribute('role', 'radiogroup');
+surfaceGroup.setAttribute('aria-label', '表面。左右方向键在原漆和灰模之间切换。');
+const surfacePaint = button('studio-surface-paint', '原漆', () => setSurface('paint'));
+const surfaceClay = button('studio-surface-clay', '灰模', () => setSurface('clay'));
+surfacePaint.setAttribute('role', 'radio');
+surfaceClay.setAttribute('role', 'radio');
+surfaceGroup.append(surfacePaint, surfaceClay);
+surfaceGroup.addEventListener('keydown', event => {
+  const next = surfaceFromKey(surface, event.key);
+  if (!next) return;
+  event.preventDefault();
+  setSurface(next);
+  (next === 'clay' ? surfaceClay : surfacePaint).focus();
+});
+const reviewCamera = document.createElement('select');
+reviewCamera.id = 'studio-review-camera';
+reviewCamera.setAttribute('aria-label', '复核镜头');
+const reviewDefault = document.createElement('option');
+reviewDefault.value = '';
+reviewDefault.textContent = '产品镜头';
+reviewCamera.append(reviewDefault);
+for (const camera of REVIEW_CAMERAS) {
+  const option = document.createElement('option');
+  option.value = camera.id;
+  option.textContent = camera.projection === 'orthographic' ? camera.id + ' · 正交' : camera.id;
+  reviewCamera.append(option);
+}
+const reviewInspection = document.createElement('select');
+reviewInspection.id = 'studio-review-inspection';
+reviewInspection.setAttribute('aria-label', '测试检查');
+for (const [value, text] of [['', '不额外检查'], ['silhouette', '纯黑剪影'], ['stripes', '反射条纹']] as const) {
+  const option = document.createElement('option');
+  option.value = value;
+  option.textContent = text;
+  reviewInspection.append(option);
+}
+const reviewStripe = document.createElement('select');
+reviewStripe.id = 'studio-review-stripe';
+reviewStripe.setAttribute('aria-label', '条纹位置');
+for (const position of STRIPE_POSITIONS) {
+  const option = document.createElement('option');
+  option.value = String(position);
+  option.textContent = '条纹 ' + position;
+  reviewStripe.append(option);
+}
+const presentationGroup = document.createElement('div');
+presentationGroup.className = 'studio-surface';
+presentationGroup.setAttribute('role', 'radiogroup');
+presentationGroup.setAttribute('aria-label', '外形。造型展示是当前车身，原生忠实恢复工程轮廓。');
+const presentationDesign = button('studio-presentation-design', '造型展示', () => setPresentation('design'));
+const presentationNative = button('studio-presentation-native', '原生忠实', () => setPresentation('native'));
+presentationDesign.setAttribute('role', 'radio');
+presentationNative.setAttribute('role', 'radio');
+presentationGroup.append(presentationDesign, presentationNative);
+controls.append(electric, wire, lamps, presentationGroup, surfaceGroup);
 const sessionTitle = document.createElement('h2');
 sessionTitle.textContent = '机构与视图';
 sessionHost.append(sessionTitle, toolbar, controls);
+const testTools = required('#studio-test-tools');
+const testTitle = document.createElement('h2');
+testTitle.textContent = '测试检查';
+const testNote = document.createElement('p');
+testNote.className = 'studio-note';
+testNote.textContent = '剪影和条纹只在这里读取复核帧。日常表面只有原漆 / 灰模。';
+testTools.append(testTitle, testNote, reviewCamera, reviewInspection, reviewStripe, button('studio-review-read', '读取复核帧', () => { void readReviewFrame(); }));
 
 const editorTitle = document.createElement('h2');
 editorTitle.textContent = '尾唇尺寸';
@@ -279,6 +372,10 @@ function setStudioMode(mode: 'design' | 'compare' | 'check'): void {
 }
 function bindLoadedBody(): void {
   if (!packet || packet.object !== 'body') throw new Error('当前没有可绑定的整车画面。设计记录未改变。');
+  if (packet.presentation === 'design') {
+    const diagnostic = designMountDiagnostic(packet.designSurfaceId ?? '');
+    throw new Error(diagnostic ?? '造型展示面不能绑到工程尾唇挂点。已拒绝绑定。');
+  }
   editor.acceptOriginalBody({engineeringBodyId: packet.engineeringBodyId});
 }
 function browserDesignStore(): DesignStore {
@@ -305,13 +402,24 @@ function paint(): void {
   if (hoodSpeed instanceof HTMLSelectElement && document.activeElement !== hoodSpeed) hoodSpeed.value = String(session.hoodSpeed);
   if (hood instanceof HTMLInputElement) { hood.disabled = pose.object !== 'body'; if (document.activeElement !== hood) hood.value = String(pose.hoodDeg); }
   if (phase instanceof HTMLInputElement && document.activeElement !== phase) phase.value = String(pose.phaseDeg);
+  surfacePaint.setAttribute('aria-checked', surface === 'paint' ? 'true' : 'false');
+  surfaceClay.setAttribute('aria-checked', surface === 'clay' ? 'true' : 'false');
+  presentationDesign.setAttribute('aria-checked', presentation === 'design' ? 'true' : 'false');
+  presentationNative.setAttribute('aria-checked', presentation === 'native' ? 'true' : 'false');
   electricInput.checked = session.electricPreferred;
   electricInput.disabled = pose.object !== 'body';
+  if (!view.lampDisplayAvailable() && view.lampsAreLit()) view.setLampsLit(false);
+  lampsInput.checked = view.lampsAreLit();
+  lampsInput.disabled = pose.object !== 'body' || !view.lampDisplayAvailable();
+  lamps.title = lampsInput.disabled && pose.object === 'body' ? '原生忠实没有可单独点亮的灯件。请回到造型展示再开灯。' : '';
+  if (lampsInput.disabled && pose.object === 'body' && packet?.presentation !== 'design')
+    notice = notice || '原生忠实没有可单独点亮的灯件。请回到造型展示再开灯。';
   const play = document.querySelector('#studio-play');
   if (play instanceof HTMLButtonElement) play.disabled = session.playing;
   const pause = document.querySelector('#studio-pause');
   if (pause instanceof HTMLButtonElement) pause.disabled = !session.playing;
-  const shown = packet ? `已显示 ${packet.object === 'body' ? '整车' : '独立 I4'} · 模式 ${ENGINE_MODES[packet.mode] ?? packet.mode} · 机盖 ${packet.hoodDegrees}° · 相位 ${(packet.crankRadians * 180 / Math.PI).toFixed(1)}°` : '尚未显示';
+  const shownLabel = packet?.presentation === 'design' ? (packet.presentationLabel ?? '造型展示') : '原生忠实';
+  const shown = packet ? `已显示 ${packet.object === 'body' ? '整车' : '独立 I4'} · ${shownLabel} · 模式 ${ENGINE_MODES[packet.mode] ?? packet.mode} · 机盖 ${packet.hoodDegrees}° · 相位 ${(packet.crankRadians * 180 / Math.PI).toFixed(1)}° · 表面 ${surface === 'clay' ? '灰模' : '原漆'}` : '尚未显示';
   const requested = `控制 · 机盖 ${pose.hoodDeg.toFixed(1)}° · 相位 ${pose.phaseDeg.toFixed(1)}°`;
   if (!loading) status.textContent = [session.error, notice, session.playing ? '播放中' : '已暂停', requested, shown, editor.diagnosticText].filter(Boolean).join(' · ');
   const p50 = view.frameP50();
@@ -433,18 +541,29 @@ function labelGroup(group: DisplayGroup): string {
 }
 
 function structuralKey(pose: StudioPose): string {
-  return [pose.object, pose.mode, pose.electric, pose.effects].join('|');
+  return [pose.object, pose.mode, pose.electric, pose.effects, presentation].join('|');
 }
 
-async function fetchPacket(path: string, payload: unknown, signal: AbortSignal): Promise<NativeDisplayPacket> {
+async function fetchPacket(path: string, payload: unknown, signal: AbortSignal): Promise<{packet: NativeDisplayPacket; requestId: string}> {
   const response = await fetch(path, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload), signal, cache: 'no-store'});
   const body: unknown = await response.json();
   if (!response.ok || !body || typeof body !== 'object') throw new Error(messageOf(body) || '显示请求失败。');
-  const record = body as {baseUrl?: unknown; trust?: unknown};
+  const record = body as {id?: unknown; baseUrl?: unknown; trust?: unknown};
+  if (typeof record.id !== 'string' || !/^[0-9a-f]{64}$/.test(record.id)) throw new Error('显示请求没有身份。');
   if (typeof record.baseUrl !== 'string' || !record.trust) throw new Error(messageOf(body) || '显示准入不完整。');
   const trust = record.trust as {manifestSha256?: unknown; displayAssetHash?: unknown; sourceInputSha256?: unknown};
   if (typeof trust.manifestSha256 !== 'string' || typeof trust.displayAssetHash !== 'string' || typeof trust.sourceInputSha256 !== 'string') throw new Error('显示身份不完整。');
-  return loadNativeDisplay({baseUrl: new URL(record.baseUrl, location.origin).href, trust: {manifestSha256: trust.manifestSha256, displayAssetHash: trust.displayAssetHash, sourceInputSha256: trust.sourceInputSha256}, signal});
+  const packet = await loadNativeDisplay({baseUrl: new URL(record.baseUrl, location.origin).href, trust: {manifestSha256: trust.manifestSha256, displayAssetHash: trust.displayAssetHash, sourceInputSha256: trust.sourceInputSha256}, signal});
+  if (packet.identity.displayAssetHash !== trust.displayAssetHash) throw new Error('显示身份不完整。');
+  return {packet, requestId: record.id};
+}
+
+function pageGitSha(): string {
+  const injected = typeof globalThis.GT405_GIT_SHA === 'string' ? globalThis.GT405_GIT_SHA.trim() : '';
+  const query = new URLSearchParams(location.search).get('gitSha')?.trim() ?? '';
+  const meta = document.querySelector('meta[name="gt405-git-sha"]')?.getAttribute('content')?.trim() ?? '';
+  const sha = injected || query || meta;
+  return /^[0-9a-f]{40}$/.test(sha) ? sha : '';
 }
 
 function applyLiveHood(): void {
@@ -453,16 +572,17 @@ function applyLiveHood(): void {
 }
 
 function attachDesign(pose: StudioPose, shownPacket: NativeDisplayPacket): void {
-  if (pose.object !== 'body') {
-    editor.closePart();
-    return;
-  }
-  try { editor.acceptOriginalBody({engineeringBodyId: shownPacket.engineeringBodyId}); }
-  catch (error) { designNotice = error instanceof Error ? error.message : String(error); }
+  designNotice = applyPresentationMount(editor, presentationMountStep({
+    object: pose.object === 'body' ? 'body' : 'engine',
+    presentation: shownPacket.presentation,
+    designSurfaceId: shownPacket.designSurfaceId,
+    engineeringBodyId: shownPacket.engineeringBodyId,
+  }));
 }
 
 async function pump(): Promise<void> {
   if (loading) { dirty = true; return; }
+  let changedPackage = false;
   loading = true;
   paint();
   try {
@@ -472,12 +592,25 @@ async function pump(): Promise<void> {
       const signal = abort.current.signal;
       const structural = structuralKey(pose);
       if (!packet || structural !== loadedStructural) {
+        changedPackage = true;
         notice = '';
         status.textContent = '正在向原生显示导出器请求姿态…';
         const base = pose.object === 'body' ? {...pose, hoodDeg: 0} : pose;
-        packet = await fetchPacket('/api/studio/display', base, signal);
-        if (signal.aborted || disposed) return;
-        view.show(packet);
+        view.beginPackageChange();
+        let admitted: {packet: NativeDisplayPacket; requestId: string};
+        try {
+          admitted = await fetchPacket('/api/studio/display', {...base, presentation}, signal);
+        } catch (error) {
+          view.cancelPackageChange();
+          throw error;
+        }
+        if (signal.aborted || disposed) { view.cancelPackageChange(); return; }
+        if (admitted.packet.object !== pose.object) {
+          view.cancelPackageChange();
+          throw new Error('显示包与当前对象不一致。');
+        }
+        packet = admitted.packet;
+        view.show(packet, {requestId: admitted.requestId});
         view.setHidden(hiddenOwners, hiddenWheels);
         renderGroups();
         attachDesign(pose, packet);
@@ -486,20 +619,26 @@ async function pump(): Promise<void> {
         loadedSupport = pose.hoodDeg === 0 ? 0 : Number.NaN;
       }
       applyLiveHood();
-      if (pose.object === 'body' && pose.hoodDeg > 0 && loadedSupport !== pose.hoodDeg) {
-        const supportPose = pose;
-        loadedSupport = pose.hoodDeg;
-        const supports = await fetchPacket('/api/studio/part', {pose: supportPose, component: 'hood-supports'}, signal);
+      if (pose.object === 'body' && pose.hoodDeg > 0 && !Number.isFinite(loadedSupport)) {
+        const supportPose = {...pose, hoodDeg: 0};
+        loadedSupport = 0;
+        const supports = await fetchPacket('/api/studio/part', {pose: {...supportPose, presentation}, component: 'hood-supports'}, signal);
         if (signal.aborted || disposed) return;
-        if (loadedSupport === supportPose.hoodDeg) view.replaceComponents(supports, ['hood-supports'], supportPose.hoodDeg);
+        if (loadedSupport === 0 && view.vehicleBinding()) {
+          view.notePart({requestId: supports.requestId, assetHash: supports.packet.identity.displayAssetHash, component: 'hood-supports'});
+          view.replaceComponents(supports.packet, ['hood-supports'], 0);
+        }
       }
       if (loadedPhase !== pose.phaseDeg) {
         const phase = pose.phaseDeg;
         loadedPhase = phase;
         const movingPose = pose.object === 'body' ? {...pose, hoodDeg: 0, effects: false} : pose;
-        const moving = await fetchPacket('/api/studio/part', {pose: movingPose, component: 'engine-moving'}, signal);
+        const moving = await fetchPacket('/api/studio/part', {pose: {...movingPose, presentation}, component: 'engine-moving'}, signal);
         if (signal.aborted || disposed) return;
-        if (loadedPhase === phase) view.replaceComponents(moving, ['engine-moving']);
+        if (loadedPhase === phase && view.vehicleBinding()) {
+          view.notePart({requestId: moving.requestId, assetHash: moving.packet.identity.displayAssetHash, component: 'engine-moving'});
+          view.replaceComponents(moving.packet, ['engine-moving']);
+        }
       }
       applyLiveHood();
       notice = pose.object === 'body' ? '机盖按铰链矩阵更新' : '曲轴相位只替换运动件';
@@ -510,7 +649,11 @@ async function pump(): Promise<void> {
     notice = '上一幅有效画面仍保留。';
   } finally {
     loading = false;
-    paint();
+    if (!disposed) {
+      paint();
+      // A wrapped status message can shrink the host before ResizeObserver runs in a background tab.
+      if (changedPackage) view.resize();
+    }
   }
 }
 
@@ -518,6 +661,54 @@ function messageOf(value: unknown): string {
   if (!value || typeof value !== 'object' || !('error' in value)) return '';
   const error = value.error;
   return typeof error === 'string' ? error : '';
+}
+
+function saveBlob(bytes: Uint8Array, type: string, filename: string): void {
+  const copy = new Uint8Array(bytes.byteLength);
+  copy.set(bytes);
+  const url = URL.createObjectURL(new Blob([copy], {type}));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1500);
+}
+
+async function readReviewFrame(): Promise<void> {
+  const cameraId = reviewCamera.value;
+  if (!cameraId) {
+    status.textContent = '未改产品镜头。选择复核镜头后再读取画布。';
+    return;
+  }
+  const binding = view.vehicleBinding();
+  if (!packet || !binding || binding.object !== 'body') {
+    status.textContent = view.admission().phase === 'loading' ? '显示包正在载入。' : '没有已载入的整车，不能读取画布。';
+    return;
+  }
+  const gitSha = pageGitSha();
+  if (!gitSha) {
+    status.textContent = '没有完整提交标识。请用采集入口打开页面。';
+    return;
+  }
+  const chosen = reviewInspection.value;
+  const shot: ReviewShotSurface = chosen === 'silhouette' || chosen === 'stripes' ? chosen : surface === 'clay' ? 'matte-clay' : 'product-paint';
+  const stripe = Number(reviewStripe.value);
+  const stripePosition: StripePosition = stripe === 1 || stripe === 2 ? stripe : 0;
+  const result = await view.captureReviewFrame({
+    cameraId, expectedRequestId: binding.requestId, expectedAssetHash: binding.assetHash,
+    gitSha, surface: shot, stripePosition,
+  });
+  if (!('record' in result)) {
+    status.textContent = result.reason;
+    return;
+  }
+  const stem = `review-${result.record.camera}-${result.record.surface}${result.record.stripePosition === null ? '' : '-' + result.record.stripePosition}`;
+  saveBlob(result.png, 'image/png', stem + '.png');
+  saveBlob(result.rgba, 'application/octet-stream', stem + '.rgba');
+  saveBlob(new TextEncoder().encode(JSON.stringify(result.record, null, 2) + '\n'), 'application/json', stem + '.json');
+  status.textContent = `复核帧 ${result.record.camera} · RGBA ${result.record.imageSha256} · PNG ${result.record.pngSha256} · 绘制 ${result.record.drawCalls} · 三角 ${result.record.triangles}。这是画布读数，不是页面截图。`;
 }
 
 view.dom.addEventListener('click', event => {
@@ -543,9 +734,21 @@ window.addEventListener('keydown', event => {
     act(session.playing ? {type: 'pause'} : {type: 'play'});
   }
 });
-window.addEventListener('resize', () => view.resize());
-new ResizeObserver(() => view.resize()).observe(viewHost);
-window.addEventListener('pagehide', () => { disposed = true; abort.current.abort(); studio.dispose(); view.dispose(); }, {once: true});
+const resizeView = () => view.resize();
+const onVisibility = () => { if (!document.hidden) view.resize(); };
+const viewObserver = new ResizeObserver(resizeView);
+viewObserver.observe(viewHost);
+window.addEventListener('resize', resizeView);
+document.addEventListener('visibilitychange', onVisibility);
+window.addEventListener('pagehide', () => {
+  disposed = true;
+  viewObserver.disconnect();
+  window.removeEventListener('resize', resizeView);
+  document.removeEventListener('visibilitychange', onVisibility);
+  abort.current.abort();
+  studio.dispose();
+  view.dispose();
+}, {once: true});
 editor.subscribeVersion(() => { if (!disposed) paintDesign(); });
 editor.subscribeSelection(() => { if (!disposed) paintDesign(); });
 let last = performance.now();
@@ -571,8 +774,9 @@ renderSelection();
 void pump();
 
 declare global {
+  var GT405_GIT_SHA: string | undefined;
   var studioQa: {snapshot: () => unknown} | undefined;
   var studioDesign: {mounts: typeof STUDIO_MOUNTS; hooks: StudioEditorHooks} | undefined;
 }
-globalThis.studioQa = {snapshot: () => ({playing: session.playing, error: session.error, pose: session.pose, displayed: {object: session.pose.object, mode: session.pose.mode, hoodDeg: session.pose.hoodDeg, phaseDeg: session.pose.phaseDeg}, status: status.textContent, selection: selection.textContent, view: view.snapshot(), packet: packet ? {object: packet.object, mode: packet.mode, hoodDegrees: packet.hoodDegrees, crankRadians: packet.crankRadians, engineeringBodyId: packet.engineeringBodyId, solverReady: packet.solverReady, mapEligible: packet.mapEligible, scientificStatus: packet.scientificStatus} : null, design: editor.snapshot()})};
+globalThis.studioQa = {snapshot: () => ({playing: session.playing, error: session.error, pose: session.pose, displayed: {object: session.pose.object, mode: session.pose.mode, hoodDeg: session.pose.hoodDeg, phaseDeg: session.pose.phaseDeg}, status: status.textContent, selection: selection.textContent, surface, view: view.snapshot(), packet: packet ? {object: packet.object, mode: packet.mode, hoodDegrees: packet.hoodDegrees, crankRadians: packet.crankRadians, engineeringBodyId: packet.engineeringBodyId, appearance: packet.appearance, solverReady: packet.solverReady, mapEligible: packet.mapEligible, scientificStatus: packet.scientificStatus} : null, design: editor.snapshot()})};
 globalThis.studioDesign = {mounts: STUDIO_MOUNTS, hooks: studio.hooks};
