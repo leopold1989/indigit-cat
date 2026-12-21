@@ -5,6 +5,7 @@ import {resolve, dirname} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {createHash} from 'node:crypto';
 import {defaultConfig, validateConfig} from '../src/model.ts';
+import {NATIVE_FORCE_DISPLAY} from '../src/native-force-overlay.ts';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const contractFile = process.env.QTP_CONTRACT ?? resolve(root, 'workbench/contracts/qt-parity-v1.json');
@@ -30,14 +31,26 @@ export function inventory(): readonly Item[] {
     'src/vehicle_scene.cpp', 'src/card_panel_bridge.hpp', 'src/card_panel_bridge.cpp',
     'adapters/dynamic/dynamic_config.cpp', 'src/manifest.cpp', 'src/paired_experiment.cpp', 'workbench/src/main.ts', 'workbench/src/renderer.ts', 'workbench/index.html', 'workbench/src/ui/run-controls.ts', 'workbench/src/ui/config-panel.ts',
     ...readdirSync(resolve(root, 'qml')).filter(file => file.endsWith('.qml')).map(file => `qml/${file}`)];
+  const desktopRanges: readonly (readonly [number,number])[] = [
+    [reviewedLine(desktopSource, '// Presentation-only panel: it starts the explicit Python CLI'), reviewedLine(desktopSource, 'refreshTimer_->start(33);')],
+    [reviewedLine(desktopSource, 'tunnelDialog_->activateWindow();')+1, reviewedLine(desktopSource, 'void useView(int view)')-1],
+    [reviewedLine(desktopSource, 'void updateModelControls()'), Infinity],
+  ];
+  const pairFile = 'src/paired_window.cpp';
+  const pairStart = reviewedLine(pairFile, 'frozen.common.extended.base = frozen.common.config;');
+  const pairEnd = reviewedLine(pairFile, 'PairedWindow::PairedWindow(')-2;
+  const dynamicFile = 'adapters/dynamic/dynamic_config.cpp';
+  const dynamicStart = reviewedLine(dynamicFile, 'void metadata(Fields& f, fuel::Metadata& m)');
+  const dynamicEnd = reviewedLine(dynamicFile, '"direct-rate config has no idle/DFCO capability"');
+  const forceToggleLine = reviewedLine(mainSource,forceToggleEntry);
   for (const file of files) {
     const lines = text(file).split(/\r?\n/);
     const first=file==='src/model_studio.cpp'?reviewedLine(file,'class StudioView final'):file==='src/vehicle_scene.cpp'?reviewedLine(file,'void VehicleScene::keyPressEvent('):1;
     const last=file==='src/model_studio.cpp'?reviewedLine(file,'void renderDisplayPacket(')-1:lines.length;
     lines.forEach((line, index) => {
       const n = index + 1;
-      if (file === 'src/desktop.cpp' && !((n >= 625 && n <= 1958) || (n >= 2671 && n <= 2745) || n >= 5011)) return;
-      if (file === 'src/paired_window.cpp' && !(n >= 420 && n <= 660)) return;
+      if (file === desktopSource && !desktopRanges.some(([start,end]) => n >= start && n <= end)) return;
+      if (file === pairFile && (n < pairStart || n > pairEnd)) return;
       if ((file === 'src/model_studio.cpp' || file === 'src/vehicle_scene.cpp') && (n < first || n > last)) return;
       if (file === 'src/vehicle_scene.hpp' && !(n >= 64 && n <= 150)) return;
       if (file === 'src/manifest.cpp') {
@@ -66,7 +79,7 @@ export function inventory(): readonly Item[] {
         if (!line.includes('(')) for (const m of line.matchAll(/\b(?:bool|double|int)\s+(\w+)\s*=|,\s*(\w+)\s*=/g)) add(file,n,'scene-field',string(m[1] ?? m[2]),line);
         for (const m of line.matchAll(/\b(?:void|bool|QString|QStringList|QJsonObject|QJsonArray|CameraState)\s+(\w+)\(/g)) add(file,n,'scene-operation',string(m[1]),line);
       }
-      if (file === 'adapters/dynamic/dynamic_config.cpp' && n >= 125 && n <= 345) {
+      if (file === dynamicFile && n >= dynamicStart && n <= dynamicEnd) {
         for (const m of line.matchAll(/\.(?:field|fixed|child|optional)\("([^"]+)"|\b[N|S]\((\w+)\);/g)) add(file,n,'dynamic-field',string(m[1] ?? m[2]),line);
       }
       if (file === 'src/card_panel_bridge.cpp') {
@@ -84,12 +97,20 @@ export function inventory(): readonly Item[] {
         if (/readonly property var parts:/.test(line)) add(file,n,'qml-readout','parts',line);
       }
       if (file === 'workbench/src/main.ts') {
-        if (/addEventListener\(/.test(line)) add(file,n,'three-action',line.trim().split('.addEventListener')[0] ?? line,line);
+        if (/addEventListener\(/.test(line)) {
+          if (n === forceToggleLine) {
+            for (const token of forceToggleTokens) add(file,n,'three-action',token,line);
+          } else add(file,n,'three-action',line.trim().split('.addEventListener')[0] ?? line,line);
+        }
         for (const m of line.matchAll(/((?:button|element)\('[^']+'\)|\w+)\.(onclick|onchange|oninput)\s*=/g)) add(file,n,'three-action',`${m[1]}.${m[2]}`,line);
         if (/const (?:environment|powerFields|defs):/.test(line)) for (const m of line.matchAll(/\['([^']+)'\s*,/g)) add(file,n,'three-field',string(m[1]),line);
         if (/\['rear','尾翼/.test(line)) { add(file,n,'three-field','rear.enabled',line); add(file,n,'three-field','side.enabled',line); }
       }
-      if (file === 'workbench/src/renderer.ts' && /addEventListener\(/.test(line)) add(file,n,'three-action',line.trim().split('.addEventListener')[0] ?? line,line);
+      if (file === rendererSource && /addEventListener\(/.test(line)) {
+        const receiver = line.trim().split('.addEventListener')[0] ?? line;
+        const event = line.match(/\.addEventListener\('([^']+)'/)?.[1];
+        add(file,n,'three-action',event ? receiver+'.'+event : receiver,line);
+      }
       if (file === 'workbench/src/ui/run-controls.ts') {
         for(const command of line.matchAll(/\{command:'([^']+)'/g)) add(file,n,'three-action','native.'+string(command[1]),line);
         if(line.includes("this.refreshButton.addEventListener('click'"))add(file,n,'three-action','native.refresh',line);
@@ -273,6 +294,10 @@ const legacyEffects:Readonly<Record<number,readonly (readonly [number,number])[]
   209:[[209,209]],210:[[210,215]],216:[[76,107]],217:[[217,217]],124:[[124,124]],125:[[125,125]],
 };
 const controlsSource='workbench/src/ui/run-controls.ts',configSource='workbench/src/ui/config-panel.ts';
+const forceToggleEntry = "input.addEventListener('change',()=>{";
+const forceToggleTokens = Object.values(NATIVE_FORCE_DISPLAY).map(({category}) => 'native-force-'+category);
+const forceToggleCommand = "for(const id of ['A','B'] as const)scene.inspection(id).setNativeForceVisible(name,input.checked)";
+const forceToggleDisabled = 'input.disabled=!overlay';
 export function reviewedLine(file:string,needle:string):number {
   const matches=text(file).split(/\r?\n/).flatMap((line,index)=>line.includes(needle)?[index+1]:[]);
   assert.equal(matches.length,1,'reviewed unique source seam '+file+'/'+needle);const line=matches[0];assert.ok(line);return line;
@@ -300,7 +325,17 @@ export const nativeClientPaths:Readonly<Record<string,NativeClientPath>>={
   'QTP-0901':nativePath({file:mainSource,entry:"document.querySelectorAll<HTMLButtonElement>('[data-mode]').forEach(tab=>",token:'tab.onclick',commands:[{file:mainSource,needle:"node.classList.toggle('active',node===tab)",expression:'render()',kind:'command'}],effects:[range(mainSource,"const data=tab.dataset.mode==='data'","node.classList.toggle('active',node===tab)")]}),
   'QTP-0902':nativePath({file:mainSource,entry:"element('replay').oninput=",token:"element('replay').oninput",commands:[{file:mainSource,needle:"element('replay').oninput=",expression:'render()',kind:'command'}],effects:[range(mainSource,"element('replay').oninput="),range(mainSource,'const job=view?.job,'),range(mainSource,'generationSelect.onchange=',"element('replay').oninput=")],extra:[cover(mainSource,'generationSelect.onchange=','generationSelect.onchange')]}),
   'QTP-0903':nativePath({file:mainSource,entry:"window.addEventListener('pagehide'",token:'window',commands:[{file:mainSource,needle:"displayHost.addEventListener('native-display-ready'",expression:'render()',kind:'command'},{file:mainSource,needle:"window.addEventListener('pagehide'",expression:'scene.dispose()',kind:'command'}],effects:[range(mainSource,"displayHost.addEventListener('native-display-ready'"),range(mainSource,"window.addEventListener('pagehide'")],extra:[cover(mainSource,"displayHost.addEventListener('native-display-ready'",'displayHost')]}),
+  'QTP-0905':nativePath({file:mainSource,entry:forceToggleEntry,token:forceToggleTokens[0]!,
+    extra:forceToggleTokens.slice(1).map(token=>cover(mainSource,forceToggleEntry,token)),
+    commands:[{file:mainSource,needle:forceToggleCommand,expression:'scene.inspection(id).setNativeForceVisible(name,input.checked)',kind:'command'}],
+    effects:[range(mainSource,forceToggleDisabled)]}),
 };
+
+const rendererControls = {
+  'QTP-0686': {registration:"this.fitButton.addEventListener('click'",token:'this.fitButton.click',handler:'fitView'},
+  'QTP-0687': {registration:"canvas.addEventListener('webglcontextlost'",token:'canvas.webglcontextlost',handler:'contextLost'},
+  'QTP-0688': {registration:"canvas.addEventListener('webglcontextrestored'",token:'canvas.webglcontextrestored',handler:'contextRestored'},
+} as const;
 
 function historicalEntry(row:ObjectValue): {readonly file:string;readonly line:number} {
   const source=object(row.source),file=string(source.file),line=source.line;
@@ -329,6 +364,13 @@ function checkSemanticBindings(c:ObjectValue):void {
   for(const row of rows){
     const native=object(row.native),source=object(row.source),file=string(source.file),line=source.line;
     const pointerHandlers:Readonly<Record<string,string>>={'QTP-0335':'mousePressEvent','QTP-0336':'mouseMoveEvent','QTP-0337':'wheelEvent'};
+    const rendererControl = rendererControls[String(row.id) as keyof typeof rendererControls];
+    if (rendererControl) {
+      const owner = reviewedLine(rendererSource,rendererControl.registration);
+      assert.deepEqual({file,line},{file:rendererSource,line:owner},'semantic renderer event ownership');
+      assert.deepEqual(row.covers,[cover(rendererSource,rendererControl.registration,rendererControl.token)],'semantic renderer event coverage');
+      assert.equal(native.command,'this.'+rendererControl.handler,'semantic renderer event handler');
+    }
     const required=native.status==='existing-historical'||String(row.id) in nativeClientPaths||String(row.id) in pointerHandlers||(file===mainSource&&typeof line==='number'&&line>=moved(234))||critical.some(k=>array(row.covers).includes(k))||array(row.covers).includes('src/desktop.cpp:640:field:choose_');
     if(!required)continue;
     assert.ok(typeof line==='number');
@@ -391,7 +433,7 @@ function checkSemanticBindings(c:ObjectValue):void {
             [restored]:[reviewedLine(rendererSource,'private readonly contextRestored ='),reviewedLine(rendererSource,'private fail(message:')-2]};
           const range=ranges[entryLine];assert.ok(range,'semantic renderer entry');
           commandRanges=[[rendererSource,entryLine,entryLine]];effectRanges=[[rendererSource,...range],
-            ...(entryLine===lost?[[rendererSource,reviewedLine(rendererSource,'private fail(message:'),reviewedLine(rendererSource,'  dispose(): void {')-2] satisfies SourceRange]:[]),
+            ...(entryLine===lost?[[rendererSource,reviewedLine(rendererSource,'private fail(message:'),reviewedLine(rendererSource,'private installEnvironment(')-2] satisfies SourceRange]:[]),
             ...(entryLine===fit?[[rendererSource,reviewedLine(rendererSource,'  setCameraState('),reviewedLine(rendererSource,'  setInspectionView(')-2] satisfies SourceRange]:[])];
           const handler=sourceLine(rendererSource,entryLine).match(/, this\.(\w+)\)/)?.[1];assert.ok(handler);
           assert.ok(sourceLine(rendererSource,range[0]).includes(` ${handler} =`),'semantic renderer dispatch');
@@ -591,4 +633,56 @@ test('rejects a Studio pointer read claimed as a state write',()=>{
   const native=object(row.native),semantic=object(native.semantic),observables=array(semantic.observables).map(object);
   const changed=observables.map(ref=>ref.expression==='last_'?{...ref,line:reviewedLine('src/model_studio.cpp','const auto d = e->position() - last_;')}:ref);
   assert.throws(()=>validateContract({...c,rows:rows.map(r=>r===row?{...row,native:{...native,semantic:{...semantic,observables:changed}}}:r)}),/semantic state is not written on this path/);
+});
+
+test('rejects exchanging WebGL loss and restoration with complete event coverage',()=>{
+  const c=object(load()),rows=array(c.rows).map(object);
+  const lost=rows.find(row=>row.id==='QTP-0687'),restored=rows.find(row=>row.id==='QTP-0688');
+  assert.ok(lost&&restored);
+  function exchange(row:ObjectValue,other:ObjectValue):ObjectValue {
+    return {...row,source:other.source,covers:other.covers,native:other.native,three:other.three};
+  }
+  const changed=rows.map(row=>row===lost?exchange(lost,restored):row===restored?exchange(restored,lost):row);
+  assert.throws(()=>validateContract({...c,rows:changed}),/semantic renderer event ownership/);
+});
+
+test('rejects attributing the constructor frame to WebGL restoration',()=>{
+  const c=object(load()),rows=array(c.rows).map(object);
+  const row=rows.find(r=>r.id==='QTP-0688');assert.ok(row);
+  const native=object(row.native),semantic=object(native.semantic);
+  const line=text(rendererSource).split(/\r?\n/).findIndex(value=>value.trim()==='this.frame = requestAnimationFrame(this.draw);')+1;
+  assert.ok(line>0&&line<reviewedLine(rendererSource,'private readonly contextRestored ='));
+  const observables=array(semantic.observables).map(object)
+    .map(ref=>ref.expression==='this.frame'?{...ref,line}:ref);
+  const changed={...row,native:{...native,semantic:{...semantic,observables}}};
+  assert.throws(()=>validateContract({...c,rows:rows.map(r=>r===row?changed:r)}),/semantic reference outside capability path/);
+});
+
+for (const category of ['gravity','aero']) test('rejects unowned native force toggle '+category,()=>{
+  const c=object(load()),rows=array(c.rows).map(object);
+  const row=rows.find(r=>r.id==='QTP-0905');assert.ok(row);
+  const key=cover(mainSource,forceToggleEntry,'native-force-'+category);
+  assert.ok(array(row.covers).includes(key));
+  const changed={...row,covers:array(row.covers).filter(covered=>covered!==key)};
+  assert.throws(()=>validateContract({...c,rows:rows.map(r=>r===row?changed:r)}),
+    new RegExp('uncovered source action/field/tab: .*native-force-'+category));
+});
+
+test('rejects a native force toggle claimed by the experiment reset control',()=>{
+  const c=object(load()),rows=array(c.rows).map(object);
+  const toggle=rows.find(r=>r.id==='QTP-0905'),reset=rows.find(r=>r.id==='QTP-0899');
+  assert.ok(toggle&&reset);
+  const [gravity,aero]=array(toggle.covers);
+  const changed=rows.map(row=>row===toggle?{...row,covers:[aero]}:row===reset?{...row,covers:[...array(row.covers),gravity]}:row);
+  assert.throws(()=>validateContract({...c,rows:changed}),/semantic native control ownership/);
+});
+
+test('rejects attributing automatic overlay sync to the native force toggle',()=>{
+  const c=object(load()),rows=array(c.rows).map(object);
+  const row=rows.find(r=>r.id==='QTP-0905');assert.ok(row);
+  const native=object(row.native),semantic=object(native.semantic);
+  const line=reviewedLine(mainSource,'for(const {name,input} of forceToggles)scene.inspection(id).setNativeForceVisible(');
+  const commands=array(semantic.commands).map(object).map(ref=>({...ref,line}));
+  const changed={...row,native:{...native,semantic:{...semantic,commands}}};
+  assert.throws(()=>validateContract({...c,rows:rows.map(r=>r===row?changed:r)}),/semantic native command belongs to another capability/);
 });
