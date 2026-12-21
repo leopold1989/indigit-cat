@@ -5023,6 +5023,146 @@ class StudioDraw final : public Recorder {
         }
         clearVisual();
     }
+    void rearParcelCloseout(Vec shelfCenter, Vec shelfHalf, double cardRear, double cardOuter) {
+        // Carry the parcel shelf up to the underside of the first opaque deck
+        // station behind the backlight. The forward wings wrap around the
+        // shelf corners to seat against the aft edges of the door cards.
+        constexpr double windowSill = -1.67, quarterSill = -1.55, bevel = .002, thickness = .026;
+        constexpr double deckInset = .96, cardSeat = .94;
+        const double shelfRear = shelfCenter.x - shelfHalf.x;
+        const double shelfTop = shelfCenter.z + shelfHalf.z;
+        const double wingStart = shelfHalf.y / cardOuter;
+        constexpr std::array shellX{-1.71, windowSill, -1.63, -1.59, quarterSill};
+        constexpr std::array shellT{-deckInset, -.78, -.76, -.73, -.55, -.36, -.18,
+                                    0., .18, .36, .55, .73, .76, .78, deckInset};
+        const auto blend = [](double x) {
+            const double v = std::clamp(x, 0., 1.);
+            return v * v * (3. - 2. * v);
+        };
+        std::vector<double> across{-cardSeat, -.87, -wingStart, -.63, .63, wingStart, .87, cardSeat};
+        for (const double t : shellT)
+            across.push_back(t / deckInset);
+        std::sort(across.begin(), across.end());
+        across.erase(std::unique(across.begin(), across.end()), across.end());
+        constexpr int along = 12;
+        struct PanelPoint {
+            Vec top, topShoulder, bottomShoulder, bottom;
+        };
+        using Panel = std::array<std::vector<PanelPoint>, along + 1>;
+        const auto emitPanel = [&](const Panel& panel, Vec face, Vec start, Color finish) {
+            const auto join = [&](int i, std::size_t j, int k, std::size_t l, Vec outward) {
+                const auto& a = panel[i][j];
+                const auto& b = panel[k][l];
+                quadFacing(a.top, b.top, b.topShoulder, a.topShoulder, outward + face);
+                quadFacing(a.topShoulder, b.topShoulder, b.bottomShoulder, a.bottomShoulder, outward);
+                quadFacing(a.bottomShoulder, b.bottomShoulder, b.bottom, a.bottom, outward - face);
+            };
+            materialSolid = ++materialSolidCount;
+            material(finish, 14);
+            style.specular = {.032f, .033f, .035f, 1};
+            glBegin(DisplayPrimitive::Triangles);
+            const std::size_t last = panel.front().size() - 1;
+            const auto faceNormal = [&](int i, std::size_t j) {
+                const Vec alongTangent = panel[std::min(along, i + 1)][j].top - panel[std::max(0, i - 1)][j].top;
+                const Vec acrossTangent = panel[i][std::min(last, j + 1)].top - panel[i][j > 0 ? j - 1 : j].top;
+                const Vec n = unit(cross(alongTangent, acrossTangent));
+                return dot(n, face) >= 0 ? n : n * -1;
+            };
+            for (int i = 0; i < along; ++i) {
+                for (std::size_t j = 0; j < last; ++j) {
+                    const auto& a = panel[i][j];
+                    const auto& b = panel[i + 1][j];
+                    const auto& c = panel[i + 1][j + 1];
+                    const auto& d = panel[i][j + 1];
+                    // The broad molded faces share normals across each grid
+                    // edge. The perimeter retains the distinct bevel faces.
+                    const Vec na = faceNormal(i, j), nb = faceNormal(i + 1, j);
+                    const Vec nc = faceNormal(i + 1, j + 1), nd = faceNormal(i, j + 1);
+                    emitDesignTriangle(a.top, b.top, c.top, na, nb, nc);
+                    emitDesignTriangle(a.top, c.top, d.top, na, nc, nd);
+                    emitDesignTriangle(a.bottom, b.bottom, c.bottom, na * -1, nb * -1, nc * -1);
+                    emitDesignTriangle(a.bottom, c.bottom, d.bottom, na * -1, nc * -1, nd * -1);
+                }
+                join(i, 0, i + 1, 0, {0, -1, 0});
+                join(i, last, i + 1, last, {0, 1, 0});
+            }
+            for (std::size_t j = 0; j < last; ++j) {
+                join(0, j, 0, j + 1, start);
+                join(along, j, along, j + 1, start * -1);
+            }
+            orientTriangleBatch();
+            glEnd();
+        };
+        Panel panel;
+        for (const double t : across) {
+            const double w = blend((std::abs(t) - wingStart) / (cardSeat - wingStart));
+            const double frontX = std::lerp(shelfRear, cardRear, w);
+            const double frontZ = shelfTop + .065 * w;
+            const double deckT = t * deckInset;
+            // Wrap onto the quarter shoulder outside the backlight. Keep the
+            // felt face just below the shell so the original seal stays proud.
+            const double wrap = blend((std::abs(deckT) - .73) / .05);
+            const double rearX = std::lerp(windowSill, quarterSill, wrap);
+            const double deckHalf = designTop(designCurve, rearX, deckInset).y;
+            const auto next = std::upper_bound(shellT.begin() + 1, shellT.end() - 1, deckT);
+            const double low = *(next - 1), high = *next;
+            const auto deckRow = [&](double x) {
+                return std::lerp(designTop(designCurve, x, low).z,
+                                 designTop(designCurve, x, high).z, (deckT - low) / (high - low));
+            };
+            const auto deckAt = [&](double x) {
+                const auto station = std::upper_bound(shellX.begin() + 1, shellX.end() - 1, x);
+                const double begin = *(station - 1), end = *station;
+                return std::lerp(deckRow(begin), deckRow(end), (x - begin) / (end - begin));
+            };
+            const double sealClearance = std::lerp(.006, .002, wrap);
+            const double deckZ = deckAt(rearX) - sealClearance;
+            const double bevelU = bevel / (frontX - rearX);
+            for (int i = 0; i < along; ++i) {
+                // The felt tray rises into the quarter trim and stays below
+                // the backlight seal. Bevel both faces into the 26 mm section.
+                const double u = double(i) / (along - 1);
+                const double y = std::lerp(cardOuter, deckHalf, blend(u));
+                const double z = std::lerp(frontZ, deckZ, u * u * (2. - u));
+                const double x = std::lerp(frontX, rearX, u);
+                const double inwardU = std::lerp(bevelU, 1. - bevelU, u);
+                const double inwardX = std::lerp(frontX, rearX, inwardU);
+                const double inwardY = (std::lerp(cardOuter, deckHalf, blend(inwardU)) - bevel) * t;
+                panel[i].push_back({{inwardX, inwardY, z}, {x, y * t, z - bevel}, {x, y * t, z - thickness + bevel}, {inwardX, inwardY, z - thickness}});
+            }
+            // The mounting flange extends beneath the opaque deck behind
+            // the seal. The visible felt edge stays clear of the glazing.
+            constexpr double flangeLength = .018;
+            const double flangeX = rearX - flangeLength;
+            const double flangeY = designTop(designCurve, flangeX, deckT).y;
+            const double flangeZ = deckAt(flangeX) - .002;
+            panel.back().push_back({{flangeX + bevel, flangeY - bevel * t, flangeZ},
+                                    {flangeX, flangeY, flangeZ - bevel},
+                                    {flangeX, flangeY, flangeZ - thickness + bevel},
+                                    {flangeX + bevel, flangeY - bevel * t, flangeZ - thickness}});
+        }
+        markVisual("rear-parcel-closeout");
+        emitPanel(panel, {0, 0, 1}, {1, 0, 0}, {.052f, .059f, .063f});
+
+        // The shorter lower return fits between the parcel shelf underside
+        // and the cabin floor, inside the seat and wheel-well envelope.
+        const double floorTop = cabinFloorCenter.z + cabinFloorHalf.z;
+        const double shelfBottom = shelfCenter.z - shelfHalf.z;
+        constexpr double lowerThickness = .022, floorWidth = .56;
+        Panel returnPanel;
+        for (const double t : {-1., -.9, -.78, -.6, -.3, 0., .3, .6, .78, .9, 1.})
+            for (int i = 0; i <= along; ++i) {
+                const double u = double(i) / along;
+                const double w = 1. - t * t;
+                const double x = std::lerp(-1.275 + .045 * w, -1.323 + .035 * w, u);
+                const double y = std::lerp(shelfHalf.y, floorWidth, u) * t;
+                const double z = std::lerp(shelfBottom, floorTop, u);
+                const double inZ = std::lerp(shelfBottom - bevel, floorTop + bevel, u);
+                returnPanel[i].push_back({{x, y - bevel * t, inZ}, {x - bevel, y, z}, {x - lowerThickness + bevel, y, z}, {x - lowerThickness, y - bevel * t, inZ}});
+            }
+        emitPanel(returnPanel, {1, 0, 0}, {0, 0, 1}, graphite);
+        clearVisual();
+    }
     void cabin() {
         cabinFloor();
         for (double x : {.10, -.68})
@@ -5051,10 +5191,14 @@ class StudioDraw final : public Recorder {
         if (presentation == DisplayPresentation::Design) {
             // Door cards and a parcel shelf sit behind the glazing so the cabin
             // does not read straight through to the ground. The floor slab is unchanged.
+            constexpr double cardX = -.45, cardY = .60;
+            constexpr Vec cardHalf{.70, .035, .18};
+            constexpr Vec shelfCenter{-1.32, 0, .74}, shelfHalf{.16, .48, .025};
             for (double side : {-1., 1.})
-                box({-.45, side * .60, .70}, {.70, .035, .18}, graphite);
-            box({-1.32, 0, .74}, {.16, .48, .025}, graphite);
+                box({cardX, side * cardY, .70}, cardHalf, graphite);
+            box(shelfCenter, shelfHalf, graphite);
             cowlSideCloseouts(sideBulkheadHalf, sideBulkheadY, sideBulkheadZ);
+            rearParcelCloseout(shelfCenter, shelfHalf, cardX - cardHalf.x, cardY + cardHalf.y);
         }
     }
     void wheel(double x, double y) {

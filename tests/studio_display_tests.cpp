@@ -6363,6 +6363,461 @@ void auditCowlView(const std::filesystem::path& root) {
             "cowl sightlines or installed side returns failed: rear=" + std::to_string(totalRear) + " wrong=" + std::to_string(totalWrong) +
                 " mount=" + std::to_string(totalMountMisses) + " crossings=" + std::to_string(totalCrossings) + " accepted mutants=" + std::to_string(totalMutationMisses));
 }
+
+bool rearCloseout(const DisplayBatch& batch) {
+    return batch.component == "interior" && batch.materialPart.ends_with("/rear-parcel-closeout");
+}
+
+struct CabinTriangle {
+    Vec a, b, c;
+    const DisplayBatch* batch;
+    std::array<Vec, 3> bounds;
+};
+
+struct CabinHit {
+    const DisplayBatch* batch = nullptr;
+    double distance = std::numeric_limits<double>::infinity();
+};
+
+struct CabinRayHits {
+    CabinHit first, opaque, lamp, cavity;
+    // Two distinct wall distances. A shared triangulation edge counts once.
+    std::array<double, 2> glass{std::numeric_limits<double>::infinity(), std::numeric_limits<double>::infinity()};
+};
+
+// With eyes inside the mesh, projected bounds need near-plane clipping. A
+// world-space tree indexes the uploaded triangles once for all 86,705 rays.
+class CabinRayScene {
+  public:
+    explicit CabinRayScene(const DisplayPacket& packet) {
+        for (const auto& batch : packet) {
+            if (!batch.visible || batch.primitive == DisplayPrimitive::Lines || batch.primitive == DisplayPrimitive::LineStrip ||
+                batch.primitive == DisplayPrimitive::Points)
+                continue;
+            std::vector<Vec> points;
+            points.reserve(batch.vertices.size());
+            // Match the Studio binary upload and apply the batch transform after Float32 quantization.
+            for (const auto& vertex : batch.vertices) {
+                const Vec p = vertex.position;
+                points.push_back(displayPoint(batch.matrix, {static_cast<float>(p.x), static_cast<float>(p.y), static_cast<float>(p.z)}));
+            }
+            const auto ids = studioDisplayIndices(batch);
+            for (std::size_t i = 0; i < ids.size(); i += 3) {
+                const Vec a = points[ids[i]], b = points[ids[i + 1]], c = points[ids[i + 2]];
+                const Vec lo{std::min({a.x, b.x, c.x}), std::min({a.y, b.y, c.y}), std::min({a.z, b.z, c.z})};
+                const Vec hi{std::max({a.x, b.x, c.x}), std::max({a.y, b.y, c.y}), std::max({a.z, b.z, c.z})};
+                triangles_.push_back({a, b, c, &batch, {lo, hi, (a + b + c) * (1. / 3.)}});
+            }
+        }
+        require(!triangles_.empty(), "cabin ray packet has no visible meshes");
+        build(0, triangles_.size());
+    }
+
+    CabinRayHits cast(Vec eye, Vec direction, double near, bool removeCloseout = false) const {
+        CabinRayHits hits;
+        intersect(0, eye, direction, near, removeCloseout, hits);
+        return hits;
+    }
+
+  private:
+    struct Node {
+        Vec lo, hi;
+        std::size_t begin, end, left = 0, right = 0;
+    };
+
+    std::vector<CabinTriangle> triangles_;
+    std::vector<Node> nodes_;
+
+    std::size_t build(std::size_t begin, std::size_t end) {
+        Node node{triangles_[begin].bounds[0], triangles_[begin].bounds[1], begin, end};
+        for (std::size_t i = begin + 1; i < end; ++i) {
+            const Vec lo = triangles_[i].bounds[0], hi = triangles_[i].bounds[1];
+            node.lo = {std::min(node.lo.x, lo.x), std::min(node.lo.y, lo.y), std::min(node.lo.z, lo.z)};
+            node.hi = {std::max(node.hi.x, hi.x), std::max(node.hi.y, hi.y), std::max(node.hi.z, hi.z)};
+        }
+        const std::size_t index = nodes_.size();
+        nodes_.push_back(node);
+        if (end - begin > 12) {
+            const Vec span = node.hi - node.lo;
+            const auto axis = span.x >= span.y && span.x >= span.z ? &Vec::x : span.y >= span.z ? &Vec::y
+                                                                                                : &Vec::z;
+            const std::size_t mid = begin + (end - begin) / 2;
+            std::nth_element(triangles_.begin() + begin, triangles_.begin() + mid, triangles_.begin() + end,
+                             [axis](const CabinTriangle& a, const CabinTriangle& b) { return a.bounds[2].*axis < b.bounds[2].*axis; });
+            const auto left = build(begin, mid), right = build(mid, end);
+            nodes_[index].left = left;
+            nodes_[index].right = right;
+        }
+        return index;
+    }
+
+    void intersect(std::size_t i, Vec eye, Vec dir, double near, bool removeCloseout, CabinRayHits& hits) const {
+        const auto& node = nodes_[i];
+        double lo = near, hi = hits.opaque.distance;
+        constexpr double eps = 1e-9;
+        for (const auto axis : {&Vec::x, &Vec::y, &Vec::z}) {
+            const double low = node.lo.*axis - eye.*axis - eps, high = node.hi.*axis - eye.*axis + eps;
+            if (dir.*axis == 0) {
+                if (low > 0 || high < 0)
+                    return;
+                continue;
+            }
+            const double enter = low / (dir.*axis), exit = high / (dir.*axis);
+            lo = std::max(lo, std::min(enter, exit));
+            hi = std::min(hi, std::max(enter, exit));
+            if (lo > hi)
+                return;
+        }
+        if (node.left != 0) {
+            intersect(node.left, eye, dir, near, removeCloseout, hits);
+            intersect(node.right, eye, dir, near, removeCloseout, hits);
+            return;
+        }
+        for (std::size_t j = node.begin; j < node.end; ++j) {
+            const auto& t = triangles_[j];
+            const auto& batch = *t.batch;
+            double d;
+            if ((removeCloseout && rearCloseout(batch)) || !rayTriangle(eye, dir, t.a, t.b, t.c, d) || d < near || d > hits.opaque.distance)
+                continue;
+            if (d < hits.first.distance)
+                hits.first = {&batch, d};
+            const bool transparent = batch.style.blend || batch.style.rgba.a < 1;
+            if (!transparent && d < hits.opaque.distance)
+                hits.opaque = {&batch, d};
+            const auto& part = batch.materialPart;
+            if (part.find("/tail-lamp") != std::string::npos && d < hits.lamp.distance)
+                hits.lamp = {&batch, d};
+            if (part.ends_with("/tail-lamp-cavity") && d < hits.cavity.distance)
+                hits.cavity = {&batch, d};
+            if (transparent && batch.component == "glass" && std::abs(d - hits.glass[0]) > 1e-6) {
+                if (d < hits.glass[0]) {
+                    hits.glass[1] = hits.glass[0];
+                    hits.glass[0] = d;
+                } else {
+                    hits.glass[1] = std::min(hits.glass[1], d);
+                }
+            }
+        }
+    }
+};
+
+constexpr Vec cabinRearTarget{-2.38, 0, 1.01};
+
+CabinRayHits cabinPixel(const CabinRayScene& scene, Vec eye, Vec target, int x, int y, bool removeCloseout = false) {
+    const Vec dir = archPixelRay(eye, target, x, y);
+    // The Studio camera's near plane is .05 m along its forward direction.
+    return scene.cast(eye, dir, .05 / dot(dir, unit(target - eye)), removeCloseout);
+}
+
+const char* cabinHitComponent(const CabinHit& hit) {
+    return hit.batch ? hit.batch->component.c_str() : "background";
+}
+
+bool cabinInteriorHit(const CabinHit& hit) {
+    return hit.batch && hit.batch->component == "interior";
+}
+
+bool cabinTailLeak(const CabinRayHits& hits, Vec eye, Vec dir) {
+    return (hits.lamp.batch && hits.lamp.distance <= hits.opaque.distance) ||
+           (hits.opaque.batch && hits.opaque.batch->component == "body-shell" && (eye + dir * hits.opaque.distance).x < -2.15);
+}
+
+bool cabinWindowOpen(const CabinRayHits& hits) {
+    return hits.first.batch && hits.first.batch->component == "glass" && hits.glass[1] < hits.opaque.distance;
+}
+
+int cabinNeighborViews(const CabinRayScene& scene, std::ostream& report) {
+    int failures = 0;
+    const auto record = [&](const char* name, const CabinRayHits& hit, bool ok) {
+        failures += !ok;
+        report << "  " << name << " first=" << cabinHitComponent(hit.first) << " opaque=" << cabinHitComponent(hit.opaque)
+               << " glass=" << hit.glass[0] << ',' << hit.glass[1] << (ok ? " PASS" : " FAIL") << '\n';
+    };
+    constexpr Vec foreEye{-.57, 0, 1.13}, foreTarget{2, 0, .93};
+    const auto fore = cabinPixel(scene, foreEye, foreTarget, 639, 359);
+    record("front windshield", fore, cabinWindowOpen(fore) && fore.glass[0] > 1.0);
+    for (const double side : {-1., 1.}) {
+        const Vec sideEye{-.45, side * .33, 1.09};
+        const auto window = scene.cast(sideEye, {0, side, 0}, .05);
+        record("side window", window, cabinWindowOpen(window) && window.glass[1] < .55);
+        const Vec doorEye{-.45, side * .45, .83}, doorDir{0, side, 0};
+        const auto door = scene.cast(doorEye, doorDir, .05);
+        const Vec point = doorEye + doorDir * door.opaque.distance;
+        record("door card", door, cabinInteriorHit(door.opaque) && std::abs(point.y - side * .565) < .001 && !rearCloseout(*door.opaque.batch));
+    }
+
+    // End-on exterior camera. Probe each lamp independently, retaining the
+    // translucent layers and the opaque cavity behind them in the same ray.
+    constexpr Vec tailEye{-4.75, 0, .87}, tailTarget{-2.35, 0, .76};
+    for (const int side : {-1, 1}) {
+        int lenses = 0, cavities = 0;
+        for (int y = 235; y <= 475; y += 4)
+            for (int x = 675; x <= 1155; x += 4) {
+                const auto hit = cabinPixel(scene, tailEye, tailTarget, side > 0 ? x : 1279 - x, y);
+                const bool lens = hit.first.batch && (hit.first.batch->materialPart.ends_with("/tail-lamp-lens") ||
+                                                      hit.first.batch->materialPart.ends_with("/tail-lamp-guide"));
+                lenses += lens;
+                cavities += hit.cavity.batch && hit.cavity.distance <= hit.opaque.distance;
+            }
+        const bool ok = lenses > 0 && cavities > 0;
+        failures += !ok;
+        report << "  exterior side=" << side << " first lens/guide=" << lenses << " visible cavity=" << cavities
+               << (ok ? " PASS" : " FAIL") << '\n';
+    }
+    return failures;
+}
+
+int cabinSeamViews(const CabinRayScene& scene, DesignCurve curve, std::ostream& report) {
+    const bool b = curve == DesignCurve::B;
+    struct Probe {
+        const char* name;
+        Vec eye;
+        double fov;
+        int x, y;
+        std::string_view previous;
+    };
+    const std::array probes{
+        Probe{"backlight seam", {.12, 0, 1.12}, 28, b ? 170 : 147, b ? 74 : 94, "/shell"},
+        Probe{"low oblique", {.16, .075, 1.065}, 28, 128, 160, b ? "/rear-diffuser" : "/shell"},
+        Probe{"rear passenger left", {-.52, .32, 1.19}, 41, b ? 31 : 7, b ? 88 : 107, "/shell"},
+        Probe{"rear passenger right", {-.52, -.32, 1.19}, 41, b ? 254 : 286, b ? 88 : 107, "/shell"},
+    };
+    int failures = 0;
+    for (const auto& probe : probes) {
+        // Project the independent 288x162 survey pixel centers onto the
+        // 1280x720, 28 degree ray plane, retaining the original field of view.
+        const double scale = std::tan(probe.fov * pi / 360) / std::tan(14 * pi / 180) * (720. / 162.);
+        const Vec ray = archPixelRay(probe.eye, cabinRearTarget, 639.5 + (probe.x + .5 - 144) * scale, 359.5 + (probe.y + .5 - 81) * scale);
+        const double near = .05 / dot(ray, unit(cabinRearTarget - probe.eye));
+        const auto hit = scene.cast(probe.eye, ray, near);
+        const auto hidden = scene.cast(probe.eye, ray, near, true);
+        const Vec point = hit.opaque.batch ? probe.eye + ray * hit.opaque.distance : Vec{};
+        const bool ok = hit.first.batch && hit.first.batch == hit.opaque.batch && rearCloseout(*hit.opaque.batch) &&
+                        point.x > -1.80 && point.x < -1.10 && hidden.first.batch && hidden.first.batch == hidden.opaque.batch &&
+                        hidden.opaque.batch->materialPart.ends_with(probe.previous) && hidden.opaque.distance > hit.opaque.distance;
+        failures += !ok;
+        report << "  " << probe.name << " (" << probe.x << ',' << probe.y << ") first=" << cabinHitComponent(hit.first)
+               << '/' << (hit.first.batch ? hit.first.batch->materialPart : "") << " point=" << point.x << ',' << point.y << ',' << point.z
+               << " without=" << (hidden.opaque.batch ? hidden.opaque.batch->materialPart : "") << (ok ? " PASS" : " FAIL") << '\n';
+    }
+    return failures;
+}
+
+int cabinCloseoutFit(const DisplayPacket& packet, std::ostream& report) {
+    const auto closeout = roundTriangles(packet, rearCloseout);
+    const auto neighbors = roundTriangles(packet, [](const DisplayBatch& b) {
+        return b.visible && (b.component == "interior" || b.component == "glass" || b.component == "body-shell") && !rearCloseout(b);
+    });
+    const int openEdges = boundaryEdges(closeout), sharedEdges = edgesSharedByMoreThanTwo(closeout);
+    const int flipped = sameDirectionSharedEdges(closeout);
+    const int duplicate = exactDuplicateTriangles(closeout);
+    const int penetration = strictPairsBetween(closeout, neighbors, .08) + strictPairs(closeout, .08);
+    const double volume = std::accumulate(closeout.begin(), closeout.end(), 0., [](double sum, const RoundTri& tri) {
+        return sum + dot(tri.a, cross(tri.b, tri.c)) / 6.;
+    });
+    report << "  installation faces=" << closeout.size() << " open=" << openEdges << " nonmanifold=" << sharedEdges
+           << " flipped=" << flipped << " duplicates=" << duplicate << " intersections=" << penetration << " volumeM3=" << volume << '\n';
+
+    if (closeout.empty())
+        return 1;
+    std::vector<RoundTri> shelf, cards, deck;
+    for (const auto& t : neighbors) {
+        const auto box = triBox(t);
+        if (t.component == "interior" && std::abs(box.lo.x + 1.48) < 1e-8 && std::abs(box.hi.x + 1.48) < 1e-8)
+            shelf.push_back(t);
+        if (t.component == "interior" && std::abs(box.lo.x + 1.15) < 1e-8 && std::abs(box.hi.x + 1.15) < 1e-8)
+            cards.push_back(t);
+        if (t.component == "body-shell" && box.lo.x < -1.6 && box.hi.x > -1.85 && box.hi.z > .85)
+            deck.push_back(t);
+    }
+    const auto nearest = [](Vec point, const std::vector<RoundTri>& faces) {
+        double gap = std::numeric_limits<double>::infinity();
+        for (const auto& face : faces)
+            gap = std::min(gap, pointWindowTriangleDistance(point, face));
+        return gap;
+    };
+    double shelfContact = 0, deckContact = 0;
+    std::array<double, 2> cardContact{};
+    double rear = 0;
+    for (const auto& t : closeout)
+        rear = std::min(rear, triBox(t).lo.x);
+    std::set<std::pair<WeldKey, WeldKey>> edges;
+    for (const auto& tri : closeout) {
+        const Vec points[]{tri.a, tri.b, tri.c};
+        for (int i = 0; i < 3; ++i) {
+            const Vec a = points[i], b = points[(i + 1) % 3], mid = (a + b) * .5;
+            const auto ka = weldKey(a), kb = weldKey(b);
+            if (!edges.emplace(std::min(ka, kb), std::max(ka, kb)).second)
+                continue;
+            const auto seated = [&](const std::vector<RoundTri>& faces, double gap) {
+                return std::max({nearest(a, faces), nearest(b, faces), nearest(mid, faces)}) < gap;
+            };
+            if (std::abs(mid.x + 1.48) < .005 && std::abs(mid.y) < .49 && seated(shelf, .00025))
+                shelfContact += distance(a, b);
+            if (std::abs(mid.x + 1.15) < .005 && std::abs(mid.y) > .56 && seated(cards, .00025))
+                cardContact[mid.y > 0] += distance(a, b);
+            if (mid.x < rear + .006 && seated(deck, .005))
+                deckContact += distance(a, b);
+        }
+    }
+
+    // Actual longitudinal sections across the width must resolve a chamfer
+    // between the central shelf land and the visible top. Count the projected
+    // X/Z widths in that facet, independently of triangle subdivision.
+    double chamfer = std::numeric_limits<double>::infinity();
+    for (double y : {-.42, -.13, .13, .42}) {
+        double dx = 0, dz = 0;
+        for (const auto& seg : cutRearFin(closeout, y)) {
+            if (std::min(seg.a.x, seg.b.x) <= -1.49 || seg.normal.x <= .1 || seg.normal.z <= .1)
+                continue;
+            dx += std::abs(seg.a.x - seg.b.x);
+            dz += std::abs(seg.a.z - seg.b.z);
+        }
+        chamfer = std::min({chamfer, dx, dz});
+    }
+    const bool owned = std::all_of(packet.begin(), packet.end(), [](const DisplayBatch& b) {
+        return !rearCloseout(b) || (b.visible && b.owner == "interior" && b.canonicalPart == "interior" && !b.style.blend && b.style.rgba.a == 1);
+    });
+    report << "  installation shelf contactM=" << shelfContact << " door contactM=" << cardContact[0] << ',' << cardContact[1]
+           << " deck seamM=" << deckContact << " chamferM=" << chamfer << " interior owner=" << owned << '\n';
+    return openEdges || sharedEdges || flipped || duplicate || penetration || volume <= 0 || shelfContact < .30 || deckContact < .30 ||
+           std::min(cardContact[0], cardContact[1]) < .010 || chamfer < .0005 || !owned;
+}
+
+void auditCabinRear(const std::filesystem::path& root) {
+    constexpr std::array eyes{Vec{.12, 0, 1.05}, Vec{.12, 0, 1.12}, Vec{.12, 0, 1.23}, Vec{.12, .38, 1.16}, Vec{.12, -.38, 1.16}};
+    constexpr std::array<std::array<int, 2>, 18> controls{{
+        {478, 575},
+        {785, 573},
+        {640, 550},
+        {640, 620},
+        {639, 359},
+        {462, 565},
+        {480, 588},
+        {495, 576},
+        {783, 577},
+        {818, 565},
+        {790, 589},
+        {639, 475},
+        {639, 575},
+        {639, 350},
+        {639, 390},
+        {400, 584},
+        {883, 584},
+        {640, 642},
+    }};
+    // Original #428 lamp and central tail-shell witnesses. The two side pixels
+    // are original door/seat occlusion controls. All three window rows are tested.
+    constexpr std::array witnesses{0, 1, 2, 5, 6, 7, 8, 9, 10, 12};
+    std::ostringstream report;
+    report << std::setprecision(9);
+    int failures = 0, leaks = 0;
+    for (const auto curve : {DesignCurve::A, DesignCurve::B})
+        for (bool electric : {false, true}) {
+            StudioDisplayRequest request;
+            request.surface = DisplaySurface::ModelStudio;
+            request.presentation = DisplayPresentation::Design;
+            request.designCurve = curve;
+            request.electric = electric;
+            request.crankRadians = 0;
+            request.effects = false;
+            const auto packet = makeStudioDisplay(request);
+            const CabinRayScene scene(packet);
+            request.alternatePaint = true;
+            const auto alternate = makeStudioDisplay(request);
+            sameGeometry(packet, alternate);
+            for (std::size_t i = 0; i < packet.size(); ++i)
+                require(packet[i].style.blend == alternate[i].style.blend && packet[i].style.rgba.a == alternate[i].style.rgba.a,
+                        "cabin paint change altered optical depth classification");
+            auto primary = request;
+            primary.alternatePaint = false;
+            require(studioDisplayPayload(packet, primary).binary == studioDisplayPayload(alternate, request).binary,
+                    "cabin paint change altered uploaded triangles");
+            report << (electric ? "EV" : "ICE") << " curve " << (curve == DesignCurve::A ? 'A' : 'B') << " paints A/B identical optical geometry\n";
+            failures += cabinNeighborViews(scene, report) + cabinCloseoutFit(packet, report) + cabinSeamViews(scene, curve, report);
+            int mutantLamps = 0, mutantShell = 0, closeoutMisses = 0;
+            for (std::size_t view = 0; view < eyes.size(); ++view) {
+                const Vec eye = eyes[view], forward = unit(cabinRearTarget - eye);
+                report << "eye " << eye.x << ',' << eye.y << ',' << eye.z << '\n';
+                for (std::size_t i = 0; i < controls.size(); ++i) {
+                    const auto [x, y] = controls[i];
+                    const Vec dir = archPixelRay(eye, cabinRearTarget, x, y);
+                    const auto hit = scene.cast(eye, dir, .05 / dot(dir, forward));
+                    const Vec point = hit.opaque.batch ? eye + dir * hit.opaque.distance : Vec{};
+                    const bool rearLeak = cabinTailLeak(hit, eye, dir);
+                    bool ok = !rearLeak;
+                    if (view >= 3 || i == 15 || i == 16)
+                        ok &= cabinInteriorHit(hit.opaque);
+                    if (view < 3 && curve == DesignCurve::A && (i == 4 || i == 13 || i == 14))
+                        ok &= cabinWindowOpen(hit) && !hit.opaque.batch && (eye + dir * hit.glass[0]).x < -1.;
+                    if (view < 3 && std::find(witnesses.begin(), witnesses.end(), static_cast<int>(i)) != witnesses.end()) {
+                        const auto removed = cabinPixel(scene, eye, cabinRearTarget, x, y, true);
+                        const bool blockedByCloseout = hit.opaque.batch && rearCloseout(*hit.opaque.batch) && point.x < -1.08 && point.x > -2.15;
+                        const bool needsCloseout = cabinTailLeak(removed, eye, dir);
+                        ok &= cabinInteriorHit(hit.opaque) && (!needsCloseout || blockedByCloseout);
+                        closeoutMisses += needsCloseout && !blockedByCloseout;
+                        if (needsCloseout) {
+                            const bool lampVisible = removed.lamp.batch && removed.lamp.distance <= removed.opaque.distance;
+                            mutantLamps += lampVisible;
+                            mutantShell += !lampVisible;
+                        }
+                    }
+                    failures += !ok;
+                    report << "  control " << x << ',' << y << " first=" << cabinHitComponent(hit.first)
+                           << " opaque=" << cabinHitComponent(hit.opaque) << '/' << (hit.opaque.batch ? hit.opaque.batch->materialPart : "")
+                           << " point=" << point.x << ',' << point.y << ',' << point.z << " glass=" << hit.glass[0] << ',' << hit.glass[1]
+                           << (ok ? " PASS" : " FAIL") << '\n';
+                }
+                if (view < 3 && curve == DesignCurve::B) {
+                    // Curve B's opaque deck is higher. The curve A rows above
+                    // still exercise coverage, while these rays cross its backlight.
+                    for (int y : {250, 270, 285}) {
+                        const Vec dir = archPixelRay(eye, cabinRearTarget, 639, y);
+                        const auto hit = scene.cast(eye, dir, .05 / dot(dir, forward));
+                        const bool clear = cabinWindowOpen(hit) && !hit.opaque.batch && (eye + dir * hit.glass[0]).x < -1.;
+                        failures += !clear;
+                        report << "  curve B rear window 639," << y << " first=" << cabinHitComponent(hit.first)
+                               << " glass=" << hit.glass[0] << ',' << hit.glass[1] << (clear ? " PASS" : " FAIL") << '\n';
+                    }
+                }
+                int sampled = 0, escaped = 0;
+                const auto probe = [&](int x, int y) {
+                    ++sampled;
+                    const Vec dir = archPixelRay(eye, cabinRearTarget, x, y);
+                    const auto hit = scene.cast(eye, dir, .05 / dot(dir, forward));
+                    if (!cabinTailLeak(hit, eye, dir))
+                        return;
+                    if (escaped++ < 8)
+                        report << "  sweep leak " << x << ',' << y << " opaque=" << cabinHitComponent(hit.opaque)
+                               << " part=" << (hit.opaque.batch ? hit.opaque.batch->materialPart : "") << '\n';
+                };
+                for (int y : {335, 397, 460, 515, 550, 573, 594, 605, 639})
+                    for (int x = 440; x <= 840; x += 10)
+                        probe(x, y);
+                // Uniform surround plus a tighter grid below the rear opening,
+                // sampled symmetrically about the 639.5-pixel centerline.
+                for (int y = 4; y < 720; y += 12)
+                    for (int x = 3; x < 640; x += 12) {
+                        probe(x, y);
+                        probe(1279 - x, y);
+                    }
+                for (int y = 500; y <= 680; y += 3)
+                    for (int x = 382; x < 640; x += 3) {
+                        probe(x, y);
+                        probe(1279 - x, y);
+                    }
+                leaks += escaped;
+                report << "  sweep sampled=" << sampled << " tail leaks=" << escaped << '\n';
+            }
+            report << "  missing-panel control leaks lamps=" << mutantLamps << " shell=" << mutantShell
+                   << " intact witness misses=" << closeoutMisses << '\n';
+            failures += mutantLamps == 0 || mutantShell == 0;
+        }
+    write(root / "rear-cabin-sightlines.txt", report.str());
+    require(leaks == 0 && failures == 0, "rear cabin sightlines: tail leaks=" + std::to_string(leaks) +
+                                             " control/mutation failures=" + std::to_string(failures) + "; see rear-cabin-sightlines.txt");
+}
+
 } // namespace
 int main(int argc, char** argv) {
     try {
@@ -6803,6 +7258,8 @@ int main(int argc, char** argv) {
         auditFrontPillarSplit(root);
         auditDesignWellView(designBody, comparison, designRequest, root);
         auditCowlView(root);
+        require(std::none_of(nativeBody.begin(), nativeBody.end(), rearCloseout), "rear parcel closeout leaked into native mode");
+        auditCabinRear(root);
         write(root / "receipt.json", "{\"passed\":true,\"deterministic\":true,\"paintOnly\":true,\"paintBatches\":13,\"groups\":8,\"wheelInstances\":4,\"engineKeyframes\":20,\"hoodKeyframes\":3,\"rejectedCases\":26,\"productionCurve\":\"A\",\"scientificStatus\":\"UNKNOWN\"}");
         std::cout << "PASS studio.display; artifacts=" << root.string() << " batches=" << a.size() << " paint=" << paint << " fixed=" << fixed << " scientificStatus=UNKNOWN\n";
         return 0;
