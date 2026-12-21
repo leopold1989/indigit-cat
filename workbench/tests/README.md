@@ -46,6 +46,21 @@ node --test tests/studio-export.integration.ts
 
 [造型会话单测](studio-session.test.ts)属于默认发现范围。[导出集成测试](studio-export.integration.ts)和[浏览器集成测试](studio-browser.integration.mjs)有独立入口，默认命令不执行。检查展示功能前先确认[工作室的导出器和服务](../../docs/THREE_WORKBENCH.md#studio)可用。
 
-`native-client.test.ts` 的浏览器索引测试在所有平台运行；其余七项需要 Windows 的 pywin32、MinGW、`taskkill` 和 `rtk`，缺平台或 `rtk` 会打印跳过原因。Windows 实际运行前设置 `WORKBENCH_RUNTIME_SITE` 和 `VEHICLE_WORKER_BINARY`；如 MinGW 不在项目的 `tools/qt/Tools/mingw1310_64/bin`，设置 `WORKBENCH_MINGW_BIN`。有匹配环境时可直接调用原始 QA 入口，默认检查不会替它签发权限或复用旧回执。
+## Windows 原生客户端
+
+[客户端测试](native-client.test.ts)中的浏览器索引检查在所有平台运行。另七项直接启动本地 Node、Python 服务和原生进程。非 Windows 平台或完全未配置时会打印跳过原因。Windows 下只提供部分配置、路径错误或启动失败都会报错。
+
+使用已按[环境清单](../../docs/ENVIRONMENT.md)和[锁文件](../../tools/mcp_lab/requirements-win-cp312.lock)核实的 Python 3.12.6 环境。把 `WORKBENCH_RUNTIME_SITE` 设为该环境的 `Lib/site-packages` 绝对路径。如果没有使用项目默认的 MinGW 目录，另设 `WORKBENCH_MINGW_BIN` 指向与构建匹配的 DLL 目录。从仓库根目录完成上面的展示证据绑定和 npm 依赖安装后运行下列命令。
+
+```powershell
+cmake --build build --target vehicle_workbench_worker
+$env:VEHICLE_WORKER_BINARY = (Resolve-Path './build/vehicle_workbench_worker.exe').Path
+Set-Location workbench
+npm run check
+# 构建过工作台后，也可单独运行客户端检查
+node --test tests/native-client.test.ts
+```
+
+每次运行使用新的系统临时目录。若显式设置 `TASK13_EVIDENCE`，请为每次调用指定不同的仓库外空目录。故障测试会核对本次服务的进程树、创建时间和可执行文件身份，只终止它自己启动的目标进程。详细回执留在本机。
 
 Qt 对照合同中的候选 SHA-256 基于 CRLF 规范化的文本，以兼容最初审阅的 Windows 检出及当前 LF 检出。原始历史哈希保持不变；定位到当前 Qt 源码中的声明、动作和守卫，仍验证真实行、锚点、动作归属和源码哈希。此检查不运行 Qt 或物理求解器。
