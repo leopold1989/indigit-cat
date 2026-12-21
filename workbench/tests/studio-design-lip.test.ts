@@ -293,47 +293,125 @@ test('repeated resize, version switch and unload retire meshes and leave a share
   shared.dispose();
 });
 
+function upperPatchIndices(lip: LipDisplay, eye: THREE.Vector3): number[] {
+  const crown = lip.noseSectionIndices[0];
+  const source = lip.currentGeometry.getIndex();
+  const positions = lip.currentGeometry.getAttribute('position');
+  assert.ok(source !== null && crown !== undefined);
+  // The central half-span of the upper skin, from the root to the nose crown.
+  // Select by section and span before checking winding, so reversed faces cannot be skipped.
+  const halfStations = Math.floor((lip.stations.length - 1) / 4);
+  const inPatch = (index: number): boolean =>
+    Math.abs(Math.floor(index / LIP_SECTION_STRIDE) - lip.middleStation) <= halfStations &&
+    index % LIP_SECTION_STRIDE <= crown;
+  const patch: number[] = [];
+  const a = new THREE.Vector3();
+  const ab = new THREE.Vector3();
+  const ac = new THREE.Vector3();
+  const toEye = new THREE.Vector3();
+  for (let i = 0; i < source.count; i += 3) {
+    const ia = source.getX(i), ib = source.getX(i + 1), ic = source.getX(i + 2);
+    if (!inPatch(ia) || !inPatch(ib) || !inPatch(ic)) continue;
+    patch.push(ia, ib, ic);
+    a.fromBufferAttribute(positions, ia);
+    ab.fromBufferAttribute(positions, ib).sub(a);
+    ac.fromBufferAttribute(positions, ic).sub(a);
+    const normal = ab.cross(ac);
+    assert.ok(normal.z > 0 && normal.dot(toEye.copy(eye).sub(a)) > 0,
+      'upper skin product winding faces up and toward the camera');
+  }
+  assert.ok(patch.length > 0, 'product indices include a central upper skin');
+  return patch;
+}
+
 test('real WebGL render is recorded apart from the geometry checks', t => {
-  let renderer: THREE.WebGLRenderer;
-  try {
-    renderer = new THREE.WebGLRenderer({antialias: false, alpha: false});
-  } catch (error) {
-    const message = error instanceof Error ? `${error.name}: ${error.message}` : String(error);
-    t.skip(`NOT_RUN real WebGL render: ${message}`);
+  if (typeof document === 'undefined') {
+    t.skip('NOT_RUN real WebGL render: document is not defined');
     return;
   }
-  const curve = syntheticInstallCurve(1.2, [-2.34, -0.6, 0.9]);
-  const lip = buildLipDisplay(curve, demo(0.040, 0.8));
+  const canvas = document.createElement('canvas');
+  // Match Three r180's context attributes and own the context even if construction fails.
+  const gl = canvas.getContext('webgl2', {antialias: false, alpha: true});
+  assert.ok(gl, 'WebGL2 context is available');
+  const loseContext = gl.getExtension('WEBGL_lose_context');
+  assert.ok(loseContext, 'WebGL2 context can be explicitly released');
+  let renderer: THREE.WebGLRenderer | undefined;
   try {
-    renderer.setSize(64, 64, false);
-    const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x000000);
-    scene.add(new THREE.AmbientLight(0xffffff, 0.2));
-    const light = new THREE.DirectionalLight(0xffffff, 2);
-    light.position.set(0, -1, 2);
-    scene.add(light, lip.mesh);
-    const camera = new THREE.PerspectiveCamera(40, 1, 0.01, 10);
-    camera.up.set(0, 1, 0);
-    camera.position.set(-2.2, 0, 1.3);
-    camera.lookAt(-2.34, 0, 0.94);
-    renderer.render(scene, camera);
-    const pixels = new Uint8Array(64 * 64 * 4);
-    renderer.getContext().readPixels(0, 0, 64, 64, renderer.getContext().RGBA, renderer.getContext().UNSIGNED_BYTE, pixels);
-    const lit = [...pixels].filter((_, index) => index % 4 === 0 && (pixels[index] ?? 0) > 0).length;
-    assert.ok(lit > 0, 'outward lip surface produces lit pixels');
-    const before = pixels.slice();
-    lip.setHighlight([1, 1, 1], 8);
-    renderer.render(scene, camera);
-    renderer.getContext().readPixels(0, 0, 64, 64, renderer.getContext().RGBA, renderer.getContext().UNSIGNED_BYTE, pixels);
-    assert.ok(before.some((value, index) => value !== pixels[index]), 'specular highlight changes the render');
-    lip.material.side = THREE.BackSide;
-    renderer.render(scene, camera);
-    const back = new Uint8Array(64 * 64 * 4);
-    renderer.getContext().readPixels(0, 0, 64, 64, renderer.getContext().RGBA, renderer.getContext().UNSIGNED_BYTE, back);
-    const backLit = [...back].filter((_, index) => index % 4 === 0 && (back[index] ?? 0) > 0).length;
-    assert.ok(backLit < lit, 'front faces are hidden when the material faces the other way');
+    const activeRenderer = new THREE.WebGLRenderer({canvas, context: gl, antialias: false, alpha: false});
+    renderer = activeRenderer;
+    const curve = syntheticInstallCurve(1.2, [-2.34, -0.6, 0.9]);
+    const lip = buildLipDisplay(curve, demo(0.040, 0.8));
+    try {
+      activeRenderer.setSize(64, 64, false);
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x000000);
+      scene.add(new THREE.AmbientLight(0xffffff, 0.2));
+      const light = new THREE.DirectionalLight(0xffffff, 2);
+      light.position.set(0, -1, 2);
+      scene.add(light, lip.mesh);
+      const camera = new THREE.PerspectiveCamera(40, 1, 0.01, 10);
+      camera.up.set(0, 1, 0);
+      camera.position.set(-2.2, 0, 1.3);
+      camera.lookAt(-2.34, 0, 0.94);
+      const renderPixels = (label: string): Uint8Array => {
+        const pixels = new Uint8Array(64 * 64 * 4);
+        activeRenderer.render(scene, camera);
+        gl.readPixels(0, 0, 64, 64, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+        assert.equal(gl.getError(), gl.NO_ERROR, label + ' renders and reads without GL errors');
+        return pixels;
+      };
+      const litPixels = (pixels: Uint8Array): number =>
+        pixels.filter((red, index) => index % 4 === 0 && red > 0).length;
+      const rgbDiffers = (a: Uint8Array, b: Uint8Array): boolean =>
+        a.some((value, index) => index % 4 !== 3 && value !== b[index]);
+
+      assert.equal(lip.material.side, THREE.FrontSide, 'product material draws the outward side');
+      const front = renderPixels('complete lip front');
+      assert.ok(litPixels(front) > 0, 'outward lip surface produces lit pixels');
+      lip.setHighlight([1, 1, 1], 8);
+      const highlighted = renderPixels('complete lip highlighted');
+      assert.ok(rgbDiffers(front, highlighted), 'specular highlight changes the render');
+      lip.material.side = THREE.BackSide;
+      const back = renderPixels('complete lip back');
+      assert.ok(litPixels(back) > 0, 'the full lip also presents lit pixels on its back side');
+      // Opposite skin can project to the same pixels on the full mesh.
+      assert.ok(rgbDiffers(highlighted, back), 'switching full lip sides changes the RGB readback');
+
+      const patch = new THREE.Uint32BufferAttribute(upperPatchIndices(lip, camera.position), 1);
+      const patchGeometry = lip.currentGeometry.clone();
+      try {
+        patchGeometry.setIndex(patch);
+        lip.mesh.geometry = patchGeometry;
+        const coverage = (side: THREE.Side, label: string): number => {
+          lip.material.side = side;
+          return litPixels(renderPixels(label));
+        };
+        assert.ok(coverage(THREE.FrontSide, 'upper skin front') > 0, 'upper skin front is visible');
+        assert.equal(coverage(THREE.BackSide, 'upper skin back'), 0, 'upper skin back is culled');
+        assert.ok(coverage(THREE.DoubleSide, 'double-sided upper skin') > 0, 'double-sided upper skin is visible');
+
+        for (let i = 0; i < patch.count; i += 3) {
+          const second = patch.getX(i + 1);
+          patch.setX(i + 1, patch.getX(i + 2));
+          patch.setX(i + 2, second);
+        }
+        patch.needsUpdate = true;
+        assert.equal(coverage(THREE.FrontSide, 'reversed upper skin front'), 0, 'reversed upper skin front is culled');
+        assert.ok(coverage(THREE.BackSide, 'reversed upper skin back') > 0, 'reversed upper skin back is visible');
+        assert.ok(coverage(THREE.DoubleSide, 'double-sided reversed upper skin') > 0, 'double-sided reversed skin is visible');
+
+        patchGeometry.setDrawRange(0, 0);
+        assert.equal(coverage(THREE.FrontSide, 'empty upper skin front'), 0, 'no front pixels without triangles');
+        assert.equal(coverage(THREE.BackSide, 'empty upper skin back'), 0, 'no back pixels without triangles');
+      } finally {
+        lip.mesh.geometry = lip.currentGeometry;
+        patchGeometry.dispose();
+      }
+    } finally {
+      lip.release();
+    }
   } finally {
-    lip.release();
-    renderer.dispose();
+    try { renderer?.dispose(); }
+    finally { loseContext.loseContext(); }
   }
 });
