@@ -6093,6 +6093,277 @@ void auditDoorSeams(const std::filesystem::path& root, const DisplayPacket& desi
 }
 } // namespace
 
+namespace {
+
+constexpr int cowlMinCol = 398, cowlMaxCol = 572, cowlMaxRow = 189;
+constexpr int cowlCols = cowlMaxCol - cowlMinCol + 1;
+
+struct CowlHit {
+    Vec ray;
+    double distance = std::numeric_limits<double>::infinity();
+    const DisplayBatch* batch = nullptr;
+};
+bool reportedCowlPixel(int col, int row) {
+    constexpr int rows[]{23, 25, 28, 30, 32, 35, 38, 39, 41};
+    return col >= 460 && col <= 463 && std::find(std::begin(rows), std::end(rows), row) != std::end(rows);
+}
+bool cowlWitness(int col, int row) {
+    // The parent trace exposes a continuous run between the issue's sparse pixels.
+    return (col == 461 && row >= 25 && row <= 39) || (col == 462 && row >= 37 && row <= 39);
+}
+std::vector<CowlHit> sampleCowlView(const DisplayPacket& packet, double side) {
+    const Vec eye{3.28, side * .78, 1.30}, target{2.12, side * .60, .81};
+    const Vec forward = unit(target - eye), right = unit(cross(forward, Vec{0, 0, 1}));
+    const Vec up = cross(right, forward);
+    const double pixelsPerSlope = 360 / std::tan(14 * pi / 180);
+    std::vector<CowlHit> hits(cowlCols * (cowlMaxRow + 1));
+    const auto at = [&](int col, int row) -> CowlHit& { return hits[row * cowlCols + col - cowlMinCol]; };
+    for (int row = 0; row <= cowlMaxRow; ++row)
+        for (int col = cowlMinCol; col <= cowlMaxCol; ++col)
+            if ((row <= 141 && col >= 458 && col <= 465) || (row % 7 == 0 && (col - cowlMinCol) % 6 == 0))
+                at(col, row).ray = archPixelRay(eye, target, side < 0 ? col : 1279 - col, row);
+
+    for (const auto& batch : packet) {
+        if (!batch.visible)
+            continue;
+        // This original Studio packet has only mesh primitives. A line/point primitive
+        // would require its own Three.js picking rule.
+        require(batch.primitive != DisplayPrimitive::Lines && batch.primitive != DisplayPrimitive::LineStrip &&
+                    batch.primitive != DisplayPrimitive::Points,
+                "cowl view includes non-mesh picking geometry");
+        // Studio uploads Float32 positions and applies the batch/hood matrix after upload.
+        struct Projected {
+            Vec point;
+            double col, row;
+        };
+        std::vector<Projected> points;
+        points.reserve(batch.vertices.size());
+        for (const auto& v : batch.vertices) {
+            const Vec p = displayPoint(batch.matrix, {static_cast<float>(v.position.x), static_cast<float>(v.position.y), static_cast<float>(v.position.z)});
+            const auto relative = p - eye;
+            const double depth = dot(relative, forward);
+            if (depth <= 0)
+                throw std::runtime_error("cowl camera is inside the projected vehicle");
+            points.push_back({p, 639.5 - side * pixelsPerSlope * dot(relative, right) / depth, 359.5 - pixelsPerSlope * dot(relative, up) / depth});
+        }
+        const auto indices = studioDisplayIndices(batch);
+        for (std::size_t i = 0; i < indices.size(); i += 3) {
+            const auto& a = points[indices[i]];
+            const auto& b = points[indices[i + 1]];
+            const auto& c = points[indices[i + 2]];
+            const auto [colLo, colHi] = std::minmax({a.col, b.col, c.col});
+            const auto [rowLo, rowHi] = std::minmax({a.row, b.row, c.row});
+            // Screen bounds only accelerate the exact ray/triangle queries. Studio's
+            // paint and fixed meshes use DoubleSide, including glass and opaque trim.
+            for (int row = static_cast<int>(std::max(0., std::ceil(rowLo - 1e-8))); row <= std::min(double(cowlMaxRow), rowHi + 1e-8); ++row)
+                for (int col = static_cast<int>(std::max(double(cowlMinCol), std::ceil(colLo - 1e-8))); col <= std::min(double(cowlMaxCol), colHi + 1e-8); ++col) {
+                    auto& hit = at(col, row);
+                    if (hit.ray.x == 0)
+                        continue;
+                    double depth;
+                    if (rayTriangle(eye, hit.ray, a.point, b.point, c.point, depth) && depth < hit.distance)
+                        hit = {hit.ray, depth, &batch};
+                }
+        }
+    }
+    return hits;
+}
+bool cowlCloseout(const DisplayBatch& batch) {
+    return batch.component == "interior" && batch.materialPart.ends_with("/cowl-side-closeout") &&
+           !batch.style.blend && batch.style.rgba.a == 1;
+}
+bool installedCowlHit(const DisplayBatch* part, Vec point, double side) {
+    // Local to the reported firewall crossing (X .61), inside the shoulder.
+    return part && cowlCloseout(*part) && point.x > .48 && point.x < .72 &&
+           side * point.y > .66 && side * point.y < .75 && point.z > .79 && point.z < .88;
+}
+int cowlMutationMisses(const DisplayPacket& packet, double side) {
+    const auto hits = sampleCowlView(packet, side);
+    const Vec eye{3.28, side * .78, 1.30};
+    int wrong = 0;
+    for (int row = 23; row <= 41; ++row)
+        for (int col : {461, 462})
+            if (cowlWitness(col, row)) {
+                const auto& hit = hits[row * cowlCols + col - cowlMinCol];
+                wrong += !hit.batch || !installedCowlHit(hit.batch, eye + hit.ray * hit.distance, side);
+            }
+    return wrong;
+}
+
+bool cowlShoulder(const DisplayBatch& b) {
+    return (b.component == "body-shell" && b.materialPart.ends_with("/shell")) || b.materialPart.ends_with("/panel-gap");
+}
+
+int cowlMountMisses(const DisplayPacket& packet, double side, std::ostream& report) {
+    const auto skin = roundTriangles(packet, cowlShoulder);
+    auto wall = roundTriangles(packet, [](const auto& b) { return b.component == "interior" && b.materialPart.empty(); });
+    auto closeouts = roundTriangles(packet, cowlCloseout);
+    // The original firewall straddles the reported X=.61 crossing. Isolate it
+    // from the dashboard and cabin furniture before checking both mating faces.
+    std::erase_if(wall, [](const auto& t) { return std::min({t.a.x, t.b.x, t.c.x}) < .57 || std::max({t.a.x, t.b.x, t.c.x}) > .65; });
+    std::erase_if(closeouts, [side](const auto& t) { return side * (t.a.y + t.b.y + t.c.y) <= 0; });
+    const auto first = [](const std::vector<RoundTri>& tris, Vec eye, Vec dir) {
+        double closest = std::numeric_limits<double>::infinity();
+        for (const auto& t : tris) {
+            double distance;
+            if (rayTriangle(eye, dir, t.a, t.b, t.c, distance))
+                closest = std::min(closest, distance);
+        }
+        return closest;
+    };
+    // The formed locator's crest may meet the wall along an edge. Verify
+    // contact on a positive length, independently of the edge subdivision.
+    const auto onWall = [&](Vec p) {
+        constexpr double offset = .002;
+        return std::abs(first(wall, p - Vec{offset, 0, 0}, {1, 0, 0}) - offset) < 1e-7;
+    };
+    std::set<std::pair<WeldKey, WeldKey>> contact;
+    double contactLength = 0;
+    for (const auto& tri : closeouts) {
+        const Vec v[]{tri.a, tri.b, tri.c};
+        for (int i = 0; i < 3; ++i) {
+            const Vec a = v[i], b = v[(i + 1) % 3];
+            const auto ka = weldKey(a), kb = weldKey(b);
+            if (onWall(a) && onWall(b) && onWall((a + b) * .5) &&
+                contact.emplace(std::min(ka, kb), std::max(ka, kb)).second)
+                contactLength += distance(a, b);
+        }
+    }
+    const int wallCrossings = strictPairsBetween(closeouts, wall, .08);
+    report << "  firewall contactM=" << contactLength << " crossings=" << wallCrossings << '\n';
+    const int winding = sameDirectionSharedEdges(closeouts);
+    const int invalidEdges = boundaryEdges(closeouts) + edgesSharedByMoreThanTwo(closeouts);
+    const double volume = std::accumulate(closeouts.begin(), closeouts.end(), 0., [](double sum, const RoundTri& t) {
+        return sum + dot(t.a, cross(t.b, t.c)) / 6;
+    });
+    report << "  closeout invalidEdges=" << invalidEdges << " sameDirectionEdges=" << winding << " signedVolumeM3=" << volume << '\n';
+    int misses = contactLength < .020 || wallCrossings != 0 || invalidEdges != 0 || winding != 0 || volume <= 0;
+    // Take sections below, through, and above the recorded slit. Compare the
+    // actual webs to the original side of the bulkhead and the actual opaque skin.
+    for (double z : {.58, .72, .82, .88, .91}) {
+        Vec in{0, side, z}, out{0, 0, z};
+        double front = -.5, back = .9;
+        for (const auto& tri : closeouts)
+            for (int i = 0; i < 3; ++i) {
+                const Vec points[]{tri.a, tri.b, tri.c};
+                const Vec a = points[i], b = points[(i + 1) % 3];
+                if ((a.z < z) == (b.z < z) || side * a.y <= 0)
+                    continue;
+                const Vec p = a + (b - a) * ((z - a.z) / (b.z - a.z));
+                if (side * p.y < side * in.y)
+                    in = p;
+                if (side * p.y > side * out.y)
+                    out = p;
+                front = std::max(front, p.x);
+                back = std::min(back, p.x);
+            }
+        const double wallFront = .75 - first(wall, {.75, side * .64, z}, {-1, 0, 0});
+        const double wallBack = .57 + first(wall, {.57, side * .64, z}, {1, 0, 0});
+        const double wallEdge = 1 - first(wall, {(wallFront + wallBack) / 2, side, z}, {0, -side, 0});
+        const double lap = wallEdge - side * in.y;
+        const double wallGap = wallBack - front;
+        const double shoulder = .65 + first(skin, {(front + back) / 2, side * .65, z}, {0, side, 0});
+        const double skinGap = shoulder - side * out.y;
+        bool seated = front > back && lap > .002 && lap < .10 && wallGap >= -.0001 && wallGap < .020 &&
+                      skinGap >= -.002 && skinGap < .030;
+        for (double t : {.25, .50, .75}) {
+            const double y = in.y + t * (out.y - in.y);
+            const double x = .80 - first(closeouts, {.80, y, z}, {-1, 0, 0});
+            seated = seated && x >= back - 1e-8 && x <= front + 1e-8;
+        }
+        misses += !seated;
+        report << "  mount z=" << z << " lap=" << lap << " wallGap=" << wallGap << " skinGap=" << skinGap << " seated=" << seated << '\n';
+    }
+    return misses;
+}
+
+void auditCowlView(const std::filesystem::path& root) {
+    std::ostringstream report;
+    report << std::setprecision(9);
+    int totalRear = 0, totalWrong = 0, totalMountMisses = 0, totalCrossings = 0, totalMutationMisses = 0;
+    for (bool electric : {false, true})
+        for (double degrees : {0., 32., 65.}) {
+            StudioDisplayRequest r;
+            r.surface = DisplaySurface::ModelStudio;
+            r.presentation = DisplayPresentation::Design;
+            r.electric = electric;
+            r.hoodDegrees = degrees;
+            r.crankRadians = 0;
+            r.effects = false;
+            const auto packet = makeStudioDisplay(r);
+            if (degrees == 32) {
+                const int crossings = strictPairsBetween(roundTriangles(packet, cowlCloseout), roundTriangles(packet, cowlShoulder), .08);
+                report << (electric ? "EV" : "ICE") << " closeout-to-shoulder crossings=" << crossings << '\n';
+                totalCrossings += crossings;
+            }
+            for (double side : {-1., 1.}) {
+                const auto hits = sampleCowlView(packet, side);
+                const Vec eye{3.28, side * .78, 1.30};
+                int sampled = 0, nearRear = 0, rear = 0, wrong = 0;
+                report << (electric ? "EV" : "ICE") << ' ' << (side > 0 ? "left" : "right") << ' ' << degrees << '\n';
+                for (int row = 0; row <= cowlMaxRow; ++row)
+                    for (int col = cowlMinCol; col <= cowlMaxCol; ++col) {
+                        const auto& hit = hits[row * cowlCols + col - cowlMinCol];
+                        if (hit.ray.x == 0)
+                            continue;
+                        ++sampled;
+                        const auto point = hit.batch ? eye + hit.ray * hit.distance : Vec{};
+                        const bool tail = hit.batch && point.x < -1.95;
+                        rear += tail;
+                        nearRear += tail && reportedCowlPixel(col, row);
+                        const bool witness = degrees > 0 && cowlWitness(col, row);
+                        if (tail || witness || (degrees == 0 && reportedCowlPixel(col, row))) {
+                            const auto* part = hit.batch;
+                            const bool expected = degrees > 0 ? installedCowlHit(part, point, side)
+                                                              : part && (part->component == "hood" || part->component == "body-shell") && point.x > .9;
+                            wrong += !expected && (witness || degrees == 0);
+                            report << "  " << (side < 0 ? col : 1279 - col) << ',' << row << " first=";
+                            if (part)
+                                report << point.x << ',' << point.y << ',' << point.z << ' ' << part->component << ' ' << part->materialPart;
+                            else
+                                report << "none";
+                            report << (expected ? " PASS" : " WRONG") << '\n';
+                        }
+                    }
+                if (degrees == 32)
+                    totalMountMisses += cowlMountMisses(packet, side, report);
+                if (!electric && degrees == 32 && wrong == 0) {
+                    const auto sameSide = [&](const DisplayBatch& b) {
+                        return cowlCloseout(b) && side * b.vertices.front().position.y > 0;
+                    };
+                    auto altered = packet;
+                    std::erase_if(altered, sameSide);
+                    const int removed = cowlMutationMisses(altered, side);
+                    altered = packet;
+                    for (auto& b : altered)
+                        if (sameSide(b))
+                            b.materialPart.clear();
+                    const int unclassified = cowlMutationMisses(altered, side);
+                    altered = packet;
+                    double outer = 0;
+                    for (const auto& b : altered)
+                        if (sameSide(b))
+                            for (const auto& v : b.vertices)
+                                outer = std::max(outer, side * v.position.y);
+                    for (auto& b : altered)
+                        if (sameSide(b))
+                            for (auto& v : b.vertices)
+                                v.position.y = .70 * v.position.y + .30 * side * outer;
+                    const int narrowed = cowlMutationMisses(altered, side);
+                    totalMutationMisses += (removed == 0) + (unclassified == 0) + (narrowed == 0);
+                    report << "  rejected witnesses: removed=" << removed << " wrong part=" << unclassified << " narrowed=" << narrowed << '\n';
+                }
+                totalRear += rear;
+                totalWrong += wrong;
+                report << "  sampled=" << sampled << " reportedRear=" << nearRear << " fieldRear=" << rear << " wrongWitnesses=" << wrong << '\n';
+            }
+        }
+    write(root / "cowl-sightlines.txt", report.str());
+    require(totalRear == 0 && totalWrong == 0 && totalMountMisses == 0 && totalCrossings == 0 && totalMutationMisses == 0,
+            "cowl sightlines or installed side returns failed: rear=" + std::to_string(totalRear) + " wrong=" + std::to_string(totalWrong) +
+                " mount=" + std::to_string(totalMountMisses) + " crossings=" + std::to_string(totalCrossings) + " accepted mutants=" + std::to_string(totalMutationMisses));
+}
+} // namespace
 int main(int argc, char** argv) {
     try {
         const auto root = std::filesystem::path(argc > 1 ? argv[1] : "studio-display-qa");
@@ -6531,6 +6802,7 @@ int main(int argc, char** argv) {
         auditSideSkirtContinuity(root);
         auditFrontPillarSplit(root);
         auditDesignWellView(designBody, comparison, designRequest, root);
+        auditCowlView(root);
         write(root / "receipt.json", "{\"passed\":true,\"deterministic\":true,\"paintOnly\":true,\"paintBatches\":13,\"groups\":8,\"wheelInstances\":4,\"engineKeyframes\":20,\"hoodKeyframes\":3,\"rejectedCases\":26,\"productionCurve\":\"A\",\"scientificStatus\":\"UNKNOWN\"}");
         std::cout << "PASS studio.display; artifacts=" << root.string() << " batches=" << a.size() << " paint=" << paint << " fixed=" << fixed << " scientificStatus=UNKNOWN\n";
         return 0;

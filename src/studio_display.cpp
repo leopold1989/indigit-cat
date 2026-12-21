@@ -868,21 +868,39 @@ class StudioDraw final : public Recorder {
     using DoorFaces = std::array<std::vector<DoorTriangle>, 2>;
     inline static thread_local DoorFaces doorGapCache;
     inline static thread_local std::vector<std::array<Vec, 3>> designShellCache;
+    inline static thread_local std::vector<std::array<Vec, 3>> designCowlSkinCache;
     inline static thread_local DesignCurve designShellCacheCurve = DesignCurve::A;
-    void rememberDesignShell(DoorFaces& doorGaps) {
-        std::vector<std::array<Vec, 3>> shell;
-        for (const auto& batch : packet) {
+    void rememberDesignShell(DoorFaces& doorGaps, std::size_t innerBatch) {
+        std::vector<std::array<Vec, 3>> shell, cowl;
+        for (std::size_t i = 0; i < innerBatch; ++i) {
+            const auto& batch = packet[i];
             if (batch.component != "body-shell" || batch.vertices.empty())
                 continue;
             const auto ids = studioDisplayIndices(batch);
-            for (std::size_t i = 0; i + 2 < ids.size(); i += 3) {
-                shell.push_back({displayPoint(batch.matrix, batch.vertices[ids[i]].position),
-                                 displayPoint(batch.matrix, batch.vertices[ids[i + 1]].position),
-                                 displayPoint(batch.matrix, batch.vertices[ids[i + 2]].position)});
+            for (std::size_t j = 0; j + 2 < ids.size(); j += 3) {
+                shell.push_back({displayPoint(batch.matrix, batch.vertices[ids[j]].position),
+                                 displayPoint(batch.matrix, batch.vertices[ids[j + 1]].position),
+                                 displayPoint(batch.matrix, batch.vertices[ids[j + 2]].position)});
             }
         }
+        const auto keep = [&](const std::array<Vec, 3>& tri) {
+            if (std::min({tri[0].x, tri[1].x, tri[2].x}) <= firewallX &&
+                std::max({tri[0].x, tri[1].x, tri[2].x}) >= firewallX - .05 &&
+                std::max({tri[0].y, tri[1].y, tri[2].y}) > .80)
+                cowl.push_back(tri);
+        };
+        for (const auto& tri : shell)
+            keep(tri);
+        const auto& inner = packet[innerBatch];
+        for (std::size_t i = 0; i + 2 < inner.vertices.size(); i += 3)
+            keep({inner.vertices[i].position, inner.vertices[i + 1].position, inner.vertices[i + 2].position});
+        for (const auto& tri : doorGaps[1])
+            keep({tri[0].position, tri[1].position, tri[2].position});
+
+        // Publish matching geometry for all three consumers once collection succeeds.
         designShellCache.swap(shell);
         doorGapCache.swap(doorGaps);
+        designCowlSkinCache.swap(cowl);
         designShellCacheCurve = designCurve;
     }
     double aPillarSmooth(double u) const {
@@ -1498,10 +1516,8 @@ class StudioDraw final : public Recorder {
             packet.pop_back();
         if (skin == 0) {
             emitLampRims();
-            rememberDesignShell(doorGaps);
+            const std::size_t innerBatch = packet.size();
             emitInnerWindowProfile(xs, ts);
-        }
-        if (skin == 0) {
             material(graphite, 12);
             glBegin(DisplayPrimitive::Quads);
             const std::vector<double> floorX{-2.2, -1.6, -1.0, -0.4, 0.2, 0.8, 1.4, 2.1};
@@ -1512,6 +1528,7 @@ class StudioDraw final : public Recorder {
                     emitDesignQuad({floorX[i], floorY[j], .22}, {floorX[i], floorY[j + 1], .22}, {floorX[i + 1], floorY[j + 1], .22}, {floorX[i + 1], floorY[j], .22}, n, n, n, n);
                 }
             glEnd();
+            rememberDesignShell(doorGaps, innerBatch);
         }
     }
     void upperBody(int part) {
@@ -3114,7 +3131,7 @@ class StudioDraw final : public Recorder {
         }
         return false;
     }
-    void ensureDesignDoorSkin() {
+    void ensureDesignShell() {
         if (designShellCache.empty() || designShellCacheCurve != designCurve) {
             StudioDraw body;
             body.component = "body-shell";
@@ -4659,7 +4676,7 @@ class StudioDraw final : public Recorder {
             return presentation == DisplayPresentation::Design ? designSide(designCurve, x, u, sign) : side(x, u, sign);
         };
         if (presentation == DisplayPresentation::Design)
-            ensureDesignDoorSkin();
+            ensureDesignShell();
         for (double s : {-1., 1.}) {
             // Rolled lip on the shell opening: outer skin, 4.5 mm radius, inboard return.
             // The liner sits deeper in the well so the two skins do not share a plane.
@@ -4869,6 +4886,143 @@ class StudioDraw final : public Recorder {
         quad(p(xCut, -yIn, zLo), p(xCut, -yOuter, zLo), p(xCut, -yOuter, zHi), p(xCut, -yIn, zHi));
         glEnd();
     }
+    // The side returns lap the back of the bulkhead and follow the inside of
+    // the opaque shoulder. Keep the original bulkhead and its center opening.
+    void cowlSideCloseouts(Vec bulkheadHalf, double bulkheadY, double bulkheadZ) {
+        ensureDesignShell();
+        constexpr double lap = .015, gap = .003, skinGap = .0045, thickness = .019, bevel = .001;
+        const double bulkheadRear = firewallX - bulkheadHalf.x;
+        const double front = bulkheadRear - gap;
+        const double back = front - thickness;
+        const double inner = bulkheadY + bulkheadHalf.y - lap;
+        const double bottom = bulkheadZ - bulkheadHalf.z;
+        const double upper = bulkheadZ + bulkheadHalf.z;
+        // Clip the real skin, liner and door reveal to the plate's thickness.
+        // On the clipped polygons, the minimum of y minus the linear edge
+        // between two height stations occurs at a polygon vertex.
+        std::vector<std::vector<Vec>> skin;
+        const auto clipX = [](const std::vector<Vec>& polygon, double x, double direction) {
+            std::vector<Vec> clipped;
+            for (std::size_t i = 0; i < polygon.size(); ++i) {
+                const Vec a = polygon[i], b = polygon[(i + 1) % polygon.size()];
+                if ((a.x - x) * direction >= 0)
+                    clipped.push_back(a);
+                if ((a.x - x) * (b.x - x) < 0)
+                    clipped.push_back(a + (b - a) * ((x - a.x) / (b.x - a.x)));
+            }
+            return clipped;
+        };
+        for (const auto& tri : designCowlSkinCache) {
+            auto polygon = clipX(clipX({tri.begin(), tri.end()}, back, 1), front, -1);
+            if (polygon.size() >= 3)
+                skin.push_back(std::move(polygon));
+        }
+        const std::array heights{bottom, .50, .60, .69, .75, .78, .81, .83, .85, .87, .89, .90, .91, upper};
+        std::array<double, heights.size()> edgeY, extraGap{};
+        edgeY.fill(std::numeric_limits<double>::infinity());
+        for (const auto& polygon : skin)
+            for (std::size_t i = 0; i < polygon.size(); ++i) {
+                const Vec a = polygon[i], b = polygon[(i + 1) % polygon.size()];
+                for (std::size_t j = 0; j < heights.size(); ++j) {
+                    const double z = heights[j];
+                    if ((z - a.z) * (z - b.z) > 0)
+                        continue;
+                    const double y = a.z == b.z ? std::min(a.y, b.y) : a.y + (b.y - a.y) * (z - a.z) / (b.z - a.z);
+                    edgeY[j] = std::min(edgeY[j], y);
+                }
+            }
+        if (std::any_of(edgeY.begin(), edgeY.end(), [](double y) { return !std::isfinite(y); }))
+            throw std::invalid_argument("missing design shell at cowl side return");
+        for (const auto& polygon : skin)
+            for (const Vec p : polygon) {
+                const auto next = std::upper_bound(heights.begin(), heights.end(), p.z);
+                if (next == heights.begin() || next == heights.end())
+                    continue;
+                const auto j = static_cast<std::size_t>(next - heights.begin());
+                const double f = (p.z - heights[j - 1]) / (heights[j] - heights[j - 1]);
+                const double missing = std::lerp(edgeY[j - 1], edgeY[j], f) - p.y;
+                extraGap[j - 1] = std::max(extraGap[j - 1], missing);
+                extraGap[j] = std::max(extraGap[j], missing);
+            }
+
+        std::vector<Vec> section{{0, inner, bottom}};
+        for (std::size_t i = 0; i < heights.size(); ++i)
+            section.push_back({0, edgeY[i] - extraGap[i] - skinGap, heights[i]});
+        section.push_back({0, inner, upper});
+        const auto edgeNormal = [](Vec delta) { return unit(Vec{0, delta.z, -delta.y}); };
+        std::vector<Vec> rim;
+        for (std::size_t i = 0; i < section.size(); ++i) {
+            const Vec p = section[i];
+            const Vec before = unit(p - section[(i + section.size() - 1) % section.size()]);
+            const Vec after = unit(section[(i + 1) % section.size()] - p);
+            // The four transverse corners take the same 1 mm cut as the face rim.
+            if (i < 2 || i + 2 >= section.size()) {
+                rim.push_back(p - before * bevel);
+                rim.push_back(p + after * bevel);
+            } else {
+                rim.push_back(p);
+            }
+        }
+
+        markVisual("cowl-side-closeout");
+        material(graphite, 18);
+        for (const double side : {-1., 1.}) {
+            materialSolid = ++materialSolidCount;
+            const auto at = [&](double x, Vec p) { return Vec{x, side * p.y, p.z}; };
+            std::vector<Vec> face;
+            for (std::size_t i = 0; i < rim.size(); ++i) {
+                const Vec p = rim[i];
+                const Vec n0 = edgeNormal(p - rim[(i + rim.size() - 1) % rim.size()]);
+                const Vec n1 = edgeNormal(rim[(i + 1) % rim.size()] - p);
+                face.push_back(p - (n0 + n1) * (bevel / (1 + dot(n0, n1))));
+            }
+            const Vec center{0, inner + .06, (bottom + upper) * .5};
+            glBegin(DisplayPrimitive::Triangles);
+            for (std::size_t i = 0; i < rim.size(); ++i) {
+                const std::size_t j = (i + 1) % rim.size();
+                const Vec n = at(0, edgeNormal(rim[j] - rim[i]));
+                const Vec a = at(back + bevel, rim[i]), b = at(back + bevel, rim[j]);
+                const Vec c = at(front - bevel, rim[i]), d = at(front - bevel, rim[j]);
+                const Vec e = at(back, face[i]), f = at(back, face[j]), g = at(front, face[i]), h = at(front, face[j]);
+                quadFacing(a, b, d, c, n);
+                quadFacing(e, f, b, a, n - Vec{1, 0, 0});
+                quadFacing(c, d, h, g, n + Vec{1, 0, 0});
+                triFacing(at(back, center), e, f, {-1, 0, 0});
+                const Vec faceForward{1, 0, 0};
+                const Vec hub = at(front, center);
+                if (j != 0) {
+                    triFacing(hub, g, h, faceForward);
+                    continue;
+                }
+                // Form a locating bead within the inner lap. Its rounded crest
+                // seats on the rear wall while the surrounding faces retain clearance.
+                const std::array outer{g, h, hub};
+                const std::array foot{at(front, {0, inner + .003, bulkheadZ + .16}),
+                                      at(front, {0, inner + .003, bulkheadZ - .16}),
+                                      at(front, {0, inner + .014, bulkheadZ})};
+                for (std::size_t k = 0; k < outer.size(); ++k) {
+                    const std::size_t next = (k + 1) % outer.size();
+                    quadFacing(outer[k], outer[next], foot[next], foot[k], faceForward);
+                }
+                constexpr double beadRadius = .0008, shoulder = beadRadius * .7071067811865475;
+                const double ridgeY = inner + .006, shoulderX = bulkheadRear - beadRadius + shoulder;
+                const auto rail = [&](double x, double y, double zOffset) { return at(x, {0, y, bulkheadZ + zOffset}); };
+                const std::array topRail{rail(shoulderX, ridgeY - shoulder, .09), rail(bulkheadRear, ridgeY, .09), rail(shoulderX, ridgeY + shoulder, .09)};
+                const std::array bottomRail{rail(shoulderX, ridgeY - shoulder, -.09), rail(bulkheadRear, ridgeY, -.09), rail(shoulderX, ridgeY + shoulder, -.09)};
+                quadFacing(foot[0], foot[1], bottomRail[0], topRail[0], faceForward);
+                for (std::size_t k = 0; k + 1 < topRail.size(); ++k) {
+                    quadFacing(topRail[k], bottomRail[k], bottomRail[k + 1], topRail[k + 1], faceForward);
+                    triFacing(foot[0], topRail[k], topRail[k + 1], faceForward);
+                    triFacing(foot[1], bottomRail[k], bottomRail[k + 1], faceForward);
+                }
+                triFacing(foot[0], topRail.back(), foot[2], faceForward);
+                triFacing(foot[1], bottomRail.back(), foot[2], faceForward);
+                triFacing(topRail.back(), bottomRail.back(), foot[2], faceForward);
+            }
+            glEnd();
+        }
+        clearVisual();
+    }
     void cabin() {
         cabinFloor();
         for (double x : {.10, -.68})
@@ -4889,8 +5043,10 @@ class StudioDraw final : public Recorder {
         cylinder({.20, .38, .92}, {.40, .38, .85}, .025, graphite);
         box({.37, 0, .94}, {.012, .16, .07}, graphite);
         // The central opening clears the illustrative longitudinal transmission.
+        constexpr Vec sideBulkheadHalf{.015, .25, .25};
+        constexpr double sideBulkheadY = .43, sideBulkheadZ = .68;
         for (double side : {-1., 1.})
-            box({firewallX, side * .43, .68}, {.015, .25, .25}, graphite);
+            box({firewallX, side * sideBulkheadY, sideBulkheadZ}, sideBulkheadHalf, graphite);
         box({firewallX, 0, .805}, {.015, .18, .125}, graphite);
         if (presentation == DisplayPresentation::Design) {
             // Door cards and a parcel shelf sit behind the glazing so the cabin
@@ -4898,6 +5054,7 @@ class StudioDraw final : public Recorder {
             for (double side : {-1., 1.})
                 box({-.45, side * .60, .70}, {.70, .035, .18}, graphite);
             box({-1.32, 0, .74}, {.16, .48, .025}, graphite);
+            cowlSideCloseouts(sideBulkheadHalf, sideBulkheadY, sideBulkheadZ);
         }
     }
     void wheel(double x, double y) {
