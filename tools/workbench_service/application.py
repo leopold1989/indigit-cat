@@ -375,13 +375,17 @@ class Application:
             self.store = Store(self.directory)
             with self.store.connect() as db:
                 db.executescript(DDL)
-                # An old process has no authority to resume after service death.
-                rows = db.execute("SELECT id,observation FROM application_jobs WHERE state NOT IN ('completed','cancelled','failed','unknown')").fetchall()
+                # The final native ACK can be persisted before the recording is sealed.
+                rows = db.execute("SELECT id,state,observation FROM application_jobs WHERE state NOT IN ('cancelled','failed','unknown')").fetchall()
                 for row in rows:
                     observation = json.loads(row['observation'])
+                    status = observation.get('status')
+                    if (row['state'] == 'completed' and status and status.get('recordingStatus') == 'sealed'
+                            and status.get('seal') and observation.get('packageName')):
+                        continue
                     observation.update(state='unknown', error='Service restarted; explicit new submission required')
-                    if observation.get('status'):
-                        observation['status'].update(status='unknown', recordingStatus='unknown')
+                    if status:
+                        status.update(status='unknown', recordingStatus='unknown')
                     db.execute('UPDATE application_jobs SET state=?,observation=? WHERE id=?',
                         ('unknown', encoded(observation), row['id']))
             from .configurations import Configurations

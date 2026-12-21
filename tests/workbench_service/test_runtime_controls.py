@@ -165,6 +165,52 @@ class RuntimeTests(h.HttpTests):
         with closing(sqlite3.connect(self.service.store / 'workbench-records-v1.sqlite3')) as db:
             self.check(db.execute('SELECT count(*) FROM runs').fetchone()[0], 2, 'GET and reset retry create no replacement generation')
 
+    def test_restart_requires_an_actual_seal_before_reporting_completion(self) -> None:
+        self.service.close()
+        self.registry, self.run = h.make_registry(self.directory, duration=.025, wall=35)
+        store = self.directory / 'sealing-store'
+        fault_directory = self.directory / 'before-package-rename'
+        fault_directory.mkdir()
+        with patch.dict(os.environ, {'WB_RUNTIME_FAULT': 'before-package-rename'}):
+            self.service = h.Process(fault_directory, self.registry, store, launcher=__name__)
+        self.processes.append(self.service)
+        ready = self.wait(self.submit('interrupted-seal')['runId'], {'ready'})
+        self.command(ready, 'start', 1)
+        self.check(self.service.child.wait(timeout=20), 79, 'service exited at real package rename boundary')
+        self.check(self.service.close()['rootExitConfirmed'], True, 'interrupted service process exited')
+        interrupted_run = ready['runId']
+        self.check(list((store / 'packages').glob('*.wbpkg')), [], 'crash precedes package publication')
+        self.check(len(list((store / 'packages').glob('*.partial'))), 1, 'staged package reached the rename boundary')
+        journal = store / interrupted_run / 'native/stdout.ndjson'
+        original = journal.read_bytes()
+        with closing(sqlite3.connect(store / 'workbench-records-v1.sqlite3')) as db:
+            state, observation = db.execute('SELECT state,observation FROM application_jobs WHERE id=?',
+                                            (interrupted_run,)).fetchone()
+        self.check((state, json.loads(observation)['status']['recordingStatus']), ('completed', 'recording'),
+                   'interruption occurs after final native ACK but before sealing')
+
+        self.service = self.start(store)
+        restored = self.request('GET', '/api/v1/runs/' + interrupted_run)
+        self.check(restored['state'], 'unknown', 'restart cannot claim completion without the seal')
+        self.check((restored['status']['acceptedStep'], restored['status']['committedStep']), (25, 25),
+                   'restart retains the actual fully acknowledged native prefix')
+        self.check(restored['status']['seal'], None, 'there is no published seal after interruption')
+        self.check(journal.read_bytes(), original, 'interrupted original native journal remains exact')
+        self.proof(restored)
+
+        ready = self.wait(self.submit('sealed-before-restart')['runId'], {'ready'})
+        self.command(ready, 'start', 1)
+        sealed = self.wait(ready['runId'], {'completed'})
+        self.service.close()
+        self.service = self.start(store)
+        reopened = self.request('GET', '/api/v1/runs/' + ready['runId'])
+        self.check(reopened, sealed, 'normal sealed observation survives restart exactly')
+        package = store / reopened['packageName']
+        self.check((reopened['status']['recordingStatus'], digest(package.read_bytes())),
+                   ('sealed', reopened['status']['seal']['sha256']), 'normal sealed package identity remains exact')
+        self.check(Records.read_package(package)['confirmedStep'], 25, 'reopened package retains its full verified prefix')
+        self.check(journal.read_bytes(), original, 'subsequent service restart did not relaunch interrupted run')
+
     def test_invalid_transition_future_snapshot_sequence_and_malformed_commands_do_not_mutate_native(self) -> None:
         ready = self.wait(self.submit()['runId'], {'ready', 'unknown'})
         rejected = self.command(ready, 'resume', 1, expected=409)
@@ -290,6 +336,8 @@ def fault_service() -> None:
             super().__init__(directory, checkpoint=self.barrier)
 
         def barrier(self, stage):
+            if os.environ['WB_RUNTIME_FAULT'] == 'before-package-rename' and stage == 'before_rename':
+                os._exit(79)
             if os.environ['WB_RUNTIME_FAULT'] == 'before-reset-ack' and stage == 'before_ack':
                 with self.connect() as db:
                     reset = db.execute('SELECT 1 FROM runs WHERE generation=2 AND committed=0').fetchone()
