@@ -27,7 +27,7 @@ npm start
 
 主服务默认只监听本机。打开 <http://127.0.0.1:4173/> 进入实验，或访问 <http://127.0.0.1:4173/studio> 查看造型。用 `PORT` 更改端口。运行前核对 `WORKBENCH_PYTHON` 路径，主服务在解释器不符合要求时会拒绝启动。也可从仓库根目录执行 `.\workbench\start.ps1`。用 Ctrl+C 停止该服务。
 
-在另一个终端进入 `workbench`。使用相同的解释器设置，再按需执行以下检查。
+完整检查需要本次 `studio.display` 生成的车窗、灯腔和设计 A 原件。在另一个终端从仓库根目录[生成并绑定原生展示证据](../workbench/tests/README.md#native-evidence)，使用相同的解释器设置，再进入 `workbench`。仅运行网页和 HTTP 检查时无需准备这些检查原件。
 
 ```powershell
 npm run check
