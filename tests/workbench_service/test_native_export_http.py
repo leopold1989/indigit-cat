@@ -303,11 +303,26 @@ class NativeExportHttpTests(unittest.TestCase):
         # Given negative-only historical mapped rows, never native-positive evidence.
         from tests.workbench_service.recording_v2.fixtures import actor_fixture
         from tests.workbench_service.recording_v2.test_mapped_admission import MappedAdmissionTests
+        from tools.workbench_service.records import Records
         seed, capture = actor_fixture(self.http.directory / 'store', index=4)
+        job = seed._job(capture.run)
+        status = job['status']
+        package = Records(seed.store, capture.run, status['generation']).seal(encoded(status))
+        verified = Records.read_package(package)
+        self.assertEqual((verified['complete'], verified['confirmedStep']), (True, 1))
+        ref = {'artifactId': 'package', 'sha256': digest(package.read_bytes())}
+        job['artifacts'].append(ref)
+        job['packageName'] = package.relative_to(seed.directory).as_posix()
+        status.update(recordingStatus='sealed', seal=ref)
+        seed._save(job)
+
         helper = MappedAdmissionTests()
         value = helper.intent(seed, capture.run)
         self.launch()
         before = self.snapshot()
+        self.assertTrue(all(not rows for rows in before['rows'].values()))
+        restored = self.http.request('GET', '/api/v1/runs/' + capture.run)
+        self.assertEqual((restored['state'], restored['status']['seal']), ('completed', ref))
         # When actual HTTP handles a fresh create with no existing cache/receipt.
         context = self.http.request('GET', self.route(capture.run))
         self.assertFalse(context['eligible'])
