@@ -1,17 +1,19 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {spawnSync} from 'node:child_process';
+import childProcess, {spawnSync, type ChildProcess, type SpawnOptions} from 'node:child_process';
+import {once} from 'node:events';
+import {statSync} from 'node:fs';
 import {mkdtemp, rm} from 'node:fs/promises';
+import {syncBuiltinESMExports} from 'node:module';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
-import {fileURLToPath} from 'node:url';
-import {createStudioService, validateStudioPose} from '../studio-service.mjs';
+import {createStudioService, exporterCandidates, validateStudioPose} from '../studio-service.mjs';
 import {readNativeDisplay} from '../src/display-loader.ts';
 import {assembleStudio, disposeAssembly, packetInventory} from '../src/studio-assemble.ts';
 import {hoodMatrix, matricesMatch} from '../src/studio-motion.ts';
 
-const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
-const exporter = path.join(repo, 'build-linux', 'vehicle_studio_display_export');
+const candidates = exporterCandidates();
+const exporter = path.resolve(candidates.find((candidate: string) => statSync(candidate, {throwIfNoEntry: false})?.isFile()) ?? candidates[0]!);
 const body = {object: 'body', mode: 0, phaseDeg: 30, hoodDeg: 0, electric: false, effects: false};
 
 async function withService<T>(run: (service: Awaited<ReturnType<typeof createStudioService>>) => Promise<T>): Promise<T> {
@@ -97,19 +99,136 @@ test('model-studio packets expose the existing body, cabin, bay and I4 motions',
   });
 });
 
-test('cancel does not leave the exporter running, and a later pose still loads', async () => {
-  await withService(async service => {
-    const controller = new AbortController();
-    const pending = service.exportPose({...body, hoodDeg: 65}, controller.signal);
-    setTimeout(() => controller.abort(), 30);
-    await assert.rejects(pending, /取消/);
-    await new Promise(resolve => setTimeout(resolve, 200));
-    const live = spawnSync('ps', ['-eo', 'args='], {encoding: 'utf8'});
-    assert.equal(live.stdout.includes('vehicle_studio_display_export'), false);
-    const loaded = await service.exportPose({...body, hoodDeg: 5});
-    assert.equal(loaded.solverReady, false);
-    assert.equal(loaded.pose.hoodDeg, 5);
+type WindowsProcess = {
+  ProcessId: number;
+  ParentProcessId: number;
+  ExecutablePath: string | null;
+  CommandLine: string | null;
+};
+
+function windowsProcessSnapshot(cancelledPid: number, witnessPid: number): WindowsProcess[] {
+  const snapshot = spawnSync('powershell.exe', ['-NoLogo', '-NoProfile', '-NonInteractive', '-Command', [
+    "$ErrorActionPreference = 'Stop'",
+    '[Console]::OutputEncoding = [Text.UTF8Encoding]::new()',
+    '$rows = @(Get-CimInstance Win32_Process | Where-Object {',
+    '  $_.ProcessId -eq [int]$env:STUDIO_CANCEL_PID -or $_.ProcessId -eq [int]$env:STUDIO_WITNESS_PID -or $_.Name -eq $env:STUDIO_EXPORT_NAME',
+    '} | Select-Object ProcessId, ParentProcessId, ExecutablePath, CommandLine)',
+    'ConvertTo-Json -InputObject $rows -Compress',
+  ].join('\n')], {
+    encoding: 'utf8', windowsHide: true, timeout: 15000, env: {...process.env,
+      STUDIO_CANCEL_PID: String(cancelledPid), STUDIO_WITNESS_PID: String(witnessPid), STUDIO_EXPORT_NAME: path.basename(exporter)},
   });
+  assert.ifError(snapshot.error);
+  assert.equal(snapshot.status, 0, snapshot.stderr);
+  const rows: WindowsProcess[] = JSON.parse(snapshot.stdout);
+  assert.ok(Array.isArray(rows));
+  return rows;
+}
+
+function sameWindowsPath(actual: string | null | undefined, expected: string): boolean {
+  return !!actual && path.win32.normalize(actual).toLowerCase() === path.win32.normalize(expected).toLowerCase();
+}
+
+function isWindowsExport(row: WindowsProcess, output: string): boolean {
+  if (!sameWindowsPath(row.ExecutablePath, exporter)) return false;
+  const args = row.CommandLine?.match(/"[^"]*"|[^ \t]+/g)?.map(arg => arg.replace(/^"|"$/g, '')) ?? [];
+  const flag = args.indexOf('--output');
+  return flag >= 0 && sameWindowsPath(args[flag + 1], output);
+}
+
+test('cancel does not leave the exporter running, and a later pose still loads', async t => {
+  await withService(service => withService(async other => {
+    const controller = new AbortController();
+    const children = new Map<string, ChildProcess>();
+    const originalSpawn = childProcess.spawn;
+    const liveAtAbort: number[] = [];
+    let startError: unknown;
+    const spawn = t.mock.method(childProcess, 'spawn', (file: string, args: readonly string[], options: SpawnOptions) => {
+      const child = originalSpawn(file, args, options);
+      const angle = args[args.indexOf('--hood-deg') + 1];
+      if (file === exporter && (angle === '65' || angle === '15')) {
+        child.once('spawn', () => {
+          children.set(angle, child);
+          if (children.size !== 2) return;
+          try {
+            for (const running of children.values()) {
+              assert.ok(running.pid);
+              process.kill(running.pid, 0);
+              liveAtAbort.push(running.pid);
+            }
+          } catch (error) { startError = error; }
+          finally { controller.abort(); }
+        });
+        child.once('error', () => controller.abort());
+      }
+      return child;
+    });
+    syncBuiltinESMExports();
+    try {
+      const cancelled = assert.rejects(service.exportPose({...body, hoodDeg: 65}, controller.signal),
+        {code: 'cancelled', message: /取消/});
+      const [, otherResult] = await Promise.all([cancelled, other.exportPose({...body, hoodDeg: 15})]);
+      assert.equal(startError, undefined);
+      assert.equal(liveAtAbort.length, 2);
+      const child = children.get('65')!;
+      const unrelated = children.get('15')!;
+      assert.notEqual(child.pid, unrelated.pid);
+      assert.equal(child.spawnfile, exporter);
+      assert.deepEqual(child.spawnargs.slice(3), [
+        '--surface', 'model-studio', '--object', 'body', '--mode', '0', '--phase-deg', '30', '--hood-deg', '65',
+        '--electric', 'false', '--awd', 'false', '--neutral-track', 'true', '--structure', 'false',
+        '--effects', 'false', '--appearance', 'A', '--presentation', 'native',
+      ]);
+      assert.equal(child.spawnargs[1], '--output');
+      const output = child.spawnargs[2]!;
+      assert.equal(path.dirname(path.dirname(output)), path.resolve(tmpdir()));
+      assert.equal(path.basename(output), 'out');
+      assert.equal(child.signalCode, 'SIGKILL');
+      assert.equal(unrelated.exitCode, 0);
+      assert.equal(otherResult.hoodDegrees, 15);
+      assert.equal(statSync(path.dirname(output), {throwIfNoEntry: false}), undefined);
+
+      if (process.platform === 'win32') {
+        // The witness carries the same path and output arguments but is a different executable.
+        const witness = originalSpawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)', '--', exporter, '--output', output],
+          {stdio: 'ignore', windowsHide: true});
+        const closed = once(witness, 'close');
+        try {
+          await once(witness, 'spawn');
+          const inventory = windowsProcessSnapshot(child.pid!, witness.pid!);
+          const found = inventory.find(row => row.ProcessId === witness.pid);
+          assert.ok(found && sameWindowsPath(found.ExecutablePath, process.execPath));
+          assert.equal(found.ParentProcessId, process.pid);
+          assert.ok(found.CommandLine?.includes(exporter) && found.CommandLine.includes(output));
+          assert.equal(isWindowsExport(found, output), false);
+          assert.ok(!inventory.some(row => isWindowsExport(row, output)), 'cancelled export still owns its output');
+          assert.ok(!inventory.some(row => row.ProcessId === child.pid && sameWindowsPath(row.ExecutablePath, exporter)),
+            'cancelled exporter PID is still running');
+          t.diagnostic(JSON.stringify({observer: 'Win32_Process', witnessPid: found.ProcessId,
+            witnessExecutable: found.ExecutablePath, witnessHasExportArguments: true, ownedExporterCount: 0}));
+        } finally {
+          witness.kill();
+          await closed;
+        }
+      } else {
+        const live = spawnSync('ps', ['-eo', 'args='], {encoding: 'utf8'});
+        assert.ifError(live.error);
+        assert.equal(live.status, 0, live.stderr);
+        assert.equal(live.stdout.includes('vehicle_studio_display_export'), false);
+      }
+      const loaded = await service.exportPose({...body, hoodDeg: 5});
+      assert.equal(loaded.solverReady, false);
+      assert.equal(loaded.pose.hoodDeg, 5);
+      const packet = await readNativeDisplay(async name => new Uint8Array(name === 'display.json' ? loaded.manifest : loaded.binary), loaded.trust);
+      assert.equal(packet.hoodDegrees, 5);
+      t.diagnostic(JSON.stringify({aliveAtAbort: liveAtAbort, cancelledPid: child.pid, cancelledSignal: child.signalCode,
+        executable: child.spawnfile, argv: child.spawnargs.slice(1), otherPid: unrelated.pid, otherExit: unrelated.exitCode,
+        outputRemoved: true, restartedHoodDegrees: packet.hoodDegrees}));
+    } finally {
+      spawn.mock.restore();
+      syncBuiltinESMExports();
+    }
+  }));
 });
 
 test('studio HTTP entry serves the page and an admitted engine packet', async () => {
