@@ -20,12 +20,13 @@ export type Measurement = Readonly<{a: SurfaceAnchor; b: SurfaceAnchor; distance
 export const DISPLAY_FURNITURE_MEASUREMENT = '展示件不可用于工程测量';
 /** Native batch id and display asset hash are one anchor. Either field alone is not a canonical point. */
 export const INCOMPLETE_NATIVE_ANCHOR = 'incomplete native surface anchor';
-export type AvailableNativeForce = Readonly<{kind:'available'; name:string; sourceIdentity:string; pointM:PointM; vectorN:PointM}> &
+export type AvailableNativeForce = Readonly<{kind:'available'; name:string; sourceIdentity:string; pointM:PointM; vectorN:PointM; scaleMPerN?:number}> &
   (Readonly<{frame:'body'}> | Readonly<{frame:'world'; displayOffsetM?:PointM}>);
 export type NativeForce = AvailableNativeForce | Readonly<{kind:'unavailable'; name:string; sourceIdentity:string; reason:string}>;
 export type NativeWheelMotion = Readonly<{kind:'available'; model:'legacy'|'extended'|'dynamic'; frontAngleRad:number; rearAngleRad:number; steerAngleRad:number; sourceIdentity:string}> |
   Readonly<{kind:'unavailable'; reason:string}>;
 export const FORCE_DISPLAY_SCALE_M_PER_N = .001;
+const forceDisplayScale = (force:AvailableNativeForce):number => force.scaleMPerN??FORCE_DISPLAY_SCALE_M_PER_N;
 const xyz = (v: THREE.Vector3): PointM => Object.freeze([v.x,v.y,v.z]);
 /** Authoritative visual-surface id, same prefix rule as the display producer. Not a component, color, or "rim" substring test. */
 function visualFurniture(batch: DisplayBatch): boolean {
@@ -63,6 +64,7 @@ export class SceneTools {
   private readonly flows = new THREE.Group();
   private readonly forceRoot = new THREE.Group();
   private nativeForces: readonly NativeForce[] = [];
+  private readonly hiddenNativeForces = new Set<string>();
   private nativeGlyphs: readonly Readonly<{force:AvailableNativeForce; arrow:THREE.ArrowHelper}>[] = [];
   private readonly ruler = new THREE.Line(new THREE.BufferGeometry(),new THREE.LineBasicMaterial({color:0xe4c369,depthTest:false}));
   private section: Section | null = null;
@@ -297,7 +299,12 @@ export class SceneTools {
         case 'unavailable': if(!f.reason.trim())throw new GeometryError('Format','native force unavailable reason');return Object.freeze({...f});
         case 'available': {
           const pointM=copy(f.pointM),vectorN=copy(f.vectorN);
-          if(!Number.isFinite(Math.hypot(...vectorN)))throw new GeometryError('Transform','native force magnitude');
+          const magnitude=Math.hypot(...vectorN),scale=forceDisplayScale(f);
+          if(!Number.isFinite(magnitude))throw new GeometryError('Transform','native force magnitude');
+          if(!Number.isFinite(scale)||scale<=0)throw new GeometryError('Transform','native force scale');
+          const length=magnitude*scale;
+          if(!Number.isFinite(length)||(magnitude>0&&length===0))
+            throw new GeometryError('Transform','native force display length');
           switch(f.frame){
             case 'body': return Object.freeze({...f,pointM,vectorN});
             case 'world': return Object.freeze({...f,pointM,vectorN,...(f.displayOffsetM?{displayOffsetM:copy(f.displayOffsetM)}:{})});
@@ -307,11 +314,25 @@ export class SceneTools {
         default: {const unknownForce:never=f;throw new GeometryError('Format',String(unknownForce));}
       }
     });
-    this.nativeGlyphs.forEach(g=>g.arrow.dispose());this.forceRoot.clear();this.nativeForces=Object.freeze(accepted);
+    const previous=[...this.nativeGlyphs];
+    this.nativeForces=Object.freeze(accepted);
     this.nativeGlyphs=accepted.filter((f):f is AvailableNativeForce=>f.kind==='available').map(force=>{
+      const index=previous.findIndex(g=>g.force.name===force.name);
+      const reusable=index<0?undefined:previous.splice(index,1)[0];
+      if(reusable)return {force,arrow:reusable.arrow};
       const arrow=new THREE.ArrowHelper(new THREE.Vector3(1,0,0),new THREE.Vector3(),0,0xe4c369);
+      arrow.name=force.name;
       for(const glyph of [arrow.line,arrow.cone]){glyph.renderOrder=21;const materials=Array.isArray(glyph.material)?glyph.material:[glyph.material];for(const m of materials)m.depthTest=false;}
-      this.forceRoot.add(arrow);return {force,arrow};});this.refresh();
+      this.forceRoot.add(arrow);return {force,arrow};
+    });
+    for(const {arrow} of previous){arrow.removeFromParent();arrow.dispose();}
+    this.refresh();
+  }
+  setNativeForceVisible(name:string,visible:boolean):void {
+    if(visible)this.hiddenNativeForces.delete(name);
+    else this.hiddenNativeForces.add(name);
+    for(const {force,arrow} of this.nativeGlyphs)if(force.name===name)
+      arrow.visible=visible&&force.vectorN.some(component=>component!==0);
   }
   /** Plane is defined in display body coordinates; engineering triangles are never cut or edited. */
   refresh(): void {
@@ -327,11 +348,25 @@ export class SceneTools {
       const a=this.anchor(f.watts<0?f.to:f.from),b=this.anchor(f.watts<0?f.from:f.to),direction=b.sub(a),length=direction.length();arrow.position.copy(a);arrow.visible=length>0&&f.watts!==0;
       if(length>0){arrow.setDirection(direction.normalize());arrow.setLength(length,Math.min(.12,length*.25),Math.min(.05,length*.15));}});
     const inverse=this.root.matrixWorld.clone().invert();
-    for(const {force,arrow} of this.nativeGlyphs){const magnitude=Math.hypot(...force.vectorN);arrow.visible=magnitude>0;if(magnitude===0)continue;
-      const point=new THREE.Vector3(...force.pointM),direction=new THREE.Vector3(...force.vectorN).normalize();
+    for(const {force,arrow} of this.nativeGlyphs){
+      const magnitude=Math.hypot(...force.vectorN);
+      arrow.visible=magnitude>0&&!this.hiddenNativeForces.has(force.name);
+      if(magnitude===0)continue;
+      const [x,y,z]=force.vectorN;
+      const point=new THREE.Vector3(...force.pointM),direction=new THREE.Vector3(x/magnitude,y/magnitude,z/magnitude);
       switch(force.frame){case 'body':break;case 'world':if(force.displayOffsetM)point.add(new THREE.Vector3(...force.displayOffsetM));point.applyMatrix4(inverse);direction.transformDirection(inverse);break;
         default:{const unknownFrame:never=force;throw new GeometryError('Transform',String(unknownFrame));}}
-      arrow.position.copy(point);arrow.setDirection(direction);const length=magnitude*FORCE_DISPLAY_SCALE_M_PER_N;arrow.setLength(length,Math.min(.2,length*.28),Math.min(.09,length*.14));
+      arrow.position.copy(point);
+      // ArrowHelper.setDirection snaps near the Y axis. Keep the actual native direction.
+      const across=Math.hypot(direction.x,direction.z);
+      if(across===0)arrow.quaternion.set(direction.y<0?1:0,0,0,direction.y<0?0:1);
+      else arrow.quaternion.setFromAxisAngle(new THREE.Vector3(direction.z/across,0,-direction.x/across),Math.atan2(across,direction.y));
+      const length=magnitude*forceDisplayScale(force);
+      const headLength=Math.min(.2,length*.28);
+      arrow.setLength(length,headLength,Math.min(.09,length*.14));
+      // The default minimum shaft can extend beyond a very small arrow's native tip.
+      arrow.line.scale.y=length-headLength;
+      arrow.line.updateMatrix();
     }
   }
   sectionSegments(): readonly (readonly [PointM,PointM])[] {
@@ -357,10 +392,12 @@ export class SceneTools {
       paintColorsSrgb:[...new Set(display.objects.flatMap(o=>(Array.isArray(o.material)?o.material:[o.material]).flatMap(m=>m.userData.materialClass==='body-paint'&&'color' in m&&m.color instanceof THREE.Color?['#'+m.color.getHexString()]:[])))],wireframe:this.structure,
       transforms:display.root.children.flatMap(owner=>[owner,...owner.children.filter(child=>child instanceof THREE.Group)].map(group=>({owner:owner.name,instance:group===owner?'':group.name,translationM:xyz(group.position),
         quaternionWxyz:[group.quaternion.w,group.quaternion.x,group.quaternion.y,group.quaternion.z],visible:this.visible(group)})))}:null;
+    const forceScales=new Set(this.nativeGlyphs.filter(({force})=>force.vectorN.some(component=>component!==0)).map(({force})=>forceDisplayScale(force)));
+    const forceDisplayScaleMPerN=forceScales.size>1?null:forceScales.values().next().value??FORCE_DISPLAY_SCALE_M_PER_N;
     return {identity:this.body.identity,componentCount:this.body.components.length,canonicalSurfaceVisible:!display,nativeDisplay,section:this.section,explosion:this.explosion,hotspots:this.hotspots(),
       wheelMotion:this.wheelMotion,
       displayMaterials:this.materials.map(m=>({patch:Number(m.userData.patch),colorSrgb:'#'+m.color.getHexString(),metalness:m.metalness,roughness:m.roughness,clearcoat:m.clearcoat,clearcoatRoughness:m.clearcoatRoughness,envMapIntensity:m.envMapIntensity,wireframe:m.wireframe})),
-      nativeForces:this.nativeForces,forceDisplayScaleMPerN:FORCE_DISPLAY_SCALE_M_PER_N,
+      nativeForces:this.nativeForces,forceDisplayScaleMPerN,
       nativeForceDisplay:this.nativeGlyphs.map(g=>({name:g.force.name,pointDisplayM:xyz(g.arrow.position),visible:g.arrow.visible})),
       components:this.body.components.map(c=>({id:c.id,visible:this.nativeSlot?this.visible(this.nativeGroup(c.id)):this.group(c.id).visible,translationM:xyz(this.group(c.id).position),quaternionWxyz:c.quaternionWxyz})),
       measurement:this.measurement?{...this.measurement,label:'原始几何距离'}:null,powerFlow:this.flow,engineeringBoundaryChanged:false};
