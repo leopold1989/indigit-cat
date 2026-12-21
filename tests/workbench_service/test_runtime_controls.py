@@ -236,7 +236,9 @@ class RuntimeTests(h.HttpTests):
     def test_small_frozen_storage_budget_stops_streaming_without_suppressing_failure(self) -> None:
         self.service.close()
         registry = json.loads(self.registry.read_bytes())
-        registry['entries'][0]['run']['resources']['packageBytes'] = 262144
+        # The v2 reservation includes 1 MiB plus the original frames before an ACK.
+        # This budget admits a sample prefix and exercises exhaustion during streaming.
+        registry['entries'][0]['run']['resources']['packageBytes'] = 2 * 1048576
         self.run = registry['entries'][0]['run']
         self.registry.write_bytes(encoded(registry))
         self.service = self.start(self.directory / 'budget-store')
@@ -248,6 +250,41 @@ class RuntimeTests(h.HttpTests):
         self.check('budget' in unknown['error'], True, 'storage exhaustion remains explicit')
         self.check(unknown['status']['acceptedStep'] < 2000, True, 'stream stops before exceeding frozen workload')
         self.check(unknown['cleanup']['activeAfterCleanup'], 0, 'exhausted native Job cleaned')
+        native = self.service.store / ready['runId'] / 'native'
+        replies = [json.loads(line) for line in (native / 'stdout.ndjson').read_bytes().splitlines()]
+        acknowledged = [reply['acceptedStep'] for reply in replies if reply['kind'] == 'ack']
+        with closing(sqlite3.connect(self.service.store / 'workbench-records-v1.sqlite3')) as db:
+            confirmed, = db.execute('SELECT confirmed FROM runs WHERE run=?', (ready['runId'],)).fetchone()
+        self.check(bool(acknowledged and acknowledged[-1] > 0), True, 'stream retained a nonempty native ACK prefix')
+        self.check((confirmed, unknown['status']['acceptedStep']), (acknowledged[-1], acknowledged[-1]),
+                   'frozen exhaustion retains the actual confirmed prefix')
+        self.check(list((self.service.store / 'packages').glob('*.wbpkg')), [], 'exhausted run leaves no sealed package')
+
+    def test_frozen_storage_budget_refuses_the_initial_v2_reservation(self) -> None:
+        self.service.close()
+        registry = json.loads(self.registry.read_bytes())
+        registry['entries'][0]['run']['resources']['packageBytes'] = 262144
+        self.run = registry['entries'][0]['run']
+        self.registry.write_bytes(encoded(registry))
+        self.service = self.start(self.directory / 'initial-budget-store')
+        run_id = self.submit()['runId']
+        unknown = self.wait(run_id, {'ready', 'unknown', 'completed'})
+        self.check(unknown['state'], 'unknown', 'v2 storage reservation cannot admit first batch')
+        self.check('recording-disk-reservation-budget' in unknown['error'], True, 'first reservation refused explicitly')
+        native = self.service.store / run_id / 'native'
+        sent = [json.loads(line) for line in (native / 'stdin.ndjson').read_bytes().splitlines()]
+        replies = [json.loads(line) for line in (native / 'stdout.ndjson').read_bytes().splitlines()]
+        self.check([reply['acceptedStep'] for reply in replies if reply['kind'] == 'batch'], [0],
+                   'original native prepare batch retained at the initial boundary')
+        self.check(any(command['op'] == 'ack' for command in sent), False, 'failed initial reservation sends no ACK')
+        self.check(any(reply['kind'] == 'ack' for reply in replies), False, 'failed initial reservation receives no ACK')
+        with closing(sqlite3.connect(self.service.store / 'workbench-records-v1.sqlite3')) as db:
+            confirmed, = db.execute('SELECT confirmed FROM runs WHERE run=?', (run_id,)).fetchone()
+        self.check(confirmed, None, 'no false confirmation persisted')
+        self.check(unknown['artifacts'], [], 'no artifact advertised for failed initial reservation')
+        self.check(list((self.service.store / 'packages').glob('*.wbpkg')), [], 'initial refusal leaves no sealed package')
+        self.check(unknown['cleanup']['rootExitConfirmed'], True, 'refused native root exit confirmed')
+        self.check(unknown['cleanup']['activeAfterCleanup'], 0, 'refused native Job empty')
 
     def test_dirty_native_binary_is_refused_before_http_admission_or_job_creation(self) -> None:
         registry = json.loads(self.registry.read_bytes())
