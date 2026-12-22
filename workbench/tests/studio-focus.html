@@ -40,8 +40,9 @@ async function run() {
   await until(() => win.studioQa?.snapshot().packet, '工作室未取得原生展示数据');
   const canvas = el('view').querySelector('canvas');
   const initial = design().contentIdentity;
-  expect(canvas && snapshot().view.parts > 0 && visible('session'), '专注入口有原生车身及视图工具');
-  expect(!visible('editor') && !visible('test-tools') && !visible('groups'), '未选编辑器和复核控件不占首屏');
+  expect(canvas && snapshot().view.parts > 0 && visible('editor'), '专注入口有原生车身并默认打开尾唇');
+  expect(el('focus').textContent === '退出专注布局' && el('focus').getAttribute('aria-pressed') === 'true', '专注布局开启后按钮改为退出文案');
+  expect(!visible('session') && !visible('test-tools') && !visible('groups'), '未选视图、零件和复核控件不占首屏');
   const scope = doc.querySelector('.studio-banner');
   el('scope').click();
   expect(scope.getClientRects().length && el('scope').getAttribute('aria-expanded') === 'true', '模型说明可展开');
@@ -81,15 +82,16 @@ async function run() {
   expect(el('design-commit').getBoundingClientRect().bottom <= el('rail').getBoundingClientRect().bottom,
     '工程轮廓显示后仍可直接看到应用按钮');
   el('design-lock').click();
+  expect(el('design-lock').getAttribute('aria-pressed') === 'true' && el('design-lock').textContent === '已锁定 · 点击释放', '手动锁切换为已锁定并提示可释放');
   const height = el('design-height');
   height.value = '32';
   height.dispatchEvent(new win.Event('change', {bubbles:true}));
   const open = () => design().transactionOpen && Math.abs(design().scalars.heightM - .032) < 1e-10;
   expect(open() && !el('design-commit').disabled, '32 mm 预览可应用');
   el('focus').click();
-  expect(!visible('toolbox') && visible('session') && visible('editor') && visible('groups') && open(), '原布局保留全部工具与未提交值');
+  expect(el('focus').textContent === '专注布局' && !visible('toolbox') && visible('session') && visible('editor') && visible('groups') && open(), '原布局保留全部工具与未提交值');
   el('focus').click();
-  expect(visible('editor') && open() && el('design-lock').getAttribute('aria-pressed') === 'true', '回到原工具组保留手动锁和预览');
+  expect(visible('editor') && open() && el('design-lock').getAttribute('aria-pressed') === 'true' && el('focus').textContent === '退出专注布局', '回到专注布局默认尾唇，并保留手动锁和预览');
   pane('groups');
   expect(visible('pending') && open(), '查看零件时提示保留未应用尺寸');
   expect(key(el('mode-design'), 'ArrowRight') && doc.activeElement === el('mode-compare'), '方向键进入比较模式');
@@ -120,6 +122,26 @@ async function run() {
   el('design-bind').click();
   expect(design().boundToOriginalRear && !el('edit-hint').textContent.includes('合成夹具') && design().contentIdentity === applied,
     '重新绑定原创车尾后提示与几何来源一致，版本不变');
+  expect(!doc.getElementById('studio-design-unlock') && el('design-commit').textContent === '应用尺寸', '尾唇面板只保留应用尺寸主按钮和锁切换');
+  expect(el('design-file').classList.contains('studio-file-input') && el('design-file-button').textContent === '从文件打开', '文件选择改为自定义按钮');
+  el('design-more').querySelector('summary').click();
+  expect(el('design-more').open && visible('design-save') && visible('design-reopen') && visible('design-synthetic') && visible('design-bind') && visible('candidate-a'),
+    '更多菜单展开本地保存、重新打开、合成夹具、绑定原创车尾和候选切换');
+  expect(!doc.querySelector('#studio-editor > .studio-editor-actions + .studio-editor-actions'), '尾唇面板不再单独列出原版和候选行');
+  expect(el('status-lamp').dataset.state === 'idle' || el('status-lamp').dataset.state === 'computing', '顶栏状态灯给出就绪或计算中状态');
+  key(doc.body, 'Escape');
+  expect(!el('design-more').open, 'Esc 先关闭更多菜单');
+  el('design-height').focus();
+  key(el('design-height'), 'Escape');
+  expect(doc.body.classList.contains('studio-focus'), '输入框聚焦时 Esc 不退出专注布局');
+  el('design-height').blur();
+  el('mode-design').focus();
+  key(el('mode-design'), 'Escape');
+  expect(!doc.body.classList.contains('studio-focus') && el('focus').textContent === '专注布局', '无编辑输入时 Esc 退出专注布局');
+  expect(win.localStorage.getItem('studio-focus-layout') === 'default', '退出后记住默认布局偏好');
+  el('focus').click();
+  expect(doc.body.classList.contains('studio-focus') && visible('editor') && win.localStorage.getItem('studio-focus-layout') === 'focus',
+    '再次进入专注布局默认尾唇并记住偏好');
 }
 frame.addEventListener('load', () => run().then(() => {
   document.title = result.textContent = 'PASS · 工作室专注布局';

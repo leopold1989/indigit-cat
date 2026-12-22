@@ -78,4 +78,4 @@ Copy-Item -LiteralPath tests/studio-focus.html -Destination dist/studio-focus.ht
 npm run studio
 ```
 
-在 Vessel 打开 <http://127.0.0.1:4173/dist/studio-focus.html>。使用自定义端口时以启动回执为准。等待标题出现 PASS 或 FAIL，按页内逐项结果排查。检查覆盖七种窗口的工具组、主要控件可见性、模型说明、工程轮廓、手动锁、32 mm 草稿、模式导航、比较和检查挂载、返回焦点、应用、撤销、重做和画布身份。页面不会主动保存设计。测试依赖原生车身和 WebGL2，未加载数据时会报错。该页独立于 `npm run check`，不能作为科学验收。
+在 Vessel 打开 <http://127.0.0.1:4173/dist/studio-focus.html>。使用自定义端口时以启动回执为准。等待标题出现 PASS 或 FAIL，按页内逐项结果排查。检查覆盖七种窗口的工具组、主要控件可见性、默认尾唇组、退出文案、模型说明、工程轮廓、手动锁切换、32 mm 草稿、模式导航、比较和检查挂载、返回焦点、应用尺寸、撤销、重做、更多菜单、Esc 退出和画布身份。页面不会主动保存设计。测试依赖原生车身和 WebGL2，未加载数据时会报错。该页独立于 `npm run check`，不能作为科学验收。

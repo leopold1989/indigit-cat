@@ -291,6 +291,8 @@ const file = document.createElement('input');
 file.type = 'file';
 file.id = 'studio-design-file';
 file.accept = 'application/json,.json';
+file.className = 'studio-file-input';
+file.tabIndex = -1;
 file.addEventListener('change', () => {
   const chosen = file.files?.[0];
   file.value = '';
@@ -300,25 +302,41 @@ file.addEventListener('change', () => {
   reader.onerror = () => { designNotice = '文件没有读入。当前设计未改变。'; paint(); };
   reader.readAsText(chosen);
 });
-editorActions.append(
-  button('studio-design-lock', '手动锁', () => designAct(() => editor.lock(), '已取得手动锁。')),
-  button('studio-design-unlock', '释放锁', () => designAct(() => editor.unlock(), '已释放手动锁。')),
-  button('studio-design-commit', '应用', () => designAct(() => editor.commit(), '尺寸已写入当前版本。')),
-  button('studio-design-cancel', '取消尺寸', () => designAct(() => editor.cancel(), '已取消未提交的尺寸。')),
-  button('studio-design-undo', '撤销', () => designAct(() => editor.undo(), '已撤销到父版本。')),
-  button('studio-design-redo', '重做', () => designAct(() => editor.redo(), '已重做。')),
+const lockToggle = button('studio-design-lock', '手动锁', () => {
+  if (editor.document.lock) designAct(() => editor.unlock(), '已释放手动锁。');
+  else designAct(() => editor.lock(), '已取得手动锁。');
+});
+lockToggle.setAttribute('aria-pressed', 'false');
+const commitButton = button('studio-design-commit', '应用尺寸', () => designAct(() => editor.commit(), '尺寸已写入当前版本。'));
+commitButton.classList.add('studio-primary');
+const more = document.createElement('details');
+more.id = 'studio-design-more';
+more.className = 'studio-more';
+const moreSummary = document.createElement('summary');
+moreSummary.textContent = '更多';
+const moreMenu = document.createElement('div');
+moreMenu.className = 'studio-more-menu';
+const fileButton = button('studio-design-file-button', '从文件打开', () => file.click());
+fileButton.setAttribute('aria-controls', 'studio-design-file');
+moreMenu.append(
   button('studio-design-save', '本地保存', () => designAct(() => { editor.saveLocal(); }, '已显式写入本地设计记录。')),
   button('studio-design-reopen', '重新打开', () => designAct(() => editor.reopenLocal(), '已从本地记录重新打开。')),
+  fileButton,
   button('studio-design-synthetic', '合成夹具', () => designAct(() => editor.openSyntheticFixture(), '已打开合成夹具。这不能代替实车身验收。')),
   button('studio-design-bind', '绑定原创车尾', () => designAct(() => bindLoadedBody(), '已按当前车身身份绑定尾唇。')),
-);
-const candidateActions = document.createElement('div');
-candidateActions.className = 'studio-editor-actions';
-candidateActions.append(
   button('studio-candidate-baseline', '原版', () => designAct(() => editor.chooseCandidate('baseline'), '已选择原版。')),
   button('studio-candidate-a', '候选 A · 25 mm', () => designAct(() => editor.chooseCandidate('A'), '已选择或创建候选 A。')),
   button('studio-candidate-b', '候选 B · 40 mm', () => designAct(() => editor.chooseCandidate('B'), '已选择或创建候选 B。')),
   button('studio-candidate-c', '候选 C', () => designAct(() => editor.chooseCandidate('C'), '已选择候选 C。')),
+);
+more.append(moreSummary, moreMenu);
+editorActions.append(
+  lockToggle,
+  commitButton,
+  button('studio-design-cancel', '取消尺寸', () => designAct(() => editor.cancel(), '已取消未提交的尺寸。')),
+  button('studio-design-undo', '撤销', () => designAct(() => editor.undo(), '已撤销到父版本。')),
+  button('studio-design-redo', '重做', () => designAct(() => editor.redo(), '已重做。')),
+  more,
 );
 editorHost.append(
   editorTitle,
@@ -331,7 +349,6 @@ editorHost.append(
   dimensions,
   designState,
   designError,
-  candidateActions,
 );
 placeholder(STUDIO_MOUNTS.requirements, '需求：设计两款尾唇，含安装件不超过 3 kg，保留尾门开合和尾灯区域。3 kg 是上限，不是已计算的质量。G9 可替换此占位。');
 placeholder(STUDIO_MOUNTS.candidates, '候选 A 为 25 mm，候选 B 为 40 mm。G8 可在此挂载对照。占位可替换。');
@@ -351,6 +368,7 @@ const studioModes = ['design', 'compare', 'check'] as const;
 const modeTabs = studioModes.map(mode => required('#studio-mode-' + mode));
 let activeMode: typeof studioModes[number] = 'design';
 let activeTool = sessionHost.id;
+const FOCUS_LAYOUT_KEY = 'studio-focus-layout';
 
 function arrangeTools(): void {
   const focused = document.body.classList.contains('studio-focus');
@@ -403,16 +421,31 @@ scope.addEventListener('click', () => {
   const expanded = document.body.classList.toggle('studio-scope-open');
   scope.setAttribute('aria-expanded', String(expanded));
 });
+function readFocusPreference(): boolean {
+  try { return localStorage.getItem(FOCUS_LAYOUT_KEY) === 'focus'; }
+  catch { return false; }
+}
+function writeFocusPreference(enabled: boolean): void {
+  try { localStorage.setItem(FOCUS_LAYOUT_KEY, enabled ? 'focus' : 'default'); }
+  catch { /* 隐私模式或配额不足时保持本次会话内的布局。 */ }
+}
+function editingInProgress(target: EventTarget | null): boolean {
+  if (editor.transactionOpen) return true;
+  return target instanceof Element && Boolean(target.closest('input, select, textarea, [contenteditable="true"]'));
+}
 function setFocusLayout(enabled: boolean): void {
   document.body.classList.toggle('studio-focus', enabled);
   document.body.classList.remove('studio-scope-open');
   scope.hidden = !enabled;
   scope.setAttribute('aria-expanded', 'false');
   focusLayout.setAttribute('aria-pressed', String(enabled));
+  focusLayout.textContent = enabled ? '退出专注布局' : '专注布局';
+  if (enabled) activeTool = editorHost.id;
+  writeFocusPreference(enabled);
   arrangeTools();
 }
 focusLayout.addEventListener('click', () => setFocusLayout(!document.body.classList.contains('studio-focus')));
-if (new URLSearchParams(location.search).get('layout') === 'focus') setFocusLayout(true);
+if (new URLSearchParams(location.search).get('layout') === 'focus' || readFocusPreference()) setFocusLayout(true);
 
 modeTabs.forEach((tab, index) => {
   tab.addEventListener('click', () => setStudioMode(studioModes[index]!));
@@ -474,7 +507,15 @@ function browserDesignStore(): DesignStore {
   };
 }
 
+function paintStatusLamp(): void {
+  const lamp = document.querySelector('#studio-status-lamp');
+  if (!(lamp instanceof HTMLElement)) return;
+  const computing = loading;
+  lamp.dataset.state = computing ? 'computing' : 'idle';
+  lamp.setAttribute('aria-label', computing ? '计算中' : '就绪');
+}
 function paint(): void {
+  paintStatusLamp();
   const pose = session.pose;
   const object = document.querySelector('#studio-object');
   const mode = document.querySelector('#studio-mode');
@@ -522,7 +563,11 @@ function paintDesign(): void {
   setNumber('#studio-design-span', displayMillimetres(scalars.spanM));
   setNumber('#studio-design-angle', displayDegrees(scalars.angleRad));
   const lockButton = document.querySelector('#studio-design-lock');
-  if (lockButton instanceof HTMLButtonElement) lockButton.setAttribute('aria-pressed', editor.document.lock ? 'true' : 'false');
+  if (lockButton instanceof HTMLButtonElement) {
+    const locked = Boolean(editor.document.lock);
+    lockButton.setAttribute('aria-pressed', locked ? 'true' : 'false');
+    lockButton.textContent = locked ? '已锁定 · 点击释放' : '手动锁';
+  }
   for (const [id, enabled] of [
     ['#studio-design-commit', editor.transactionOpen],
     ['#studio-design-cancel', editor.transactionOpen],
@@ -812,10 +857,27 @@ view.dom.addEventListener('click', event => {
 });
 window.addEventListener('keydown', event => {
   if (event.key === 'Escape') {
-    if (editor.transactionOpen) editor.cancel();
-    else editor.clearSelection();
+    const moreMenu = document.querySelector('#studio-design-more');
+    if (moreMenu instanceof HTMLDetailsElement && moreMenu.open) {
+      moreMenu.open = false;
+      event.preventDefault();
+      return;
+    }
+    if (editor.transactionOpen) {
+      editor.cancel();
+      editor.clearSelection();
+      view.clearSelection();
+      bodySelection = null;
+      paint();
+      return;
+    }
+    editor.clearSelection();
     view.clearSelection();
     bodySelection = null;
+    if (document.body.classList.contains('studio-focus') && !editingInProgress(event.target)) {
+      setFocusLayout(false);
+      focusLayout.focus();
+    }
     paint();
   }
   if (event.key === ' ' && !(event.target instanceof Element && event.target.closest('input, select, textarea, button, a'))) {
