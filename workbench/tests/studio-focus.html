@@ -82,7 +82,7 @@ async function run() {
   expect(el('design-commit').getBoundingClientRect().bottom <= el('rail').getBoundingClientRect().bottom,
     '工程轮廓显示后仍可直接看到应用按钮');
   el('design-lock').click();
-  expect(el('design-lock').getAttribute('aria-pressed') === 'true' && el('design-lock').textContent === '已锁定', '手动锁切换为已锁定');
+  expect(el('design-lock').getAttribute('aria-pressed') === 'true' && el('design-lock').textContent === '已锁定 · 点击释放', '手动锁切换为已锁定并提示可释放');
   const height = el('design-height');
   height.value = '32';
   height.dispatchEvent(new win.Event('change', {bubbles:true}));
@@ -125,8 +125,10 @@ async function run() {
   expect(!doc.getElementById('studio-design-unlock') && el('design-commit').textContent === '应用尺寸', '尾唇面板只保留应用尺寸主按钮和锁切换');
   expect(el('design-file').classList.contains('studio-file-input') && el('design-file-button').textContent === '从文件打开', '文件选择改为自定义按钮');
   el('design-more').querySelector('summary').click();
-  expect(el('design-more').open && visible('design-save') && visible('design-reopen') && visible('design-synthetic') && visible('design-bind'),
-    '更多菜单展开本地保存、重新打开、合成夹具和绑定原创车尾');
+  expect(el('design-more').open && visible('design-save') && visible('design-reopen') && visible('design-synthetic') && visible('design-bind') && visible('candidate-a'),
+    '更多菜单展开本地保存、重新打开、合成夹具、绑定原创车尾和候选切换');
+  expect(!doc.querySelector('#studio-editor > .studio-editor-actions + .studio-editor-actions'), '尾唇面板不再单独列出原版和候选行');
+  expect(el('status-lamp').dataset.state === 'idle' || el('status-lamp').dataset.state === 'computing', '顶栏状态灯给出就绪或计算中状态');
   key(doc.body, 'Escape');
   expect(!el('design-more').open, 'Esc 先关闭更多菜单');
   el('design-height').focus();

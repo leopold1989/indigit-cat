@@ -324,6 +324,10 @@ moreMenu.append(
   fileButton,
   button('studio-design-synthetic', '合成夹具', () => designAct(() => editor.openSyntheticFixture(), '已打开合成夹具。这不能代替实车身验收。')),
   button('studio-design-bind', '绑定原创车尾', () => designAct(() => bindLoadedBody(), '已按当前车身身份绑定尾唇。')),
+  button('studio-candidate-baseline', '原版', () => designAct(() => editor.chooseCandidate('baseline'), '已选择原版。')),
+  button('studio-candidate-a', '候选 A · 25 mm', () => designAct(() => editor.chooseCandidate('A'), '已选择或创建候选 A。')),
+  button('studio-candidate-b', '候选 B · 40 mm', () => designAct(() => editor.chooseCandidate('B'), '已选择或创建候选 B。')),
+  button('studio-candidate-c', '候选 C', () => designAct(() => editor.chooseCandidate('C'), '已选择候选 C。')),
 );
 more.append(moreSummary, moreMenu);
 editorActions.append(
@@ -333,14 +337,6 @@ editorActions.append(
   button('studio-design-undo', '撤销', () => designAct(() => editor.undo(), '已撤销到父版本。')),
   button('studio-design-redo', '重做', () => designAct(() => editor.redo(), '已重做。')),
   more,
-);
-const candidateActions = document.createElement('div');
-candidateActions.className = 'studio-editor-actions';
-candidateActions.append(
-  button('studio-candidate-baseline', '原版', () => designAct(() => editor.chooseCandidate('baseline'), '已选择原版。')),
-  button('studio-candidate-a', '候选 A · 25 mm', () => designAct(() => editor.chooseCandidate('A'), '已选择或创建候选 A。')),
-  button('studio-candidate-b', '候选 B · 40 mm', () => designAct(() => editor.chooseCandidate('B'), '已选择或创建候选 B。')),
-  button('studio-candidate-c', '候选 C', () => designAct(() => editor.chooseCandidate('C'), '已选择候选 C。')),
 );
 editorHost.append(
   editorTitle,
@@ -353,7 +349,6 @@ editorHost.append(
   dimensions,
   designState,
   designError,
-  candidateActions,
 );
 placeholder(STUDIO_MOUNTS.requirements, '需求：设计两款尾唇，含安装件不超过 3 kg，保留尾门开合和尾灯区域。3 kg 是上限，不是已计算的质量。G9 可替换此占位。');
 placeholder(STUDIO_MOUNTS.candidates, '候选 A 为 25 mm，候选 B 为 40 mm。G8 可在此挂载对照。占位可替换。');
@@ -512,7 +507,15 @@ function browserDesignStore(): DesignStore {
   };
 }
 
+function paintStatusLamp(): void {
+  const lamp = document.querySelector('#studio-status-lamp');
+  if (!(lamp instanceof HTMLElement)) return;
+  const computing = loading;
+  lamp.dataset.state = computing ? 'computing' : 'idle';
+  lamp.setAttribute('aria-label', computing ? '计算中' : '就绪');
+}
 function paint(): void {
+  paintStatusLamp();
   const pose = session.pose;
   const object = document.querySelector('#studio-object');
   const mode = document.querySelector('#studio-mode');
@@ -563,7 +566,7 @@ function paintDesign(): void {
   if (lockButton instanceof HTMLButtonElement) {
     const locked = Boolean(editor.document.lock);
     lockButton.setAttribute('aria-pressed', locked ? 'true' : 'false');
-    lockButton.textContent = locked ? '已锁定' : '手动锁';
+    lockButton.textContent = locked ? '已锁定 · 点击释放' : '手动锁';
   }
   for (const [id, enabled] of [
     ['#studio-design-commit', editor.transactionOpen],

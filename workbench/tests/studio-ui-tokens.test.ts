@@ -64,4 +64,21 @@ test('lip panel keeps one primary action, a lock toggle, a more menu, and a cust
   assert.match(main, /studio-file-input/);
   assert.match(css, /input\.studio-file-input/);
   assert.match(css, /\.studio-more:not\(\[open\]\) \.studio-more-menu/);
+  assert.match(main, /已锁定 · 点击释放/);
+  assert.match(main, /moreMenu\.append\([\s\S]*studio-candidate-baseline/);
+  assert.doesNotMatch(main, /editorHost\.append\([\s\S]*candidateActions/);
+});
+
+test('studio links are underlined and the status lamp breathes with reduced-motion fallback', () => {
+  assert.match(css, /a \{[^}]*text-decoration:\s*underline/);
+  assert.match(html, /id="studio-status-lamp"/);
+  assert.match(css, /\.studio-status-lamp\s*\{[^}]*width:\s*8px/);
+  assert.match(css, /animation:\s*studio-breathe 3\.6s ease-in-out infinite/);
+  assert.match(css, /studio-status-lamp\[data-state="computing"\]/);
+  assert.match(css, /animation:\s*studio-compute 0\.8s ease-in-out infinite/);
+  assert.match(css, /@keyframes studio-breathe[\s\S]*opacity:\s*0\.35/);
+  assert.match(css, /@keyframes studio-breathe[\s\S]*opacity:\s*0\.9/);
+  assert.match(css, /prefers-reduced-motion:\s*reduce[\s\S]*\.studio-status-lamp[\s\S]*animation:\s*none/);
+  assert.match(main, /lamp\.dataset\.state = computing \? 'computing' : 'idle'/);
+  assert.match(css, /\.studio-focus #studio-rail \{[^}]*gap:\s*var\(--space-16\)/);
 });
