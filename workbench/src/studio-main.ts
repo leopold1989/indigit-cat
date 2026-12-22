@@ -113,6 +113,10 @@ function numberField(id: string, label: string, min: number, max: number, step: 
     catch (error) { designNotice = error instanceof Error ? error.message : String(error); }
     paint();
   });
+  element.addEventListener('blur', () => {
+    if (document.activeElement === element) return;
+    syncDimensionField(element);
+  });
   element.addEventListener('keydown', event => {
     if (event.key !== 'Enter') return;
     event.preventDefault();
@@ -319,21 +323,29 @@ moreMenu.className = 'studio-more-menu';
 const fileButton = button('studio-design-file-button', '从文件打开', () => file.click());
 fileButton.setAttribute('aria-controls', 'studio-design-file');
 moreMenu.append(
-  button('studio-design-save', '本地保存', () => designAct(() => { editor.saveLocal(); }, '已显式写入本地设计记录。')),
-  button('studio-design-reopen', '重新打开', () => designAct(() => editor.reopenLocal(), '已从本地记录重新打开。')),
-  fileButton,
-  button('studio-design-synthetic', '合成夹具', () => designAct(() => editor.openSyntheticFixture(), '已打开合成夹具。这不能代替实车身验收。')),
-  button('studio-design-bind', '绑定原创车尾', () => designAct(() => bindLoadedBody(), '已按当前车身身份绑定尾唇。')),
-  button('studio-candidate-baseline', '原版', () => designAct(() => editor.chooseCandidate('baseline'), '已选择原版。')),
-  button('studio-candidate-a', '候选 A · 25 mm', () => designAct(() => editor.chooseCandidate('A'), '已选择或创建候选 A。')),
-  button('studio-candidate-b', '候选 B · 40 mm', () => designAct(() => editor.chooseCandidate('B'), '已选择或创建候选 B。')),
-  button('studio-candidate-c', '候选 C', () => designAct(() => editor.chooseCandidate('C'), '已选择候选 C。')),
+  moreGroup('文件操作', [
+    button('studio-design-save', '本地保存', () => designAct(() => { editor.saveLocal(); }, '已显式写入本地设计记录。')),
+    button('studio-design-reopen', '重新打开', () => designAct(() => editor.reopenLocal(), '已从本地记录重新打开。')),
+    fileButton,
+  ]),
+  moreGroup('候选版本', [
+    button('studio-candidate-baseline', '原版', () => designAct(() => editor.chooseCandidate('baseline'), '已选择原版。')),
+    button('studio-candidate-a', '候选 A · 25 mm', () => designAct(() => editor.chooseCandidate('A'), '已选择或创建候选 A。')),
+    button('studio-candidate-b', '候选 B · 40 mm', () => designAct(() => editor.chooseCandidate('B'), '已选择或创建候选 B。')),
+    button('studio-candidate-c', '候选 C', () => designAct(() => editor.chooseCandidate('C'), '已选择候选 C。')),
+  ]),
+  moreGroup('工程复核', [
+    button('studio-design-synthetic', '合成夹具', () => designAct(() => editor.openSyntheticFixture(), '已打开合成夹具。这不能代替实车身验收。')),
+    button('studio-design-bind', '绑定原创车尾', () => designAct(() => bindLoadedBody(), '已按当前车身身份绑定尾唇。')),
+  ]),
 );
 more.append(moreSummary, moreMenu);
+more.addEventListener('toggle', () => { if (more.open) placeMoreMenu(); });
+moreSummary.addEventListener('click', () => { queueMicrotask(() => { if (more.open) placeMoreMenu(); }); });
 editorActions.append(
   lockToggle,
   commitButton,
-  button('studio-design-cancel', '取消尺寸', () => designAct(() => editor.cancel(), '已取消未提交的尺寸。')),
+  button('studio-design-cancel', '取消尺寸', () => cancelDesignPreview('已取消未提交的尺寸。')),
   button('studio-design-undo', '撤销', () => designAct(() => editor.undo(), '已撤销到父版本。')),
   button('studio-design-redo', '重做', () => designAct(() => editor.redo(), '已重做。')),
   more,
@@ -341,9 +353,9 @@ editorActions.append(
 editorHost.append(
   editorTitle,
   editorNote,
-  numberField('studio-design-height', '高度 mm', 0, 80, 0.1, heightMm => editor.typeDimensions({heightMm})),
-  numberField('studio-design-span', '跨度 mm', 50, 1600, 1, spanMm => editor.typeDimensions({spanMm})),
-  numberField('studio-design-angle', '角度 °', 0, 30, 0.1, angleDeg => editor.typeDimensions({angleDeg})),
+  numberField('studio-design-height', '高度 mm', 0, 80, 0.1, heightMm => applyTypedDimension('heightMm', heightMm)),
+  numberField('studio-design-span', '跨度 mm', 50, 1600, 1, spanMm => applyTypedDimension('spanMm', spanMm)),
+  numberField('studio-design-angle', '角度 °', 0, 30, 0.1, angleDeg => applyTypedDimension('angleDeg', angleDeg)),
   editorActions,
   file,
   dimensions,
@@ -356,6 +368,7 @@ placeholder(STUDIO_MOUNTS.checks, '质量、尾门间隙和气动证据均为未
 placeholder(STUDIO_MOUNTS.packet, '离线评审包由 G10 挂载。当前手动模式不导出评审包。占位可替换。');
 placeholder(STUDIO_MOUNTS.compare, '比较视图由 G8 挂载。当前是手动模式，画布仍可旋转和编辑。占位可替换。');
 const rail = required('#studio-rail');
+rail.addEventListener('scroll', () => { if (more.open) placeMoreMenu(); });
 const toolbox = required('#studio-toolbox');
 const panelButtons = Array.from(toolbox.querySelectorAll('button'));
 const focusLayout = required('#studio-focus');
@@ -420,6 +433,7 @@ switchBody.addEventListener('click', () => {
 scope.addEventListener('click', () => {
   const expanded = document.body.classList.toggle('studio-scope-open');
   scope.setAttribute('aria-expanded', String(expanded));
+  scope.textContent = expanded ? '收起说明' : '模型说明';
 });
 function readFocusPreference(): boolean {
   try { return localStorage.getItem(FOCUS_LAYOUT_KEY) === 'focus'; }
@@ -436,8 +450,9 @@ function editingInProgress(target: EventTarget | null): boolean {
 function setFocusLayout(enabled: boolean): void {
   document.body.classList.toggle('studio-focus', enabled);
   document.body.classList.remove('studio-scope-open');
-  scope.hidden = !enabled;
+  scope.hidden = false;
   scope.setAttribute('aria-expanded', 'false');
+  scope.textContent = '模型说明';
   focusLayout.setAttribute('aria-pressed', String(enabled));
   focusLayout.textContent = enabled ? '退出专注布局' : '专注布局';
   if (enabled) activeTool = editorHost.id;
@@ -592,11 +607,105 @@ function paintDesign(): void {
   paintVersions();
   renderSelection();
 }
-function setNumber(selector: string, value: number): void {
+function roundDisplay(value: number): number {
+  return Math.round(value * 1000) / 1000;
+}
+function displayScalar(field: 'heightMm' | 'spanMm' | 'angleDeg'): number {
+  const scalars = editor.snapshot().scalars;
+  if (field === 'heightMm') return displayMillimetres(scalars.heightM);
+  if (field === 'spanMm') return displayMillimetres(scalars.spanM);
+  return displayDegrees(scalars.angleRad);
+}
+function applyTypedDimension(field: 'heightMm' | 'spanMm' | 'angleDeg', value: number): void {
+  if (!editor.transactionOpen && Math.abs(roundDisplay(displayScalar(field)) - roundDisplay(value)) < 1e-9) return;
+  if (field === 'heightMm') editor.typeDimensions({heightMm: value});
+  else if (field === 'spanMm') editor.typeDimensions({spanMm: value});
+  else editor.typeDimensions({angleDeg: value});
+}
+function setNumber(selector: string, value: number, force = false): void {
   const element = document.querySelector(selector);
-  if (!(element instanceof HTMLInputElement) || document.activeElement === element) return;
-  element.value = String(Math.round(value * 1000) / 1000);
+  if (!(element instanceof HTMLInputElement)) return;
+  if (!force && document.activeElement === element) return;
+  element.value = String(roundDisplay(value));
   element.disabled = !editor.partOpen;
+}
+function syncDimensionField(element: HTMLInputElement): void {
+  const field = element.id === 'studio-design-height' ? 'heightMm'
+    : element.id === 'studio-design-span' ? 'spanMm'
+    : element.id === 'studio-design-angle' ? 'angleDeg' : null;
+  if (!field) return;
+  setNumber('#' + element.id, displayScalar(field), true);
+}
+function restoreDimensionFields(): void {
+  setNumber('#studio-design-height', displayScalar('heightMm'), true);
+  setNumber('#studio-design-span', displayScalar('spanMm'), true);
+  setNumber('#studio-design-angle', displayScalar('angleDeg'), true);
+}
+function cancelDesignPreview(success: string): void {
+  try {
+    editor.cancel();
+    editor.clearSelection();
+    view.clearSelection();
+    bodySelection = null;
+    designNotice = success;
+  } catch (error) {
+    designNotice = error instanceof Error ? error.message : String(error);
+  }
+  restoreDimensionFields();
+  paint();
+}
+function moreGroup(title: string, items: HTMLElement[]): HTMLElement {
+  const group = document.createElement('div');
+  group.className = 'studio-more-group';
+  group.setAttribute('role', 'group');
+  group.setAttribute('aria-label', title);
+  const heading = document.createElement('p');
+  heading.className = 'studio-more-group-title';
+  heading.textContent = title;
+  group.append(heading, ...items);
+  return group;
+}
+function placeMoreMenu(): void {
+  more.classList.remove('studio-more-up');
+  moreMenu.style.maxHeight = '';
+  moreMenu.style.right = '0px';
+  const railBox = rail.getBoundingClientRect();
+  const summaryBox = moreSummary.getBoundingClientRect();
+  const gap = 8;
+  const below = railBox.bottom - summaryBox.bottom - gap;
+  const above = summaryBox.top - Math.max(railBox.top, 0) - gap;
+  const needed = moreMenu.scrollHeight;
+  const openUp = needed > below && above > below;
+  more.classList.toggle('studio-more-up', openUp);
+  const available = Math.max(openUp ? above : below, 96);
+  if (needed > available) moreMenu.style.maxHeight = `${Math.floor(available)}px`;
+  let menuBox = moreMenu.getBoundingClientRect();
+  if (menuBox.right > railBox.right) moreMenu.style.right = `${Math.ceil(menuBox.right - railBox.right)}px`;
+  menuBox = moreMenu.getBoundingClientRect();
+  if (menuBox.left < railBox.left) {
+    const shift = railBox.left - menuBox.left;
+    moreMenu.style.right = `${(Number.parseFloat(moreMenu.style.right) || 0) - shift}px`;
+  }
+  const first = moreMenu.querySelector('button');
+  if (!(first instanceof HTMLElement)) return;
+  const box = first.getBoundingClientRect();
+  const visibleBottom = Math.min(railBox.bottom, window.innerHeight);
+  const visibleTop = Math.max(railBox.top, 0);
+  if (box.top < visibleTop || box.bottom > visibleBottom || box.left < railBox.left || box.right > railBox.right || box.height === 0) {
+    first.scrollIntoView({block: 'nearest', inline: 'nearest'});
+  }
+}
+function isStudioTypingTarget(target: EventTarget | null): boolean {
+  return target instanceof Element && Boolean(target.closest('input, select, textarea, button, a, summary, details, [contenteditable="true"]'));
+}
+function closeMoreMenu(restoreFocus: boolean): boolean {
+  if (!more.open) return false;
+  more.open = false;
+  more.classList.remove('studio-more-up');
+  moreMenu.style.maxHeight = '';
+  moreMenu.style.right = '';
+  if (restoreFocus) moreSummary.focus();
+  return true;
 }
 function paintVersions(): void {
   const signature = editor.document.revisions.map(revision => `${revision.label}:${revision.revisionId}`).join('|') + '>' + editor.document.headRevisionId;
@@ -857,18 +966,12 @@ view.dom.addEventListener('click', event => {
 });
 window.addEventListener('keydown', event => {
   if (event.key === 'Escape') {
-    const moreMenu = document.querySelector('#studio-design-more');
-    if (moreMenu instanceof HTMLDetailsElement && moreMenu.open) {
-      moreMenu.open = false;
+    if (closeMoreMenu(true)) {
       event.preventDefault();
       return;
     }
     if (editor.transactionOpen) {
-      editor.cancel();
-      editor.clearSelection();
-      view.clearSelection();
-      bodySelection = null;
-      paint();
+      cancelDesignPreview('已取消未提交的尺寸。');
       return;
     }
     editor.clearSelection();
@@ -880,21 +983,25 @@ window.addEventListener('keydown', event => {
     }
     paint();
   }
-  if (event.key === ' ' && !(event.target instanceof Element && event.target.closest('input, select, textarea, button, a'))) {
+  if (event.key === ' ' && !isStudioTypingTarget(event.target)) {
     event.preventDefault();
     act(session.playing ? {type: 'pause'} : {type: 'play'});
   }
 });
 const resizeView = () => view.resize();
+const onResize = () => {
+  resizeView();
+  if (more.open) placeMoreMenu();
+};
 const onVisibility = () => { if (!document.hidden) view.resize(); };
 const viewObserver = new ResizeObserver(resizeView);
 viewObserver.observe(viewHost);
-window.addEventListener('resize', resizeView);
+window.addEventListener('resize', onResize);
 document.addEventListener('visibilitychange', onVisibility);
 window.addEventListener('pagehide', () => {
   disposed = true;
   viewObserver.disconnect();
-  window.removeEventListener('resize', resizeView);
+  window.removeEventListener('resize', onResize);
   document.removeEventListener('visibilitychange', onVisibility);
   abort.current.abort();
   studio.dispose();

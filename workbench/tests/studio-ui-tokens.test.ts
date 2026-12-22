@@ -65,8 +65,16 @@ test('lip panel keeps one primary action, a lock toggle, a more menu, and a cust
   assert.match(css, /input\.studio-file-input/);
   assert.match(css, /\.studio-more:not\(\[open\]\) \.studio-more-menu/);
   assert.match(main, /已锁定 · 点击释放/);
-  assert.match(main, /moreMenu\.append\([\s\S]*studio-candidate-baseline/);
+  assert.match(main, /moreGroup\('文件操作'/);
+  assert.match(main, /moreGroup\('候选版本'/);
+  assert.match(main, /moreGroup\('工程复核'/);
+  assert.match(main, /studio-candidate-baseline/);
   assert.doesNotMatch(main, /editorHost\.append\([\s\S]*candidateActions/);
+  assert.match(main, /restoreDimensionFields/);
+  assert.match(main, /isStudioTypingTarget/);
+  assert.match(css, /\.studio-more-up\[open\] \.studio-more-menu/);
+  assert.match(html, /id="studio-scope-brief"/);
+  assert.match(html, /科学状态 unvalidated/);
 });
 
 test('studio links are underlined and the status lamp breathes with reduced-motion fallback', () => {
