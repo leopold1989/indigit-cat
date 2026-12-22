@@ -5,7 +5,8 @@ import {fileURLToPath} from 'node:url';
 
 const [output]=process.argv.slice(2);
 const source=name=>new URL(name,import.meta.url);
-const read=name=>readFileSync(source(name),'utf8');
+// Git checkouts can use LF or CRLF. Keep the standalone deliverable byte-identical.
+const read=name=>readFileSync(source(name),'utf8').replaceAll('\r\n','\n');
 if(!output || !output.endsWith('.html') || resolve(output)===fileURLToPath(source('index.html'))) {
   throw Error('Use node bundle.mjs <output.html> and keep the source index.html intact');
 }
