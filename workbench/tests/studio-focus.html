@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<title>工作室专注布局检查</title>
+<style>body{font:16px/1.6 system-ui}iframe{border:0}pre{white-space:pre-wrap}</style>
+<h1>工作室专注布局检查</h1>
+<output role="status">准备中</output>
+<pre></pre>
+<iframe title="隔离的工作室检查窗口" width="1440" height="900" src="/studio?layout=focus"></iframe>
+<script>
+const frame = document.querySelector('iframe');
+const result = document.querySelector('output');
+const details = document.querySelector('pre');
+const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
+function expect(condition, description) {
+  if (!condition) throw Error(description);
+  details.textContent += '通过 · ' + description + '\n';
+}
+async function until(test, description) {
+  const start = performance.now();
+  while (!test()) {
+    if (performance.now() - start > 60000) throw Error(description);
+    await pause(100);
+  }
+}
+async function run() {
+  const win = frame.contentWindow;
+  const doc = frame.contentDocument;
+  const el = id => doc.getElementById('studio-' + id);
+  const visible = id => el(id).getClientRects().length > 0;
+  const snapshot = () => win.studioQa.snapshot();
+  const design = () => snapshot().design;
+  const pane = name => el('toolbox').querySelector('[aria-controls="studio-' + name + '"]').click();
+  function key(target, key) {
+    const event = new win.KeyboardEvent('keydown', {key, bubbles:true, cancelable:true});
+    target.dispatchEvent(event);
+    return event.defaultPrevented;
+  }
+  result.textContent = '等待原生展示数据';
+  await until(() => win.studioQa?.snapshot().packet, '工作室未取得原生展示数据');
+  const canvas = el('view').querySelector('canvas');
+  const initial = design().contentIdentity;
+  expect(canvas && snapshot().view.parts > 0 && visible('session'), '专注入口有原生车身及视图工具');
+  expect(!visible('editor') && !visible('test-tools') && !visible('groups'), '未选编辑器和复核控件不占首屏');
+  const scope = doc.querySelector('.studio-banner');
+  el('scope').click();
+  expect(scope.getClientRects().length && el('scope').getAttribute('aria-expanded') === 'true', '模型说明可展开');
+  el('scope').click();
+  expect(!visible('pending') && !scope.getClientRects().length, '收起说明，无未应用提示');
+  for (const [w,h] of [[1440,900],[1280,720],[1037,921],[861,680],[760,640],[390,844],[320,650]]) {
+    frame.width = w; frame.height = h;
+    await pause(110);
+    for (const name of ['session','editor','groups','test-tools']) {
+      pane(name);
+      const rail = el('rail');
+      const target = el(name);
+      const box = canvas.getBoundingClientRect();
+      if (name === 'editor') {
+        const header = el('toolbox').getBoundingClientRect();
+        const controls = ['design-height','design-lock','design-commit'].map(id => el(id).getBoundingClientRect());
+        const limit = Math.min(h, rail.getBoundingClientRect().bottom);
+        expect(controls.every(rect => rect.height && rect.top >= header.bottom && rect.bottom <= limit),
+          w + ' × ' + h + ' 选尾唇后高度框、手动锁和应用完整可见');
+      }
+      if (!visible(name) || !box.width || !box.height || doc.documentElement.scrollWidth > w + 1 ||
+          rail.scrollWidth > rail.clientWidth + 1 || target.scrollWidth > target.clientWidth + 1) {
+        throw Error([w,h,name,doc.documentElement.scrollWidth,rail.scrollWidth,rail.clientWidth,target.scrollWidth,target.clientWidth].join(' / '));
+      }
+    }
+    expect(snapshot().view.parts > 0, w + ' × ' + h + ' 四个工具组均可进入，画布非零且无横向溢出');
+  }
+  frame.width = 1280; frame.height = 800;
+  await pause(120);
+  win.scrollTo(0, 0);
+  pane('editor');
+  expect(visible('edit-native') && el('design-height').disabled, '造型展示不能编辑工程挂点');
+  el('edit-native').click();
+  result.textContent = '等待工程轮廓';
+  await until(() => design().boundToOriginalRear && !el('design-height').disabled, '工程轮廓未绑定');
+  expect(!visible('edit-native') && initial === design().contentIdentity, '切换轮廓不写设计版本');
+  expect(el('design-commit').getBoundingClientRect().bottom <= el('rail').getBoundingClientRect().bottom,
+    '工程轮廓显示后仍可直接看到应用按钮');
+  el('design-lock').click();
+  const height = el('design-height');
+  height.value = '32';
+  height.dispatchEvent(new win.Event('change', {bubbles:true}));
+  const open = () => design().transactionOpen && Math.abs(design().scalars.heightM - .032) < 1e-10;
+  expect(open() && !el('design-commit').disabled, '32 mm 预览可应用');
+  el('focus').click();
+  expect(!visible('toolbox') && visible('session') && visible('editor') && visible('groups') && open(), '原布局保留全部工具与未提交值');
+  el('focus').click();
+  expect(visible('editor') && open() && el('design-lock').getAttribute('aria-pressed') === 'true', '回到原工具组保留手动锁和预览');
+  pane('groups');
+  expect(visible('pending') && open(), '查看零件时提示保留未应用尺寸');
+  expect(key(el('mode-design'), 'ArrowRight') && doc.activeElement === el('mode-compare'), '方向键进入比较模式');
+  expect(visible('mount-compare') && visible('mount-candidates') && !visible('editor'), '比较视图显示候选');
+  expect(key(el('mode-compare'), 'End') && doc.activeElement === el('mode-check'), 'End 键进入检查模式');
+  expect(visible('mount-checks') && visible('mount-packet') && !visible('mount-compare'), '检查视图显示检查和离线包');
+  expect(visible('pending') && open(), '检查时明确提示尺寸尚未应用');
+  el('pending').click();
+  expect(!visible('pending') && doc.activeElement === height && height.valueAsNumber === 32, '一步返回原输入值和键盘焦点');
+  expect(visible('editor') && open() && design().contentIdentity === initial, '来回检查没有写版本');
+  height.blur();
+  el('design-commit').click();
+  const applied = design().contentIdentity;
+  expect(!design().transactionOpen && applied !== initial && Math.abs(design().scalars.heightM - .032) < 1e-10, '应用后记录 32 mm');
+  el('design-undo').click();
+  expect(design().contentIdentity === initial, '撤销回到初始记录');
+  el('design-redo').click();
+  expect(design().contentIdentity === applied, '重做回到已提交记录');
+  expect(canvas === el('view').querySelector('canvas') && design().scientificStatus === 'unvalidated', '保留原画布与科学状态');
+  expect(!key(el('focus'), ' ') && !snapshot().playing, '聚焦按钮时空格键不触发机构播放');
+  key(el('mode-design'), 'ArrowLeft');
+  expect(!visible('pending') && visible('mount-checks'), '左键从首项到末项，已应用时无草稿提示');
+  key(el('mode-check'), 'Home');
+  expect(visible('editor') && doc.activeElement === el('mode-design'), 'Home 键回到编辑模式');
+  el('design-synthetic').click();
+  expect(design().acceptance === 'synthetic-fixture' && el('edit-hint').textContent.includes('合成夹具'),
+    '使用合成夹具时在尺寸框旁标明限制');
+  el('design-bind').click();
+  expect(design().boundToOriginalRear && !el('edit-hint').textContent.includes('合成夹具') && design().contentIdentity === applied,
+    '重新绑定原创车尾后提示与几何来源一致，版本不变');
+}
+frame.addEventListener('load', () => run().then(() => {
+  document.title = result.textContent = 'PASS · 工作室专注布局';
+}).catch(error => {
+  document.title = result.textContent = 'FAIL · ' + error.message;
+  details.textContent += error.stack;
+}), {once:true});
+</script>
+</html>

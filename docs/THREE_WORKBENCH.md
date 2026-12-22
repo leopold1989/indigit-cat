@@ -42,6 +42,10 @@ node tests/http-check.mjs http://127.0.0.1:4173
 
 ## 教学造型与发动机
 
+在 `/studio` 顶栏点击“专注布局”，或直接访问 [专注布局](http://127.0.0.1:4173/studio?layout=focus)。默认入口沿用原布局，切换时复用当前画布、设计记录和手动锁。专注布局将设计工具分为视图、尾唇、零件和复核。点击“尾唇”后按提示切换到工程轮廓，再取得手动锁进行编辑。“比较”和“检查”保留候选、需求、检查与评审包入口。尺寸未应用时可以一键回到原输入框。“模型说明”可展开展示范围与限制。
+
+另见[十套独立交互提案](../tools/design-review/fastback-ui/README.md)与[工作室浏览器检查](../workbench/tests/README.md#studio-focus)。提案中只有第一套的部分布局和操作已接入。概念图、演示版本和离线读数不会写入工作室。
+
 [PR #110](https://github.com/leopold1989/indigit-cat/pull/110) 将 C++ 展示导出接到 `/studio`。如果只查看造型，可以在已配置的 CMake 构建目录里单独构建导出器，再从 `workbench` 启动精简服务。下例从仓库根目录执行，沿用[无 Qt 的 Linux 配置](LOCAL_BUILD_GUIDE.md)。已安装锁定依赖并构建前端时可跳过重复安装与编译。
 
 ```sh

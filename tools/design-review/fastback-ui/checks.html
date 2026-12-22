@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<title>十套交互稿检查</title>
+<style>body{font:16px/1.6 system-ui}iframe{border:0}pre{white-space:pre-wrap}</style>
+<h1>十套交互稿检查</h1>
+<output role="status">同源加载中</output>
+<pre></pre>
+<iframe width="1440" height="900" title="设计稿检查"></iframe>
+<script>
+const frame=document.querySelector('iframe');
+const report={checks:[],layouts:[],drawings:0,issues:[]};
+const log=document.querySelector('pre');
+function expect(ok,name) {
+  if(!ok)throw Error(name);
+  report.checks.push(name);
+  log.textContent+='通过 · '+name+'\n';
+}
+function checkDrawing(d,name) {
+  const svg=d.querySelector('#canvas svg');
+  const boxes=[...svg.querySelectorAll('text')].map(t=>({text:t.textContent,b:t.getBBox()}));
+  if(!boxes.length || !svg.clientWidth)throw Error(name+' 未显示图稿');
+  for(const [index,{text,b}] of boxes.entries()){
+    if(b.x< -1 || b.x+b.width>1441 || b.y< -1 || b.y+b.height>901)report.issues.push([name,'越界',text]);
+    for(const other of boxes.slice(index+1)){
+      const c=other.b;
+      const dx=Math.min(b.x+b.width,c.x+c.width)-Math.max(b.x,c.x);
+      const dy=Math.min(b.y+b.height,c.y+c.height)-Math.max(b.y,c.y);
+      if(dx>1 && dy>5)report.issues.push([name,'文字重叠',text,other.text]);
+    }
+  }
+  report.drawings++;
+}
+async function run(){
+  const w=frame.contentWindow,d=frame.contentDocument;
+  const $=id=>d.getElementById(id);
+  const use=selector=>{const e=d.querySelector(selector);if(!e)throw Error(selector);return e};
+  const read=()=>$('readout').textContent;
+  const pick=id=>use('#list [data-id="'+id+'"]').click();
+  const act=name=>use('#canvas [data-action="'+name+'"]').dispatchEvent(new w.MouseEvent('click',{bubbles:true}));
+  const key=(el,name)=>el.dispatchEvent(new w.KeyboardEvent('keydown',{key:name,cancelable:true,bubbles:true}));
+  const set=(name,value)=>{
+    const el=use('#inputs [data-set="'+name+'"]');
+    el.value=value;
+    el.dispatchEvent(new w.Event(el.type==='range'?'input':'change',{bubbles:true}));
+  };
+  const drawing=()=>checkDrawing(d,$('title').textContent+' / '+read());
+  await d.fonts.ready;
+  expect($('list').childElementCount===10&&!d.querySelector('#list [tabindex]'),'十个入口，缩略图没有额外焦点');
+  for(let id=1;id<=10;id++){
+    pick(id);
+    drawing();
+    $('more').click();
+    expect($('dialog').open&&$('dt').textContent.includes($('title').textContent)&&$('inside').textContent.includes('怎么验证'),id+' 说明与验收方法');
+    $('close').click();
+  }
+  pick(1);
+  act('rev2');
+  expect($('notice').textContent.includes('先应用')&&read().includes('原版'),'未应用时不跳到其他版本');
+  const height=use('#inputs [data-set="height"]');
+  height.focus();
+  height.value='81';key(height,'Enter');
+  expect($('notice').textContent.includes('保留原值') && read().includes('25 mm') && !d.querySelector('[data-action="rev3"]'),'越界输入不写入草稿');
+  height.value='32';key(height,'Enter');
+  expect(read().includes('草稿 · 32 mm') && d.querySelector('#canvas [data-action="rev3"]'),'回车应用 32 mm');
+  drawing();
+  height.blur();
+  act('undo');act('rev2');act('side');drawing();
+  expect(read().includes('B · 40 mm / 1200 mm'),'撤销并切到 B');
+  set('height',5);drawing();
+  key(height,'Escape');
+  expect(height.valueAsNumber===40 && !read().includes('预览中'),'Esc 恢复当前版本');
+  pick(2);act('light');act('shot1');drawing();
+  expect(read()==='正侧视 · 暗棚','换镜头时保留灯光');
+  act('shot2');drawing();
+  pick(3);set('span',1600);drawing();
+  expect(read().includes('跨度 1600 mm'),'工程图选中跨度并更新尺寸');
+  set('angle',30);drawing();set('height',80);drawing();
+  pick(4);
+  const split=()=>use('#canvas [data-range="split"]');
+  split().focus();key(split(),'End');drawing();
+  expect(read().includes('85%')&&d.activeElement===split(),'分割线键盘定位，重绘后焦点保留');
+  key(split(),'Home');drawing();act('dualView');drawing();
+  expect(read().includes('并排')&&use('[data-set="split"]').disabled,'并排时停用分割滑块');
+  act('splitView');expect(read().includes('15%'),'返回分割布局保留位置');
+  pick(5);act('pickHB');act('pickSA');act('merge');drawing();
+  expect(read().includes('高度取 B · 跨度取 A · 已生成'),'分别选来源并确认 C');
+  act('unmerge');expect(read().includes('等待确认'),'撤销 C 后仍可修改');
+  pick(6);act('step0');drawing();act('step1');act('choiceB');act('step2');drawing();
+  expect(read().includes('3 / 3 · 候选 B'),'三步引导保留候选');
+  pick(7);act('explode');act('cyl2');set('phase',0);drawing();act('phaseNext');drawing();
+  expect(read().includes('第 3 缸 · 90°'),'分解视图切缸并前进相位');
+  set('phase',720);act('play');act('play');drawing();
+  expect(read().includes('· 0°')&&!read().includes('播放中'),'相位末端重播和暂停');
+  pick(8);set('wind',0);drawing();
+  expect(read().endsWith('0.0 N'),'零来流阻力');
+  set('wind',80);drawing();const rear=read();act('clean');drawing();
+  expect(read().includes('无翼')&&read().split('阻力')[1]!==rear.split('阻力')[1],'极值风速下切换后翼更新阻力');
+  pick(9);set('time',0);drawing();act('tick');drawing();
+  expect(read().startsWith('0.25 s') && [...d.querySelectorAll('#canvas [data-range="time"]')].filter(e=>e.getAttribute('aria-valuenow')==='1').length===3,'两张曲线和回放条同步逐帧');
+  set('time',120);act('tick');drawing();
+  expect(read().startsWith('30.00 s'),'回放不越过最后一帧');
+  act('play');act('play');expect(read().startsWith('0.00 s'),'回放从头重播');
+  pick(10);act('evidence1');drawing();act('evidence2');drawing();act('change');drawing();
+  expect(read().includes('需重算')&&read().includes('阻力变化'),'切换证据后改尺寸，旧结论提示重算');
+  act('evidence0');drawing();$('reset').click();
+  expect(read().includes('示例版本 C') && read().includes('组件质量'),'单独恢复第十套示例');
+  $('zoom').click();expect($('canvas').classList.contains('zoom'),'放大');$('zoom').click();
+  $('research').click();expect($('inside').querySelectorAll('a').length===5,'设计依据列出五个来源');$('close').click();
+  $('all').click();expect($('tiles').childElementCount===10&&!$('overview').hidden,'总览含十套方案');
+  $('pair').click();$('rhs').value=$('lhs').value;$('rhs').dispatchEvent(new w.Event('change'));
+  expect($('rhs').value!==$('lhs').value&&!$('compare').hidden,'并排评审不会选中相同方案');
+  expect(!d.querySelector('.thumb [role="button"],.thumb [role="slider"]'),'所有只读缩略图均不含交互控件');
+  for(const width of [1440,1280,1037,861,760,390,320]){
+    frame.width=width;
+    await new Promise(resolve=>setTimeout(resolve,50));
+    const verify=mode=>{
+      const root=d.documentElement;
+      report.layouts.push([width,mode,root.clientWidth,root.scrollWidth]);
+      if(root.scrollWidth>root.clientWidth+1)report.issues.push([width,mode,root.clientWidth,root.scrollWidth]);
+    };
+    for(let id=1;id<=10;id++){pick(id);verify(id);}
+    for(const id of ['all','pair']){$(id).click();verify(id);}
+  }
+  expect(!report.issues.length,'图中文字边界与七种宽度页面溢出检查');
+}
+function finish(error){
+  report.pass=!error;
+  if(error){report.error=error.message;log.textContent+=error.stack+'\n'+JSON.stringify(report.issues);}
+  document.title=document.querySelector('output').textContent=error?'FAIL · '+error.message:'PASS · '+report.checks.length+' 项交互，'+report.drawings+' 个画面，'+report.layouts.length+' 个布局';
+}
+frame.addEventListener('load',()=>run().then(()=>finish(),finish),{once:true});
+frame.src='index.html';
+</script>
+</html>

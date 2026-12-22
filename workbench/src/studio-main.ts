@@ -284,6 +284,7 @@ const designState = document.createElement('output');
 designState.id = 'studio-design-state';
 const designError = document.createElement('output');
 designError.id = 'studio-design-error';
+designError.setAttribute('role', 'status');
 const dimensions = document.createElement('ul');
 dimensions.id = 'studio-dimensions';
 const file = document.createElement('input');
@@ -337,9 +338,95 @@ placeholder(STUDIO_MOUNTS.candidates, '候选 A 为 25 mm，候选 B 为 40 mm�
 placeholder(STUDIO_MOUNTS.checks, '质量、尾门间隙和气动证据均为未知。机盖动画不是尾门开合。不能从外形推断 CdA、质量或实体资格。检查结果挂载点可替换。');
 placeholder(STUDIO_MOUNTS.packet, '离线评审包由 G10 挂载。当前手动模式不导出评审包。占位可替换。');
 placeholder(STUDIO_MOUNTS.compare, '比较视图由 G8 挂载。当前是手动模式，画布仍可旋转和编辑。占位可替换。');
-for (const [id, mode] of [['studio-mode-design', 'design'], ['studio-mode-compare', 'compare'], ['studio-mode-check', 'check']] as const) {
-  document.querySelector('#' + id)?.addEventListener('click', () => setStudioMode(mode));
+const rail = required('#studio-rail');
+const toolbox = required('#studio-toolbox');
+const panelButtons = Array.from(toolbox.querySelectorAll('button'));
+const focusLayout = required('#studio-focus');
+const scope = required('#studio-scope');
+const guide = required('#studio-edit-guide');
+const hint = required('#studio-edit-hint');
+const switchBody = required('#studio-edit-native');
+const pending = required('#studio-pending');
+const studioModes = ['design', 'compare', 'check'] as const;
+const modeTabs = studioModes.map(mode => required('#studio-mode-' + mode));
+let activeMode: typeof studioModes[number] = 'design';
+let activeTool = sessionHost.id;
+
+function arrangeTools(): void {
+  const focused = document.body.classList.contains('studio-focus');
+  const design = activeMode === 'design';
+  const visible = design ? [activeTool] : activeMode === 'compare'
+    ? [STUDIO_MOUNTS.candidates, STUDIO_MOUNTS.requirements]
+    : [STUDIO_MOUNTS.checks, STUDIO_MOUNTS.packet, STUDIO_MOUNTS.requirements];
+  for (const panel of Array.from(rail.querySelectorAll<HTMLElement>(':scope > section, :scope > #studio-groups'))) {
+    panel.hidden = focused && !visible.includes(panel.id);
+  }
+  toolbox.hidden = !focused || !design;
+  guide.hidden = !focused || !design || activeTool !== editorHost.id;
+  for (const item of panelButtons) item.setAttribute('aria-pressed', String(item.getAttribute('aria-controls') === activeTool));
+  rail.scrollTop = 0;
+  paintEditHint();
 }
+
+function paintEditHint(): void {
+  pending.hidden = !editor.transactionOpen || !guide.hidden || !document.body.classList.contains('studio-focus');
+  if (guide.hidden) return;
+  const switchable = !loading && packet?.object === 'body' && packet.presentation === 'design' && !editor.partOpen;
+  switchBody.hidden = !switchable;
+  const instruction = loading ? '正在切换画面，请等加载结束。'
+    : editor.transactionOpen ? '正在预览。应用后写入版本，Esc 取消本次尺寸修改。'
+    : editor.partOpen ? (editor.document.lock ? '已存在手动锁。持锁者可修改数值后应用，或按回车提交。' : '先取得手动锁，再拖动尾唇或输入尺寸。')
+    : switchable ? '造型展示只供观察。编辑尾唇需要工程轮廓。'
+    : packet?.object === 'engine' ? '请在「视图」里把对象切回整车。' : editor.diagnosticText;
+  const message = editor.acceptanceMode === 'synthetic-fixture' ? '合成夹具 · 仅离线复核。' + instruction : instruction;
+  if (hint.textContent !== message) hint.textContent = message;
+}
+
+function revealStackedTools(): void {
+  if (window.matchMedia('(max-width: 860px)').matches) rail.scrollIntoView({block: 'start'});
+}
+for (const item of panelButtons) item.addEventListener('click', () => {
+  activeTool = item.getAttribute('aria-controls')!;
+  arrangeTools();
+  revealStackedTools();
+});
+pending.addEventListener('click', () => {
+  activeTool = editorHost.id;
+  setStudioMode('design');
+  required('#studio-design-height').focus();
+});
+switchBody.addEventListener('click', () => {
+  hint.focus();
+  setPresentation('native');
+});
+scope.addEventListener('click', () => {
+  const expanded = document.body.classList.toggle('studio-scope-open');
+  scope.setAttribute('aria-expanded', String(expanded));
+});
+function setFocusLayout(enabled: boolean): void {
+  document.body.classList.toggle('studio-focus', enabled);
+  document.body.classList.remove('studio-scope-open');
+  scope.hidden = !enabled;
+  scope.setAttribute('aria-expanded', 'false');
+  focusLayout.setAttribute('aria-pressed', String(enabled));
+  arrangeTools();
+}
+focusLayout.addEventListener('click', () => setFocusLayout(!document.body.classList.contains('studio-focus')));
+if (new URLSearchParams(location.search).get('layout') === 'focus') setFocusLayout(true);
+
+modeTabs.forEach((tab, index) => {
+  tab.addEventListener('click', () => setStudioMode(studioModes[index]!));
+  tab.addEventListener('keydown', event => {
+    const last = modeTabs.length - 1;
+    const next = event.key === 'ArrowRight' ? (index + 1) % modeTabs.length
+      : event.key === 'ArrowLeft' ? (index + last) % modeTabs.length
+      : event.key === 'Home' ? 0 : event.key === 'End' ? last : null;
+    if (next === null) return;
+    event.preventDefault();
+    modeTabs[next]!.focus();
+    modeTabs[next]!.click();
+  });
+});
 versionStrip.addEventListener('keydown', event => {
   if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;
   const buttons = Array.from(versionStrip.querySelectorAll('button'));
@@ -358,14 +445,15 @@ function placeholder(id: string, text: string): void {
   note.textContent = text;
   host.append(note);
 }
-function setStudioMode(mode: 'design' | 'compare' | 'check'): void {
+function setStudioMode(mode: typeof studioModes[number]): void {
+  activeMode = mode;
   const compare = document.querySelector('#studio-mount-compare');
   if (compare instanceof HTMLElement) compare.hidden = mode !== 'compare';
-  for (const [id, selectedMode] of [['studio-mode-design', 'design'], ['studio-mode-compare', 'compare'], ['studio-mode-check', 'check']] as const) {
-    const tab = document.querySelector('#' + id);
-    if (tab instanceof HTMLButtonElement) tab.setAttribute('aria-selected', mode === selectedMode ? 'true' : 'false');
-  }
-  if (mode === 'check') {
+  modeTabs.forEach((tab, index) => tab.setAttribute('aria-selected', String(mode === studioModes[index])));
+  if (document.body.classList.contains('studio-focus')) {
+    arrangeTools();
+    if (mode === 'check') revealStackedTools();
+  } else if (mode === 'check') {
     const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
     document.querySelector('#studio-mount-checks')?.scrollIntoView({block: 'nearest', behavior: reduced ? 'auto' : 'smooth'});
   }
@@ -428,6 +516,7 @@ function paint(): void {
 }
 
 function paintDesign(): void {
+  paintEditHint();
   const scalars = editor.snapshot().scalars;
   setNumber('#studio-design-height', displayMillimetres(scalars.heightM));
   setNumber('#studio-design-span', displayMillimetres(scalars.spanM));
@@ -729,7 +818,7 @@ window.addEventListener('keydown', event => {
     bodySelection = null;
     paint();
   }
-  if (event.key === ' ' && !(event.target instanceof HTMLInputElement) && !(event.target instanceof HTMLSelectElement) && !(event.target instanceof HTMLTextAreaElement)) {
+  if (event.key === ' ' && !(event.target instanceof Element && event.target.closest('input, select, textarea, button, a'))) {
     event.preventDefault();
     act(session.playing ? {type: 'pause'} : {type: 'play'});
   }

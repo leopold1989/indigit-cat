@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>数字汽车 · 十套界面提案</title>
+<link rel="stylesheet" href="review.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand"><svg width="32" height="25" viewBox="0 0 34 23" aria-hidden="true"><path d="M0 23 10 0h7L7 23zM12 23 22 0h7L19 23zM24 23l6-13 4 13z" fill="currentColor"/></svg>
+    <strong>数字汽车</strong><span>界面提案</span></div>
+  <nav class="views" aria-label="评审方式">
+    <button id="tour" aria-pressed="true">交互预览</button>
+    <button id="all" aria-pressed="false">十图总览</button>
+    <button id="pair" aria-pressed="false">并排比较</button>
+  </nav>
+  <button id="research" class="quiet">设计依据</button>
+</header>
+<div class="body">
+  <aside id="rail">
+    <div class="caption"><span>方案目录</span><span>01 — 10</span></div>
+    <nav id="list" aria-label="十个设计方向"></nav>
+  </aside>
+  <main>
+    <section id="single" aria-label="交互预览">
+      <div class="sectiontop">
+        <div class="head"><span class="order"></span><h1 id="title"></h1><span id="tag"></span></div>
+        <div class="tools"><button id="reset">重置</button><button id="zoom" aria-pressed="false">放大</button>
+          <button id="prev" aria-label="上一套方案">←</button><button id="next" aria-label="下一套方案">→</button>
+        </div>
+      </div>
+      <div class="canvas" id="canvas"></div>
+      <div class="demo">
+        <div class="tip"><b>试一试</b><p id="instruction"></p></div>
+        <div class="inputs" id="inputs"></div>
+        <div class="feedback"><output id="readout" aria-live="off"></output><button class="detailButton" id="more">方案说明 ↗</button></div>
+        <div id="notice" role="status"></div>
+      </div>
+      <p class="fine">离线交互稿 · 各方案使用独立示例，仅保留本页操作。刷新即可还原，不会改写工作室文件。</p>
+    </section>
+    <section id="overview" hidden>
+      <div class="ohead"><div><div class="cap">INDIGIT-CAT  /  UI STUDIES</div><h1>十个设计方向</h1></div><p>先试 01，再看 04、09、10。点击任一图进入交互预览。</p></div>
+      <div id="tiles"></div>
+    </section>
+    <section id="compare" hidden>
+      <div class="ohead"><div><div class="cap">SIDE BY SIDE</div><h1>并排比较</h1></div><p>两侧是初始画面。选择不同方案，查看布局、成本和取舍。</p></div>
+      <div class="columns">
+        <article><label>左图<select id="lhs"></select></label><div id="left"></div></article>
+        <article><label>右图<select id="rhs"></select></label><div id="right"></div></article>
+      </div>
+    </section>
+  </main>
+</div>
+<dialog aria-labelledby="dt" id="dialog">
+  <div class="modalhead"><h2 id="dt"></h2><button aria-label="关闭" id="close">×</button></div>
+  <div id="inside"></div>
+</dialog>
+<script src="samples.js"></script>
+<script src="concepts.js"></script>
+<script src="plates.js"></script>
+<script src="interactive.js"></script>
+<script src="gallery.js"></script>
+</body></html>
