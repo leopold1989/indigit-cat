@@ -151,7 +151,7 @@ void writeFileNew(const fs::path& path, std::string_view bytes) {
     std::error_code error;
     fs::create_hard_link(staged, parent / output.filename(), error);
     if (error)
-        fail("cannot publish manifest");
+        fail("cannot publish output: " + pathText(output.filename()));
 }
 
 struct Artifact {
@@ -484,6 +484,19 @@ fs::path stagingDirectory(const fs::path& parent) {
     fail("cannot reserve bundle staging directory");
 }
 
+bool reservedBundleRoot(const fs::path& relative) {
+    // Use the same portable rule for case-sensitive and case-insensitive hosts.
+    // Win32 also treats trailing dots and spaces as aliases of the root name.
+    auto root = pathText(*relative.begin());
+    for (auto& ch : root)
+        if (ch >= 'A' && ch <= 'Z')
+            ch = static_cast<char>(ch + ('a' - 'A'));
+    while (!root.empty() && (root.back() == '.' || root.back() == ' '))
+        root.pop_back();
+    return root == "study.manifest.json" || root == "report.html" ||
+           root == "replay.json";
+}
+
 void copyVerified(const fs::path& destination, const Artifact& artifact) {
     const auto bytes =
         readVerifiedArtifact(artifact, "packaging artifact " + artifact.id);
@@ -670,20 +683,17 @@ void writePrototypeReportBundle(const PrototypeReportBundleRequest& request) {
     const auto staging = stagingDirectory(parent);
     try {
         for (const auto& artifact : loaded.artifacts) {
-            const auto destination = staging / inputPath(artifact.relative);
+            const auto relative = inputPath(artifact.relative).lexically_normal();
+            if (reservedBundleRoot(relative))
+                fail("artifact path conflicts with reserved bundle root name: " + artifact.relative);
+            const auto destination = staging / relative;
             if (!contained(staging, destination))
                 fail("artifact destination escapes bundle");
             copyVerified(destination, artifact);
         }
         const auto stagedManifest = staging / "study.manifest.json";
         // Package the exact manifest snapshot whose identity was verified.
-        const auto& manifestBytes = loaded.bytes;
-        std::ofstream manifestStream(stagedManifest,
-                                     std::ios::binary | std::ios::trunc);
-        manifestStream.exceptions(std::ios::badbit | std::ios::failbit);
-        manifestStream.write(manifestBytes.data(),
-                             static_cast<std::streamsize>(manifestBytes.size()));
-        manifestStream.close();
+        writeFileNew(stagedManifest, loaded.bytes);
         writePrototypeReport({stagedManifest, staging / "report.html"});
 
         Json replay = object(
@@ -694,11 +704,7 @@ void writePrototypeReportBundle(const PrototypeReportBundleRequest& request) {
              {"report", Json::string("report.html")},
              {"verification", Json::string("artifact SHA-256 and byte counts match "
                                            "the manifest identity")}});
-        std::ofstream replayStream(staging / "replay.json",
-                                   std::ios::binary | std::ios::trunc);
-        replayStream.exceptions(std::ios::badbit | std::ios::failbit);
-        replayStream << dynamic_io::compact(replay) << '\n';
-        replayStream.close();
+        writeFileNew(staging / "replay.json", dynamic_io::compact(replay) + "\n");
         fs::rename(staging, output);
     } catch (...) {
         std::error_code ignored;
