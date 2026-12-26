@@ -11,7 +11,9 @@ import {fileURLToPath} from 'node:url';
 import test from 'node:test';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const evidenceDir = '/data1/studio/G11-evidence';
+import {studioEvidenceDir} from './studio-evidence-dir.mjs';
+
+const evidenceDir = studioEvidenceDir('G11');
 const chromeBins = ['/usr/bin/google-chrome', '/usr/bin/google-chrome-stable', '/usr/bin/chromium', '/usr/bin/chromium-browser'];
 
 function cdp(ws) {

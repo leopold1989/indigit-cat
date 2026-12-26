@@ -7,7 +7,9 @@ import {openComparedCandidate, runFirstIntegration} from '../src/studio-design/i
 import {LIP_BODY_ID, LIP_ENGINEERING_BODY_ID} from '../src/studio-design/lip-basis.ts';
 import {createSession, reduceSession, requestPose} from '../src/studio-session.ts';
 
-const evidenceDir = '/data1/studio/G11-evidence';
+import {studioEvidenceDir} from './studio-evidence-dir.mjs';
+
+const evidenceDir = studioEvidenceDir('G11');
 
 test('a compare slot does not create a missing revision', () => {
   const studio = connectManualStudio();

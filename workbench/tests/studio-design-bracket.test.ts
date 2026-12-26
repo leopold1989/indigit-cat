@@ -35,7 +35,9 @@ import {
 } from '../src/studio-design/bracket-example.ts';
 import {connectManualStudio, selectStudioExample} from '../src/studio-design/connect.ts';
 
-const evidenceDir = '/data1/studio/G12-evidence';
+import {studioEvidenceDir} from './studio-evidence-dir.mjs';
+
+const evidenceDir = studioEvidenceDir('G12');
 
 function refusal(code: string): (error: unknown) => boolean {
   return error => error instanceof BracketRefusal && error.code === code;
