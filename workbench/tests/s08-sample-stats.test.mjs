@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {acceptPostedSample, completeSceneRuns, expectedRequestId, rejectReason, summarizeIntervals} from './s08-sample-stats.mjs';
+import {acceptPostedSample, completeSceneRuns, expectedRequestId, rejectReason, summarizeIntervals, wheelPicture} from './s08-sample-stats.mjs';
 
 function stamps(start, durationMs, stepMs) {
   const timestamps = [start];
@@ -220,4 +220,37 @@ test('dual replay still accepts a genuine rotation when quaternion representatio
     return pose;
   }, {replayLoaded: true, replaySha256: 'r'.repeat(64)});
   assert.equal(acceptPostedSample(sample, dualExpected).ok, true);
+});
+
+test('unavailable wheel placeholders cannot manufacture dual motion for a stationary car', () => {
+  const sample = withScene('ab-dual-replay', index => {
+    const pose = dualPose(index);
+    pose.B = dualPose(0).B;
+    pose.B.wheel = index % 2
+      ? {kind: 'unavailable', reason: 'native wheel sample missing', frontAngleRad: 0, rearAngleRad: 0, steerAngleRad: 0}
+      : {kind: 'available', frontAngleRad: 0.25, rearAngleRad: 0.25, steerAngleRad: 0};
+    return pose;
+  }, {replayLoaded: true, replaySha256: 'r'.repeat(64)});
+  assert.equal(acceptPostedSample(sample, dualExpected).ok, false);
+});
+
+test('real available wheel-angle changes survive unavailable intervals and qualify both cars', () => {
+  const sample = withScene('ab-dual-replay', index => {
+    const pose = dualPose(0);
+    for (const id of ['A', 'B']) {
+      pose[id].wheel = index === 0 || index % 2
+        ? {kind: 'unavailable', reason: 'native wheel sample missing', frontAngleRad: 0, rearAngleRad: 0, steerAngleRad: 0}
+        : {kind: 'available', frontAngleRad: 0.1 * index, rearAngleRad: 0.1 * index, steerAngleRad: 0};
+    }
+    return pose;
+  }, {replayLoaded: true, replaySha256: 'r'.repeat(64)});
+  assert.equal(acceptPostedSample(sample, dualExpected).ok, true);
+});
+
+test('foreground sampler keeps availability with static wheel placeholder', () => {
+  assert.deepEqual(wheelPicture({kind: 'unavailable', reason: 'native source absent'}),
+    {kind: 'unavailable', reason: 'native source absent', frontAngleRad: 0, rearAngleRad: 0, steerAngleRad: 0});
+  assert.equal(wheelPicture(undefined).kind, 'unavailable');
+  assert.deepEqual(wheelPicture({kind: 'available', frontAngleRad: 0.1, rearAngleRad: 0.2, steerAngleRad: 0.3}),
+    {kind: 'available', frontAngleRad: 0.1, rearAngleRad: 0.2, steerAngleRad: 0.3});
 });

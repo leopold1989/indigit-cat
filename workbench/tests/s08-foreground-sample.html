@@ -25,7 +25,7 @@ import {VehicleScene} from '/dist/renderer.js';
 import {loadNativeDisplay} from '/dist/display-loader.js';
 import {loadCanonicalBody} from '/dist/geometry-loader.js';
 import {bindAbort, createAbortState, recordLoop, withSampledScene} from '/tests/s08-sample-loop.mjs';
-import {collectedRunsReady, rejectReason} from '/tests/s08-sample-stats.mjs';
+import {collectedRunsReady, rejectReason, wheelPicture} from '/tests/s08-sample-stats.mjs';
 import {hoodSamplePose} from '/tests/s08-hood-motion.mjs';
 
 const params = new URLSearchParams(location.search);
@@ -103,11 +103,6 @@ async function loadStudioPacket(name) {
   const pack = sessionInfo.packages[name];
   if (!pack) throw new Error('缺少包 ' + name);
   return loadNativeDisplay({baseUrl: new URL(pack.baseUrl, location.origin).href, trust: pack.trust});
-}
-
-function wheelPicture(wheel) {
-  if (!wheel || wheel.kind !== 'available') return {frontAngleRad: 0, rearAngleRad: 0, steerAngleRad: 0};
-  return {frontAngleRad: wheel.frontAngleRad, rearAngleRad: wheel.rearAngleRad, steerAngleRad: wheel.steerAngleRad};
 }
 
 async function runOrbit(runIndex) {

@@ -78,6 +78,12 @@ function cameraMoved(trajectory) {
   });
 }
 
+/** Preserve native wheel availability separately from the static display placeholder. */
+export function wheelPicture(wheel) {
+  if (!wheel || wheel.kind !== 'available') return {kind: 'unavailable', reason: wheel?.reason || 'native wheel sample missing', frontAngleRad: 0, rearAngleRad: 0, steerAngleRad: 0};
+  return {kind: 'available', frontAngleRad: wheel.frontAngleRad, rearAngleRad: wheel.rearAngleRad, steerAngleRad: wheel.steerAngleRad};
+}
+
 function wheelAngles(side) {
   const wheel = side?.wheel && typeof side.wheel === 'object' ? side.wheel : side;
   if (!wheel || typeof wheel !== 'object') return null;
@@ -85,7 +91,10 @@ function wheelAngles(side) {
   const rear = wheel.rearAngleRad ?? front;
   const steer = wheel.steerAngleRad ?? 0;
   if (![front, rear, steer].every(finiteNumber)) return null;
-  return [front, rear, steer];
+  if (wheel.kind !== undefined && wheel.kind !== 'available' && wheel.kind !== 'unavailable') return null;
+  if (wheel.kind === 'unavailable' && (typeof wheel.reason !== 'string' || !wheel.reason.trim())) return null;
+  // Older recorded samples have no kind; retain their original format.
+  return {angles: [front, rear, steer], available: wheel.kind !== 'unavailable'};
 }
 
 function carPicture(side) {
@@ -97,13 +106,23 @@ function carPicture(side) {
   return {positionM: side.positionM, quaternionWxyz: side.quaternionWxyz, wheels};
 }
 
+/** Unit quaternions q and -q represent the same physical orientation. */
+export function quaternionOrientationChanged(left, right) {
+  return left.some((value, index) => value !== right[index])
+    && left.some((value, index) => value !== -right[index]);
+}
+
 function pictureMoved(left, right) {
-  // Unit quaternions q and -q represent the same physical orientation.
-  const orientationChanged = left.quaternionWxyz.some((value, index) => value !== right.quaternionWxyz[index])
-    && left.quaternionWxyz.some((value, index) => value !== -right.quaternionWxyz[index]);
   return left.positionM.some((value, index) => value !== right.positionM[index])
-    || orientationChanged
-    || left.wheels.some((value, index) => value !== right.wheels[index]);
+    || quaternionOrientationChanged(left.quaternionWxyz, right.quaternionWxyz);
+}
+
+function carTrajectoryMoved(pictures, id) {
+  const first = pictures[0][id];
+  if (pictures.some(item => pictureMoved(item[id], first))) return true;
+  const availableWheels = pictures.map(item => item[id].wheels).filter(wheels => wheels.available);
+  const initialWheel = availableWheels[0];
+  return availableWheels.some(wheels => wheels.angles.some((value, index) => value !== initialWheel.angles[index]));
 }
 
 function dualCarMoved(trajectory) {
@@ -122,9 +141,7 @@ function dualCarMoved(trajectory) {
     if (!separated) return false;
     pictures.push({A, B});
   }
-  const first = pictures[0];
-  return pictures.some(item => pictureMoved(item.A, first.A))
-    && pictures.some(item => pictureMoved(item.B, first.B));
+  return carTrajectoryMoved(pictures, 'A') && carTrajectoryMoved(pictures, 'B');
 }
 
 function displayedHood(item) {
