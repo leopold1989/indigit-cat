@@ -9,6 +9,7 @@
 #include <QLineEdit>
 #include <QPushButton>
 #include <QSlider>
+#include <QTableWidget>
 #include <QString>
 #include <QTemporaryDir>
 
@@ -17,6 +18,7 @@
 #include <filesystem>
 #include <fstream>
 #include <iostream>
+#include <numbers>
 #include <stdexcept>
 #include <string>
 #include <string_view>
@@ -44,12 +46,18 @@ fs::path fixturePath(const char* name) {
 }
 
 std::shared_ptr<const app::PrototypeSnapshot>
-snapshot(std::uint64_t step, double timeS, double speedMps, double rollRad,
-         double pitchRad, double driveWorkJ) {
+snapshot(std::uint64_t step, double timeS, double vxMps, double rollRad,
+         double pitchRad, double driveWorkJ, double yawRad = 0.,
+         double vyMps = 0., double xM = 123.) {
     app::PrototypeSnapshot::Data data;
     data.acceptedSteps = step;
     data.mechanical.timeS = timeS;
-    data.mechanical.y[0] = speedMps;
+    // FullState DES-037: position and velocity are different coordinates.
+    data.mechanical.y[0] = xM;
+    data.mechanical.y[1] = -321.;
+    data.mechanical.y[2] = yawRad;
+    data.mechanical.y[14] = vxMps;
+    data.mechanical.y[15] = vyMps;
     data.mechanical.y[4] = rollRad;
     data.mechanical.y[5] = pitchRad;
     data.mechanical.y[28] = driveWorkJ;
@@ -161,10 +169,37 @@ void componentLayoutEditing() {
                  "new_definition=pass\n";
 }
 
+// Read both the immutable row projection and the actual Qt table cell.
+void requireComparisonSpeed(const desktop::PrototypeComparisonPanel& panel,
+                            const std::string& candidate, double expected) {
+    auto* table = panel.findChild<QTableWidget*>(
+        QStringLiteral("prototypeComparisonTable"));
+    require(table && table->rowCount() == static_cast<int>(panel.rows().size()),
+            "comparison table is missing or does not reflect the rows");
+    for (std::size_t i = 0; i < panel.rows().size(); ++i) {
+        const auto& row = panel.rows()[i];
+        if (row.candidateId != candidate)
+            continue;
+        require(std::abs(row.speedMps - expected) < 1e-10,
+                "comparison row longitudinal speed mismatch for " + candidate +
+                    ": expected " + std::to_string(expected) + ", got " +
+                    std::to_string(row.speedMps));
+        bool parsed = false;
+        auto* cell = table->item(static_cast<int>(i), 4);
+        require(cell != nullptr, "comparison speed cell is missing");
+        const auto displayed = cell->text().toDouble(&parsed);
+        require(parsed && std::abs(displayed - expected) < 1e-8,
+                "comparison table longitudinal speed mismatch for " + candidate);
+        return;
+    }
+    throw std::runtime_error("comparison candidate missing: " + candidate);
+}
+
 void comparisonAndStaleFrames() {
     desktop::PrototypeComparisonPanel comparison;
-    auto first = snapshot(1, .001, 6.4, .01, -.02, 100);
-    auto second = snapshot(1, .001, 6.2, -.01, .02, 90);
+    auto first = snapshot(1, .001, 6.4, .01, -.02, 100, 0., -8., 123.);
+    auto second = snapshot(1, .001, 3., -.01, .02, 90,
+                           std::numbers::pi / 4., 4., -456.);
     std::vector<desktop::PrototypeComparisonPoint> series{
         {"candidate-a", "candidate A", 7, 3, first, std::nullopt},
         {"candidate-b", "candidate B", 8, 4, second, std::nullopt}};
@@ -174,6 +209,8 @@ void comparisonAndStaleFrames() {
     comparison.setTimeCursor(.001);
     require(comparison.rows().size() == 2,
             "comparison did not retain both candidates at one cursor");
+    requireComparisonSpeed(comparison, "candidate-a", 6.4);
+    requireComparisonSpeed(comparison, "candidate-b", 7. / std::sqrt(2.));
     require(comparison.rows()[0].snapshotSha256 == first->sha256() ||
                 comparison.rows()[1].snapshotSha256 == first->sha256(),
             "comparison row lost the input snapshot identity");
@@ -185,7 +222,8 @@ void comparisonAndStaleFrames() {
     for (std::size_t i = 0; i < 4; ++i)
         stage.normalLoadN[i] = 1000. + 10. * static_cast<double>(i);
     app::PrototypeStepToken expected{7, 3, 2, first->sha256(), .002};
-    auto newer = snapshot(2, .002, 6.5, .02, -.03, 120);
+    auto newer = snapshot(2, .002, 9.5, .02, -.03, 120,
+                          std::numbers::pi / 2., -2.5, 789.);
     app::PrototypeWorkerSnapshot stale{expected, newer};
     stale.token.epoch = 2;
     require(!comparison.applyWorkerFrame(
@@ -196,12 +234,15 @@ void comparisonAndStaleFrames() {
     require(comparison.rows().size() == 2,
             "stale worker frame changed committed comparison rows");
 
+    requireComparisonSpeed(comparison, "candidate-a", 6.4);
     app::PrototypeWorkerSnapshot accepted{expected, newer};
     require(comparison.applyWorkerFrame(
                 expected, accepted, "candidate-a", "candidate A", std::move(stage),
                 &error),
             error.toStdString());
     comparison.setTimeCursor(.002);
+    requireComparisonSpeed(comparison, "candidate-a", -2.5);
+    requireComparisonSpeed(comparison, "candidate-b", 7. / std::sqrt(2.));
     bool foundAccepted = false;
     for (const auto& row : comparison.rows()) {
         require(std::isfinite(row.timeS) && std::isfinite(row.rollRad) &&
@@ -244,17 +285,22 @@ void comparisonAndStaleFrames() {
     require(temporary.isValid(), "journal temporary directory unavailable");
     const auto journalPath =
         fs::path(temporary.path().toStdString()) / "imported.csv";
-    writeJournal(journalPath, {snapshot(0, 0., 6.3, 0., 0., 80.),
-                               snapshot(1, .001, 6.6, .02, -.03, 120.)});
+    const auto journalInitial = snapshot(0, 0., 0., 0., 0., 80.,
+                                         0., 9., 98.);
+    const auto journalLater = snapshot(1, .001, -4., .02, -.03, 120.,
+                                       std::numbers::pi / 2., 6., 123.);
+    writeJournal(journalPath, {journalInitial, journalLater});
     desktop::PrototypeComparisonPanel importedPanel;
     require(importedPanel.importJournal(
                 QString::fromStdString(journalPath.string()), &error),
             error.toStdString());
     require(importedPanel.rows().size() == 1,
             "journal import did not add a candidate");
+    requireComparisonSpeed(importedPanel, "imported", 0.);
     importedPanel.setTimeCursor(.001);
+    requireComparisonSpeed(importedPanel, "imported", 6.);
     require(importedPanel.rows().front().snapshotSha256 ==
-                snapshot(1, .001, 6.6, .02, -.03, 120.)->sha256(),
+                journalLater->sha256(),
             "journal import did not preserve snapshot identity");
     require(importedPanel.diagnostic().contains(
                 QStringLiteral("source=imported.csv")),
@@ -272,6 +318,7 @@ void comparisonAndStaleFrames() {
     std::cout << "comparison=pass stale_dropped=1 journal_unchanged=true "
                  "snapshot_identity=pass cursor=pass partial_not_complete=true "
                  "journal_import=pass tamper_atomic_reject=pass "
+                 "longitudinal_speed_live_worker_journal=pass "
                  "scientific_acceptance=EXCLUDED\n";
 }
 
