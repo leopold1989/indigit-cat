@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {acceptPostedSample, completeSceneRuns, expectedRequestId, rejectReason, summarizeIntervals} from './s08-sample-stats.mjs';
+import {acceptPostedSample, completeSceneRuns, expectedRequestId, rejectReason, summarizeIntervals, wheelPicture, sampleDisplayedCarPose} from './s08-sample-stats.mjs';
 
 function stamps(start, durationMs, stepMs) {
   const timestamps = [start];
@@ -180,4 +180,150 @@ test('acceptPostedSample rejects Review 3 counterexamples under the same session
 
   const hoodGood = withScene('studio-hood', hoodPose);
   assert.equal(acceptPostedSample(hoodGood, expected).ok, true);
+});
+
+for (const stationary of ['A', 'B']) {
+  test(`dual replay rejects stationary car ${stationary} while the other moves`, () => {
+    const sample = withScene('ab-dual-replay', index => {
+      const pose = dualPose(index);
+      pose[stationary] = dualPose(0)[stationary];
+      return pose;
+    }, {replayLoaded: true, replaySha256: 'r'.repeat(64)});
+    const result = acceptPostedSample(sample, dualExpected);
+    assert.equal(result.ok, false, `${stationary} remained stationary`);
+    assert.match(result.reason, /dual-car/);
+  });
+}
+
+for (const stationary of ['A', 'B']) {
+  test(`dual replay rejects sign-only quaternion changes for stationary car ${stationary}`, () => {
+    const q = [0.5, 0.5, -0.5, 0.5];
+    const sample = withScene('ab-dual-replay', index => {
+      const pose = dualPose(index);
+      pose[stationary] = {...dualPose(0)[stationary], quaternionWxyz: q.map(value => index % 2 ? -value : value)};
+      return pose;
+    }, {replayLoaded: true, replaySha256: 'r'.repeat(64)});
+    const result = acceptPostedSample(sample, dualExpected);
+    assert.equal(result.ok, false, `${stationary} orientation is unchanged under q/-q`);
+    assert.match(result.reason, /dual-car/);
+  });
+}
+
+test('dual replay still accepts a genuine rotation when quaternion representation also changes sign', () => {
+  const sample = withScene('ab-dual-replay', index => {
+    const pose = dualPose(0);
+    for (const id of ['A', 'B']) {
+      const halfAngle = index * (id === 'A' ? 0.0001 : 0.0002);
+      const sign = index % 2 ? -1 : 1;
+      pose[id].quaternionWxyz = [sign * Math.cos(halfAngle), 0, 0, sign * Math.sin(halfAngle)];
+    }
+    return pose;
+  }, {replayLoaded: true, replaySha256: 'r'.repeat(64)});
+  assert.equal(acceptPostedSample(sample, dualExpected).ok, true);
+});
+
+test('unavailable wheel placeholders cannot manufacture dual motion for a stationary car', () => {
+  const sample = withScene('ab-dual-replay', index => {
+    const pose = dualPose(index);
+    pose.B = dualPose(0).B;
+    pose.B.wheel = index % 2
+      ? {kind: 'unavailable', reason: 'native wheel sample missing', frontAngleRad: 0, rearAngleRad: 0, steerAngleRad: 0}
+      : {kind: 'available', frontAngleRad: 0.25, rearAngleRad: 0.25, steerAngleRad: 0};
+    return pose;
+  }, {replayLoaded: true, replaySha256: 'r'.repeat(64)});
+  assert.equal(acceptPostedSample(sample, dualExpected).ok, false);
+});
+
+test('real available wheel-angle changes survive unavailable intervals and qualify both cars', () => {
+  const sample = withScene('ab-dual-replay', index => {
+    const pose = dualPose(0);
+    for (const id of ['A', 'B']) {
+      pose[id].wheel = index === 0 || index % 2
+        ? {kind: 'unavailable', reason: 'native wheel sample missing', frontAngleRad: 0, rearAngleRad: 0, steerAngleRad: 0}
+        : {kind: 'available', frontAngleRad: 0.1 * index, rearAngleRad: 0.1 * index, steerAngleRad: 0};
+    }
+    return pose;
+  }, {replayLoaded: true, replaySha256: 'r'.repeat(64)});
+  assert.equal(acceptPostedSample(sample, dualExpected).ok, true);
+});
+
+test('foreground sampler keeps availability with static wheel placeholder', () => {
+  assert.deepEqual(wheelPicture({kind: 'unavailable', reason: 'native source absent'}),
+    {kind: 'unavailable', reason: 'native source absent', frontAngleRad: 0, rearAngleRad: 0, steerAngleRad: 0});
+  assert.equal(wheelPicture(undefined).kind, 'unavailable');
+  assert.deepEqual(wheelPicture({kind: 'available', frontAngleRad: 0.1, rearAngleRad: 0.2, steerAngleRad: 0.3}),
+    {kind: 'available', frontAngleRad: 0.1, rearAngleRad: 0.2, steerAngleRad: 0.3});
+});
+
+test('sampling-only helper reads each actual draw from the matching scene inspection, not the native wheel input', () => {
+  const calls = [];
+  const display = {A: {body: null, rotors: []}, B: {body: {drawId: 'body-B', matrix: Array(16).fill(1)}, rotors: []}};
+  const scene = {
+    sampleCarPose(id) {calls.push(['pose', id]); return {positionM: [0, id === 'A' ? 2 : -2, 0], quaternionWxyz: [1, 0, 0, 0]};},
+    inspection(id) {calls.push(['inspect', id]); return {sampleNativeDrawTransforms() {calls.push(['draw', id]); return display[id];}};},
+  };
+  const wheel = {kind: 'available', frontAngleRad: 1.2, rearAngleRad: 1.2, steerAngleRad: 0};
+  for (const id of ['A', 'B']) {
+    const sampled = sampleDisplayedCarPose(scene, id, wheel);
+    assert.deepEqual(sampled.display, display[id]);
+    assert.deepEqual(sampled.wheel, wheel);
+  }
+  assert.deepEqual(calls, ['A', 'B'].flatMap(id => [['pose', id], ['inspect', id], ['draw', id]]));
+});
+
+test('legacy angular evidence rejects full-turn aliases with no visible rotation', () => {
+  const sample = withScene('ab-dual-replay', index => {
+    const pose = dualPose(index);
+    pose.B = dualPose(0).B;
+    pose.B.wheel = {kind: 'available', frontAngleRad: index % 2 ? 2 * Math.PI : 0, rearAngleRad: index % 2 ? 2 * Math.PI : 0, steerAngleRad: 0};
+    return pose;
+  }, {replayLoaded: true, replaySha256: 'r'.repeat(64)});
+  assert.equal(acceptPostedSample(sample, dualExpected).ok, false);
+});
+
+const displayEvidence = 'display-transforms-v1';
+const drawMatrix = (x=0, angle=0) => [Math.cos(angle),0,-Math.sin(angle),0, 0,1,0,0, Math.sin(angle),0,Math.cos(angle),0, x,0,0,1];
+function observedDisplay(x, angle, visible=true) {
+  return {body:{drawId:'body-draw',matrix:drawMatrix(x)}, rotors:['FL','FR','RL','RR'].map(instance=>({instance,drawId:'disc-'+instance,matrix:visible ? drawMatrix(0,angle) : null}))};
+}
+function displaySample(change) {
+  return withScene('ab-dual-replay', index=>{
+    const pose=dualPose(index);
+    pose.A.display=observedDisplay(index*.02,0);
+    pose.B={...dualPose(0).B,wheel:{kind:'available',frontAngleRad:index*.1,rearAngleRad:index*.1,steerAngleRad:0},display:observedDisplay(0,0)};
+    change(pose,index);
+    return pose;
+  },{replayLoaded:true,replaySha256:'r'.repeat(64),motionEvidence:displayEvidence});
+}
+const displayExpected={...dualExpected,dualMotionEvidence:displayEvidence};
+
+test('new replay sessions require display-transform evidence and reject legacy source-only samples',()=>{
+  const legacy=withScene('ab-dual-replay',dualPose,{replayLoaded:true,replaySha256:'r'.repeat(64)});
+  assert.equal(acceptPostedSample(legacy,dualExpected).ok,true);
+  assert.equal(acceptPostedSample(legacy,displayExpected).ok,false);
+});
+test('rendered evidence rejects changing wheel inputs when actual rotor draw is frozen or absent',()=>{
+  for(const mode of ['frozen','absent','hidden']) {
+    const sample=displaySample((pose,index)=>{
+      if(mode==='absent')pose.B.display.rotors=pose.B.display.rotors.map(r=>({...r,drawId:null,matrix:null}));
+      if(mode==='hidden')pose.B.display=observedDisplay(0,index*.1,false);
+    });
+    assert.equal(acceptPostedSample(sample,displayExpected).ok,false,mode);
+  }
+});
+test('rendered evidence accepts actual body-relative rotor motion but not an equivalent full turn',()=>{
+  const actual=displaySample((pose,index)=>{pose.B.display=observedDisplay(0,index*.001)});
+  assert.equal(acceptPostedSample(actual,displayExpected).ok,true);
+  const alias=displaySample((pose,index)=>{pose.B.display=observedDisplay(0,index%2?2*Math.PI:0)});
+  assert.equal(acceptPostedSample(alias,displayExpected).ok,false);
+});
+test('body transform read-back must be visible and genuinely move; wheel placeholders do not count',()=>{
+  const sample=displaySample((pose,index)=>{
+    pose.B.positionM=[index*.02,-2.2,.5]; // root changes, actual body draw frozen
+  });
+  assert.equal(acceptPostedSample(sample,displayExpected).ok,false);
+  const actual=displaySample((pose,index)=>{pose.B.display=observedDisplay(index*.02,0)});
+  assert.equal(acceptPostedSample(actual,displayExpected).ok,true);
+  const hidden=displaySample((pose,index)=>{pose.B.display=observedDisplay(index*.02,0);pose.B.display.body=null;});
+  assert.equal(acceptPostedSample(hidden,displayExpected).ok,false);
 });

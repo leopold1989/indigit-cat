@@ -25,7 +25,7 @@ import {VehicleScene} from '/dist/renderer.js';
 import {loadNativeDisplay} from '/dist/display-loader.js';
 import {loadCanonicalBody} from '/dist/geometry-loader.js';
 import {bindAbort, createAbortState, recordLoop, withSampledScene} from '/tests/s08-sample-loop.mjs';
-import {collectedRunsReady, rejectReason} from '/tests/s08-sample-stats.mjs';
+import {collectedRunsReady, rejectReason, sampleDisplayedCarPose, DUAL_DISPLAY_TRANSFORM_EVIDENCE} from '/tests/s08-sample-stats.mjs';
 import {hoodSamplePose} from '/tests/s08-hood-motion.mjs';
 
 const params = new URLSearchParams(location.search);
@@ -103,11 +103,6 @@ async function loadStudioPacket(name) {
   const pack = sessionInfo.packages[name];
   if (!pack) throw new Error('缺少包 ' + name);
   return loadNativeDisplay({baseUrl: new URL(pack.baseUrl, location.origin).href, trust: pack.trust});
-}
-
-function wheelPicture(wheel) {
-  if (!wheel || wheel.kind !== 'available') return {frontAngleRad: 0, rearAngleRad: 0, steerAngleRad: 0};
-  return {frontAngleRad: wheel.frontAngleRad, rearAngleRad: wheel.rearAngleRad, steerAngleRad: wheel.steerAngleRad};
 }
 
 async function runOrbit(runIndex) {
@@ -190,23 +185,25 @@ async function runDual(runIndex) {
           scene.inspection(id).setWheelMotion(side.wheel);
         }
         scene.followNativePosition(frame.A.positionM);
-        return {
-          camera: scene.cameraState(),
-          A: {...scene.sampleCarPose('A'), wheel: wheelPicture(frame.A.wheel)},
-          B: {...scene.sampleCarPose('B'), wheel: wheelPicture(frame.B.wheel)},
-        };
+        return frame;
+      };
+      const draw = elapsed => {
+        const source = apply(elapsed);
+        const rendered = scene.renderSampleFrame();
+        return {pose: {camera: rendered.camera,
+          A: sampleDisplayedCarPose(scene, 'A', source.A.wheel),
+          B: sampleDisplayedCarPose(scene, 'B', source.B.wheel),
+        }, ...rendered};
       };
       const gate = liveGate(scene.sampleCanvas(), gpu);
       if (gate) throw new Error(gate);
       const warmup = await recordLoop(WARMUP_MS, elapsed => {
-        const pose = apply(elapsed);
-        return {pose, ...scene.renderSampleFrame()};
+        return draw(elapsed);
       }, abortState);
       const sampled = await recordLoop(SAMPLE_MS, elapsed => {
         const live = liveGate(scene.sampleCanvas(), scene.sampleGpu());
         if (live) throw new Error(live);
-        const pose = apply(elapsed);
-        return {pose, ...scene.renderSampleFrame()};
+        return draw(elapsed);
       }, abortState);
       return finishRun('ab-dual-replay', runIndex, warmup, sampled, gpu, scene.sampleCanvas(), true);
     }, abortState);
@@ -277,6 +274,7 @@ function finishRun(scene, runIndex, warmup, sampled, gpu, canvas, replayLoaded) 
     timestamps: sampled.timestamps, intervals, trajectory: sampled.trajectory, frames: sampled.frames,
     drawCalls: last.calls, triangles: last.triangles, replayLoaded,
     replaySha256: replayLoaded ? sessionInfo.replay.replaySha256 : null,
+    ...(replayLoaded ? {motionEvidence: DUAL_DISPLAY_TRANSFORM_EVIDENCE} : {}),
     designAssetHash: sessionInfo.packages['design-A'].displayAssetHash,
     sculptedAHash: sessionInfo.packages['sculpted-A'].displayAssetHash,
     sculptedBHash: sessionInfo.packages['sculpted-B'].displayAssetHash,

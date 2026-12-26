@@ -202,3 +202,47 @@ test('the pinned loader rejects missing or mismatched digests for a native-coord
   await assert.rejects(loadPinnedReplay(runPath, HASH, batchPath, batchSha256), /RUN digest mismatch/);
   await assert.rejects(loadPinnedReplay(runPath, runSha256, batchPath, HASH), /BATCH digest mismatch/);
 });
+
+for (const stationary of ['A', 'B']) {
+  test(`rejects paired replay if car ${stationary} has only equivalent quaternion sign changes`, () => {
+    const samples = batch();
+    const q = [0.5, 0.5, -0.5, 0.5];
+    for (let i = 0; i < samples.length; i++) {
+      const stopped = samples[i].sides.find(side => side.id === stationary);
+      stopped.motion.positionM = 0;
+      stopped.motion.wheelAngleRad = 0;
+      stopped.spatial.positionM = [0, 0, 0.5];
+      stopped.spatial.quaternionWxyz = q.map(value => i % 2 ? -value : value);
+    }
+    assert.throws(() => admitNativeReplay({job: job()}, samples, digests), /both cars|stationary/);
+  });
+}
+
+test('prequalification accepts genuine orientation-only motion of both cars', () => {
+  const samples = [0, 1, 2].map(i => sample(i, i * 0.1, 0, 0, 0, 0));
+  for (let i = 0; i < samples.length; i++) {
+    for (const [j, side] of samples[i].sides.entries()) {
+      const halfAngle = i * (j + 1) * 0.01;
+      const sign = i % 2 ? -1 : 1;
+      side.spatial.quaternionWxyz = [sign * Math.cos(halfAngle), 0, 0, sign * Math.sin(halfAngle)];
+    }
+  }
+  assert.equal(admitNativeReplay({job: job()}, samples, digests).frameCount, 3);
+});
+
+test('prequalification accepts genuine wheel-angle change of both cars without translation', () => {
+  const samples = [0, 1, 2].map(i => sample(i, i * 0.1, 0, 0, i * 0.1, i * 0.2));
+  assert.equal(admitNativeReplay({job: job()}, samples, digests).frameCount, 3);
+});
+
+test('missing wheel samples alone cannot manufacture source motion for a stationary side', () => {
+  const samples = batch();
+  for (const sample of samples) {
+    const stopped = sample.sides[1];
+    stopped.motion.positionM = 0;
+    stopped.motion.wheelAngleRad = 0.25;
+    stopped.spatial.positionM = [0, 0, 0.5];
+  }
+  delete samples[1].sides[1].motion.wheelAngleRad;
+  assert.throws(() => admitNativeReplay({job: job()}, samples, digests), /both cars/);
+});

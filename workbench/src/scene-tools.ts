@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import {bodyPoint, componentId, GeometryError} from './geometry-loader.ts';
 import type {BodyComponent, CanonicalBody, ComponentId, PointM, QuaternionWxyz} from './geometry-loader.ts';
-import type {NativeDisplaySlot} from './native-display.ts';
+import type {NativeDisplay, NativeDisplaySlot} from './native-display.ts';
 import {FASTBACK_STUDIO_ANCHORS, hubQuaternionWxyz, knuckleCounterMatrix} from './studio-motion.ts';
 import type {DisplayBatch, DisplayGroupId} from './display-loader.ts';
 
@@ -99,6 +99,7 @@ export class SceneTools {
   private wheelTransformCalls = 0;
   private wheelChildWrites = 0;
   private wheelChildSkips = 0;
+  private sampleDrawCache: {display: NativeDisplay; body: THREE.Mesh | null; rotors: {instance: string; draw: THREE.Mesh | null}[]} | null = null;
   constructor(body: CanonicalBody, paint: THREE.MeshPhysicalMaterial) {
     this.body=body;
     this.root.name = 'canonical-body';
@@ -138,7 +139,7 @@ export class SceneTools {
       !['FL','FR','RL','RR'].every(id=>display.packet.batches.some(b=>b.instance===id)))
       throw new GeometryError('Component','native display/body binding');
     if(this.nativeSlot===slot)return;
-    this.clearMeasurement();this.clearFlows();this.flow=[];this.nativeSlot?.dispose();this.nativeSlot=slot;this.root.add(slot.root);
+    this.clearMeasurement();this.clearFlows();this.flow=[];this.nativeSlot?.dispose();this.nativeSlot=slot;this.sampleDrawCache=null;this.root.add(slot.root);
     for(const group of this.groups.values())for(const child of group.children)if(child instanceof THREE.Mesh)child.visible=false;
     for(const {marker} of this.nativeMarkers.values())marker.removeFromParent();this.nativeMarkers.clear();
     for(const {id,anchor} of this.hotspots()){
@@ -149,6 +150,37 @@ export class SceneTools {
     this.wheelPoseKey='';
     if(this.section)this.updateClipping();
     this.setStructure(this.structure);this.setExplode(this.explosion);this.setHotspots(this.hotspotsVisible);
+  }
+  /** Sampling-only read-back, after the renderer has refreshed world matrices. Never scans the mesh tree per frame or forces a matrix refresh. */
+  sampleNativeDrawTransforms(): {body: {drawId: string; matrix: number[]} | null; rotors: {instance: string; drawId: string | null; matrix: number[] | null}[]} {
+    const display = this.nativeSlot?.display;
+    if (!display) { this.sampleDrawCache = null; return {body: null, rotors: []}; }
+    if (this.sampleDrawCache?.display !== display) {
+      const meshes = display.draws.filter((object): object is THREE.Mesh => object instanceof THREE.Mesh);
+      const matches = (object: THREE.Mesh, predicate: (batch: DisplayBatch) => boolean) => {
+        const slots = object.userData.batchSlots as {batchIndex: number}[] | undefined;
+        return !!slots?.some(slot => { const batch = display.packet.batches[slot.batchIndex]; return !!batch && predicate(batch); });
+      };
+      const body = meshes.find(object => matches(object, batch => batch.owner === 'body' && batch.component === 'body-shell')) ?? null;
+      const rotors = ['FL', 'FR', 'RL', 'RR'].map(instance => ({instance, draw: meshes.find(object => matches(object, batch =>
+        batch.instance === instance && batch.nativeMaterial?.assemblyRole === 'wheel-rotor' && batch.nativeMaterial.materialPart.endsWith('/brake-disc'))) ?? null}));
+      this.sampleDrawCache = {display, body, rotors};
+    }
+    const available = (draw: THREE.Mesh | null): draw is THREE.Mesh => {
+      if (!draw || !this.visible(draw) || !draw.geometry.index?.count || draw.geometry.drawRange.count === 0
+        || !(Array.isArray(draw.material) ? draw.material : [draw.material]).some(material => material.visible && material.opacity > 0)) return false;
+      let parent: THREE.Object3D | null = draw;
+      while (parent && parent !== this.root) parent = parent.parent;
+      return parent === this.root;
+    };
+    const {body, rotors} = this.sampleDrawCache;
+    const inverseBody = this.root.matrixWorld.clone().invert();
+    const relative = new THREE.Matrix4();
+    return {
+      body: available(body) ? {drawId: body.name, matrix: body.matrixWorld.toArray()} : null,
+      rotors: rotors.map(({instance, draw}) => ({instance, drawId: draw?.name ?? null,
+        matrix: available(draw) ? relative.multiplyMatrices(inverseBody, draw.matrixWorld).toArray() : null})),
+    };
   }
   wheelTransformCounts(): Readonly<{calls:number; childWrites:number; childSkips:number}> {
     return {calls:this.wheelTransformCalls, childWrites:this.wheelChildWrites, childSkips:this.wheelChildSkips};
@@ -489,7 +521,7 @@ export class SceneTools {
       measurement:this.measurement?{...this.measurement,label:'原始几何距离'}:null,powerFlow:this.flow,engineeringBoundaryChanged:false};
   }
   dispose(): void {
-    if(this.disposed)return;this.disposed=true;this.nativeSlot?.dispose();this.nativeMarkers.clear();this.clearFlows();this.nativeGlyphs.forEach(g=>g.arrow.dispose());this.root.removeFromParent();this.root.clear();
+    if(this.disposed)return;this.disposed=true;this.nativeSlot?.dispose();this.sampleDrawCache=null;this.nativeMarkers.clear();this.clearFlows();this.nativeGlyphs.forEach(g=>g.arrow.dispose());this.root.removeFromParent();this.root.clear();
     this.geometries.forEach(g=>g.dispose());this.materials.forEach(m=>m.dispose());this.markerGeometry.dispose();this.markerMaterial.dispose();this.ruler.geometry.dispose();this.ruler.material.dispose();
   }
 }

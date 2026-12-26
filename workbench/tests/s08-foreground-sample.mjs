@@ -17,7 +17,7 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {spawnSync} from 'node:child_process';
 import {displayHash, readNativeDisplay} from '../src/display-loader.ts';
-import {acceptPostedSample, completeSceneRuns, expectedRequestId, SAMPLE_CANVAS, SAMPLE_RUNS, SAMPLE_SCENES, SAMPLE_WINDOW_MS, SAMPLE_WARMUP_MS, summarizeIntervals} from './s08-sample-stats.mjs';
+import {acceptPostedSample, completeSceneRuns, expectedRequestId, DUAL_DISPLAY_TRANSFORM_EVIDENCE, SAMPLE_CANVAS, SAMPLE_RUNS, SAMPLE_SCENES, SAMPLE_WINDOW_MS, SAMPLE_WARMUP_MS, summarizeIntervals} from './s08-sample-stats.mjs';
 import {loadPinnedReplay} from './s08-replay.mjs';
 
 const workbench = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -236,6 +236,7 @@ async function servePage() {
   const expectedBase = {
     session, gitSha: stage, baseRequestId, completeRequestId: baseRequestId + '/complete',
     dualAvailable: attached.available, replaySha256: attached.replay?.replaySha256 ?? null,
+    dualMotionEvidence: DUAL_DISPLAY_TRANSFORM_EVIDENCE,
     assets: {
       designAssetHash: packages['design-A'].displayAssetHash,
       sculptedAHash: packages['sculpted-A'].displayAssetHash,

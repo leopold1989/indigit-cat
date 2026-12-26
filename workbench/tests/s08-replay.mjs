@@ -4,6 +4,7 @@ import {readFile} from 'node:fs/promises';
 import {resolve} from 'node:path';
 import nativeShapes from '../../tools/workbench_service/recording_v2/data/native-shapes.json' with {type: 'json'};
 import {parseJob, parseSample} from '../src/native-client.ts';
+import {quaternionOrientationChanged} from './s08-sample-stats.mjs';
 
 const SHORT_COORDINATES = 'RH_X_FORWARD_Y_LEFT_Z_UP';
 
@@ -130,12 +131,18 @@ export function admitNativeReplay(runValue, batchValue, digests) {
   }
   const last = frames[frames.length - 1];
   if (last.step !== status.committedStep) throw new Error('replay does not end at the committed step');
-  const moved = frames.some(frame =>
-    frame.A.positionM.some((value, i) => value !== frames[0].A.positionM[i]) ||
-    frame.B.positionM.some((value, i) => value !== frames[0].B.positionM[i]) ||
-    (frame.A.wheel.kind === 'available' && frames[0].A.wheel.kind === 'available' && frame.A.wheel.frontAngleRad !== frames[0].A.wheel.frontAngleRad) ||
-    (frame.B.wheel.kind === 'available' && frames[0].B.wheel.kind === 'available' && frame.B.wheel.frontAngleRad !== frames[0].B.wheel.frontAngleRad));
-  if (!moved) throw new Error('replay frames do not change either car pose or wheel angle');
+  // Reject a stationary side before spending a foreground timing slot. This
+  // qualifies source motion only; the rendered trajectory is checked separately.
+  const moved = id => {
+    const first = frames[0][id];
+    if (frames.some(frame => frame[id].positionM.some((value, i) => value !== first.positionM[i])
+      || quaternionOrientationChanged(frame[id].quaternionWxyz, first.quaternionWxyz))) return true;
+    const availableWheels = frames.map(frame => frame[id].wheel).filter(wheel => wheel.kind === 'available');
+    const initialWheel = availableWheels[0];
+    return availableWheels.some(wheel => ['frontAngleRad', 'rearAngleRad', 'steerAngleRad']
+      .some(key => wheel[key] !== initialWheel[key]));
+  };
+  if (!moved('A') || !moved('B')) throw new Error('replay frames must show source motion for both cars');
   return {
     kind: 's08-native-ab-replay',
     runId,
