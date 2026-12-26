@@ -120,7 +120,8 @@ function dualCarMoved(trajectory) {
     pictures.push({A, B});
   }
   const first = pictures[0];
-  return pictures.some(item => pictureMoved(item.A, first.A) || pictureMoved(item.B, first.B));
+  return pictures.some(item => pictureMoved(item.A, first.A))
+    && pictures.some(item => pictureMoved(item.B, first.B));
 }
 
 function displayedHood(item) {

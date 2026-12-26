@@ -181,3 +181,16 @@ test('acceptPostedSample rejects Review 3 counterexamples under the same session
   const hoodGood = withScene('studio-hood', hoodPose);
   assert.equal(acceptPostedSample(hoodGood, expected).ok, true);
 });
+
+for (const stationary of ['A', 'B']) {
+  test(`dual replay rejects stationary car ${stationary} while the other moves`, () => {
+    const sample = withScene('ab-dual-replay', index => {
+      const pose = dualPose(index);
+      pose[stationary] = dualPose(0)[stationary];
+      return pose;
+    }, {replayLoaded: true, replaySha256: 'r'.repeat(64)});
+    const result = acceptPostedSample(sample, dualExpected);
+    assert.equal(result.ok, false, `${stationary} remained stationary`);
+    assert.match(result.reason, /dual-car/);
+  });
+}
