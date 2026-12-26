@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<title>工作室专注布局检查</title>
+<style>body{font:16px/1.6 system-ui}iframe{border:0}pre{white-space:pre-wrap}</style>
+<h1>工作室专注布局检查</h1>
+<output role="status">准备中</output>
+<pre></pre>
+<iframe title="隔离的工作室检查窗口" width="1440" height="900" src="/studio?layout=focus"></iframe>
+<script>
+const frame = document.querySelector('iframe');
+const result = document.querySelector('output');
+const details = document.querySelector('pre');
+const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
+function expect(condition, description) {
+  if (!condition) throw Error(description);
+  details.textContent += '通过 · ' + description + '\n';
+}
+async function until(test, description) {
+  const start = performance.now();
+  while (!test()) {
+    if (performance.now() - start > 60000) throw Error(description);
+    await pause(100);
+  }
+}
+async function run() {
+  const win = frame.contentWindow;
+  const doc = frame.contentDocument;
+  const el = id => doc.getElementById('studio-' + id);
+  const visible = id => el(id).getClientRects().length > 0;
+  const snapshot = () => win.studioQa.snapshot();
+  const design = () => snapshot().design;
+  const pane = name => el('toolbox').querySelector('[aria-controls="studio-' + name + '"]').click();
+  function key(target, key) {
+    const event = new win.KeyboardEvent('keydown', {key, bubbles:true, cancelable:true});
+    target.dispatchEvent(event);
+    return event.defaultPrevented;
+  }
+  result.textContent = '等待原生展示数据';
+  await until(() => win.studioQa?.snapshot().packet, '工作室未取得原生展示数据');
+  const canvas = el('view').querySelector('canvas');
+  const initial = design().contentIdentity;
+  expect(canvas && snapshot().view.parts > 0 && visible('editor'), '专注入口有原生车身并默认打开尾唇');
+  expect(el('focus').textContent === '退出专注布局' && el('focus').getAttribute('aria-pressed') === 'true', '专注布局开启后按钮改为退出文案');
+  expect(!visible('session') && !visible('test-tools') && !visible('groups'), '未选视图、零件和复核控件不占首屏');
+  const scope = doc.querySelector('.studio-banner');
+  el('scope').click();
+  expect(scope.getClientRects().length && el('scope').getAttribute('aria-expanded') === 'true', '模型说明可展开');
+  el('scope').click();
+  expect(!visible('pending') && !scope.getClientRects().length, '收起说明，无未应用提示');
+  for (const [w,h] of [[1440,900],[1280,720],[1037,921],[861,680],[760,640],[390,844],[320,650]]) {
+    frame.width = w; frame.height = h;
+    await pause(110);
+    for (const name of ['session','editor','groups','test-tools']) {
+      pane(name);
+      const rail = el('rail');
+      const target = el(name);
+      const box = canvas.getBoundingClientRect();
+      if (name === 'editor') {
+        const header = el('toolbox').getBoundingClientRect();
+        const controls = ['design-height','design-lock','design-commit'].map(id => el(id).getBoundingClientRect());
+        const limit = Math.min(h, rail.getBoundingClientRect().bottom);
+        expect(controls.every(rect => rect.height && rect.top >= header.bottom && rect.bottom <= limit),
+          w + ' × ' + h + ' 选尾唇后高度框、手动锁和应用完整可见');
+      }
+      if (!visible(name) || !box.width || !box.height || doc.documentElement.scrollWidth > w + 1 ||
+          rail.scrollWidth > rail.clientWidth + 1 || target.scrollWidth > target.clientWidth + 1) {
+        throw Error([w,h,name,doc.documentElement.scrollWidth,rail.scrollWidth,rail.clientWidth,target.scrollWidth,target.clientWidth].join(' / '));
+      }
+    }
+    expect(snapshot().view.parts > 0, w + ' × ' + h + ' 四个工具组均可进入，画布非零且无横向溢出');
+  }
+  frame.width = 1280; frame.height = 800;
+  await pause(120);
+  win.scrollTo(0, 0);
+  pane('editor');
+  expect(visible('edit-native') && el('design-height').disabled, '造型展示不能编辑工程挂点');
+  el('edit-native').click();
+  result.textContent = '等待工程轮廓';
+  await until(() => design().boundToOriginalRear && !el('design-height').disabled, '工程轮廓未绑定');
+  expect(!visible('edit-native') && initial === design().contentIdentity, '切换轮廓不写设计版本');
+  expect(el('design-commit').getBoundingClientRect().bottom <= el('rail').getBoundingClientRect().bottom,
+    '工程轮廓显示后仍可直接看到应用按钮');
+  el('design-lock').click();
+  expect(el('design-lock').getAttribute('aria-pressed') === 'true' && el('design-lock').textContent === '已锁定 · 点击释放', '手动锁切换为已锁定并提示可释放');
+  const height = el('design-height');
+  const span = el('design-span');
+  const angle = el('design-angle');
+  const committedHeight = height.value;
+  const committedSpan = span.value;
+  const committedAngle = angle.value;
+  expect(committedHeight === '20', '取消前已提交高度为 20 mm');
+  height.focus();
+  height.value = '2';
+  key(height, 'Escape');
+  expect(height.value === '2' && !design().transactionOpen, '未预览时聚焦输入中间值不被重绘覆盖');
+  height.value = '20.5';
+  height.dispatchEvent(new win.Event('change', {bubbles:true}));
+  expect(design().transactionOpen && Math.abs(design().scalars.heightM - .0205) < 1e-10 && height.value === '20.5',
+    '小数高度可以进入预览');
+  key(height, 'Escape');
+  expect(!design().transactionOpen && height.value === committedHeight && Math.abs(design().scalars.heightM - .020) < 1e-10,
+    'Esc 后高度框立即回到已提交的 20 mm');
+  height.blur();
+  expect(!design().transactionOpen && height.value === committedHeight, '高度框失焦后不重新开启草稿');
+  height.focus();
+  height.value = '32';
+  height.dispatchEvent(new win.Event('change', {bubbles:true}));
+  el('design-cancel').click();
+  expect(!design().transactionOpen && height.value === committedHeight, '取消尺寸后高度框回到已提交值');
+  span.focus();
+  span.value = '1200';
+  span.dispatchEvent(new win.Event('change', {bubbles:true}));
+  expect(design().transactionOpen, '跨度预览可打开');
+  key(span, 'Escape');
+  expect(!design().transactionOpen && span.value === committedSpan, 'Esc 后跨度框回到已提交值');
+  span.blur();
+  expect(!design().transactionOpen && span.value === committedSpan, '跨度框失焦后不重新开启草稿');
+  angle.focus();
+  angle.value = '12.5';
+  angle.dispatchEvent(new win.Event('change', {bubbles:true}));
+  el('design-cancel').click();
+  expect(!design().transactionOpen && angle.value === committedAngle, '取消尺寸后角度框回到已提交值');
+  expect(design().contentIdentity === initial && el('design-lock').getAttribute('aria-pressed') === 'true' &&
+    doc.body.classList.contains('studio-focus'), '取消预览后版本、手动锁和专注布局保持不变');
+  frame.width = 1280; frame.height = 720;
+  await pause(120);
+  win.scrollTo(0, 0);
+  el('rail').scrollTop = 0;
+  el('design-more').querySelector('summary').click();
+  await pause(50);
+  const lipFirst = el('design-save').getBoundingClientRect();
+  const lipRail = el('rail').getBoundingClientRect();
+  expect(el('design-more').open && lipFirst.height > 0 && lipFirst.top >= lipRail.top - 1 &&
+    lipFirst.bottom <= Math.min(lipRail.bottom, 720) + 1 && lipFirst.left >= lipRail.left - 1 &&
+    lipFirst.right <= lipRail.right + 1, '1280 × 720 右栏顶部展开更多后首项完整可见');
+  expect(el('rail').scrollWidth <= el('rail').clientWidth + 1, '1280 × 720 展开更多后右栏不横向溢出');
+  el('design-more').open = false;
+  frame.width = 1280; frame.height = 800;
+  await pause(120);
+  height.value = '32';
+  height.dispatchEvent(new win.Event('change', {bubbles:true}));
+  const open = () => design().transactionOpen && Math.abs(design().scalars.heightM - .032) < 1e-10;
+  expect(open() && !el('design-commit').disabled, '32 mm 预览可应用');
+  el('focus').click();
+  expect(el('focus').textContent === '专注布局' && !visible('toolbox') && visible('session') && visible('editor') && visible('groups') && open(), '原布局保留全部工具与未提交值');
+  el('focus').click();
+  expect(visible('editor') && open() && el('design-lock').getAttribute('aria-pressed') === 'true' && el('focus').textContent === '退出专注布局', '回到专注布局默认尾唇，并保留手动锁和预览');
+  pane('groups');
+  expect(visible('pending') && open(), '查看零件时提示保留未应用尺寸');
+  expect(key(el('mode-design'), 'ArrowRight') && doc.activeElement === el('mode-compare'), '方向键进入比较模式');
+  expect(visible('mount-compare') && visible('mount-candidates') && !visible('editor'), '比较视图显示候选');
+  expect(key(el('mode-compare'), 'End') && doc.activeElement === el('mode-check'), 'End 键进入检查模式');
+  expect(visible('mount-checks') && visible('mount-packet') && !visible('mount-compare'), '检查视图显示检查和离线包');
+  expect(visible('pending') && open(), '检查时明确提示尺寸尚未应用');
+  el('pending').click();
+  expect(!visible('pending') && doc.activeElement === height && height.valueAsNumber === 32, '一步返回原输入值和键盘焦点');
+  expect(visible('editor') && open() && design().contentIdentity === initial, '来回检查没有写版本');
+  height.blur();
+  el('design-commit').click();
+  const applied = design().contentIdentity;
+  expect(!design().transactionOpen && applied !== initial && Math.abs(design().scalars.heightM - .032) < 1e-10, '应用后记录 32 mm');
+  el('design-undo').click();
+  expect(design().contentIdentity === initial, '撤销回到初始记录');
+  el('design-redo').click();
+  expect(design().contentIdentity === applied, '重做回到已提交记录');
+  expect(canvas === el('view').querySelector('canvas') && design().scientificStatus === 'unvalidated', '保留原画布与科学状态');
+  expect(!key(el('focus'), ' ') && !snapshot().playing, '聚焦按钮时空格键不触发机构播放');
+  const summary = el('design-more').querySelector('summary');
+  const playingBefore = snapshot().playing;
+  summary.focus();
+  expect(!key(summary, ' ') && snapshot().playing === playingBefore, '聚焦更多时页面空格键不切换播放，也不拦截默认动作');
+  expect(!key(summary, 'Enter') && snapshot().playing === playingBefore, '聚焦更多时回车不切换播放');
+  summary.click();
+  await pause(50);
+  expect(el('design-more').open, '更多菜单可展开');
+  const firstAction = el('design-save');
+  const railBox = el('rail').getBoundingClientRect();
+  const firstBox = firstAction.getBoundingClientRect();
+  expect(firstBox.height > 0 && firstBox.top >= railBox.top - 1 && firstBox.bottom <= Math.min(railBox.bottom, frame.height) + 1 &&
+    firstBox.left >= railBox.left - 1 && firstBox.right <= railBox.right + 1,
+    '展开更多后首项完整落在右栏可视区内');
+  expect(el('design-more').querySelector('[aria-label="文件操作"]') && el('design-more').querySelector('[aria-label="候选版本"]') &&
+    el('design-more').querySelector('[aria-label="工程复核"]'), '更多菜单按文件操作、候选版本和工程复核分组');
+  expect(el('rail').scrollWidth <= el('rail').clientWidth + 1 && el('design-more').scrollWidth <= el('design-more').clientWidth + 1,
+    '更多菜单不横向溢出');
+  key(firstAction, 'Escape');
+  expect(!el('design-more').open && doc.activeElement === summary, '菜单内 Esc 收起并把焦点还给更多');
+  expect(snapshot().playing === playingBefore, '收起更多后播放状态不变');
+  canvas.setAttribute('tabindex', '0');
+  canvas.focus();
+  expect(key(canvas, ' ') && snapshot().playing !== playingBefore, '画布上的空格键仍切换机构播放');
+  key(canvas, ' ');
+  expect(snapshot().playing === playingBefore, '再次空格恢复原来的播放状态');
+  key(el('mode-design'), 'ArrowLeft');
+  expect(!visible('pending') && visible('mount-checks'), '左键从首项到末项，已应用时无草稿提示');
+  key(el('mode-check'), 'Home');
+  expect(visible('editor') && doc.activeElement === el('mode-design'), 'Home 键回到编辑模式');
+  el('design-synthetic').click();
+  expect(design().acceptance === 'synthetic-fixture' && el('edit-hint').textContent.includes('合成夹具'),
+    '使用合成夹具时在尺寸框旁标明限制');
+  el('design-bind').click();
+  expect(design().boundToOriginalRear && !el('edit-hint').textContent.includes('合成夹具') && design().contentIdentity === applied,
+    '重新绑定原创车尾后提示与几何来源一致，版本不变');
+  expect(!doc.getElementById('studio-design-unlock') && el('design-commit').textContent === '应用尺寸', '尾唇面板只保留应用尺寸主按钮和锁切换');
+  expect(el('design-file').classList.contains('studio-file-input') && el('design-file-button').textContent === '从文件打开', '文件选择改为自定义按钮');
+  el('design-more').querySelector('summary').click();
+  expect(el('design-more').open && visible('design-save') && visible('design-reopen') && visible('design-synthetic') && visible('design-bind') && visible('candidate-a'),
+    '更多菜单展开本地保存、重新打开、合成夹具、绑定原创车尾和候选切换');
+  expect(!doc.querySelector('#studio-editor > .studio-editor-actions + .studio-editor-actions'), '尾唇面板不再单独列出原版和候选行');
+  expect(el('status-lamp').dataset.state === 'idle' || el('status-lamp').dataset.state === 'computing', '顶栏状态灯给出就绪或计算中状态');
+  key(doc.body, 'Escape');
+  expect(!el('design-more').open, 'Esc 先关闭更多菜单');
+  el('design-height').focus();
+  key(el('design-height'), 'Escape');
+  expect(doc.body.classList.contains('studio-focus'), '输入框聚焦时 Esc 不退出专注布局');
+  el('design-height').blur();
+  el('mode-design').focus();
+  key(el('mode-design'), 'Escape');
+  expect(!doc.body.classList.contains('studio-focus') && el('focus').textContent === '专注布局', '无编辑输入时 Esc 退出专注布局');
+  expect(win.localStorage.getItem('studio-focus-layout') === 'default', '退出后记住默认布局偏好');
+  el('focus').click();
+  expect(doc.body.classList.contains('studio-focus') && visible('editor') && win.localStorage.getItem('studio-focus-layout') === 'focus',
+    '再次进入专注布局默认尾唇并记住偏好');
+  const canvasBeforeLayout = el('view').querySelector('canvas');
+  const identityBeforeLayout = design().contentIdentity;
+  el('focus').click();
+  expect(!doc.body.classList.contains('studio-focus') && el('view').querySelector('canvas') === canvasBeforeLayout &&
+    design().contentIdentity === identityBeforeLayout, '切回普通布局复用画布和当前版本');
+  expect(doc.getElementById('studio-scope-brief').textContent.includes('unvalidated') &&
+    !doc.querySelector('.studio-banner').getClientRects().length, '普通布局常显科学状态并收起完整说明');
+  el('scope').click();
+  expect(doc.querySelector('.studio-banner').getClientRects().length && doc.getElementById('studio-limitations').getClientRects().length &&
+    el('scope').getAttribute('aria-expanded') === 'true', '普通布局可展开完整模型说明和限制');
+  el('scope').click();
+  expect(!doc.querySelector('.studio-banner').getClientRects().length, '普通布局可收起完整说明');
+  for (const [w,h] of [[1280,720],[1037,921],[390,844]]) {
+    frame.width = w; frame.height = h;
+    await pause(120);
+    win.scrollTo(0, 0);
+    el('rail').scrollTop = 0;
+    const viewBox = el('view').getBoundingClientRect();
+    const briefBox = doc.getElementById('studio-scope-brief').getBoundingClientRect();
+    expect(briefBox.height > 0 && briefBox.height < 80, w + ' × ' + h + ' 普通布局说明区保持简短');
+    expect(viewBox.width > 0 && viewBox.height >= 240, w + ' × ' + h + ' 普通布局画布未被缩小到不可用');
+    if (w === 1280 && h === 720) {
+      expect(viewBox.top >= 0 && viewBox.bottom <= h + 1, '1280 × 720 普通布局首屏完整显示默认画布');
+    }
+    paneSafe(doc, 'editor');
+    el('rail').scrollTop = 0;
+    el('design-more').querySelector('summary').click();
+    await pause(50);
+    const item = el('design-save').getBoundingClientRect();
+    const rail = el('rail').getBoundingClientRect();
+    expect(el('design-more').open && item.height > 0 && item.bottom <= Math.min(h, rail.bottom) + 1 && item.top >= 0 &&
+      item.left >= rail.left - 1 && item.right <= Math.min(w, rail.right) + 1,
+      w + ' × ' + h + ' 展开更多后首项可见 ' + JSON.stringify({item:{top:item.top,bottom:item.bottom,left:item.left,right:item.right},rail:{top:rail.top,bottom:rail.bottom,left:rail.left,right:rail.right},railScroll:el('rail').scrollTop,scrollY:win.scrollY,menu:el('design-more').className}));
+    expect(doc.documentElement.scrollWidth <= w + 1 && el('rail').scrollWidth <= el('rail').clientWidth + 1,
+      w + ' × ' + h + ' 展开更多后无横向溢出');
+    el('design-more').open = false;
+  }
+  // Regression: open during the layout transition, not just once it settles.
+  // The actual rail can clip a summary that is below its currently visible area.
+  frame.width = 1280; frame.height = 720;
+  await pause(120);
+  for (let attempt = 0; attempt < 3; attempt++) {
+    el('focus').click();
+    await pause(30);
+    el('focus').click();
+    win.scrollTo(0, 0);
+    el('rail').scrollTop = 0;
+    el('design-more').querySelector('summary').click();
+    await pause(50);
+    const item = el('design-save').getBoundingClientRect();
+    const rail = el('rail').getBoundingClientRect();
+    expect(el('design-more').open && item.height > 0 && item.top >= Math.max(0, rail.top) - 1 &&
+      item.bottom <= Math.min(720, rail.bottom) + 1 && item.left >= rail.left - 1 && item.right <= rail.right + 1,
+      '布局快速切换后更多首项仍可见 ' + (attempt + 1) + ' ' + JSON.stringify({item:{top:item.top,bottom:item.bottom,left:item.left,right:item.right},rail:{top:rail.top,bottom:rail.bottom,left:rail.left,right:rail.right}}));
+    el('design-more').open = false;
+    await pause(220);
+  }
+}
+function paneSafe(doc, name) {
+  const toolbox = doc.getElementById('studio-toolbox');
+  if (toolbox && !toolbox.hidden) toolbox.querySelector('[aria-controls="studio-' + name + '"]').click();
+}
+frame.addEventListener('load', () => run().then(() => {
+  document.title = result.textContent = 'PASS · 工作室专注布局';
+}).catch(error => {
+  document.title = result.textContent = 'FAIL · ' + error.message;
+  details.textContent += error.stack;
+}), {once:true});
+</script>
+</html>
