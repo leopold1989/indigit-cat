@@ -254,3 +254,60 @@ test('foreground sampler keeps availability with static wheel placeholder', () =
   assert.deepEqual(wheelPicture({kind: 'available', frontAngleRad: 0.1, rearAngleRad: 0.2, steerAngleRad: 0.3}),
     {kind: 'available', frontAngleRad: 0.1, rearAngleRad: 0.2, steerAngleRad: 0.3});
 });
+
+test('legacy angular evidence rejects full-turn aliases with no visible rotation', () => {
+  const sample = withScene('ab-dual-replay', index => {
+    const pose = dualPose(index);
+    pose.B = dualPose(0).B;
+    pose.B.wheel = {kind: 'available', frontAngleRad: index % 2 ? 2 * Math.PI : 0, rearAngleRad: index % 2 ? 2 * Math.PI : 0, steerAngleRad: 0};
+    return pose;
+  }, {replayLoaded: true, replaySha256: 'r'.repeat(64)});
+  assert.equal(acceptPostedSample(sample, dualExpected).ok, false);
+});
+
+const displayEvidence = 'display-transforms-v1';
+const drawMatrix = (x=0, angle=0) => [Math.cos(angle),0,-Math.sin(angle),0, 0,1,0,0, Math.sin(angle),0,Math.cos(angle),0, x,0,0,1];
+function observedDisplay(x, angle, visible=true) {
+  return {body:{drawId:'body-draw',matrix:drawMatrix(x)}, rotors:['FL','FR','RL','RR'].map(instance=>({instance,drawId:'disc-'+instance,matrix:visible ? drawMatrix(0,angle) : null}))};
+}
+function displaySample(change) {
+  return withScene('ab-dual-replay', index=>{
+    const pose=dualPose(index);
+    pose.A.display=observedDisplay(index*.02,0);
+    pose.B={...dualPose(0).B,wheel:{kind:'available',frontAngleRad:index*.1,rearAngleRad:index*.1,steerAngleRad:0},display:observedDisplay(0,0)};
+    change(pose,index);
+    return pose;
+  },{replayLoaded:true,replaySha256:'r'.repeat(64),motionEvidence:displayEvidence});
+}
+const displayExpected={...dualExpected,dualMotionEvidence:displayEvidence};
+
+test('new replay sessions require display-transform evidence and reject legacy source-only samples',()=>{
+  const legacy=withScene('ab-dual-replay',dualPose,{replayLoaded:true,replaySha256:'r'.repeat(64)});
+  assert.equal(acceptPostedSample(legacy,dualExpected).ok,true);
+  assert.equal(acceptPostedSample(legacy,displayExpected).ok,false);
+});
+test('rendered evidence rejects changing wheel inputs when actual rotor draw is frozen or absent',()=>{
+  for(const mode of ['frozen','absent','hidden']) {
+    const sample=displaySample((pose,index)=>{
+      if(mode==='absent')pose.B.display.rotors=pose.B.display.rotors.map(r=>({...r,drawId:null,matrix:null}));
+      if(mode==='hidden')pose.B.display=observedDisplay(0,index*.1,false);
+    });
+    assert.equal(acceptPostedSample(sample,displayExpected).ok,false,mode);
+  }
+});
+test('rendered evidence accepts actual body-relative rotor motion but not an equivalent full turn',()=>{
+  const actual=displaySample((pose,index)=>{pose.B.display=observedDisplay(0,index*.001)});
+  assert.equal(acceptPostedSample(actual,displayExpected).ok,true);
+  const alias=displaySample((pose,index)=>{pose.B.display=observedDisplay(0,index%2?2*Math.PI:0)});
+  assert.equal(acceptPostedSample(alias,displayExpected).ok,false);
+});
+test('body transform read-back must be visible and genuinely move; wheel placeholders do not count',()=>{
+  const sample=displaySample((pose,index)=>{
+    pose.B.positionM=[index*.02,-2.2,.5]; // root changes, actual body draw frozen
+  });
+  assert.equal(acceptPostedSample(sample,displayExpected).ok,false);
+  const actual=displaySample((pose,index)=>{pose.B.display=observedDisplay(index*.02,0)});
+  assert.equal(acceptPostedSample(actual,displayExpected).ok,true);
+  const hidden=displaySample((pose,index)=>{pose.B.display=observedDisplay(index*.02,0);pose.B.display.body=null;});
+  assert.equal(acceptPostedSample(hidden,displayExpected).ok,false);
+});

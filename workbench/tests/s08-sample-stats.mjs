@@ -7,6 +7,8 @@ export const SAMPLE_SCENES = Object.freeze(['single-car-orbit', 'ab-dual-replay'
 export const SAMPLE_RUNS = 3;
 export const INTERVAL_MATCH_EPS_MS = 1e-6;
 export const MIN_USABLE_INTERVALS = 2;
+export const DUAL_DISPLAY_TRANSFORM_EVIDENCE = 'display-transforms-v1';
+const DRAW_MATRIX_EPS = 1e-9; // Numerical cancellation guard, not a physical or timing threshold.
 
 export function percentileNearestRank(sorted, p) {
   if (!sorted.length) return null;
@@ -122,10 +124,45 @@ function carTrajectoryMoved(pictures, id) {
   if (pictures.some(item => pictureMoved(item[id], first))) return true;
   const availableWheels = pictures.map(item => item[id].wheels).filter(wheels => wheels.available);
   const initialWheel = availableWheels[0];
-  return availableWheels.some(wheels => wheels.angles.some((value, index) => value !== initialWheel.angles[index]));
+  return availableWheels.some(wheels => wheels.angles.some((value, index) => {
+    const turn = 2 * Math.PI;
+    const delta = Math.abs((value - initialWheel.angles[index]) % turn);
+    return Math.min(delta, turn - delta) > 1e-12;
+  }));
 }
 
-function dualCarMoved(trajectory) {
+function drawTransform(value, allowNull = false) {
+  if (!value || typeof value !== 'object') return false;
+  if (allowNull && value.matrix === null) return value.drawId === null || (typeof value.drawId === 'string' && value.drawId.length > 0);
+  return typeof value.drawId === 'string' && value.drawId.length > 0 && finiteList(value.matrix, 16);
+}
+
+function displayPicture(side) {
+  const display = side.display;
+  if (!display || !drawTransform(display.body) || !Array.isArray(display.rotors) || display.rotors.length !== 4) return null;
+  const instances = display.rotors.map(rotor => rotor?.instance);
+  if (instances.join(',') !== 'FL,FR,RL,RR' || !display.rotors.every(rotor => drawTransform(rotor, true))) return null;
+  return display;
+}
+
+function matrixChanged(left, right) {
+  return left.drawId === right.drawId && left.matrix.some((value, index) => Math.abs(value - right.matrix[index]) > DRAW_MATRIX_EPS);
+}
+
+function displayTrajectoryMoved(pictures, id) {
+  const first = pictures[0][id].display;
+  if (!pictures.every(item => item[id].display.body.drawId === first.body.drawId)) return false;
+  if (pictures.some(item => matrixChanged(item[id].display.body, first.body))) return true;
+  for (let i = 0; i < first.rotors.length; i++) {
+    // Missing source motion, hidden/absent geometry and identity replacements cannot manufacture motion.
+    const available = pictures.filter(item => item[id].wheels.available).map(item => item[id].display.rotors[i]).filter(rotor => rotor.matrix !== null);
+    const firstAvailable = available[0];
+    if (available.some(rotor => matrixChanged(rotor, firstAvailable))) return true;
+  }
+  return false;
+}
+
+function dualCarMoved(trajectory, requireDisplay = false) {
   if (!Array.isArray(trajectory) || trajectory.length < 2) return false;
   const pictures = [];
   for (const item of trajectory) {
@@ -139,9 +176,15 @@ function dualCarMoved(trajectory) {
       A.positionM[2] - B.positionM[2],
     ) > 0.5;
     if (!separated) return false;
+    if (requireDisplay) {
+      A.display = displayPicture(item.A);
+      B.display = displayPicture(item.B);
+      if (!A.display || !B.display) return false;
+    }
     pictures.push({A, B});
   }
-  return carTrajectoryMoved(pictures, 'A') && carTrajectoryMoved(pictures, 'B');
+  const moved = requireDisplay ? displayTrajectoryMoved : carTrajectoryMoved;
+  return moved(pictures, 'A') && moved(pictures, 'B');
 }
 
 function displayedHood(item) {
@@ -262,7 +305,8 @@ export function rejectReason(sample) {
   if (sample.scene === 'ab-dual-replay') {
     if (sample.replayLoaded !== true) return 'A/B replay poses are missing';
     if (!sample.replaySha256) return 'replay digest is missing';
-    if (!dualCarMoved(sample.trajectory)) return 'dual-car transforms did not record both cars moving on separate lanes';
+    if (sample.motionEvidence !== undefined && sample.motionEvidence !== DUAL_DISPLAY_TRANSFORM_EVIDENCE) return 'dual-car motion evidence version is not supported';
+    if (!dualCarMoved(sample.trajectory, sample.motionEvidence === DUAL_DISPLAY_TRANSFORM_EVIDENCE)) return 'dual-car transforms did not record both cars moving on separate lanes';
   } else if (sample.scene === 'studio-hood') {
     if (!hoodMoved(sample.trajectory)) return 'hood trajectory did not open and close with visible matching supports';
   } else if (!cameraMoved(sample.trajectory)) {
@@ -306,6 +350,7 @@ export function acceptPostedSample(posted, expected) {
   }
   if (posted.scene === 'ab-dual-replay') {
     if (!expected.dualAvailable) return {ok: false, reason: 'dual-car replay is not attached'};
+    if (expected.dualMotionEvidence && posted.motionEvidence !== expected.dualMotionEvidence) return {ok: false, reason: 'dual-car display transform evidence is required for this session'};
     if (posted.replaySha256 !== expected.replaySha256) return {ok: false, reason: 'replay digest does not match this session'};
   }
   const reason = rejectReason(posted);
