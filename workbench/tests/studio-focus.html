@@ -192,6 +192,36 @@ async function run() {
   expect(key(canvas, ' ') && snapshot().playing !== playingBefore, '画布上的空格键仍切换机构播放');
   key(canvas, ' ');
   expect(snapshot().playing === playingBefore, '再次空格恢复原来的播放状态');
+  summary.click();
+  expect(el('design-more').open && !design().transactionOpen, '无草稿时可打开更多菜单');
+  el('mode-compare').focus();
+  el('mode-compare').click();
+  expect(!visible('editor') && !el('design-more').open && doc.activeElement === el('mode-compare'),
+    '切到比较时关闭隐藏的更多菜单，不夺走比较按钮的焦点');
+  key(el('mode-compare'), 'Escape');
+  expect(!doc.body.classList.contains('studio-focus') && doc.activeElement === el('focus'),
+    '没有草稿且菜单已不可见，第一次 Esc 正常退出专注布局');
+  el('focus').click();
+  el('mode-design').click();
+  height.value = '33';
+  height.dispatchEvent(new win.Event('change', {bubbles:true}));
+  expect(design().transactionOpen && Math.abs(design().scalars.heightM - .033) < 1e-10, '创建独立的 33 mm 草稿');
+  summary.click();
+  el('mode-check').focus();
+  el('mode-check').click();
+  expect(!visible('editor') && !el('design-more').open && visible('pending') &&
+    design().transactionOpen && doc.activeElement === el('mode-check'), '切到检查时关闭菜单但保留草稿和检查焦点');
+  key(el('mode-check'), 'Escape');
+  expect(!design().transactionOpen && design().contentIdentity === applied &&
+    Math.abs(design().scalars.heightM - .032) < 1e-10 && doc.body.classList.contains('studio-focus') &&
+    el('design-lock').getAttribute('aria-pressed') === 'true', '隐藏菜单不能吞掉取消草稿的首次 Esc，版本、锁和布局保持');
+  el('mode-design').click();
+  pane('editor');
+  summary.click();
+  pane('groups');
+  expect(!visible('editor') && !el('design-more').open, '展开更多后离开尾唇工具组也关闭菜单');
+  pane('editor');
+  expect(!el('design-more').open && !design().transactionOpen, '返回尾唇不恢复已经失去上下文的菜单和草稿');
   key(el('mode-design'), 'ArrowLeft');
   expect(!visible('pending') && visible('mount-checks'), '左键从首项到末项，已应用时无草稿提示');
   key(el('mode-check'), 'Home');

@@ -10,6 +10,7 @@ import type {StudioEditorHooks} from './studio-design/editor-contract.ts';
 import {connectManualStudio} from './studio-design/connect.ts';
 import type {DesignStore} from './studio-design/editor.ts';
 import {displayDegrees, displayMillimetres, formatDisplayNumber, headRevision} from './studio-design/revision.ts';
+import {applyStudioPanelVisibility, closeStudioMoreMenu} from './studio-panel-visibility.ts';
 
 const root = document.querySelector('#studio-app');
 if (!(root instanceof HTMLElement)) throw new Error('缺少造型工作台根节点。');
@@ -320,6 +321,7 @@ const moreSummary = document.createElement('summary');
 moreSummary.textContent = '更多';
 const moreMenu = document.createElement('div');
 moreMenu.className = 'studio-more-menu';
+const moreElements = {details: more, panel: moreMenu, trigger: moreSummary};
 const fileButton = button('studio-design-file-button', '从文件打开', () => file.click());
 fileButton.setAttribute('aria-controls', 'studio-design-file');
 moreMenu.append(
@@ -389,9 +391,8 @@ function arrangeTools(): void {
   const visible = design ? [activeTool] : activeMode === 'compare'
     ? [STUDIO_MOUNTS.candidates, STUDIO_MOUNTS.requirements]
     : [STUDIO_MOUNTS.checks, STUDIO_MOUNTS.packet, STUDIO_MOUNTS.requirements];
-  for (const panel of Array.from(rail.querySelectorAll<HTMLElement>(':scope > section, :scope > #studio-groups'))) {
-    panel.hidden = focused && !visible.includes(panel.id);
-  }
+  applyStudioPanelVisibility(Array.from(rail.querySelectorAll<HTMLElement>(':scope > section, :scope > #studio-groups')),
+    focused, visible, editorHost.id, moreElements);
   toolbox.hidden = !focused || !design;
   guide.hidden = !focused || !design || activeTool !== editorHost.id;
   for (const item of panelButtons) item.setAttribute('aria-pressed', String(item.getAttribute('aria-controls') === activeTool));
@@ -708,13 +709,7 @@ function isStudioTypingTarget(target: EventTarget | null): boolean {
   return target instanceof Element && Boolean(target.closest('input, select, textarea, button, a, summary, details, [contenteditable="true"]'));
 }
 function closeMoreMenu(restoreFocus: boolean): boolean {
-  if (!more.open) return false;
-  more.open = false;
-  more.classList.remove('studio-more-up');
-  moreMenu.style.maxHeight = '';
-  moreMenu.style.right = '';
-  if (restoreFocus) moreSummary.focus();
-  return true;
+  return closeStudioMoreMenu(moreElements, restoreFocus);
 }
 function paintVersions(): void {
   const signature = editor.document.revisions.map(revision => `${revision.label}:${revision.revisionId}`).join('|') + '>' + editor.document.headRevisionId;
