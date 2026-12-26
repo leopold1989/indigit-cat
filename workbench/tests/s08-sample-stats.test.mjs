@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {acceptPostedSample, completeSceneRuns, expectedRequestId, rejectReason, summarizeIntervals, wheelPicture} from './s08-sample-stats.mjs';
+import {acceptPostedSample, completeSceneRuns, expectedRequestId, rejectReason, summarizeIntervals, wheelPicture, sampleDisplayedCarPose} from './s08-sample-stats.mjs';
 
 function stamps(start, durationMs, stepMs) {
   const timestamps = [start];
@@ -253,6 +253,22 @@ test('foreground sampler keeps availability with static wheel placeholder', () =
   assert.equal(wheelPicture(undefined).kind, 'unavailable');
   assert.deepEqual(wheelPicture({kind: 'available', frontAngleRad: 0.1, rearAngleRad: 0.2, steerAngleRad: 0.3}),
     {kind: 'available', frontAngleRad: 0.1, rearAngleRad: 0.2, steerAngleRad: 0.3});
+});
+
+test('sampling-only helper reads each actual draw from the matching scene inspection, not the native wheel input', () => {
+  const calls = [];
+  const display = {A: {body: null, rotors: []}, B: {body: {drawId: 'body-B', matrix: Array(16).fill(1)}, rotors: []}};
+  const scene = {
+    sampleCarPose(id) {calls.push(['pose', id]); return {positionM: [0, id === 'A' ? 2 : -2, 0], quaternionWxyz: [1, 0, 0, 0]};},
+    inspection(id) {calls.push(['inspect', id]); return {sampleNativeDrawTransforms() {calls.push(['draw', id]); return display[id];}};},
+  };
+  const wheel = {kind: 'available', frontAngleRad: 1.2, rearAngleRad: 1.2, steerAngleRad: 0};
+  for (const id of ['A', 'B']) {
+    const sampled = sampleDisplayedCarPose(scene, id, wheel);
+    assert.deepEqual(sampled.display, display[id]);
+    assert.deepEqual(sampled.wheel, wheel);
+  }
+  assert.deepEqual(calls, ['A', 'B'].flatMap(id => [['pose', id], ['inspect', id], ['draw', id]]));
 });
 
 test('legacy angular evidence rejects full-turn aliases with no visible rotation', () => {

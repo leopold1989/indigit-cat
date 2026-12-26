@@ -473,12 +473,9 @@ export class VehicleScene {
     const canvas = this.sampleCanvas();
     return {...this.sampleFrame(), drawingBufferWidth: canvas.drawingBufferWidth, drawingBufferHeight: canvas.drawingBufferHeight, camera: this.cameraState()};
   }
-  /** Read the actual scene/draw transforms after renderSampleFrame; visibility flags do not attest pixels or occlusion. */
-  sampleCarPose(id: 'A' | 'B'): {positionM: [number, number, number]; quaternionWxyz: [number, number, number, number]; display: ReturnType<SceneTools['sampleNativeDrawTransforms']>} {
-    const car = this.cars[id];
-    const root = car.root;
-    return {positionM: [root.position.x, root.position.y, root.position.z], quaternionWxyz: [root.quaternion.w, root.quaternion.x, root.quaternion.y, root.quaternion.z],
-      display: car.tools?.sampleNativeDrawTransforms() ?? {body: null, rotors: []}};
+  sampleCarPose(id: 'A' | 'B'): {positionM: [number, number, number]; quaternionWxyz: [number, number, number, number]} {
+    const root = this.cars[id].root;
+    return {positionM: [root.position.x, root.position.y, root.position.z], quaternionWxyz: [root.quaternion.w, root.quaternion.x, root.quaternion.y, root.quaternion.z]};
   }
   sampleRender(): {calls: number; triangles: number; geometries: number; textures: number; programs: number; drawingBufferWidth: number; drawingBufferHeight: number; camera: CameraState} {
     return this.renderSampleFrame();

@@ -25,7 +25,7 @@ import {VehicleScene} from '/dist/renderer.js';
 import {loadNativeDisplay} from '/dist/display-loader.js';
 import {loadCanonicalBody} from '/dist/geometry-loader.js';
 import {bindAbort, createAbortState, recordLoop, withSampledScene} from '/tests/s08-sample-loop.mjs';
-import {collectedRunsReady, rejectReason, wheelPicture, DUAL_DISPLAY_TRANSFORM_EVIDENCE} from '/tests/s08-sample-stats.mjs';
+import {collectedRunsReady, rejectReason, sampleDisplayedCarPose, DUAL_DISPLAY_TRANSFORM_EVIDENCE} from '/tests/s08-sample-stats.mjs';
 import {hoodSamplePose} from '/tests/s08-hood-motion.mjs';
 
 const params = new URLSearchParams(location.search);
@@ -191,8 +191,8 @@ async function runDual(runIndex) {
         const source = apply(elapsed);
         const rendered = scene.renderSampleFrame();
         return {pose: {camera: rendered.camera,
-          A: {...scene.sampleCarPose('A'), wheel: wheelPicture(source.A.wheel)},
-          B: {...scene.sampleCarPose('B'), wheel: wheelPicture(source.B.wheel)},
+          A: sampleDisplayedCarPose(scene, 'A', source.A.wheel),
+          B: sampleDisplayedCarPose(scene, 'B', source.B.wheel),
         }, ...rendered};
       };
       const gate = liveGate(scene.sampleCanvas(), gpu);

@@ -86,6 +86,11 @@ export function wheelPicture(wheel) {
   return {kind: 'available', frontAngleRad: wheel.frontAngleRad, rearAngleRad: wheel.rearAngleRad, steerAngleRad: wheel.steerAngleRad};
 }
 
+/** Sampling-only read-back. Call after renderSampleFrame; the native input is not a displayed transform. */
+export function sampleDisplayedCarPose(scene, id, wheel) {
+  return {...scene.sampleCarPose(id), display: scene.inspection(id).sampleNativeDrawTransforms(), wheel: wheelPicture(wheel)};
+}
+
 function wheelAngles(side) {
   const wheel = side?.wheel && typeof side.wheel === 'object' ? side.wheel : side;
   if (!wheel || typeof wheel !== 'object') return null;
