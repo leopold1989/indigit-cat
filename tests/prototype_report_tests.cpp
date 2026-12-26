@@ -223,8 +223,8 @@ void rejectionDiagnostics() {
         write(manifest, json::compact(changed));
         rejectsReportAndBundle(manifest, "artifacts[0].path must not traverse");
 
-        // A valid artifact named report.html collides with the generated report
-        // only after staging starts. The bundle must not publish or leave staging.
+        // A valid artifact named report.html collides with generated metadata
+        // after earlier artifacts have been staged. Clean up the partial staging.
         write(directory / "report.html", "original report artifact\n");
         auto package = fixture(directory);
         package.artifacts.push_back({"original-report", "external_note",
@@ -235,10 +235,94 @@ void rejectionDiagnostics() {
         const auto bundle = directory / "rejected-bundle";
         const auto before = directoryContents(directory);
         requireFailure([&] { writePrototypeReportBundle({collision, bundle}); },
-                       "refusing to replace an existing report");
+                       "reserved bundle root name: report.html");
         require(!fs::exists(bundle) && directoryContents(directory) == before &&
                     read(directory / "report.html") == "original report artifact\n",
                 "staging failure leaves no partial bundle or modified source");
+
+        // All generated root names are reserved, including case and lexical
+        // aliases and directories occupying those root names. Each case uses
+        // an independent fixture so case-insensitive filesystems do not collide.
+        const char* const reservedNames[] = {
+            "replay.json",
+            "study.manifest.json",
+            "REPLAY.JSON",
+            "Study.Manifest.Json",
+            "Report.HTML",
+            "./replay.json",
+            "./Study.Manifest.Json",
+            "report.html/note.txt",
+            "REPLAY.JSON/note.txt",
+            "study.manifest.json/note.txt",
+#ifndef _WIN32
+            // These spellings are ordinary files on POSIX; on Win32 the
+            // source-path API may already interpret them as aliases.
+            "replay.json.",
+            "report.html ",
+#endif
+        };
+        unsigned metadataCase = 0;
+        for (const auto* name : reservedNames) {
+            const auto caseDirectory = directory / ("metadata-" + std::to_string(++metadataCase));
+            fs::create_directory(caseDirectory);
+            for (const auto* fixtureName : {"case.csv", "case.csv.manifest.json", "note.txt"})
+                fs::copy_file(directory / fixtureName, caseDirectory / fixtureName);
+            const auto source = caseDirectory / name;
+            fs::create_directories(source.parent_path());
+            const std::string sourceBytes = "original metadata artifact\n";
+            write(source, sourceBytes);
+            auto metadataPackage = fixture(caseDirectory);
+            metadataPackage.artifacts.push_back({"original-metadata", "external_note", source,
+                                                 PrototypeArtifactLicense::Authorized});
+            const auto metadataManifest = caseDirectory / "input.manifest.json";
+            writePrototypeReportManifest(metadataManifest, metadataPackage);
+            // Preserve the supplied spelling even when the manifest writer
+            // canonicalizes it on the current filesystem.
+            auto metadataJson = json::parse(read(metadataManifest));
+            metadataJson.object.at("artifacts").array.back().object["path"] = json::Json::string(name);
+            metadataJson.object.erase("identity");
+            metadataJson.object["identity"] =
+                json::Json::string(vehicle::common::sha256(json::compact(metadataJson)));
+            write(metadataManifest, json::compact(metadataJson));
+            // Such paths are still legal in standalone reports.
+            writePrototypeReport({metadataManifest, caseDirectory / "standalone.html"});
+            const auto metadataBefore = directoryContents(caseDirectory);
+            const auto metadataBundle = caseDirectory / "bundle";
+            requireFailure([&] { writePrototypeReportBundle({metadataManifest, metadataBundle}); },
+                           "reserved bundle root name: " + std::string(name));
+            require(!fs::exists(metadataBundle) && directoryContents(caseDirectory) == metadataBefore &&
+                        read(source) == sourceBytes,
+                    "metadata collision leaves no partial bundle or changed source");
+        }
+
+        // Do not reserve the same names below an ordinary bundle directory.
+        const auto nestedDirectory = directory / "nested-case";
+        fs::create_directories(nestedDirectory / "evidence");
+        for (const auto* fixtureName : {"case.csv", "case.csv.manifest.json", "note.txt"})
+            fs::copy_file(directory / fixtureName, nestedDirectory / fixtureName);
+        auto nestedPackage = fixture(nestedDirectory);
+        for (const auto* name : {"replay.json", "study.manifest.json", "report.html"}) {
+            const auto source = nestedDirectory / "evidence" / name;
+            write(source, std::string("nested artifact: ") + name + "\n");
+            nestedPackage.artifacts.push_back({std::string("nested-") + name, "external_note", source,
+                                               PrototypeArtifactLicense::Authorized});
+        }
+        // The report intentionally includes its input manifest filename.
+        const auto nestedManifest = nestedDirectory / "study.manifest.json";
+        const auto nestedReport = nestedDirectory / "nested-report.html";
+        const auto nestedBundle = nestedDirectory / "nested-bundle";
+        const auto nestedReplay = nestedDirectory / "nested-replayed.html";
+        writePrototypeReportManifest(nestedManifest, nestedPackage);
+        writePrototypeReport({nestedManifest, nestedReport});
+        writePrototypeReportBundle({nestedManifest, nestedBundle});
+        for (const auto* name : {"replay.json", "study.manifest.json", "report.html"})
+            require(read(nestedBundle / "evidence" / name) == read(nestedDirectory / "evidence" / name),
+                    "nested metadata-named artifact preserves bytes");
+        writePrototypeReport({nestedBundle / "study.manifest.json", nestedReplay});
+        require(read(nestedManifest) == read(nestedBundle / "study.manifest.json") &&
+                    read(nestedReport) == read(nestedBundle / "report.html") &&
+                    read(nestedReport) == read(nestedReplay),
+                "nested metadata-named artifacts replay with the same manifest and report bytes");
     } catch (...) {
         std::error_code ignored;
         fs::remove_all(directory, ignored);
