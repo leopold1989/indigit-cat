@@ -29,9 +29,8 @@ fi
 test -s "$out/control.csv"
 test -s "$out/control.csv.manifest.json"
 
-check_rejection() {
+run_probe() {
     name=$1
-    diagnostic=$2
     config="$out/$name.json"
     csv="$out/$name.csv"
     patch --batch --fuzz=0 -s -o "$config" "$fixture" "$example_dir/$name.patch"
@@ -43,10 +42,18 @@ check_rejection() {
     fi
     printf '%s cli_exit=%s\n' "$name" "$status"
     cat "$out/$name.stderr"
-    test "$status" -eq 2 && grep -Fq -- "$diagnostic" "$out/$name.stderr" &&
-        test ! -e "$csv" && test ! -e "$csv.manifest.json"
 }
 
-check_rejection rear-array 'expected finite number'
-check_rejection rear-key 'unknown field: rearDamperNspm'
-printf 'M40 rear-only damper input rejected in both checks. No A/B was run.\n'
+run_probe rear-array
+test "$status" -eq 2
+grep -Fq -- 'expected finite number' "$out/rear-array.stderr"
+test ! -e "$csv"
+test ! -e "$csv.manifest.json"
+
+run_probe rear-key
+test "$status" -eq 0
+test -s "$csv"
+test -s "$csv.manifest.json"
+"$cli" --replay "$csv.manifest.json" >"$out/rear-key.replay.stdout" 2>"$out/rear-key.replay.stderr"
+grep -Fq -- '-> REPRODUCED' "$out/rear-key.replay.stdout"
+printf 'DES-065 rear scalar reproduced. The rear array was rejected.\n'
