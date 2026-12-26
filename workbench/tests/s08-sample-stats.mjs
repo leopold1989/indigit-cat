@@ -98,8 +98,11 @@ function carPicture(side) {
 }
 
 function pictureMoved(left, right) {
+  // Unit quaternions q and -q represent the same physical orientation.
+  const orientationChanged = left.quaternionWxyz.some((value, index) => value !== right.quaternionWxyz[index])
+    && left.quaternionWxyz.some((value, index) => value !== -right.quaternionWxyz[index]);
   return left.positionM.some((value, index) => value !== right.positionM[index])
-    || left.quaternionWxyz.some((value, index) => value !== right.quaternionWxyz[index])
+    || orientationChanged
     || left.wheels.some((value, index) => value !== right.wheels[index]);
 }
 

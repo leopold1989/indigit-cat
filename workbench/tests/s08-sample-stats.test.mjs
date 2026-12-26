@@ -194,3 +194,30 @@ for (const stationary of ['A', 'B']) {
     assert.match(result.reason, /dual-car/);
   });
 }
+
+for (const stationary of ['A', 'B']) {
+  test(`dual replay rejects sign-only quaternion changes for stationary car ${stationary}`, () => {
+    const q = [0.5, 0.5, -0.5, 0.5];
+    const sample = withScene('ab-dual-replay', index => {
+      const pose = dualPose(index);
+      pose[stationary] = {...dualPose(0)[stationary], quaternionWxyz: q.map(value => index % 2 ? -value : value)};
+      return pose;
+    }, {replayLoaded: true, replaySha256: 'r'.repeat(64)});
+    const result = acceptPostedSample(sample, dualExpected);
+    assert.equal(result.ok, false, `${stationary} orientation is unchanged under q/-q`);
+    assert.match(result.reason, /dual-car/);
+  });
+}
+
+test('dual replay still accepts a genuine rotation when quaternion representation also changes sign', () => {
+  const sample = withScene('ab-dual-replay', index => {
+    const pose = dualPose(0);
+    for (const id of ['A', 'B']) {
+      const halfAngle = index * (id === 'A' ? 0.0001 : 0.0002);
+      const sign = index % 2 ? -1 : 1;
+      pose[id].quaternionWxyz = [sign * Math.cos(halfAngle), 0, 0, sign * Math.sin(halfAngle)];
+    }
+    return pose;
+  }, {replayLoaded: true, replaySha256: 'r'.repeat(64)});
+  assert.equal(acceptPostedSample(sample, dualExpected).ok, true);
+});
