@@ -8,7 +8,9 @@ import {access, mkdir, writeFile} from 'node:fs/promises';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-const evidenceDir = '/data1/studio/G12-evidence';
+import {studioEvidenceDir} from './studio-evidence-dir.mjs';
+
+const evidenceDir = studioEvidenceDir('G12');
 const chromeBins = ['/usr/bin/google-chrome', '/usr/bin/google-chrome-stable', '/usr/bin/chromium', '/usr/bin/chromium-browser'];
 
 async function chromeBin() {
@@ -44,8 +46,8 @@ test('bracket browser screenshots stay NOT_RUN without Chrome and a display', as
     scientificValidation: 'unvalidated',
     studyIdentity: 'N/A',
     offlineEvidence: [
-      '/data1/studio/G12-evidence/bracket-demo.json',
-      '/data1/studio/G12-evidence/object-kinds.json',
+      `${evidenceDir}/bracket-demo.json`,
+      `${evidenceDir}/object-kinds.json`,
     ],
   };
   await mkdir(evidenceDir, {recursive: true});

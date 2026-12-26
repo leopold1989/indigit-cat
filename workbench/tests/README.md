@@ -32,6 +32,10 @@ export GT405_S06_PACKAGE="$qa/design-A"
 export WORKBENCH_STUDIO_EXPORT="$PWD/build/vehicle_studio_display_export"
 ```
 
+## Studio G11 / G12 证据目录
+
+这些测试默认将报告写入本次进程独有的系统临时目录，不再假定 `/data1` 已挂载。需要保留报告或把离线与浏览器报告放在同一批时，运行前把 `WORKBENCH_STUDIO_EVIDENCE_ROOT` 设置为**本次独占的、可写的绝对目录**（建议树外空目录）。G11 与 G12 分别写入该目录下的 `G11-evidence` 与 `G12-evidence`；浏览器未执行项仍标为 `NOT_RUN`，不得从旧目录继承认可结果。
+
 ## 运行检查
 
 ```sh
