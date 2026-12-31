@@ -439,6 +439,8 @@ int main(int argc, char** argv) {
         const std::string selector = argv[1];
         if (selector == "run_replay")
             runReplay();
+        else if (selector == "guided_wheel_travel")
+            guidedWheelTravelTests();
         else if (selector == "cancel_atomic")
             cancelAtomic();
         else if (selector == "write_failure")
