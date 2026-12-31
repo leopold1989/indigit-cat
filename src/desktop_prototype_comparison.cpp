@@ -41,6 +41,14 @@ void require(bool condition, std::string_view message) {
         throw std::invalid_argument(std::string(message));
 }
 
+// DES-037 FullState: y[0] is total-CG world X, not speed. Project the
+// horizontal total-CG velocity into the yaw-only (forward/left) frame;
+// preserve its sign, as in the seven-vertical mechanical snapshot adapter.
+double longitudinalSpeedMps(const component_suspension::FullState& state) {
+    const double yawRad = state.y[2];
+    return std::cos(yawRad) * state.y[14] + std::sin(yawRad) * state.y[15];
+}
+
 bool sameToken(const PrototypeStepToken& first,
                const PrototypeStepToken& second) {
     return first.sessionId == second.sessionId && first.epoch == second.epoch &&
@@ -162,11 +170,13 @@ PrototypeComparisonPanel::PrototypeComparisonPanel(QWidget* parent)
     table_->setObjectName(QStringLiteral("prototypeComparisonTable"));
     table_->setHorizontalHeaderLabels(
         {QStringLiteral("候选"), QStringLiteral("快照"), QStringLiteral("t [s]"),
-         QStringLiteral("步"), QStringLiteral("车速 [m/s]"),
+         QStringLiteral("步"), QStringLiteral("纵向车速 [m/s]"),
          QStringLiteral("侧倾 [deg]"), QStringLiteral("俯仰 [deg]"),
          QStringLiteral("驱动功 [J]"), QStringLiteral("SOC"),
          QStringLiteral("温度 [K]"), QStringLiteral("轮荷 FL/FR [N]"),
          QStringLiteral("轮荷 RL/RR [N]")});
+    table_->horizontalHeaderItem(4)->setToolTip(QStringLiteral(
+        "总质心世界水平速度在车辆 yaw 系前向轴上的投影，可为负。"));
     table_->horizontalHeader()->setSectionResizeMode(QHeaderView::ResizeToContents);
     table_->verticalHeader()->hide();
     table_->setAlternatingRowColors(true);
@@ -183,7 +193,7 @@ bool PrototypeComparisonPanel::setSeries(
     std::vector<PrototypeComparisonPoint> points, QString* error) {
     for (const auto& point : points) {
         if (!point.snapshot || !std::isfinite(point.snapshot->timeS()) ||
-            !std::isfinite(point.snapshot->mechanical().y[0]))
+            !std::isfinite(longitudinalSpeedMps(point.snapshot->mechanical())))
             return rejectMessage(error, QStringLiteral("比较序列包含无效快照。"));
     }
     std::stable_sort(points.begin(), points.end(),
@@ -389,7 +399,7 @@ void PrototypeComparisonPanel::refresh() {
         row.snapshotSha256 = snapshot.sha256();
         row.timeS = snapshot.timeS();
         row.acceptedSteps = snapshot.acceptedSteps();
-        row.speedMps = state.y[0];
+        row.speedMps = longitudinalSpeedMps(state);
         row.rollRad = state.y[4];
         row.pitchRad = state.y[5];
         row.driveWorkJ = snapshot.workJ()[0];
