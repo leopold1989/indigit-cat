@@ -698,11 +698,15 @@ function placeMoreMenu(): void {
     const shift = railBox.left - menuBox.left;
     moreMenu.style.right = `${(Number.parseFloat(moreMenu.style.right) || 0) - shift}px`;
   }
-  const first = moreMenu.querySelector('button');
-  if (!(first instanceof HTMLElement)) return;
-  const box = first.getBoundingClientRect();
-  if (box.top < visibleTop || box.bottom > visibleBottom || box.left < railBox.left || box.right > railBox.right || box.height === 0) {
-    first.scrollIntoView({block: 'nearest', inline: 'nearest', behavior: 'instant'});
+  // Opening should reveal the first action. During a resize, keep the action
+  // reached by keyboard visible inside the menu's own scrollport as well.
+  const action = moreMenu.querySelector('button:focus') ?? moreMenu.querySelector('button');
+  if (!(action instanceof HTMLElement)) return;
+  const box = action.getBoundingClientRect();
+  const menuTop = menuBox.top + moreMenu.clientTop;
+  if (box.top < Math.max(visibleTop, menuTop) || box.bottom > Math.min(visibleBottom, menuTop + moreMenu.clientHeight) ||
+      box.left < railBox.left || box.right > railBox.right || box.height === 0) {
+    action.scrollIntoView({block: 'nearest', inline: 'nearest', behavior: 'instant'});
   }
 }
 function isStudioTypingTarget(target: EventTarget | null): boolean {

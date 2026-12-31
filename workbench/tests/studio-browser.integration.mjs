@@ -1,5 +1,5 @@
 import {spawn} from 'node:child_process';
-import {mkdtemp, rm} from 'node:fs/promises';
+import {mkdtemp, readFile, rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -33,21 +33,76 @@ function cdp(ws) {
   };
 }
 
-test('headless Chrome loads the studio, changes pose, and survives reload', async () => {
+// DOM-dispatched KeyboardEvents cannot exercise the native summary default action.
+async function checkMenuKeys(client, sessionId) {
+  async function evaluate(expression) {
+    const {result} = await client.send('Runtime.evaluate', {expression, returnByValue: true}, sessionId);
+    assert.ok(!result.exceptionDetails, result.exceptionDetails?.exception?.description);
+    return result.result.value;
+  }
+  async function press(key, code, windowsVirtualKeyCode) {
+    const params = {key, code, windowsVirtualKeyCode};
+    // Chromium generates Enter's native keypress from the carriage return.
+    const text = key === 'Enter' ? '\r' : key === ' ' ? ' ' : '';
+    await client.send('Input.dispatchKeyEvent', {type: 'keyDown', ...params, text}, sessionId);
+    await client.send('Input.dispatchKeyEvent', {type: 'keyUp', ...params}, sessionId);
+  }
+  const state = () => evaluate(`({
+    open: document.querySelector('#studio-design-more').open,
+    playing: studioQa.snapshot().playing,
+    focus: document.body.classList.contains('studio-focus'),
+    trigger: document.activeElement === document.querySelector('#studio-design-more summary')
+  })`);
+  await evaluate(`document.querySelector('#studio-focus').click();
+    document.querySelector('#studio-design-more summary').focus()`);
+  const closed = {open: false, playing: false, focus: true, trigger: true};
+  assert.deepEqual(await state(), closed);
+  for (const key of [[' ', 'Space', 32], ['Enter', 'Enter', 13]]) {
+    await press(...key);
+    assert.deepEqual(await state(), {...closed, open: true});
+    await press(...key);
+    assert.deepEqual(await state(), closed);
+  }
+  await press(' ', 'Space', 32);
+  await evaluate("document.querySelector('#studio-design-save').focus()");
+  assert.equal(await evaluate('document.activeElement.id'), 'studio-design-save');
+  await press('Escape', 'Escape', 27);
+  assert.deepEqual(await state(), closed);
+  await press('Enter', 'Enter', 13);
+  assert.deepEqual(await state(), {...closed, open: true});
+  await evaluate("document.querySelector('#studio-mode-compare').focus()");
+  await press('Enter', 'Enter', 13);
+  assert.equal(await evaluate('document.activeElement.id'), 'studio-mode-compare');
+  assert.deepEqual(await state(), {...closed, trigger: false});
+  await press('Escape', 'Escape', 27);
+  assert.deepEqual(await state(), {...closed, focus: false, trigger: false});
+  assert.equal(await evaluate('document.activeElement.id'), 'studio-focus');
+}
+
+test('headless Chrome loads the studio, changes pose and checks menu keys after reload', async () => {
   process.env.PORT = '0';
   const {startStudioServer} = await import('../studio-server.mjs');
   const started = await startStudioServer();
   const profile = await mkdtemp(path.join(tmpdir(), 'studio-chrome-'));
-  const chrome = spawn('/usr/bin/google-chrome', ['--headless=new', '--no-sandbox', '--disable-gpu', '--use-angle=swiftshader', '--remote-debugging-port=9333', '--user-data-dir=' + profile, '--window-size=1280,800'], {stdio: 'ignore'});
+  const chrome = spawn(process.env.WORKBENCH_CHROME ?? '/usr/bin/google-chrome', ['--headless=new', '--no-sandbox', '--disable-gpu', '--use-angle=swiftshader', '--remote-debugging-port=0', '--user-data-dir=' + profile, '--window-size=1280,800'], {stdio: 'ignore'});
   const exceptions = [];
+  let launchError;
+  chrome.once('error', error => { launchError = error; });
   try {
-    let version;
-    for (let attempt = 0; attempt < 40 && !version; attempt++) {
-      version = await fetch('http://127.0.0.1:9333/json/version').then(response => response.json()).catch(() => null);
-      if (!version) await new Promise(resolve => setTimeout(resolve, 100));
+    // Bind keyboard input only to the browser started with this test's profile.
+    let endpoint;
+    for (let attempt = 0; attempt < 40 && !endpoint; attempt++) {
+      if (launchError) throw launchError;
+      const record = await readFile(path.join(profile, 'DevToolsActivePort'), 'utf8').catch(error => {
+        if (error.code !== 'ENOENT') throw error;
+        return '';
+      });
+      const [port, route] = record.split(/\r?\n/);
+      if (port && route) endpoint = 'ws://127.0.0.1:' + port + route;
+      else await new Promise(resolve => setTimeout(resolve, 100));
     }
-    assert.ok(version?.webSocketDebuggerUrl, 'Chrome DevTools endpoint did not open');
-    const ws = new WebSocket(version.webSocketDebuggerUrl);
+    assert.ok(endpoint, 'Chrome DevTools endpoint did not open');
+    const ws = new WebSocket(endpoint);
     await new Promise((resolve, reject) => { ws.addEventListener('open', resolve, {once: true}); ws.addEventListener('error', reject, {once: true}); });
     const client = cdp(ws);
     client.listen(message => { if (message.method === 'Runtime.exceptionThrown') exceptions.push(message.params?.exceptionDetails?.text + ' ' + (message.params?.exceptionDetails?.exception?.description ?? '')); });
@@ -97,6 +152,7 @@ test('headless Chrome loads the studio, changes pose, and survives reload', asyn
     await client.send('Page.reload', {}, sessionId);
     const reloaded = await client.send('Runtime.evaluate', {expression: `new Promise(resolve => { const start = Date.now(); const timer = setInterval(() => { const snap = globalThis.studioQa && studioQa.snapshot(); if (snap && snap.packet || Date.now() - start > 25000) { clearInterval(timer); resolve(JSON.stringify(snap)); } }, 200); })`, awaitPromise: true, returnByValue: true}, sessionId);
     assert.equal(JSON.parse(reloaded.result.result.value).packet.solverReady, false);
+    await checkMenuKeys(client, sessionId);
     assert.equal(exceptions.length, 0, exceptions.join('\n'));
     ws.close();
   } finally {

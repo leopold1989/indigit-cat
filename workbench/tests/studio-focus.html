@@ -70,6 +70,25 @@ async function run() {
     }
     expect(snapshot().view.parts > 0, w + ' × ' + h + ' 四个工具组均可进入，画布非零且无横向溢出');
   }
+  frame.width = 1280; frame.height = 720;
+  await pause(120);
+  pane('editor');
+  el('design-more').querySelector('summary').click();
+  await pause(100);
+  const lastAction = el('design-bind');
+  lastAction.focus();
+  frame.width = 1250; frame.height = 680;
+  await pause(220);
+  const lastBox = lastAction.getBoundingClientRect();
+  const menuBox = lastAction.closest('.studio-more-menu').getBoundingClientRect();
+  const railAfterResize = el('rail').getBoundingClientRect();
+  expect(doc.activeElement === lastAction && lastBox.height > 0 &&
+    lastBox.top >= Math.max(0, railAfterResize.top, menuBox.top) - 1 &&
+    lastBox.bottom <= Math.min(680, railAfterResize.bottom, menuBox.bottom) + 1,
+    '窗口缩小后菜单末项保持焦点且完整可见 ' + JSON.stringify({bottom:lastBox.bottom, menuBottom:menuBox.bottom}));
+  key(lastAction, 'Escape');
+  expect(!el('design-more').open && doc.activeElement === el('design-more').querySelector('summary'),
+    '窗口缩小后 Esc 收起菜单并恢复焦点');
   frame.width = 1280; frame.height = 800;
   await pause(120);
   win.scrollTo(0, 0);
@@ -103,24 +122,23 @@ async function run() {
     'Esc 后高度框立即回到已提交的 20 mm');
   height.blur();
   expect(!design().transactionOpen && height.value === committedHeight, '高度框失焦后不重新开启草稿');
-  height.focus();
-  height.value = '32';
-  height.dispatchEvent(new win.Event('change', {bubbles:true}));
-  el('design-cancel').click();
-  expect(!design().transactionOpen && height.value === committedHeight, '取消尺寸后高度框回到已提交值');
-  span.focus();
-  span.value = '1200';
-  span.dispatchEvent(new win.Event('change', {bubbles:true}));
-  expect(design().transactionOpen, '跨度预览可打开');
-  key(span, 'Escape');
-  expect(!design().transactionOpen && span.value === committedSpan, 'Esc 后跨度框回到已提交值');
-  span.blur();
-  expect(!design().transactionOpen && span.value === committedSpan, '跨度框失焦后不重新开启草稿');
-  angle.focus();
-  angle.value = '12.5';
-  angle.dispatchEvent(new win.Event('change', {bubbles:true}));
-  el('design-cancel').click();
-  expect(!design().transactionOpen && angle.value === committedAngle, '取消尺寸后角度框回到已提交值');
+  for (const [field, label, value, committed] of [
+    [height, '高度', '32', committedHeight],
+    [span, '跨度', '1200', committedSpan],
+    [angle, '角度', '12.5', committedAngle],
+  ]) {
+    for (const action of ['Esc', '取消尺寸']) {
+      field.focus();
+      field.value = value;
+      field.dispatchEvent(new win.Event('change', {bubbles:true}));
+      expect(design().transactionOpen && doc.activeElement === field, label + '框聚焦时进入预览');
+      if (action === 'Esc') key(field, 'Escape');
+      else el('design-cancel').click();
+      expect(!design().transactionOpen && field.value === committed, action + ' 后' + label + '框立即回到已提交值');
+      field.blur();
+      expect(!design().transactionOpen && field.value === committed, action + ' 后' + label + '框失焦不重新开启草稿');
+    }
+  }
   expect(design().contentIdentity === initial && el('design-lock').getAttribute('aria-pressed') === 'true' &&
     doc.body.classList.contains('studio-focus'), '取消预览后版本、手动锁和专注布局保持不变');
   frame.width = 1280; frame.height = 720;
@@ -133,7 +151,8 @@ async function run() {
   const lipRail = el('rail').getBoundingClientRect();
   expect(el('design-more').open && lipFirst.height > 0 && lipFirst.top >= lipRail.top - 1 &&
     lipFirst.bottom <= Math.min(lipRail.bottom, 720) + 1 && lipFirst.left >= lipRail.left - 1 &&
-    lipFirst.right <= lipRail.right + 1, '1280 × 720 右栏顶部展开更多后首项完整可见');
+    lipFirst.right <= lipRail.right + 1, '1280 × 720 右栏顶部展开更多后首项完整可见 ' +
+    JSON.stringify({top:lipFirst.top, bottom:lipFirst.bottom, railTop:lipRail.top, railBottom:lipRail.bottom}));
   expect(el('rail').scrollWidth <= el('rail').clientWidth + 1, '1280 × 720 展开更多后右栏不横向溢出');
   el('design-more').open = false;
   frame.width = 1280; frame.height = 800;
@@ -274,7 +293,8 @@ async function run() {
     expect(briefBox.height > 0 && briefBox.height < 80, w + ' × ' + h + ' 普通布局说明区保持简短');
     expect(viewBox.width > 0 && viewBox.height >= 240, w + ' × ' + h + ' 普通布局画布未被缩小到不可用');
     if (w === 1280 && h === 720) {
-      expect(viewBox.top >= 0 && viewBox.bottom <= h + 1, '1280 × 720 普通布局首屏完整显示默认画布');
+      expect(viewBox.top >= 0 && viewBox.bottom <= h + 1, '1280 × 720 普通布局首屏完整显示默认画布 ' +
+        JSON.stringify({top:viewBox.top, bottom:viewBox.bottom, height:viewBox.height, brief:briefBox.height}));
     }
     paneSafe(doc, 'editor');
     el('rail').scrollTop = 0;
@@ -282,7 +302,7 @@ async function run() {
     await pause(50);
     const item = el('design-save').getBoundingClientRect();
     const rail = el('rail').getBoundingClientRect();
-    expect(el('design-more').open && item.height > 0 && item.bottom <= Math.min(h, rail.bottom) + 1 && item.top >= 0 &&
+    expect(el('design-more').open && item.height > 0 && item.bottom <= Math.min(h, rail.bottom) + 1 && item.top >= Math.max(0, rail.top) - 1 &&
       item.left >= rail.left - 1 && item.right <= Math.min(w, rail.right) + 1,
       w + ' × ' + h + ' 展开更多后首项可见 ' + JSON.stringify({item:{top:item.top,bottom:item.bottom,left:item.left,right:item.right},rail:{top:rail.top,bottom:rail.bottom,left:rail.left,right:rail.right},railScroll:el('rail').scrollTop,scrollY:win.scrollY,menu:el('design-more').className}));
     expect(doc.documentElement.scrollWidth <= w + 1 && el('rail').scrollWidth <= el('rail').clientWidth + 1,
