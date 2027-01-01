@@ -7,9 +7,11 @@ import type {AeroInput, ChecksReport, FastenerInput, MassPartInput, MotionInput,
 import {
   COMPARE_INTERFACE_NOTES,
   CompareRefusal,
+  CompareScene,
   NEXT_EVIDENCE,
   createCompareReview,
   createHeadlessCompareHost,
+  defaultCompareView,
   diffSlots,
   exactMassDelta,
   geometryResidualM,
@@ -161,6 +163,21 @@ function sealed(doc: DesignDocument, left: ReviewProposal, right: ReviewProposal
   });
   return sealProposal(sealProposal(opened, left.id), right.id);
 }
+
+test('matching camera rotations survive lookAt roundoff without accepting different views', t => {
+  const scene = new CompareScene(false);
+  t.after(() => scene.dispose());
+  const view = defaultCompareView();
+  scene.applyView({...view, camera: {...view.camera, x: 1, y: 1, z: 1, targetX: 0, targetY: 0, targetZ: 0.71}});
+  const left = scene.leftCamera.quaternion;
+  const right = scene.rightCamera.quaternion;
+  assert.ok(left.equals(right));
+  assert.equal(scene.snapshot().camerasMatch, true);
+  right.set(-left.x, -left.y, -left.z, -left.w);
+  assert.equal(scene.snapshot().camerasMatch, true, 'q and -q represent the same rotation');
+  scene.rightCamera.rotateY(1e-7);
+  assert.equal(scene.snapshot().camerasMatch, false, 'a real rotation must not be hidden by a tolerance');
+});
 
 test('25 mm versus 40 mm is a 15 mm height difference and the same version is zero', () => {
   const low = lipDocument(0.025);

@@ -11,9 +11,13 @@
 <body>
 <header class="studio-top">
   <div><strong>造型工作室</strong><span>原创外形 · 可编辑尾唇 · 科学状态 unvalidated</span></div>
-  <div class="studio-badges"><span>科学验收 EXCLUDED</span><span>不是车辆验证</span><a href="/">实验工作台</a></div>
+  <div class="studio-badges"><span id="studio-status-lamp" class="studio-status-lamp" data-state="idle" role="img" aria-label="就绪"></span><span>科学验收 EXCLUDED</span><span>不是车辆验证</span><a href="/">实验工作台</a>
+    <button id="studio-scope" type="button" aria-expanded="false" aria-controls="studio-explanation studio-limitations">模型说明</button>
+    <button id="studio-focus" type="button" aria-pressed="false" aria-controls="studio-app">专注布局</button>
+  </div>
 </header>
-<p class="studio-banner">这里加载 C++ model-studio 已经生成的整车、座舱、机舱和 I4 教学机构。默认整车是造型展示，几何与工程轮廓不同；原生忠实恢复工程壳体。播放只改变机盖角度或教学曲轴相位。尾唇编辑进入设计记录，不读取 data/baseline，也不绑到造型展示面。solverReady 与 mapEligible 保持 false。没有原生展示素材时保留诊断；合成夹具只用于离线复核，不能代替实车身验收。日常表面只有原漆 / 灰模，只覆盖车漆，默认原漆，不改载荷。剪影和条纹在「测试检查」里，不在这组控件中。复核镜头在读取画布时临时使用，读完回到产品镜头。</p>
+<p class="studio-scope-brief" id="studio-scope-brief">科学状态 unvalidated。造型展示与工程轮廓不同，solverReady 与 mapEligible 为 false。这不是车辆验证。</p>
+<p class="studio-banner" id="studio-explanation">这里加载 C++ model-studio 已经生成的整车、座舱、机舱和 I4 教学机构。默认整车是造型展示，几何与工程轮廓不同；原生忠实恢复工程壳体。播放只改变机盖角度或教学曲轴相位。尾唇编辑进入设计记录，不读取 data/baseline，也不绑到造型展示面。solverReady 与 mapEligible 保持 false。没有原生展示素材时保留诊断；合成夹具只用于离线复核，不能代替实车身验收。日常表面只有原漆 / 灰模，只覆盖车漆，默认原漆，不改载荷。剪影和条纹在「测试检查」里，不在这组控件中。复核镜头在读取画布时临时使用，读完回到产品镜头。</p>
 <div id="studio-app">
   <div class="studio-modes" role="tablist" aria-label="工作室模式">
     <button id="studio-mode-design" type="button" role="tab" aria-selected="true" aria-controls="studio-stage">设计</button>
@@ -27,6 +31,17 @@
     <output id="studio-frame"></output>
   </section>
   <aside id="studio-rail">
+    <nav id="studio-toolbox" hidden aria-label="设计工具">
+      <button type="button" aria-controls="studio-session" aria-pressed="true">视图</button>
+      <button type="button" aria-controls="studio-editor" aria-pressed="false">尾唇</button>
+      <button type="button" aria-controls="studio-groups" aria-pressed="false">零件</button>
+      <button type="button" aria-controls="studio-test-tools" aria-pressed="false">复核</button>
+    </nav>
+    <button id="studio-pending" type="button" hidden aria-controls="studio-editor">尺寸未应用 · 返回尾唇编辑</button>
+    <div id="studio-edit-guide" hidden>
+      <span id="studio-edit-hint" tabindex="-1" aria-live="polite"></span>
+      <button type="button" id="studio-edit-native">切换到工程轮廓</button>
+    </div>
     <section id="studio-session" aria-label="机构与视图"></section>
     <section id="studio-test-tools" aria-label="测试检查"></section>
     <section id="studio-editor" aria-label="尾唇尺寸"></section>
@@ -39,7 +54,7 @@
   </aside>
   <nav id="studio-version-strip" aria-label="版本"></nav>
 </div>
-<footer class="studio-gaps">后续缺口（本次不补几何）：model-studio 没有悬架绘制；没有车门开闭；座舱里的座椅块和方向盘环是静态件。尾门间隙、质量和气动证据保持未知，机盖动画不是尾门开合。</footer>
+<footer class="studio-gaps" id="studio-limitations">后续缺口（本次不补几何）：model-studio 没有悬架绘制；没有车门开闭；座舱里的座椅块和方向盘环是静态件。尾门间隙、质量和气动证据保持未知，机盖动画不是尾门开合。</footer>
 <script type="module" src="/dist/studio-main.js"></script>
 </body>
 </html>

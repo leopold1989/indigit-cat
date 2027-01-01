@@ -68,3 +68,26 @@ node --test tests/native-client.test.ts
 每次运行使用新的系统临时目录。若显式设置 `TASK13_EVIDENCE`，请为每次调用指定不同的仓库外空目录。故障测试会核对本次服务的进程树、创建时间和可执行文件身份，只终止它自己启动的目标进程。详细回执留在本机。
 
 Qt 对照合同中的候选 SHA-256 基于 CRLF 规范化的文本，以兼容最初审阅的 Windows 检出及当前 LF 检出。原始历史哈希保持不变；定位到当前 Qt 源码中的声明、动作和守卫，仍验证真实行、锚点、动作归属和源码哈希。此检查不运行 Qt 或物理求解器。
+
+<a id="studio-focus"></a>
+
+## 工作室专注布局检查
+
+[studio-focus.html](studio-focus.html) 在同源 iframe 中使用实际工作室和原生展示数据。按[工作室启动说明](../../docs/THREE_WORKBENCH.md#studio)构建 `vehicle_studio_display_export` 和前端。以下命令在仓库根目录执行，使用项目锁定的 Node.js 和 npm。测试页只复制到忽略的构建目录，无需改服务路由。
+
+```powershell
+Set-Location workbench
+npm run build
+Copy-Item -LiteralPath tests/studio-focus.html -Destination dist/studio-focus.html
+npm run studio
+```
+
+在 Vessel 打开 <http://127.0.0.1:4173/dist/studio-focus.html>。使用自定义端口时以启动回执为准。等待标题出现 PASS 或 FAIL，按页内逐项结果排查。检查覆盖七种窗口的工具组、主要控件可见性、默认尾唇组、退出文案、模型说明、工程轮廓、手动锁切换、32 mm 草稿、模式导航、比较和检查挂载、返回焦点、应用尺寸、撤销、重做、更多菜单、Esc 退出和画布身份。另覆盖取消预览后输入框回显、展开「更多」后首项可见、更多菜单的快捷键事件处理，以及普通布局首屏画布。重点窗口为 1280 × 720、1037 × 921 和 390 × 844。页面不会主动保存设计。测试依赖原生车身和 WebGL2，未加载数据时会报错。该页独立于 `npm run check`，不能作为科学验收。
+
+页面检查会逐一验证高度、跨度和角度通过 Esc 或「取消尺寸」恢复，记录失焦后的草稿状态。切换工具组或转到比较、检查时，隐藏菜单应关闭，有草稿时首次 Esc 取消草稿，无草稿时首次 Esc 退出专注布局。
+
+页面合成的按键事件只能检查监听器。验证原生 `summary` 默认行为时，在 Linux 上使用上文的原生导出器和已构建前端，从 `workbench/` 另行运行以下测试。脚本启动独立服务和临时浏览器配置，通过 Chrome DevTools 发送按键，检查空格和回车开关菜单、播放状态、Esc 焦点恢复及切换到比较后的首次 Esc。默认使用 `/usr/bin/google-chrome`，可指定本机 Chromium 路径。
+
+```sh
+WORKBENCH_CHROME=/usr/bin/chromium node --test tests/studio-browser.integration.mjs
+```
