@@ -188,13 +188,13 @@ test('cancel does not leave the exporter running, and a later pose still loads',
       assert.equal(otherResult.hoodDegrees, 15);
       assert.equal(statSync(path.dirname(output), {throwIfNoEntry: false}), undefined);
 
-      if (process.platform === 'win32') {
-        // The witness carries the same path and output arguments but is a different executable.
-        const witness = originalSpawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)', '--', exporter, '--output', output],
-          {stdio: 'ignore', windowsHide: true});
-        const closed = once(witness, 'close');
-        try {
-          await once(witness, 'spawn');
+      // The witness carries the same path and output arguments but is a different executable.
+      const witness = originalSpawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)', '--', exporter, '--output', output],
+        {stdio: 'ignore', windowsHide: true});
+      const closed = once(witness, 'close');
+      try {
+        await once(witness, 'spawn');
+        if (process.platform === 'win32') {
           const inventory = windowsProcessSnapshot(child.pid!, witness.pid!);
           const found = inventory.find(row => row.ProcessId === witness.pid);
           assert.ok(found && sameWindowsPath(found.ExecutablePath, process.execPath));
@@ -206,15 +206,23 @@ test('cancel does not leave the exporter running, and a later pose still loads',
             'cancelled exporter PID is still running');
           t.diagnostic(JSON.stringify({observer: 'Win32_Process', witnessPid: found.ProcessId,
             witnessExecutable: found.ExecutablePath, witnessHasExportArguments: true, ownedExporterCount: 0}));
-        } finally {
-          witness.kill();
-          await closed;
+        } else {
+          // A build shell or a concurrent export can mention this binary. Check
+          // the cancelled PID and the owner of this specific output instead.
+          assert.throws(() => process.kill(child.pid!, 0), {code: 'ESRCH'});
+          const live = spawnSync('ps', ['-A', '-ww', '-o', 'pid=,args='], {encoding: 'utf8'});
+          assert.ifError(live.error);
+          assert.equal(live.status, 0, live.stderr);
+          const commands = live.stdout.trim().split(/\n/).map(line => line.trim());
+          const signature = exporter + ' --output ' + output;
+          assert.ok(commands.some(line => line.startsWith(witness.pid + ' ') && line.includes(signature)),
+            'process list did not show the unrelated witness with matching arguments');
+          assert.ok(!commands.some(line => line.replace(/^\d+\s+/, '').startsWith(signature + ' ')),
+            'cancelled export still owns its output');
         }
-      } else {
-        const live = spawnSync('ps', ['-eo', 'args='], {encoding: 'utf8'});
-        assert.ifError(live.error);
-        assert.equal(live.status, 0, live.stderr);
-        assert.equal(live.stdout.includes('vehicle_studio_display_export'), false);
+      } finally {
+        witness.kill();
+        await closed;
       }
       const loaded = await service.exportPose({...body, hoodDeg: 5});
       assert.equal(loaded.solverReady, false);
