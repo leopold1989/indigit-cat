@@ -333,6 +333,12 @@ function cameraState(camera: THREE.PerspectiveCamera, viewport: PaneViewport): P
   };
 }
 
+function sameRotation(a: THREE.Quaternion, b: THREE.Quaternion): boolean {
+  // Both panes use the same lookAt inputs. Even q.dot(q) can be just below
+  // one, so angleTo(q) need not be zero. Opposite signs also encode one pose.
+  return a.equals(b) || (a.x === -b.x && a.y === -b.y && a.z === -b.z && a.w === -b.w);
+}
+
 function sameCamera(left: THREE.PerspectiveCamera, right: THREE.PerspectiveCamera): boolean {
   return left.position.distanceToSquared(right.position) === 0
     && left.up.distanceToSquared(right.up) === 0
@@ -340,5 +346,5 @@ function sameCamera(left: THREE.PerspectiveCamera, right: THREE.PerspectiveCamer
     && left.far === right.far
     && left.fov === right.fov
     && left.aspect === right.aspect
-    && left.quaternion.angleTo(right.quaternion) === 0;
+    && sameRotation(left.quaternion, right.quaternion);
 }
